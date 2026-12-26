@@ -27,6 +27,11 @@ final class Casino {
     /** Where the price can be, the surest first. */
     private static final List<Pattern> PRICED = List.of(Pattern.compile("(?i)\\b(?:cost|bet|price|wager|stake)\\b"), Pattern.compile("(?i)\\bcoins?\\b"), Pattern.compile(""));
 
+    private static final int LOG = 120;
+
+    /** What happened and how it was counted, for "Copy server text". */
+    private final List<String> log = new ArrayList<>();
+    private double purseBefore = -1;
     private boolean playing;
     private long active;
     private long clicked;
@@ -44,11 +49,21 @@ final class Casino {
         won = 0;
     }
 
+    private void log(long now, String what) {
+        log.add(now % 10_000_000 + " " + what);
+        if (log.size() > LOG) log.removeFirst();
+    }
+
+    List<String> log() {
+        return log;
+    }
+
     /** The purse is less than 0 while it is not known. */
     void typed(String command, double purse, boolean fresh, long now) {
         if (!command.strip().toLowerCase(Locale.ROOT).matches("casino(?: .*)?")) return;
         if (fresh) restart();
         enter(purse, now);
+        log(now, "/casino with " + Math.round(purse));
     }
 
     private void enter(double purse, long now) {
@@ -62,12 +77,19 @@ final class Casino {
         Slot button = screen.getMenu().getSlot(slot);
         if (button.container instanceof Inventory || !playing && !Text.hasWords(screen.getTitle().getString(), "huff puff")) return;
         List<String> lines = lines(button.getItem());
-        if (!isSpin(lines)) return;
+        if (!isSpin(lines)) {
+            log(now, "other click: " + String.join(" | ", lines));
+            return;
+        }
         // shortcut: a click while the reels still turn is told from a new spin only by the time, raise the setting if spins are counted twice
-        if (clicked != 0 && now - clicked < Eclipse.CONFIG.number("casino.pause", 0.5f) * 1000) return;
+        if (clicked != 0 && now - clicked < Eclipse.CONFIG.number("casino.pause", 0.5f) * 1000) {
+            log(now, "click too soon");
+            return;
+        }
         clicked = now;
         enter(Text.amount(Widget.INFO.purse()), now);
         double price = price(lines);
+        log(now, "spin for " + Math.round(price) + ": " + String.join(" | ", lines));
         if (price >= 0) spin(price);
         else if (!told) {
             told = true;
@@ -82,6 +104,7 @@ final class Casino {
 
     void chat(String line, double purse, long now) {
         double coins = win(line);
+        if (playing && line.toLowerCase(Locale.ROOT).matches("\\W*huff n.*")) log(now, "chat " + Math.round(coins) + ": " + line);
         if (coins < 0) return;
         enter(purse, now);
         won += coins;
@@ -122,6 +145,8 @@ final class Casino {
     String text(double purse, long now) {
         if (playing && now - active > QUIET) playing = false;
         if (!playing) return "";
+        if (purse != purseBefore) log(now, "purse " + Math.round(purse));
+        purseBefore = purse;
         if (start < 0) start = purse;
         long total = Math.round(won - bet);
         return (total < 0 ? "§c" : "§a+") + String.format(Locale.ROOT, "%,d", total) + "\n"
