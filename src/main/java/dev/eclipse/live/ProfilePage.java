@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -25,14 +26,20 @@ final class ProfilePage extends Screen {
     /** A maximum of 0 means that the levels are not known. */
     record Skill(String name, int level, int max, double progress, double xp) {}
 
-    private static final Map<String, String> TABS = Map.of("Inventory", "inventory", "Ender chest", "ender_chest", "Storage", "storage", "Accessories", "accessory_bag", "Pets", "pets");
-    private static final List<String> ORDER = List.of("Inventory", "Ender chest", "Storage", "Accessories", "Pets");
+    private static final Map<String, String> TABS = Map.of("Inventory", "inventory", "Wardrobe", "wardrobe", "Ender chest", "ender_chest", "Storage", "storage", "Accessories", "accessory_bag", "Pets", "pets");
+    private static final List<String> ORDER = List.of("Inventory", "Wardrobe", "Ender chest", "Storage", "Accessories", "Pets");
     private static final int TOP = 50;
     private static final int CELL = 18;
     private static final int COLUMNS = 9;
     private static final int LINE = 12;
 
+    /** One of the profiles a player has. */
+    record Choice(String id, String name) {}
+
     private final String player;
+    private List<Choice> choices = List.of();
+    /** The profile that was asked for, or nothing for the one in use. */
+    private String wanted = "";
     private JsonObject profile;
     private String told = "Loading...";
     private String networth = "";
@@ -48,24 +55,39 @@ final class ProfilePage extends Screen {
         super(Component.literal(player));
         this.player = player;
         Widget.CATALOG.want();
-        Minecraft mc = Minecraft.getInstance();
         if (!player.matches("\\w{1,16}")) {
             told = "Not a player's name";
             return;
         }
-        Market.get("player/" + player + "?mode=main").thenApply(answer -> JsonParser.parseString(answer).getAsJsonObject()).whenComplete((answer, error) -> mc.execute(() -> {
+        load("");
+    }
+
+    private void load(String id) {
+        Minecraft mc = Minecraft.getInstance();
+        String ask = id.isEmpty() ? "" : "?profile=" + id;
+        wanted = id;
+        profile = null;
+        levelled = false;
+        networth = "";
+        told = "Loading...";
+        Market.get("player/" + player + ask).thenApply(answer -> JsonParser.parseString(answer).getAsJsonObject()).whenComplete((answer, error) -> mc.execute(() -> {
+            // You have switched to another one since.
+            if (!wanted.equals(id)) return;
             JsonObject found = error == null ? object(answer, "profile") : new JsonObject();
-            if (error != null) told = "Could not load it: " + Market.why(error);
+            if (error == null) choices = choices(answer);
+            if (error != null) told = "Could not load dragsim.co/api/player/" + player + ": " + Market.why(error);
+            else if (found.isEmpty() && id.isEmpty() && !choices.isEmpty()) load(choices.getFirst().id);
             else if (found.isEmpty()) told = "DragSim's site has no saved profile for " + player;
             else {
                 profile = found;
                 read(() -> {
                     facts = facts(profile);
-                    show("Inventory");
+                    show(tab);
                 });
             }
         }));
-        Market.get("networth/" + player + "?mode=main").thenApply(answer -> Market.networth(player, answer)).exceptionally(error -> "").thenAccept(line -> mc.execute(() -> {
+        Market.get("networth/" + player + ask).thenApply(answer -> Market.networth(player, answer)).exceptionally(error -> "").thenAccept(line -> mc.execute(() -> {
+            if (!wanted.equals(id)) return;
             networth = line;
             rebuildWidgets();
         }));
@@ -99,9 +121,21 @@ final class ProfilePage extends Screen {
         return from.get(key) instanceof JsonObject found ? found : new JsonObject();
     }
 
+    static List<Choice> choices(JsonObject answer) {
+        if (!(answer.get("profiles") instanceof JsonArray all)) return List.of();
+        List<Choice> choices = new ArrayList<>();
+        for (JsonElement each : all) {
+            if (!(each instanceof JsonObject one) || !Market.text(one, "id").matches("[\\w-]{1,64}")) continue;
+            String mode = Market.text(one, "mode");
+            choices.add(new Choice(Market.text(one, "id"), Text.plain(Market.text(one, "name")) + (mode.isEmpty() || mode.equals("NORMAL") ? "" : " (" + Catalog.words(mode) + ")")));
+        }
+        return choices;
+    }
+
     static List<String> facts(JsonObject profile) {
         List<String> facts = new ArrayList<>();
         for (String key : List.of("coins", "bank_balance", "bank", "bits", "motes")) if (Market.number(profile, key) > 0) facts.add(Catalog.words(key) + ": " + Market.coins(Market.number(profile, key)));
+        if (Market.number(profile, "dragon_essence") > 0) facts.add("Essence: " + Market.coins(Market.number(profile, "dragon_essence")));
         JsonObject slayer = object(profile, "slayer");
         for (String key : slayer.keySet()) if (key.endsWith("_level")) facts.add(switch (key) {
             case "zombie_level" -> "Revenant Horror";
@@ -175,12 +209,23 @@ final class ProfilePage extends Screen {
     protected void init() {
         worth = font.split(Component.literal(networth), left() - 20);
         if (profile == null) return;
+        String shown = Market.text(profile, "id");
+        int at = 0;
+        while (at < choices.size() && !choices.get(at).id.equals(shown)) at++;
+        if (choices.size() > 1 && at < choices.size()) {
+            Choice next = choices.get((at + 1) % choices.size());
+            addRenderableWidget(Button.builder(Component.literal("Profile: " + choices.get(at).name), pressed -> {
+                load(next.id);
+                rebuildWidgets();
+            }).bounds(left(), 4, COLUMNS * CELL, 16).build());
+        }
         int x = 10;
+        int wide = Math.min(72, (width - 16) / ORDER.size() - 4);
         for (String name : ORDER) {
-            Button button = Button.builder(Component.literal(name), pressed -> read(() -> show(name))).bounds(x, 24, 72, 18).build();
+            Button button = Button.builder(Component.literal(name), pressed -> read(() -> show(name))).bounds(x, 24, wide, 18).build();
             button.active = !name.equals(tab);
             addRenderableWidget(button);
-            x += 76;
+            x += wide + 4;
         }
     }
 
@@ -194,7 +239,11 @@ final class ProfilePage extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.text(font, title, 10, 8, Scheme.title());
         if (profile == null) {
-            g.centeredText(font, told, width / 2, height / 2, 0xFF9A9AAE);
+            int y = height / 2;
+            for (FormattedCharSequence line : font.split(Component.literal(told), width - 20)) {
+                g.centeredText(font, line, width / 2, y, 0xFF9A9AAE);
+                y += LINE;
+            }
             return;
         }
         // The list with the levels and the icons can come after the profile.

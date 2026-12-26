@@ -42,4 +42,11 @@ final class CatalogTest {
         assertEquals("wooden_pickaxe", Catalog.modern("wood_pickaxe"));
         assertEquals("oak_planks", Catalog.modern("wood"));
     }
+
+    @Test
+    void aPlayerCanHaveSeveralProfiles() {
+        var answer = com.google.gson.JsonParser.parseString("{\"profiles\":[{\"id\":\"a-1\",\"name\":\"\u00a75Chaotic\",\"mode\":\"NORMAL\"},{\"id\":\"b\",\"name\":\"Protector\",\"mode\":\"IRONMAN\"},{\"id\":\"../x\",\"name\":\"Bad\"},5]}").getAsJsonObject();
+        assertEquals(List.of(new ProfilePage.Choice("a-1", "Chaotic"), new ProfilePage.Choice("b", "Protector (Ironman)")), ProfilePage.choices(answer));
+        assertEquals(List.of(), ProfilePage.choices(new com.google.gson.JsonObject()));
+    }
 }
