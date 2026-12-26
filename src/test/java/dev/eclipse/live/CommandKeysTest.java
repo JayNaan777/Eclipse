@@ -17,6 +17,14 @@ final class CommandKeysTest {
     }
 
     @Test
+    void findsTheToken() {
+        String token = "github_pat_" + "a1B2_".repeat(8);
+        assertEquals(token, Text.token(" " + token + "\n"));
+        assertEquals(token, Text.token("github_token=" + token));
+        for (String other : new String[] {"", "github_pat_", "/warp hub", token + " and more", "see " + token}) assertEquals("", Text.token(other), other);
+    }
+
+    @Test
     void savesWhatTheScreenShows() {
         assertArrayEquals(new String[] {"k", "/warp hub"}, KeyScreen.split(" k  /warp hub", " "));
         assertArrayEquals(new String[] {"k", "golden dragon"}, KeyScreen.split("k > golden dragon", " > "));

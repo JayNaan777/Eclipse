@@ -10,6 +10,8 @@ final class Text {
 
     private static final Pattern AMOUNT = Pattern.compile("(\\d[\\d,]{0,17}(?:\\.\\d{1,9})?)([kKmMbB]?)");
 
+    private static final Pattern TOKEN = Pattern.compile("(?:github_token\\s*=\\s*)?((?:github_pat_|ghp_)\\w{20,250})");
+
     private Text() {}
 
     static String uncoloured(String text) {
@@ -24,6 +26,12 @@ final class Text {
     /** The same in lower case, for matching. */
     static String clean(String text) {
         return plain(text).toLowerCase(Locale.ROOT);
+    }
+
+    /** The GitHub token in what was copied, or an empty text. */
+    static String token(String copied) {
+        Matcher found = TOKEN.matcher(copied.strip());
+        return found.matches() ? found.group(1) : "";
     }
 
     /** "1,250.5", "1.5m" or "3k" as a number, or -1 when it is something else. */
