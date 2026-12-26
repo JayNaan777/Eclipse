@@ -202,8 +202,8 @@ fetches that build and swaps it in without a restart.
 
 1. Install `eclipse.jar` from the [dev release](https://github.com/JayNaan777/cheetah/releases/tag/dev).
 2. While this repository is private, create a fine-grained GitHub token for this repository only, with
-   **Contents: Read-only**. Close the game and add `github_token=<token>` to `config/eclipse.properties`.
-   It is stored as plain text, so never share that file.
+   **Contents: Read-only**. Copy it and click
+   **Developer, Paste GitHub token** in the menu. It is stored as plain text in `config/eclipse.properties`, so never share that file.
 3. Turn on **Developer mode** in the menu.
 
 Only code in `dev.eclipse.live` is swapped live. Changes elsewhere (mixins, hooks, the updater) need the new jar

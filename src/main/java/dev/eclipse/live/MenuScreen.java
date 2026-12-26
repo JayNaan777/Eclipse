@@ -375,6 +375,7 @@ final class MenuScreen extends Screen {
                 new Option("Copy your settings", () -> told("Copy your settings", profiles.copy(minecraft))),
                 new Option("Paste settings", () -> told("Paste settings", profiles.paste(minecraft)))),
             new Module(Category.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
+            new Module(Category.DEVELOPER, "Paste GitHub token", "From your clipboard, for updates", () -> told("Paste GitHub token", pasteToken())),
             new Module(Category.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText)));
     }
 
@@ -392,6 +393,17 @@ final class MenuScreen extends Screen {
 
     private Screen told(String title, String text) {
         return new AlertScreen(() -> minecraft.setScreen(this), Component.literal(title), Component.literal(text));
+    }
+
+    /** In the game, because a change in the file is lost when the game is open. */
+    private String pasteToken() {
+        String token = Text.token(minecraft.keyboardHandler.getClipboard());
+        if (token.isEmpty()) return "There is no GitHub token on your clipboard. Copy the whole token, which starts with github_pat_, and click this again.";
+        Eclipse.CONFIG.set("github_token", token);
+        Eclipse.CONFIG.save();
+        // So it does not end up in chat by accident. The game ignores an empty text here.
+        minecraft.keyboardHandler.setClipboard(" ");
+        return "Saved, and taken off your clipboard. Switch on Developer mode, then the Live updates line says within two minutes whether it works. Keep it secret: do not share config/eclipse.properties.";
     }
 
     private Screen copy(ServerText serverText) {
