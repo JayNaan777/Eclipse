@@ -29,13 +29,12 @@ public final class LiveMod implements Live {
     private final Minecraft mc = Minecraft.getInstance();
     private final PhraseList spam = new PhraseList("spam_filter");
     private final PhraseList alerts = new PhraseList("chat_alerts");
-    private final PhraseList ggAfter = new PhraseList("auto_gg");
     private final ChatTabs chatTabs = new ChatTabs(spam);
     private final Waypoints waypoints = new Waypoints();
     private final Storage storage = new Storage();
     private final SlotHighlight highlight = new SlotHighlight();
     private final WardrobeKeys wardrobeKeys = new WardrobeKeys();
-    private final ChatAlerts chatAlerts = new ChatAlerts(spam, alerts, waypoints, new ChatReplies(ggAfter, Widget.SERVER));
+    private final ChatAlerts chatAlerts = new ChatAlerts(spam, alerts, waypoints, new ChatReplies(Widget.SERVER));
     private final CopyChat copyChat = new CopyChat();
     private final Reconnect reconnect = new Reconnect();
     private final Emojis emojis = new Emojis();
@@ -70,6 +69,7 @@ public final class LiveMod implements Live {
     private int ticks;
     private final QuickJoin quickJoin = new QuickJoin();
     private final Freelook freelook = new Freelook();
+    private final ScytheBeam scytheBeam = new ScytheBeam();
     private final Looks looks = new Looks(mc);
     private final Supplies supplies = new Supplies(chatAlerts);
     private final SlotBinds slotBinds = new SlotBinds();
@@ -79,7 +79,7 @@ public final class LiveMod implements Live {
     private final LastDeath lastDeath = new LastDeath(waypoints);
     private final FishingAlert fishingAlert = new FishingAlert(chatAlerts);
     private final Routes routes = new Routes();
-    private final AfkRewards afkRewards = new AfkRewards();
+    private final AutoAfk autoAfk = new AutoAfk();
     private final InventoryButtons inventoryButtons = new InventoryButtons();
     private final Zoom zoom = new Zoom();
     private final ChatTimes chatTimes = new ChatTimes();
@@ -122,7 +122,8 @@ public final class LiveMod implements Live {
         guard("Tooltip scroll", () -> tooltipScroll.tick(mc));
         guard("Slot search", () -> slotSearch.tick(mc));
         guard("Route", () -> routes.tick(mc));
-        guard("AFK rewards", () -> afkRewards.tick(mc));
+        guard("Auto AFK", () -> autoAfk.tick(mc));
+        guard("Scythe Beam", () -> scytheBeam.tick(mc));
         guard("Inventory buttons", () -> inventoryButtons.tick(mc));
         guard("Drop sources", () -> Widget.DROPS.tick(mc));
         guard("Zoom", () -> zoom.tick(mc));
@@ -137,7 +138,7 @@ public final class LiveMod implements Live {
         guard("Quick forge", () -> quickForge.tick(mc, System.nanoTime() / 1_000_000));
         guard("Quest swap", () -> chatAlerts.questSwap.tick(mc, System.nanoTime() / 1_000_000));
         guard("Copy chat", () -> copyChat.tick(mc));
-        guard("Auto reconnect", () -> reconnect.tick(mc));
+        guard("Auto reconnect", () -> reconnect.tick(mc, autoAfk.on()));
         guard("Emoji codes", () -> emojis.tick(mc));
         guard("Chat calculator", () -> calculator.tick(mc));
         guard("Command keys", () -> commandKeys.tick(mc));
@@ -197,6 +198,7 @@ public final class LiveMod implements Live {
         guard("Hide pop-ups", () -> PopUps.hide(mc));
         guard("Route", () -> routes.draw(mc));
         guard("Aura", () -> Aura.draw(mc));
+        guard("Scythe Beam", () -> scytheBeam.draw(mc));
         guard("Mob boxes", () -> mobBoxes.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
         guard("Mining spread", () -> miningSpread.draw(mc));
@@ -266,7 +268,8 @@ public final class LiveMod implements Live {
             chatAlerts.show(Component.literal(profiles.use(profile) ? "Profile " + profile : "No profile " + profile).withColor(0xFFC46B));
             return null;
         }
-        return place(ask("Short commands", command, () -> lengthen(command, shortCommands.pairs())), mc.player == null ? null : mc.player.blockPosition());
+        String full = ask("Short commands", command, () -> lengthen(command, shortCommands.pairs()));
+        return place(ask("Auto AFK", full, () -> autoAfk.typed(mc, full)), mc.player == null ? null : mc.player.blockPosition());
     }
 
     /** Puts your coordinates where it says {pos}, the way the waypoints read them from chat. */
@@ -292,6 +295,7 @@ public final class LiveMod implements Live {
     public boolean allowSlotClick(int slot, int button, ContainerInput input) {
         if (!ask("Slot lock", true, () -> slotLock.allowClick(slot, button, input))) return false;
         if (!ask("Slot binds", true, () -> slotBinds.allowClick(mc, slot, input))) return false;
+        guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
         guard("Quest swap", () -> chatAlerts.questSwap.clicked(mc, slot, System.nanoTime() / 1_000_000));
@@ -434,6 +438,6 @@ public final class LiveMod implements Live {
     }
 
     private MenuScreen menu() {
-        return new MenuScreen(waypoints, storage, highlight, spam, alerts, ggAfter, commandKeys, serverText, looks, muted, hiddenParticles, shortCommands, petKeys.keys, profiles, routes, inventoryButtons.commands, chatAlerts.dropLog, markedMobs.names, chatAlerts.scenes);
+        return new MenuScreen(waypoints, storage, highlight, spam, alerts, commandKeys, serverText, looks, muted, hiddenParticles, shortCommands, petKeys.keys, profiles, routes, inventoryButtons.commands, chatAlerts.dropLog, markedMobs.names, chatAlerts.scenes);
     }
 }

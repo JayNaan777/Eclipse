@@ -30,7 +30,7 @@ final class LearnedDropsTest {
 
     @Test
     void knowsTheAfkMenu() {
-        assertTrue(AfkRewards.isMenu("AFK Rewards · 14:57"));
-        assertFalse(AfkRewards.isMenu("Chest"));
+        assertTrue(AutoAfk.isMenu("AFK Rewards · 14:57"));
+        assertFalse(AutoAfk.isMenu("Chest"));
     }
 }

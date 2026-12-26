@@ -117,7 +117,7 @@ final class MenuScreen extends Screen {
     private int first;
     private int rows;
 
-    MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, PhraseList ggAfter, CommandKeys commandKeys, ServerText serverText, Looks looks, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
+    MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
         super(Component.literal("Eclipse"));
         modules = Stream.of(
             new Module(Category.HUD, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
@@ -187,8 +187,6 @@ final class MenuScreen extends Screen {
             new Module(Category.CHAT, "Chat calculator", "Type a sum, such as =1.5m*3", "chat_calculator", true),
             new Module(Category.CHAT, "Emoji codes", "Codes such as :heart: and :star:", "emojis", true,
                 new Option("All codes", () -> new AlertScreen(() -> minecraft.setScreen(this), Component.literal("Emoji codes"), Component.literal(Emojis.all())))),
-            new Module(Category.CHAT, "Auto GG", "Says gg after messages you pick", () -> new PhraseScreen("Auto GG", "Words in the server message, such as Dragon Down", ggAfter),
-                new Option("Say it in", "auto_gg.chat", "", "Public", List.of("Public", "Party"))),
             new Module(Category.CHAT, "Chat commands", "Answers !ping !tps !time !holding !cf", "chat_commands", false,
                 new Option("Answer in", "chat_commands.chats", "", "Party", List.of("Party", "Party and guild", "All"))),
             new Module(Category.SHORTCUTS, "Short commands", "Your own names, such as /w for /warp", () -> new PhraseScreen("Short commands", "Type the short one and the full one, such as w > warp", shortCommands)),
@@ -221,12 +219,21 @@ final class MenuScreen extends Screen {
             new Module(Category.INVENTORY, "Item rarity", "Colours slots by rarity", "rarity", true),
             new Module(Category.INVENTORY, "Slot lock", "Point at a slot and press L", "slot_lock", true,
                 new Option("Key", "slot_lock.key", "L")),
-            new Module(Category.INVENTORY, "Slot binds", "Shift-click swaps with the hotbar", "slot_binds", true,
-                new Option("Key, over one slot and then the other", "slot_binds.key", "K")),
+            new Module(Category.INVENTORY, "Slot binds", "Lines show what swaps on shift-click", "slot_binds", true,
+                new Option("Key, over one slot and then the other", "slot_binds.key", "K"),
+                new Option("Lines", SlotBinds.LINES, "", "All", List.of("All", "Where I point", "Off"))),
             new Module(Category.INVENTORY, "Armor guard", "Locks the armor you wear", "armor_guard", false),
             new Module(Category.INVENTORY, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
             new Module(Category.COMBAT, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
-            new Module(Category.LOOKS, "Item looks", "Draw an item as another one", () -> new PhraseScreen("Item looks", "Words in its name and an item, such as hyperion > iron_sword", looks.items)),
+            new Module(Category.LOOKS, "Item looks", "Click an item and pick another look", () -> new LookScreen(looks),
+                new Option("As a list", () -> new PhraseScreen("Item looks", "Words in its name and an item, such as hyperion > iron_sword", looks.items))),
+            new Module(Category.LOOKS, "Scythe Beam", "A line in place of its trail", ScytheBeam.KEY, true,
+                new Option("Width", "scythe_beam.width", " cm", "5", ScytheBeam.SIZES),
+                new Option("Height", "scythe_beam.height", " cm", "5", ScytheBeam.SIZES),
+                new Option("Colour", "scythe_beam.colour", "", "Blue", ScytheBeam.COLOURS),
+                new Option("Own red", "scythe_beam.red", "", "255", ScytheBeam.PARTS),
+                new Option("Own green", "scythe_beam.green", "", "255", ScytheBeam.PARTS),
+                new Option("Own blue", "scythe_beam.blue", "", "255", ScytheBeam.PARTS)),
             new Module(Category.ALERTS, "Low health", "Red screen edges and a sound", "low_health", true,
                 new Option("Below", "low_health.below", "%", "25", new Range(1, 99, 1)),
                 sound("low_health", "Pling")),
@@ -336,7 +343,7 @@ final class MenuScreen extends Screen {
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
             new Module(Category.SHORTCUTS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
             new Module(Category.SHORTCUTS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
-            new Module(Category.SHORTCUTS, "AFK rewards", "Opens /afk again when it closes", "afk_rewards", false),
+            new Module(Category.SHORTCUTS, "Auto AFK", "Joins again, goes to /hub, opens /afk", AutoAfk.KEY, true),
             new Module(Category.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
             new Module(Category.SHORTCUTS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "/warp hub or /eclipse toggle zoom", commandKeys, " ")),
             new Module(Category.INVENTORY, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),

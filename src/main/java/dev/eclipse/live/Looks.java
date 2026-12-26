@@ -1,5 +1,7 @@
 package dev.eclipse.live;
 
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -47,14 +49,17 @@ final class Looks {
 
     /** Empty when it keeps its own look. */
     private ItemStack make(ItemStack stack) {
-        String name = Text.uncoloured(stack.getHoverName().getString());
-        for (var pair : items.pairs().entrySet()) {
-            if (!Text.hasWords(name, pair.getKey())) continue;
-            ItemStack look = new ItemStack(find(BuiltInRegistries.ITEM, pair.getValue()).get());
-            look.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, stack.hasFoil());
-            return look;
-        }
-        return ItemStack.EMPTY;
+        String fits = fits(stack.getHoverName().getString(), items.pairs().keySet());
+        if (fits == null) return ItemStack.EMPTY;
+        ItemStack look = new ItemStack(find(BuiltInRegistries.ITEM, items.pairs().get(fits)).get());
+        look.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, stack.hasFoil());
+        return look;
+    }
+
+    /** The words that say the most about an item, or null when none fit. */
+    static String fits(String item, Collection<String> words) {
+        String name = Text.uncoloured(item);
+        return words.stream().filter(each -> Text.hasWords(name, each)).max(Comparator.comparingInt(String::length)).orElse(null);
     }
 
     /** By its id, where spaces work too: "Diamond Sword" is diamond_sword. */

@@ -9,7 +9,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 
-/** Sends short messages for the player: "gg" after the messages they choose, and answers to commands such as !ping. */
+/** Answers commands such as !ping for the player. */
 final class ChatReplies {
     /** Who asked what, and the command that answers in the same chat. */
     record Question(String command, String answerWith, String words) {}
@@ -18,29 +18,17 @@ final class ChatReplies {
     private static final List<String> BALL = List.of("Yes", "No", "Maybe", "Definitely", "Ask again later", "Better not", "Looks good", "I doubt it");
     /** Between two messages, so nobody can make you spam. */
     private static final long PAUSE = 2500;
-    private static final long GG_PAUSE = 15_000;
 
-    private final PhraseList ggAfter;
     private final ServerSpeed speed;
     private long lastSent = -PAUSE;
-    private long lastGg = -GG_PAUSE;
 
-    ChatReplies(PhraseList ggAfter, ServerSpeed speed) {
-        this.ggAfter = ggAfter;
+    ChatReplies(ServerSpeed speed) {
         this.speed = speed;
     }
 
     void chat(Minecraft mc, String line) {
         long now = System.nanoTime() / 1_000_000;
         if (mc.player == null || now - lastSent < PAUSE) return;
-        // Only server messages count, or anyone could make you say it.
-        if (now - lastGg >= GG_PAUSE && ServerText.fromServer(line) && ggAfter.in(line)) {
-            lastGg = lastSent = now;
-            String where = Eclipse.CONFIG.get("auto_gg.chat", "Public");
-            if (where.equals("Party")) mc.player.connection.sendCommand("pc gg");
-            else ChatGuard.send(mc, "gg");
-            return;
-        }
         if (!Eclipse.CONFIG.on("chat_commands", false)) return;
         Question question = question(line, Eclipse.CONFIG.get("chat_commands.chats", "Party"));
         String answer = question == null ? null : answer(mc, question);
