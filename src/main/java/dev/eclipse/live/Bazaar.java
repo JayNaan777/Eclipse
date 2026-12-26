@@ -257,7 +257,7 @@ final class Bazaar {
 
     /** On the sign for an order's price, a button that types a slightly better one. */
     void sign(Minecraft mc) {
-        if (mc.screen instanceof AbstractContainerScreen<?> screen) priceNext = Text.clean(screen.getTitle().getString()).contains("price");
+        if (mc.screen instanceof AbstractContainerScreen<?> screen) priceNext = isPrice(screen.getTitle().getString());
         if (!(mc.screen instanceof AbstractSignEditScreen sign)) {
             button = null;
             return;
@@ -296,6 +296,11 @@ final class Bazaar {
         // On one of several pages, the others stay as they were.
         if (!pages) for (String old : List.copyOf(saved.phrases())) if (!found.contains(old)) saved.remove(old);
         for (String each : found) if (!saved.phrases().contains(each)) saved.add(each);
+    }
+
+    /** "How many do you want?" is about the amount. */
+    static boolean isPrice(String title) {
+        return Text.clean(title).matches(".*(?:price|how much do you want to).*");
     }
 
     static boolean isOrders(String title) {

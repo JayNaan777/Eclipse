@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import dev.eclipse.DevMode;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +21,7 @@ import net.minecraft.world.item.component.ItemLore;
 /** Collects how the server words things, so patterns that do not fit can be corrected. */
 final class ServerText {
     private static final int LINES = 30;
-    private static final int MENUS = 5;
+    private static final int MENUS = 8;
 
     /** Titles of the last chests, because none is open while the menu is. */
     private final List<String> titles = new ArrayList<>();
@@ -32,7 +33,7 @@ final class ServerText {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
         String title = screen.getTitle().getString();
         // Only these menus, because what is in your chests is private. The items come a moment after the menu.
-        if (ticks++ % 10 == 0 && Text.clean(title).matches(".*(?:order|bazaar|offer|recipe).*")) {
+        if (ticks++ % 10 == 0 && (Text.clean(title).matches(".*(?:order|bazaar|offer|recipe|how much|how many).*") || Widget.RECIPES.isListed(title))) {
             List<String> items = new ArrayList<>();
             boolean orders = !Text.clean(title).contains("recipe");
             for (Slot slot : screen.getMenu().slots) {
@@ -52,6 +53,7 @@ final class ServerText {
 
     String collect(Minecraft mc) {
         Map<String, List<String>> parts = new LinkedHashMap<>();
+        parts.put("Eclipse", List.of("Live updates: " + DevMode.status));
         parts.put("Sidebar", ServerInfo.sidebar(mc));
         List<String> tab = new ArrayList<>();
         if (mc.getConnection() != null) mc.getConnection().getListedOnlinePlayers().stream().map(player -> player.getTabListDisplayName())
@@ -71,6 +73,7 @@ final class ServerText {
         parts.put("Held item", item);
         parts.put("Chest titles", titles);
         menus.forEach((title, items) -> parts.put("Menu " + title, items));
+        parts.put("Bazaar messages", ChatTabs.history(mc.gui.getChat()).stream().map(message -> message.content().getString()).filter(line -> Text.uncoloured(line).startsWith("[Bazaar]")).limit(LINES).toList());
         parts.put("Chat", ChatTabs.history(mc.gui.getChat()).stream().map(message -> message.content().getString()).filter(ServerText::fromServer).limit(LINES).toList());
         return write(parts);
     }

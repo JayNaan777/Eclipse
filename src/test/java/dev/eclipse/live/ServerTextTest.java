@@ -22,6 +22,12 @@ final class ServerTextTest {
         assertEquals("Rising (Tier 3/5, 120 kills left)", info.protector());
         info.tab(Stream.of("Protector: Spawned!"));
         assertEquals("Spawned!", info.protector());
+        // Without a sidebar the tab list has to do.
+        info.sidebar(List.of());
+        info.tab(Stream.of("Coins123", "§b§lArea: §7Crypts", "§f Gems: §a2,000", "§f Coins: §633,766,722,081", "§a§l         Hub §r§f(62) §74/4", "Voidgloom Seraph IV"));
+        assertEquals("Crypts", info.area());
+        assertEquals("33,766,722,081", info.purse());
+        assertEquals("voidgloom seraph iv", info.sidebar());
         info.sidebar(List.of("Late Winter 3rd", " ⏣ Dragon's Nest", "Purse: 1,234,567.8 (+5)"));
         assertEquals("Dragon's Nest", info.area());
         assertEquals("1,234,567.8", info.purse());

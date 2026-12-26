@@ -37,7 +37,7 @@ final class Recipes implements TextList {
     record Placed(int slot, String name, int count) {}
 
     /** "Recipes (1/6)". */
-    private static final Pattern LIST = Pattern.compile(".*recipe.*\\d+\\s*/\\s*\\d+.*");
+    private static final Pattern LIST = Pattern.compile("\\(\\d+/\\d+\\) .*recipes|.*recipe.*\\d+\\s*/\\s*\\d+.*");
     private static final int EVERY = 5;
     private static final Gson GSON = new Gson();
     private static final Map<String, Recipe> BUILT_IN = list(RecipeList.ALL);
@@ -89,7 +89,7 @@ final class Recipes implements TextList {
             return;
         }
         List<Placed> items = screen.getMenu().slots.stream().filter(slot -> !(slot.container instanceof Inventory) && slot.hasItem()).map(Recipes::placed).filter(item -> !item.name.isEmpty()).toList();
-        if (LIST.matcher(Text.clean(screen.getTitle().getString())).matches()) {
+        if (isList(screen.getTitle().getString())) {
             if (!items.isEmpty()) listed = items.stream().map(Placed::name).collect(Collectors.toSet());
             return;
         }
@@ -98,6 +98,15 @@ final class Recipes implements TextList {
         if (found == null || found.getValue().equals(known.get(found.getKey()))) return;
         known.put(found.getKey(), found.getValue());
         save();
+    }
+
+    static boolean isList(String title) {
+        return LIST.matcher(Text.clean(title)).matches();
+    }
+
+    /** Whether it was on the page of recipes you saw last. A recipe's own menu is named after the item. */
+    boolean isListed(String item) {
+        return listed.contains(Prices.name(item));
     }
 
     private static Placed placed(Slot slot) {

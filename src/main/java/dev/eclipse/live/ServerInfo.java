@@ -16,6 +16,7 @@ import net.minecraft.world.scores.PlayerTeam;
 final class ServerInfo {
     // shortcut: matches the usual SkyBlock wording, adjust if DragSim words it differently
     private static final Pattern AREA = Pattern.compile("(?:[⏣ф]\\s*|[^\\p{L}]*(?=(?i:the end|the catacombs|catacombs|crypts|void sepulture|dragon['’]?s den|village|hub|spawn)(?:\\s|$)))(.+)");
+    private static final Pattern AREA_LISTED = Pattern.compile("(?i)\\W*area: (.+)");
     private static final Pattern PURSE = Pattern.compile("(?i)[^\\w]*(?:purse|piggy|coins)\\s*[:»]?\\s*([\\d,.]*\\d(?:[kmb]\\b)?)");
     private static final Pattern PROTECTOR = Pattern.compile("(?i)\\W*(?:end ?stone )?protector: (.+)");
     private static final Pattern CARROT = Pattern.compile("(?i)carrot buff:\\s*(.+)");
@@ -28,6 +29,9 @@ final class ServerInfo {
     private int ticks;
     private List<String> sidebar = List.of();
     private String cleanSidebar = "";
+    /** From the tab list, for when there is no sidebar. */
+    private String areaListed = "";
+    private String purseListed = "";
     private String protector = "";
     private String booster = "";
     private int arrows;
@@ -44,6 +48,10 @@ final class ServerInfo {
 
     void tab(Stream<String> lines) {
         List<String> plain = lines.map(Text::plain).toList();
+        areaListed = first(plain, AREA_LISTED);
+        purseListed = first(plain.stream().filter(line -> line.contains(":")).toList(), PURSE);
+        // Not all other lines, because players are in there too.
+        if (sidebar.isEmpty()) cleanSidebar = plain.stream().map(Text::clean).filter(line -> !SlayerTimer.name(line).isEmpty()).collect(Collectors.joining("\n"));
         String boosted = first(plain, BOOSTER_LISTED);
         booster = (boosted.isEmpty() ? first(sidebar, BOOSTER) : boosted).strip();
         String listed = first(plain, PROTECTOR);
@@ -57,7 +65,8 @@ final class ServerInfo {
 
     /** Where you are, or an empty text. */
     String area() {
-        return first(sidebar, AREA);
+        String shown = first(sidebar, AREA);
+        return shown.isEmpty() ? areaListed : shown;
     }
 
     /** What the tab list says about the End Stone Protector. */
@@ -78,7 +87,8 @@ final class ServerInfo {
     }
 
     String purse() {
-        return first(sidebar, PURSE);
+        String shown = first(sidebar, PURSE);
+        return shown.isEmpty() ? purseListed : shown;
     }
 
     static String first(List<String> lines, Pattern pattern) {
