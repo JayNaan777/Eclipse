@@ -101,6 +101,8 @@ enum Widget {
     static final Market MARKET = new Market();
     /** Items whose drops stay out of chat. The drop log has them all the same. */
     static final PhraseList HIDDEN_DROPS = new PhraseList("hidden_drops");
+    static final Sales SALES = new Sales();
+    static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
     static final Auctions AUCTIONS = new Auctions();
     static final Bazaar BAZAAR = new Bazaar();
     static final Timers TIMES = new Timers();
@@ -109,6 +111,8 @@ enum Widget {
 
     final String label;
     final String key = "hud." + name().toLowerCase(Locale.ROOT);
+    /** The setting with the areas it is for. None means everywhere. */
+    final String areas = key + ".areas";
     /** Later tiles start switched off, so an update does not fill the screen. */
     final boolean defaultOn;
     private final float defaultX;
@@ -118,6 +122,7 @@ enum Widget {
     private float scale = 1;
     private Shade shade = Shade.AMBER;
     private int background;
+    private boolean here = true;
     /** For tiles with more than one line, which go under the label. */
     private List<String> lines = List.of();
     int width = 1;
@@ -143,13 +148,15 @@ enum Widget {
         return Eclipse.CONFIG.on(key, defaultOn);
     }
 
-    /** Some tiles can have nothing to show; Move HUD still draws them so they can be moved. */
+    /** Some tiles can have nothing to show, or not here; Move HUD still draws them so they can be moved. */
     boolean empty() {
-        return value.isEmpty();
+        return value.isEmpty() || !here;
     }
 
     void tick(Minecraft mc) {
         value = source.apply(mc);
+        String wanted = Eclipse.CONFIG.get(areas, "");
+        here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
         lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Eclipse.CONFIG.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
