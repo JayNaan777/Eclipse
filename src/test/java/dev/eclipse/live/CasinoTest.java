@@ -49,5 +49,7 @@ class CasinoTest {
         casino.typed("casino", 5, true, 7);
         assertTrue(casino.text(5, 8).startsWith("§a+0\n0 spins"));
         assertEquals("", casino.text(5, 700_000));
+        assertTrue(casino.log().contains("3 chat 93147878: Huff N' Even More Puff  +93,147,878 Coins (0.75x)"));
+        assertTrue(casino.log().contains("2 purse 33642524910"));
     }
 }
