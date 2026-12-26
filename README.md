@@ -172,7 +172,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 Cancel when outbid and Open a new order click in menus for you, so check DragSim's rules before you use them.
 
-**Networth by day** asks DragSim's site twice an hour what you have, by your player name, and keeps the last answer of each day. **Richest players** is DragSim's networth list. Profile opens the page of a player.
+**Networth by day** asks DragSim's site twice an hour what you have, by your player name, and keeps the last answer of each day. **Richest players** is DragSim's networth list. Profile opens the page of a player, and `/eclipse player` your own. A player with several profiles has a button to switch between them.
 
 ## World
 
