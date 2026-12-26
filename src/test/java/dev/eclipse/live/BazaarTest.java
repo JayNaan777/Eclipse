@@ -50,6 +50,8 @@ class BazaarTest {
         assertEquals("No DragSim player found by that name.", Market.refusal(404, "{\"error\":\"No DragSim player found by that name.\",\"status\":404}"));
         assertEquals("it answered 502", Market.refusal(502, "<html>"));
         assertFalse(Bazaar.isOrders("Order options"));
+        assertTrue(Bazaar.isPrice("How much do you want to sell for?"));
+        assertFalse(Bazaar.isPrice("How many do you want?"));
     }
 
     @Test

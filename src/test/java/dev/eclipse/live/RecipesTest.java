@@ -25,6 +25,10 @@ final class RecipesTest {
 
     @Test
     void readsTheMenu() {
+        assertTrue(Recipes.isList("(5/6) Combat Recipes"));
+        assertTrue(Recipes.isList("Recipes (1/6)"));
+        assertFalse(Recipes.isList("Recipe Book"));
+        assertFalse(Recipes.isList("Storage Page (8/18)"));
         List<Placed> menu = List.of(new Placed(10, "umbrite", 2), new Placed(11, "umbrite", 3), new Placed(20, "coagulant", 8), new Placed(23, "crafting table", 1), new Placed(25, "helmet", 1), new Placed(48, "go back", 1), new Placed(49, "close", 1));
         assertEquals(Map.entry("helmet", KNOWN.get("helmet")), Recipes.read(menu, Set.of("helmet", "boots")));
         assertNull(Recipes.read(menu, Set.of("boots")));
