@@ -47,7 +47,7 @@ final class StorageScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.centeredText(font, title, width / 2, 14, 0xFFFFC46B);
+        g.centeredText(font, title, width / 2, 14, Scheme.title());
         if (found.isEmpty()) g.centeredText(font, query.isBlank() ? "Open your storages once to fill this" : "Not found in the storages you opened", width / 2, LIST_TOP, 0xFF9A9AAE);
         else g.centeredText(font, "Click a chest to mark it in the world, right-click to forget a storage", width / 2, height - 12, 0xFF9A9AAE);
         int left = Math.max(8, width / 2 - 190);

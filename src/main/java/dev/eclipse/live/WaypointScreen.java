@@ -77,7 +77,7 @@ final class WaypointScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.centeredText(font, title, width / 2, 14, 0xFFFFC46B);
+        g.centeredText(font, title, width / 2, 14, Scheme.title());
         if (here.isEmpty()) g.centeredText(font, "Nothing saved in this world yet", width / 2, LIST_TOP + 6, 0xFF9A9AAE);
         for (int i = first; i < Math.min(here.size(), first + rows); i++) {
             Waypoint waypoint = here.get(i);

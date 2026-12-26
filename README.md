@@ -1,11 +1,11 @@
 # Eclipse
 A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
-**Right Shift** or `/eclipse` opens the menu: pick one of the categories on the left and click a module to switch it or open its screen. The search box finds modules on every page and says which one they are on. Right-click a module to put it into **Favourites**, the first category, and again to take it out. **Default settings** under a module puts its settings back. `/eclipse toggle fullbright` switches a module without the menu, so a command key can do it too. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
+**Right Shift** or `/eclipse` opens the menu: pick one of the categories on the left and click a module to switch it or open its screen. The search box finds modules on every page and says which one they are on. Right-click a module to put it into **Favourites**, the first category, and again to take it out. The small button beside the search switches the whole menu to your other **Colour scheme**, which you pick in the HUD category. **Default settings** under a module puts its settings back. `/eclipse toggle fullbright` switches a module without the menu, so a command key can do it too. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
 
 ## HUD
 
-The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background.
+The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines.
 
 The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
 

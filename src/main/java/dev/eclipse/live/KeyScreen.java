@@ -117,7 +117,7 @@ final class KeyScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.centeredText(font, title, width / 2, 14, 0xFFFFC46B);
+        g.centeredText(font, title, width / 2, 14, Scheme.title());
         boolean open = binds.stream().anyMatch(bind -> bind.key.isEmpty() != bind.text.isBlank());
         g.centeredText(font, open ? "An entry needs both a key and a text, or it is not saved" : "Click the button on the right, then press the key", width / 2, 30, open ? 0xFFFF7777 : 0xFF9A9AAE);
     }

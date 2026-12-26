@@ -118,7 +118,7 @@ final class ItemPanel {
             if (lines > rows) {
                 int bar = Math.max(6, height * rows / lines);
                 int y = getY() + (height - bar) * firstRow / (lines - rows);
-                g.fill(getRight(), y, getRight() + 2, y + bar, 0xFFFFC46B);
+                g.fill(getRight(), y, getRight() + 2, y + bar, Scheme.title());
             }
             String pointed = at(mouseX, mouseY);
             if (pointed != null) g.setTooltipForNextFrame(mc.font, Widget.CATALOG.stack(pointed), mouseX, mouseY);

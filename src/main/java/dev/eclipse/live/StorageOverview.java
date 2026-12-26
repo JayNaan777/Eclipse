@@ -83,7 +83,7 @@ final class StorageOverview extends Screen {
             ItemStack stack = items.get(i);
             int x = left + i % 9 * SLOT;
             int y = top + i / 9 * SLOT;
-            g.fill(x, y, x + SLOT - 1, y + SLOT - 1, marked.test(stack) ? 0xFFFFC46B : 0x30FFFFFF);
+            g.fill(x, y, x + SLOT - 1, y + SLOT - 1, marked.test(stack) ? Scheme.title() : 0x30FFFFFF);
             if (stack.isEmpty()) continue;
             g.fakeItem(stack, x, y);
             g.itemDecorations(font, stack, x, y);
@@ -97,7 +97,7 @@ final class StorageOverview extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.centeredText(font, title, width / 2, 14, 0xFFFFC46B);
+        g.centeredText(font, title, width / 2, 14, Scheme.title());
         if (pages.isEmpty()) g.centeredText(font, query.isBlank() ? "Open your storages once to fill this" : "Not found in the storages you opened", width / 2, TOP + 6, 0xFF9A9AAE);
         ItemStack pointed = ItemStack.EMPTY;
         g.enableScissor(0, TOP, width, height);
@@ -106,7 +106,7 @@ final class StorageOverview extends Screen {
             if (y > height || y + page.height < TOP) continue;
             boolean over = mouseY >= TOP && mouseX >= page.x && mouseX < page.x + WIDTH && mouseY >= y && mouseY < y + page.height;
             g.fill(page.x - 2, y - 2, page.x + WIDTH + 2, y + page.height + 2, over ? 0xE0303040 : 0xE0101018);
-            g.text(font, font.plainSubstrByWidth(page.where, WIDTH), page.x, y, over ? 0xFFFFC46B : 0xFFFFFFFF);
+            g.text(font, font.plainSubstrByWidth(page.where, WIDTH), page.x, y, over ? Scheme.title() : 0xFFFFFFFF);
             items(g, font, page.items, page.x, y + 12, stack -> !query.isBlank() && found(stack));
             int column = Math.floorDiv(mouseX - page.x, SLOT);
             int slot = Math.floorDiv(mouseY - y - 12, SLOT) * 9 + column;

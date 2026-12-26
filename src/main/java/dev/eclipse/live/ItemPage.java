@@ -86,20 +86,20 @@ final class ItemPage extends Screen {
         g.pose().scale(1.75f);
         g.item(Widget.CATALOG.stack(item), 0, 0);
         g.pose().popMatrix();
-        g.text(font, title, 46, 16, 0xFFFFC46B);
+        g.text(font, title, 46, 16, Scheme.title());
         int rows = (height - 30 - TOP) / LINE;
         first = Math.clamp(first, 0, Math.max(0, lines.size() - rows));
         for (int i = first; i < Math.min(lines.size(), first + rows); i++) g.text(font, lines.get(i), 12, TOP + (i - first) * LINE, 0xFFFFFFFF);
         int x = width / 2 + 2;
         if (recipe != null) {
             double cost = Widget.RECIPES.cost(item);
-            g.text(font, "Recipe" + (recipe.makes() > 1 ? " for " + recipe.makes() : "") + (cost > 0 ? ", one costs " + Market.coins(cost) : ""), x, TOP, 0xFFFFC46B);
+            g.text(font, "Recipe" + (recipe.makes() > 1 ? " for " + recipe.makes() : "") + (cost > 0 ? ", one costs " + Market.coins(cost) : ""), x, TOP, Scheme.title());
         } else {
-            g.text(font, "Recipe", x, TOP, 0xFFFFC46B);
+            g.text(font, "Recipe", x, TOP, Scheme.title());
             g.text(font, "None known. Open it once", x, TOP + 14, 0xFF9A9AAE);
             g.text(font, "in /recipe to learn it.", x, TOP + 24, 0xFF9A9AAE);
         }
-        if (!uses.isEmpty() && usesTop + ROW + 14 <= height - 30) g.text(font, "Used in", x, usesTop + 2, 0xFFFFC46B);
+        if (!uses.isEmpty() && usesTop + ROW + 14 <= height - 30) g.text(font, "Used in", x, usesTop + 2, Scheme.title());
     }
 
     @Override
