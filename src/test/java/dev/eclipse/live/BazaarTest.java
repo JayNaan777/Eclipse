@@ -41,6 +41,14 @@ class BazaarTest {
         assertEquals(sell("1,250.5"), Order.parse(sell("1,250.5").toString()));
         assertNull(Order.parse("something else"));
         assertTrue(Bazaar.isOrders("Your Bazaar Orders"));
+        assertTrue(Bazaar.isOrders("Bazaar > Orders"));
+        // Other ways to word the same.
+        assertEquals(buy("1,250.5"), Bazaar.order("Buy Order", List.of("Item: Null Ovoid", "Total price: 80,032", "Price: 1,250.5 coins"), ""));
+        assertEquals(sell("5"), Bazaar.order("[SELL] Null Ovoid (x64)", List.of("64x at 5 coins each"), ""));
+        assertEquals(sell("5"), Bazaar.order("Null Ovoid", List.of("Type: Sell", "Unit price: 5"), ""));
+        assertNull(Bazaar.order("Null Ovoid", List.of("Price: 5"), ""));
+        assertEquals("No DragSim player found by that name.", Market.refusal(404, "{\"error\":\"No DragSim player found by that name.\",\"status\":404}"));
+        assertEquals("it answered 502", Market.refusal(502, "<html>"));
         assertFalse(Bazaar.isOrders("Order options"));
     }
 
@@ -93,6 +101,11 @@ class BazaarTest {
         assertEquals(8, Bazaar.better(best(7, 90), true));
         assertEquals(89, Bazaar.better(best(7, 90), false));
         assertEquals(0, Bazaar.better(best(7, 0), false));
+        // Parts cost what sellers ask, not what buyers offer.
+        Market.Data data = new Market.Data(market, Map.of("golden gun", 700.0), Map.of());
+        assertEquals(9, Market.cost(data, "obsidian"));
+        assertEquals(700, Market.cost(data, "golden gun"));
+        assertEquals(-1, Market.cost(data, "crypt cache"));
         assertEquals("Crypt Cache", Market.name("crypt_cache_item"));
         assertEquals("Golden Hot Potato Book", Market.name("golden_hot_potato_book"));
     }

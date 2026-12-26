@@ -8,15 +8,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
+import net.minecraft.util.Util;
 
 /** One HUD tile. Text is refreshed per tick, so a frame only draws. */
 enum Widget {
-    TOP_BAR("Top bar", 0.5f, 0.1f, true, Widget::topBar),
     FPS("FPS", 0.2f, mc -> String.valueOf(mc.getFps())),
     PING("Ping", 0.27f, Widget::ping),
     POSITION("Position", 0.34f, Widget::position),
@@ -49,6 +48,7 @@ enum Widget {
     PROTECTOR("Protector", 0.9f, false, mc -> Widget.protector()),
     INVENTORY("Inventory", 1, 0.75f, false, mc -> mc.player == null ? "" : "shown"),
     ORDERS("Orders", 1, 0.95f, false, mc -> Widget.orders()),
+    COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
     static final ServerInfo INFO = new ServerInfo();
@@ -63,6 +63,8 @@ enum Widget {
     static String bossHealth = "";
     private static final int MARGIN = 4;
     private static final int SLOT = 18;
+    private static final long PING_EVERY = 2000;
+    private static long pinged;
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     static final Prices PRICES = new Prices();
     static final Loot LOOTED = new Loot(item -> PRICES.of(Prices.name(item)));
@@ -83,7 +85,7 @@ enum Widget {
     static final Dps FIGHT = new Dps();
     static final Goals GOAL_LIST = new Goals();
     static final Sacks SACKS = new Sacks();
-    static final Recipes RECIPES = new Recipes(PRICES::of);
+    static final Recipes RECIPES = new Recipes(PRICES::cost, PRICES::of);
     static final KillTimes KILLS = new KillTimes();
     static final SlayerTimer SLAYER_TIMER = new SlayerTimer();
     static final Catalog CATALOG = new Catalog();
@@ -156,7 +158,7 @@ enum Widget {
     private int fullWidth(Minecraft mc) {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
-        return this == TOP_BAR ? mc.font.width(value.isEmpty() ? label : value) + 12 : mc.font.width(label) + mc.font.width(value) + 16;
+        return mc.font.width(label) + mc.font.width(value) + 16;
     }
 
     /** Saved as a share of the free space, so tiles stay on screen at any size. */
@@ -201,8 +203,6 @@ enum Widget {
         } else if (!lines.isEmpty()) {
             g.text(mc.font, label, 7, 4, from);
             for (int i = 0; i < lines.size(); i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
-        } else if (this == TOP_BAR) {
-            g.text(mc.font, value.isEmpty() ? label : value, 7, 4, 0xFFFFFFFF);
         } else {
             g.text(mc.font, label, 7, 4, 0xFF9A9AAE);
             g.text(mc.font, value, 11 + mc.font.width(label), 4, 0xFFFFFFFF);
@@ -260,12 +260,8 @@ enum Widget {
         return BOSS_TIMER.update(mc);
     }
 
-    private static String topBar(Minecraft mc) {
-        return Stream.concat(INFO.parts(Widget::inTopBar), inTopBar("cooldowns") ? COOLDOWNS.parts() : Stream.empty()).collect(Collectors.joining(" §8| §f"));
-    }
-
-    private static boolean inTopBar(String part) {
-        return !Eclipse.CONFIG.get(TOP_BAR.key + "." + part, "").equals("Hidden");
+    private static String cooldowns() {
+        return COOLDOWNS.text();
     }
 
     private static String profit(Minecraft mc) {
@@ -401,9 +397,16 @@ enum Widget {
         return "%.1f".formatted(SERVER.tps());
     }
 
+    /** Asks as the F3 chart does, because DragSim's tab list says 0 for everyone. */
     static String ping(Minecraft mc) {
-        var info = mc.getConnection() == null || mc.player == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
-        return info == null ? "-" : info.getLatency() + " ms";
+        if (mc.getConnection() == null || mc.player == null) return "-";
+        long now = Util.getMillis();
+        if (now - pinged >= PING_EVERY) {
+            pinged = now;
+            mc.getConnection().send(new ServerboundPingRequestPacket(now));
+        }
+        var answers = mc.getDebugOverlay().getPingLogger();
+        return answers.size() == 0 ? "-" : answers.get(answers.size() - 1) + " ms";
     }
 
     private static String position(Minecraft mc) {

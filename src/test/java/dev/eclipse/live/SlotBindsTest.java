@@ -31,7 +31,7 @@ final class SlotBindsTest {
 
     @Test
     void findsWhatAnItemIsUsedIn() {
-        var known = Map.of("block", new Recipe(1, Map.of("ingot", 9)), "axe", new Recipe(1, Map.of("ingot", 3, "stick", 2)), "chest", new Recipe(1, Map.of("plank", 8)));
+        var known = Map.of("block", new Recipe(1, Map.of("ingot", 9L)), "axe", new Recipe(1, Map.of("ingot", 3L, "stick", 2L)), "chest", new Recipe(1, Map.of("plank", 8L)));
         assertEquals(List.of("axe", "block"), Recipes.uses("ingot", known));
     }
 
@@ -40,11 +40,12 @@ final class SlotBindsTest {
         ServerInfo info = new ServerInfo();
         info.sidebar(List.of("Carrot Buff: 12m 3s", "Booster: None"));
         info.tab(Stream.of("Alex"));
-        assertEquals(List.of("§6Carrot 12m 3s"), info.parts(part -> true).toList());
+        assertEquals("12m 3s", info.carrot());
+        assertEquals("", info.booster());
         info.sidebar(List.of("Booster: Coin Booster"));
         info.tab(Stream.of("Alex"));
-        assertEquals(List.of("§dCoin Booster"), info.parts(part -> true).toList());
+        assertEquals("Coin Booster", info.booster());
         info.tab(Stream.of("✦ Coin Booster 1h 20m"));
-        assertEquals(List.of("§dCoin Booster 1h 20m"), info.parts(part -> true).toList());
+        assertEquals("Coin Booster 1h 20m", info.booster());
     }
 }

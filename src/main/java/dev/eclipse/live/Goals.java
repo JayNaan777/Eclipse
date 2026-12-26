@@ -37,7 +37,7 @@ final class Goals {
             for (var stack : mc.player.getInventory()) if (!stack.isEmpty() && Prices.name(stack).equals(item)) count += stack.getCount();
             return count;
         };
-        text = String.join("\n", lines(wanted.pairs(), have, Widget.RECIPES::of, Widget.PRICES::of));
+        text = String.join("\n", lines(wanted.pairs(), have, Widget.RECIPES::of, Widget.PRICES::cost));
         wanted.pairs().forEach((item, count) -> {
             if (have.applyAsLong(item) < Text.amount(count)) open.add(item);
             else if (open.remove(item)) {

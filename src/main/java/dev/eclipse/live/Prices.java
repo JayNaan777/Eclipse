@@ -115,6 +115,12 @@ final class Prices {
         return live >= 0 ? live : remembered(name);
     }
 
+    /** What you pay for one. In the bazaar that can be much more than what you get for it. */
+    double cost(String name) {
+        double live = Eclipse.CONFIG.on("ironman", false) || own.pairs().containsKey(name) ? -1 : Widget.MARKET.cost(name);
+        return live >= 0 ? live : of(name);
+    }
+
     /** Your own price, or the lowest one you saw. */
     private double remembered(String name) {
         String mine = own.pairs().get(name);

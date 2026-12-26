@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -62,9 +63,14 @@ final class Bazaar {
     }
 
     // shortcut: the usual SkyBlock wording, adjust if DragSim words it differently
-    private static final Pattern SIDE = Pattern.compile("(?i)(buy|sell)(?: order| offer)?:? (?:[\\d,]+x )?(.+?)(?: x[\\d,]+)?");
-    private static final Pattern SIDE_LINE = Pattern.compile("(?i)\\W*(buy) order\\b.*|\\W*sell offer\\b.*");
-    private static final Pattern PRICE = Pattern.compile("(?i)\\W*(?:price per unit|unit price|price each|per unit):? ?([\\d,.]*\\d[kmb]?)\\b.*");
+    private static final Pattern SIDE = Pattern.compile("(?i)\\W*(buy|sell)(?:ing)?(?: order| offer)?\\W+(?:[\\d,]+x )?(.+?)(?: \\(?x[\\d,]+\\)?)?");
+    /** The item is in the description then. */
+    private static final Pattern SIDE_ONLY = Pattern.compile("(?i)\\W*(?:buy|sell) (?:order|offer)\\W*");
+    private static final Pattern SIDE_LINE = Pattern.compile("(?i)\\W*(?:(?:order )?(?:type|side)\\W+)?(buy|sell)(?:ing)?(?: (?:order|offer)\\b.*|\\W*)");
+    private static final Pattern ITEM_LINE = Pattern.compile("(?i)\\W*(?:item|product)\\W+(?:[\\d,]+x )?(.+?)(?: x[\\d,]+)?");
+    /** The surest first: a plain price can also be that of all together. */
+    private static final List<Pattern> PRICES = Stream.of("\\W*(?:(?:unit )?price per (?:unit|item)|unit price|price each|per unit|each)\\W+N\\b.*", ".*?\\bN(?: coins?)? (?:each|per unit|per item)\\b.*", "\\W*price\\W+N\\b.*")
+        .map(wording -> Pattern.compile("(?i)" + wording.replace("N", "(\\d[\\d,.]*(?<=\\d)[kmb]?)"))).toList();
     private static final Pattern FILLED = Pattern.compile("(?i).*filled.*\\b100(?:\\.0+)?%.*");
     private static final Pattern SETUP = Pattern.compile("(?i)\\[bazaar] (?:(buy) order|sell offer) setup\\W+(?:([\\d,]+)x )?(.+?) for ([\\d,.]*\\d) coins.*");
     private static final Pattern DONE = Pattern.compile("(?i)\\[bazaar] your (?:(buy) order|sell offer) for (?:[\\d,]+x )?(.+?) was .*filled.*");
@@ -293,7 +299,7 @@ final class Bazaar {
     }
 
     static boolean isOrders(String title) {
-        return Text.clean(title).matches(".*\\b(?:bazaar|your|my|manage) orders\\b.*");
+        return Text.clean(title).matches(".*\\borders\\b.*");
     }
 
     static Order order(ItemStack stack) {
@@ -306,18 +312,22 @@ final class Bazaar {
     static Order order(String name, List<String> lore, String id) {
         String price = price(lore);
         if (price.isEmpty() || lore.stream().anyMatch(line -> FILLED.matcher(line).matches())) return null;
+        if (SIDE_ONLY.matcher(name).matches()) {
+            String item = lore.stream().map(ITEM_LINE::matcher).filter(Matcher::matches).map(found -> found.group(1)).findFirst().orElse(id.isEmpty() ? "" : Market.name(Market.id(id)));
+            return item.isEmpty() ? null : new Order(Text.clean(name).contains("buy"), item, price, Market.id(id.isEmpty() ? item : id));
+        }
         Matcher side = SIDE.matcher(name);
         if (side.matches()) return new Order(side.group(1).equalsIgnoreCase("buy"), side.group(2), price, Market.id(id.isEmpty() ? side.group(2) : id));
         for (String line : lore) {
             Matcher found = SIDE_LINE.matcher(line);
-            if (found.matches()) return new Order(found.group(1) != null, name, price, Market.id(id.isEmpty() ? name : id));
+            if (found.matches()) return new Order(found.group(1).equalsIgnoreCase("buy"), name, price, Market.id(id.isEmpty() ? name : id));
         }
         return null;
     }
 
     private static String price(List<String> lore) {
-        for (String line : lore) {
-            Matcher found = PRICE.matcher(line);
+        for (Pattern wording : PRICES) for (String line : lore) {
+            Matcher found = wording.matcher(line);
             if (found.matches() && Text.amount(found.group(1)) > 0) return found.group(1);
         }
         return "";

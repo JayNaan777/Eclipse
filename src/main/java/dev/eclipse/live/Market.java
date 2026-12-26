@@ -121,8 +121,12 @@ final class Market {
         return best != null && best.bid > 0 ? best.bid : data.lowest.getOrDefault(name, -1.0);
     }
 
+    double cost(String name) {
+        return Eclipse.CONFIG.on("market_prices", true) ? cost(data, name) : -1;
+    }
+
     /** What one costs right now: the lowest sell offer, or else the lowest price in the auction house, or -1. */
-    private static double cost(Data data, String name) {
+    static double cost(Data data, String name) {
         Best best = data.bazaar.get(id(name));
         return best != null && best.ask > 0 ? best.ask : data.lowest.getOrDefault(name, -1.0);
     }
@@ -176,9 +180,16 @@ final class Market {
     static CompletableFuture<String> get(String what) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url).resolve(what)).timeout(Duration.ofSeconds(20)).header("User-Agent", "Eclipse").header("Accept", "application/json").header("Accept-Encoding", "gzip").build();
         return HTTP.sendAsync(request, BodyHandlers.ofByteArray()).thenApply(answer -> {
-            if (answer.statusCode() != 200) throw new IllegalStateException("it answered " + answer.statusCode());
-            return text(answer.body(), answer.headers().firstValue("Content-Encoding").orElse(""));
+            String body = text(answer.body(), answer.headers().firstValue("Content-Encoding").orElse(""));
+            if (answer.statusCode() != 200) throw new IllegalStateException(refusal(answer.statusCode(), body));
+            return body;
         });
+    }
+
+    /** The site says why, such as "No DragSim player found by that name." */
+    static String refusal(int status, String body) {
+        Matcher reason = Pattern.compile("\"error\"\\s*:\\s*\"([^\"]{1,120})\"").matcher(body);
+        return reason.find() ? reason.group(1) : "it answered " + status;
     }
 
     static String why(Throwable error) {

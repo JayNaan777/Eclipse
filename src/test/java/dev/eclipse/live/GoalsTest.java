@@ -17,7 +17,7 @@ final class GoalsTest {
     @Test
     void listsWhatIsMissing() {
         Map<String, Long> have = Map.of("arrow", 1L, "stick", 9L, "flint", 1L, "null ovoid", 600L);
-        Map<String, Recipe> recipes = Map.of("arrow", new Recipe(4, new TreeMap<>(Map.of("flint", 1, "stick", 1))), "null ovoid", new Recipe(1, Map.of("stick", 1)));
+        Map<String, Recipe> recipes = Map.of("arrow", new Recipe(4, new TreeMap<>(Map.of("flint", 1L, "stick", 1L))), "null ovoid", new Recipe(1, Map.of("stick", 1L)));
         // Eight more arrows take two crafts.
         assertEquals(List.of("§farrow 1/9", "  §fflint 1/2", "  §astick 9/2"), Goals.lines(Map.of("arrow", "9"), item -> have.getOrDefault(item, 0L), recipes::get, item -> -1));
         assertEquals(List.of("§anull ovoid 600/500"), Goals.lines(Map.of("null ovoid", "500"), item -> have.getOrDefault(item, 0L), recipes::get, item -> -1));

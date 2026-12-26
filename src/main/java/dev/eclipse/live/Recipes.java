@@ -7,9 +7,9 @@ import dev.eclipse.Eclipse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +31,7 @@ final class Recipes implements TextList {
     /** How many it makes, and out of what. Names as Prices has them. */
     private static final int MOST_USES = 5;
 
-    record Recipe(int makes, Map<String, Integer> from) {}
+    record Recipe(int makes, Map<String, Long> from) {}
 
     /** An item in a menu with rows of nine. */
     record Placed(int slot, String name, int count) {}
@@ -40,17 +40,45 @@ final class Recipes implements TextList {
     private static final Pattern LIST = Pattern.compile(".*recipe.*\\d+\\s*/\\s*\\d+.*");
     private static final int EVERY = 5;
     private static final Gson GSON = new Gson();
+    private static final Map<String, Recipe> BUILT_IN = list(RecipeList.ALL);
+    /** The screen asks for the list in every frame. */
+    private static final long FRESH = 2000;
 
-    /** The price of one item, or less than 0 when unknown. */
+    /** What you pay for one item, or less than 0 when unknown. */
     private final ToDoubleFunction<String> price;
+    /** What you get for one, or less than 0 when unknown. */
+    private final ToDoubleFunction<String> worth;
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-recipes.json");
+    /** From the recipe menu. */
     private final Map<String, Recipe> known = load();
+    /** The same and the built-in ones. What the menu says counts more, because it is newer. */
+    private Map<String, Recipe> all;
     /** What the last page of the list had. A menu opened from there is the recipe of one of these. */
     private Set<String> listed = Set.of();
     private int ticks;
 
-    Recipes(ToDoubleFunction<String> price) {
-        this.price = price;
+    Recipes(ToDoubleFunction<String> price, ToDoubleFunction<String> worth) {
+        this.worth = worth;
+        // The forge also takes coins.
+        this.price = item -> item.equals("coins") ? 1 : price.applyAsDouble(item);
+        refresh();
+    }
+
+    private void refresh() {
+        all = new HashMap<>(BUILT_IN);
+        all.putAll(known);
+    }
+
+    /** "Ladder=3=7 Stick" on each line. */
+    static Map<String, Recipe> list(String text) {
+        Map<String, Recipe> recipes = new HashMap<>();
+        for (String line : text.lines().toList()) {
+            String[] parts = line.split("=");
+            Map<String, Long> from = new TreeMap<>();
+            for (String part : parts[2].split(",")) from.merge(Prices.name(part.substring(part.indexOf(' ') + 1)), Long.parseLong(part.substring(0, part.indexOf(' '))), Long::sum);
+            recipes.put(Prices.name(parts[0]), new Recipe(Integer.parseInt(parts[1]), from));
+        }
+        return recipes;
     }
 
     void tick(Minecraft mc) {
@@ -80,8 +108,8 @@ final class Recipes implements TextList {
     /** The recipe in a menu, or null when it is something else. */
     static Map.Entry<String, Recipe> read(List<Placed> items, Set<String> listed) {
         Placed result = items.stream().filter(item -> item.slot % 9 > 4 && item.slot < 45 && listed.contains(item.name)).reduce((a, b) -> b).orElse(null);
-        Map<String, Integer> from = new TreeMap<>();
-        for (Placed item : items) if (item.slot % 9 < 4 && item.slot >= 9 && item.slot < 45) from.merge(item.name, item.count, Integer::sum);
+        Map<String, Long> from = new TreeMap<>();
+        for (Placed item : items) if (item.slot % 9 < 4 && item.slot >= 9 && item.slot < 45) from.merge(item.name, (long) item.count, Long::sum);
         return result == null || from.isEmpty() ? null : Map.entry(result.name, new Recipe(result.count, from));
     }
 
@@ -103,13 +131,20 @@ final class Recipes implements TextList {
 
     /** What sells for more than its parts cost, the most first. */
     final TextList paying = new TextList() {
+        private Map<String, String> lines = Map.of();
+        private long at;
+
         @Override
         public List<String> phrases() {
-            return known.keySet().stream().filter(item -> profit(item) > 0).sorted(Comparator.comparingDouble(item -> -profit(item))).map(this::line).toList();
-        }
-
-        private String line(String item) {
-            return item + ", +" + DamageNumbers.compact(Math.round(profit(item))) + " (" + Math.round(100 * profit(item) / cost(item)) + "%)";
+            long now = System.nanoTime() / 1_000_000;
+            if (lines.isEmpty() || now - at > FRESH) {
+                at = now;
+                Map<String, Double> profits = new HashMap<>();
+                for (String item : all.keySet()) if (profit(item) > 0) profits.put(item, profit(item));
+                lines = new LinkedHashMap<>();
+                profits.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed()).forEach(item -> lines.put(item.getKey() + ", +" + DamageNumbers.compact(Math.round(item.getValue())) + " (" + Math.round(100 * item.getValue() / cost(item.getKey())) + "%)", item.getKey()));
+            }
+            return List.copyOf(lines.keySet());
         }
 
         @Override
@@ -123,10 +158,12 @@ final class Recipes implements TextList {
         }
 
         @Override
-        public void remove(String line) {
-            known.keySet().removeIf(item -> profit(item) > 0 && line(item).equals(line));
-            save();
+        public boolean canRemove() {
+            return false;
         }
+
+        @Override
+        public void remove(String line) {}
 
         @Override
         public String action() {
@@ -135,12 +172,12 @@ final class Recipes implements TextList {
 
         @Override
         public boolean use(String line) {
-            return known.keySet().stream().filter(item -> line(item).equals(line)).findFirst().filter(Recipes::collect).isPresent();
+            return lines.containsKey(line) && collect(lines.get(line));
         }
     };
 
     private double profit(String item) {
-        return profit(price.applyAsDouble(item), cost(item));
+        return profit(worth.applyAsDouble(item), cost(item));
     }
 
     /** What is left after buying the parts, or 0 when a price is missing. */
@@ -148,35 +185,40 @@ final class Recipes implements TextList {
         return price < 0 || cost <= 0 ? 0 : price - cost;
     }
 
-    /** Or null when it was never opened. */
+    /** Or null when unknown. */
     Recipe of(String item) {
-        return known.get(item);
+        return all.get(item);
     }
 
     List<String> uses(String item) {
-        return uses(item, known);
+        return uses(item, all);
     }
 
     /** Or -1 when unknown. */
     double cost(String item) {
-        return cost(item, known, price, new HashSet<>());
+        return cost(item, all, price, new HashSet<>());
     }
 
     Set<String> items() {
-        return known.keySet();
+        return all.keySet();
     }
 
     /** The cost, and with Shift what goes in. */
     void tooltip(Minecraft mc, ItemStack stack, List<Component> lines) {
         String name = stack.isEmpty() ? "" : Prices.name(stack);
         if (name.isEmpty() || !Eclipse.CONFIG.on("recipes", true)) return;
-        if (mc.hasShiftDown()) uses(name, known).stream().limit(MOST_USES).forEach(item -> lines.add(Component.literal("Used in " + item).withStyle(ChatFormatting.GRAY)));
-        Recipe recipe = known.get(name);
+        if (mc.hasShiftDown()) uses(name, all).stream().limit(MOST_USES).forEach(item -> lines.add(Component.literal("Used in " + item).withStyle(ChatFormatting.GRAY)));
+        Recipe recipe = all.get(name);
         if (recipe == null) return;
         double cost = cost(name);
-        lines.add(Component.literal("Crafting costs " + (cost < 0 ? "?" : DamageNumbers.compact(Math.round(cost)))).withStyle(ChatFormatting.GOLD));
+        lines.add(Component.literal("Crafting costs " + (cost < 0 ? "?, no price for " + unpriced(recipe) : DamageNumbers.compact(Math.round(cost)))).withStyle(ChatFormatting.GOLD));
         if (!mc.hasShiftDown()) return;
         recipe.from.forEach((part, count) -> lines.add(Component.literal("  " + count + "x " + part + worth(part, count)).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /** The first part that is not for sale and cannot be crafted from what is. */
+    private String unpriced(Recipe recipe) {
+        return recipe.from.keySet().stream().filter(part -> price.applyAsDouble(part) < 0 && cost(part) < 0).findFirst().orElse("a part");
     }
 
     @Override
@@ -225,12 +267,13 @@ final class Recipes implements TextList {
         return known.entrySet().stream().filter(entry -> entry.getValue().from.containsKey(item)).map(Map.Entry::getKey).sorted().toList();
     }
 
-    private String worth(String part, int count) {
+    private String worth(String part, long count) {
         double each = price.applyAsDouble(part);
         return each < 0 ? "" : ", " + DamageNumbers.compact(Math.round(each * count));
     }
 
     private void save() {
+        refresh();
         try {
             Files.writeString(file, GSON.toJson(known));
         } catch (IOException e) {
