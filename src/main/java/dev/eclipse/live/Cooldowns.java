@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
+import java.util.stream.Collectors;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -55,9 +55,9 @@ final class Cooldowns {
         else if (line.toLowerCase(Locale.ROOT).contains("have enough mana")) ends.remove(last);
     }
 
-    Stream<String> parts() {
+    String text() {
         long now = System.nanoTime() / 1_000_000;
-        return ends.entrySet().stream().map(entry -> entry.getKey() + " §c%.1fs".formatted(Math.max(0, entry.getValue() - now) / 1000.0));
+        return ends.entrySet().stream().map(entry -> entry.getKey() + " §c%.1fs".formatted(Math.max(0, entry.getValue() - now) / 1000.0)).collect(Collectors.joining(" §8| §f"));
     }
 
     /** The first right-click ability with a cooldown, or null. */

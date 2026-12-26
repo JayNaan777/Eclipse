@@ -56,7 +56,7 @@ final class ProfilePage extends Screen {
         Market.get("player/" + player + "?mode=main").thenApply(answer -> JsonParser.parseString(answer).getAsJsonObject()).whenComplete((answer, error) -> mc.execute(() -> {
             JsonObject found = error == null ? object(answer, "profile") : new JsonObject();
             if (error != null) told = "Could not load it: " + Market.why(error);
-            else if (found.isEmpty()) told = "No profile with this name";
+            else if (found.isEmpty()) told = "DragSim's site has no saved profile for " + player;
             else {
                 profile = found;
                 read(() -> {

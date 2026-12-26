@@ -5,11 +5,11 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 ## HUD
 
-The top bar shows your area, purse, magic find (MF), active pet and running right-click cooldowns. The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background.
+The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background.
 
-The top bar stays hidden when there is nothing to show, and its settings let you leave parts out.
+The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
 
-The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Disturbed, Boss health, Zealots, Protector, Inventory and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
+The Ping tile measures how long the server takes to answer, every two seconds.
 
 The Boss tile times a fight while the boss bar is up, with the health left, then shows how long ago it ended.
 
@@ -47,7 +47,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Profit per boss** (in the settings of the Boss tile) counts what you pick up in the 20 seconds after a boss or slayer boss dies, with the prices Eclipse knows. **Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone. It counts Zealots and Crypt Caches the same way, and takes off what a cache would have sold for.
 
-**Crafting cost:** open a recipe in `/recipe` once and Eclipse remembers it. The item then says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost, before the market's fees. **Goal** next to a recipe puts it on the Goals tile.
+**Crafting cost:** Eclipse knows over 500 recipes of `/recipe` and `/forge`. A recipe you open in `/recipe` counts more than the built-in one. The item says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost, before the market's fees. **Goal** next to a recipe puts it on the Goals tile.
 
 **Kills** counts what you kill by name and how many that makes per hour. It counts while you get Combat XP.
 
@@ -99,7 +99,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Slayer alert** and **Dragon alert** show a banner when a boss spawns. The slayer alert can also pick a hotbar slot for the boss and another one afterwards. The Boss tile keeps your best kill times.
 
-**Pet keys:** `k > golden dragon` opens the pet menu and picks that pet when you press K. It goes through the pages until it finds it.
+**Pet keys:** type a pet, click the button next to it and press a key. That key then opens the pet menu and picks the pet. It goes through the pages until it finds it.
 
 **Auto clicker** clicks while you hold the mouse button, but not while you mine a block. It is off until you switch it on. It plays for you, so make sure your server allows it.
 
@@ -127,7 +127,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **AFK rewards** opens `/afk` again when the server closes it. Close it yourself with Esc and it stays closed.
 
-**Command keys** give a key a command, such as `k /warp hub`. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `k /pc {pos}`.
+**Command keys** give a key a command: type the command, click the button on its right and press the key. Escape keeps the old key. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `/pc {pos}`.
 
 **Drop scenes** plays a short film for the rarest drops. Each one has its own: ash becomes a phoenix and falls apart into ash again, a scythe blade breaks out of the Atoned Horror's axe while you fight, a Scatha runs into a lasso, end crystals bring a dragon back to life. You can play every film from the menu at any time.
 
@@ -194,7 +194,7 @@ Eclipse knows how DragSim words most of its messages and menus. If something is 
 
 If a module runs into an error, only that module stops, and a red chat message names it.
 
-If something never shows up on your server, open **Developer, Copy server text**. It copies how the server words its sidebar, tab list, boss bars, held item, chest titles and messages, so the pattern can be corrected. Player chat should be left out, but read it before you share it, because names or a stray message can be in it.
+If something never shows up on your server, open **Developer, Copy server text**. It copies how the server words its sidebar, tab list, boss bars, held item, chest titles, bazaar and recipe menus, and messages, so the pattern can be corrected. Player chat should be left out, but read it before you share it, because names or a stray message can be in it.
 
 ## Developer mode
 Every push builds the mod and replaces `eclipse.jar` in the `dev` release. With developer mode on, the game

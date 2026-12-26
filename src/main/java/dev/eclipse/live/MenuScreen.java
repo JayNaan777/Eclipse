@@ -44,12 +44,21 @@ final class MenuScreen extends Screen {
             this(name, key, unit, fallback, List.of(), range, null);
         }
 
+        /** One that takes the next key you press. */
+        Option(String name, String key, String fallback) {
+            this(name, key, "", fallback, null, null, null);
+        }
+
         Option(String name, Supplier<Screen> screen) {
             this(name, null, "", "Open", List.of(), null, screen);
         }
 
         String value() {
             return key == null ? fallback : Eclipse.CONFIG.get(key, fallback);
+        }
+
+        String shown() {
+            return choices == null ? Keys.shown(value()) : value() + unit;
         }
 
         double number() {
@@ -94,6 +103,8 @@ final class MenuScreen extends Screen {
     private Shade shade = Shade.AMBER;
     private int accent;
     private Module expanded;
+    /** The setting that takes the next key. */
+    private Choice waiting;
     private List<IntFunction<AbstractWidget>> lines = List.of();
     private int left;
     private int top;
@@ -109,8 +120,7 @@ final class MenuScreen extends Screen {
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
                 new Option("Menu colour", "menu.colour", "", "Amber", Shade.NAMES),
                 new Option("Background", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
-            tile(Widget.TOP_BAR, "Purse, area, pet, boosters and more",
-                part("Area", "area"), part("Purse", "purse"), part("Gems", "gems"), part("Magic find", "magic_find"), part("Pet", "pet"), part("Arrows", "arrows"), part("Carrot buff", "carrot"), part("Booster", "booster"), part("Cooldowns", "cooldowns"),
+            tile(Widget.COOLDOWN, "Until a right-click ability is ready",
                 new Option("Sound when an ability is ready", "cooldowns.sound", "", "Off", ChatAlerts.SOUNDS)),
             tile(Widget.FPS, "Frames per second"),
             tile(Widget.PING, "Delay to the server"),
@@ -198,9 +208,9 @@ final class MenuScreen extends Screen {
                 new Option("Crit colour", "damage_numbers.crit", "", "Amber", Shade.NAMES)),
             new Module(Category.SKYBLOCK, "Item rarity", "Colours slots by rarity", "rarity", true),
             new Module(Category.SKYBLOCK, "Slot lock", "Point at a slot and press L", "slot_lock", true,
-                new Option("Key", "slot_lock.key", "", "L", Keys.NAMES)),
+                new Option("Key", "slot_lock.key", "L")),
             new Module(Category.SKYBLOCK, "Slot binds", "Shift-click swaps with the hotbar", "slot_binds", true,
-                new Option("Key, over one slot and then the other", "slot_binds.key", "", "K", Keys.NAMES)),
+                new Option("Key, over one slot and then the other", "slot_binds.key", "K")),
             new Module(Category.SKYBLOCK, "Armor guard", "Locks the armor you wear", "armor_guard", false),
             new Module(Category.SKYBLOCK, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
             new Module(Category.SKYBLOCK, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
@@ -254,7 +264,7 @@ final class MenuScreen extends Screen {
             new Module(Category.SKYBLOCK, "Cheap offers", "Green frame in the auction house", "bargains", true,
                 new Option("Cheaper by", "bargains.percent", "%", "30", new Range(1, 95, 1))),
             new Module(Category.SKYBLOCK, "Crafting cost", "Learns recipes you open in /recipe", "recipes", true,
-                new Option("Learned recipes", () -> new PhraseScreen("Learned recipes", "Open a recipe in /recipe and it shows up here", Widget.RECIPES)),
+                new Option("Learned recipes", () -> new PhraseScreen("Learned recipes", "Eclipse knows most. Others you open in /recipe show up here", Widget.RECIPES)),
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting", "Items that sell for more than their parts cost, before fees", Widget.RECIPES.paying))),
             new Module(Category.SKYBLOCK, "Sacks", "Shows how much of an item is in them", "sacks", true,
                 new Option("What is in them", () -> new PhraseScreen("Sacks", "Open a sack and its items show up here", Widget.SACKS))),
@@ -286,7 +296,7 @@ final class MenuScreen extends Screen {
             new Module(Category.BAZAAR, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
             new Module(Category.BAZAAR, "Auction deals", "Listed for less than it sells for", () -> new PhraseScreen("Auction deals", "Nothing much cheaper than usual right now", Widget.MARKET.deals)),
             new Module(Category.SKYBLOCK, "Market key", "Point at an item to look it up", "market_key", true,
-                new Option("Key", "market_key.key", "", "O", Keys.NAMES),
+                new Option("Key", "market_key.key", "O"),
                 new Option("Opens", "market_key.opens", "", "Auction house", List.of("Auction house", "Bazaar", "Price graph", "Item page"))),
             new Module(Category.SKYBLOCK, "Item list", "All items beside your inventory", "item_list", true,
                 new Option("Beside", "item_list.beside", "", "Inventory", List.of("Inventory", "Every menu")),
@@ -297,11 +307,11 @@ final class MenuScreen extends Screen {
             new Module(Category.SKYBLOCK, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
                 new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, 20, 1)),
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
-            new Module(Category.SKYBLOCK, "Pet keys", "One key press picks one pet", () -> new PhraseScreen("Pet keys", "Type a key and a pet, such as k > golden dragon", petKeys)),
+            new Module(Category.SKYBLOCK, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
             new Module(Category.SKYBLOCK, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
             new Module(Category.SKYBLOCK, "AFK rewards", "Opens /afk again when it closes", "afk_rewards", false),
             new Module(Category.SKYBLOCK, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
-            new Module(Category.SKYBLOCK, "Command keys", "One key press sends one command", () -> new PhraseScreen("Command keys", "Type a key and a command, such as k /warp hub", commandKeys)),
+            new Module(Category.SKYBLOCK, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "A command, such as /warp hub", commandKeys, " ")),
             new Module(Category.SKYBLOCK, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
             new Module(Category.SKYBLOCK, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
@@ -314,10 +324,10 @@ final class MenuScreen extends Screen {
             new Module(Category.SKYBLOCK, "Sign Enter", "Enter finishes a sign", "sign_enter", false),
             new Module(Category.WORLD, "Fullbright", "See in the dark", "fullbright", false),
             new Module(Category.WORLD, "Zoom", "Hold a key to look closer", "zoom", false,
-                new Option("Key", "zoom.key", "", "C", Keys.NAMES),
+                new Option("Key", "zoom.key", "C"),
                 new Option("Times", "zoom.times", "x", "4", new Range(1, 20, 0.5))),
             new Module(Category.WORLD, "Freelook", "Hold a key to look around", "freelook", false,
-                new Option("Key", "freelook.key", "", "Left Alt", Keys.NAMES)),
+                new Option("Key", "freelook.key", "Left Alt")),
             new Module(Category.WORLD, "Camera", "Third person and hit shake", "camera", false,
                 new Option("Distance", "camera.distance", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Skip the front view", "camera.no_front", "", "Off", List.of("Off", "On")),
@@ -356,7 +366,7 @@ final class MenuScreen extends Screen {
             new Module(Category.WORLD, "Last death", "Marks where you died for two minutes", "last_death", true),
             new Module(Category.WORLD, "Route", "Spots in order, such as veins to mine", "route", false,
                 new Option("Your routes", () -> new PhraseScreen("Routes", "Type a name for a new route, then add spots with the key", routes)),
-                new Option("Key to add a spot", "route.key", "", "N", Keys.NAMES),
+                new Option("Key to add a spot", "route.key", "N"),
                 new Option("Next one within", "route.within", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Paste a route", () -> told("Paste a route", routes.paste(minecraft))),
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
@@ -387,7 +397,7 @@ final class MenuScreen extends Screen {
     private Screen copy(ServerText serverText) {
         minecraft.keyboardHandler.setClipboard(serverText.collect(minecraft));
         return new AlertScreen(() -> minecraft.setScreen(this), Component.literal("Copied to your clipboard"),
-            Component.literal("Sidebar, tab list, boss bars, held item, chest titles and server messages. Player chat should be left out, but names or a stray message can be in it, so read it before you share it."));
+            Component.literal("Sidebar, tab list, boss bars, held item, chest titles, the last bazaar and recipe menus and server messages. Player chat should be left out, but names or a stray message can be in it, so read it before you share it."));
     }
 
     private static Option sound(String key, String fallback) {
@@ -396,10 +406,6 @@ final class MenuScreen extends Screen {
 
     private static Option chatter(String name, ServerChatter kind) {
         return new Option(name, kind.key, "", "Hidden", List.of("Hidden", "Shown"));
-    }
-
-    private static Option part(String name, String key) {
-        return new Option(name, Widget.TOP_BAR.key + "." + key, "", "Shown", List.of("Shown", "Hidden"));
     }
 
     private static Module tile(Widget widget, String about, Option... more) {
@@ -452,6 +458,7 @@ final class MenuScreen extends Screen {
     private void list() {
         shown.forEach(this::removeWidget);
         shown.clear();
+        waiting = null;
         lines = new ArrayList<>();
         for (Module module : modules()) {
             lines.add(y -> new Card(module, y));
@@ -503,6 +510,19 @@ final class MenuScreen extends Screen {
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         first -= (int) Math.signum(scrollY);
         list();
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (waiting == null) return super.keyPressed(event);
+        String key = event.isEscape() ? "" : Keys.name(event);
+        if (!key.isEmpty()) {
+            Eclipse.CONFIG.set(waiting.option.key, key);
+            Eclipse.CONFIG.save();
+            waiting.setMessage(Choice.label(waiting.option));
+        }
+        waiting = null;
         return true;
     }
 
@@ -634,13 +654,17 @@ final class MenuScreen extends Screen {
         }
 
         private static Component label(Option option) {
-            return Component.literal(option.name + (option.screen != null ? "..." : ": " + option.value() + option.unit));
+            return Component.literal(option.name + (option.screen != null ? "..." : ": " + option.shown()));
         }
 
         @Override
         public void onPress(InputWithModifiers input) {
             if (option.screen != null) {
                 minecraft.setScreen(option.screen.get());
+                return;
+            }
+            if (option.choices == null) {
+                waiting = waiting == this ? null : this;
                 return;
             }
             // A value typed into the file by hand is not found, so this starts at the first choice.
@@ -653,7 +677,7 @@ final class MenuScreen extends Screen {
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? 0xFF303040 : 0xFF15151E);
             g.text(font, option.name, getX() + 8, getY() + 8, GREY);
-            String value = option.value() + option.unit;
+            String value = waiting == this ? "Press a key" : option.shown();
             g.text(font, value, getRight() - 8 - font.width(value), getY() + 8, accent);
         }
 

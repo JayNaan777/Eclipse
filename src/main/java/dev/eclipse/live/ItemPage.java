@@ -23,6 +23,9 @@ final class ItemPage extends Screen {
     private List<String> uses = List.of();
     private List<FormattedCharSequence> lines = List.of();
     private int first;
+    /** From one row to the next. */
+    private int step = ROW;
+    private int usesTop;
 
     ItemPage(String item, Screen back) {
         super(Component.literal(Widget.CATALOG.title(Prices.name(item))));
@@ -38,11 +41,14 @@ final class ItemPage extends Screen {
         lines = getTooltipFromItem(minecraft, Widget.CATALOG.stack(item)).stream().flatMap(line -> line.getString().isEmpty() ? Stream.of(FormattedCharSequence.EMPTY) : font.split(line, width / 2 - 24).stream()).toList();
         int y = TOP + 14;
         if (recipe != null) {
+            // All parts have to be there, also in a small window.
+            step = Math.min(ROW, (height - 30 - y) / recipe.from().size());
             for (var part : recipe.from().entrySet()) y = row(part.getKey(), part.getValue(), y);
-            y += 16;
-        } else {
-            y += 34;
+            step = ROW;
+            y -= 18;
         }
+        usesTop = y + 20;
+        y += 34;
         for (String use : uses) y = row(use, 0, y);
 
         int x = width / 2 - 162;
@@ -61,15 +67,15 @@ final class ItemPage extends Screen {
     }
 
     /** A button to the page of another item. What does not fit is left out. */
-    private int row(String name, int count, int y) {
-        if (y + ROW > height - 30) return y;
-        double worth = Widget.PRICES.of(name) * Math.max(1, count);
+    private int row(String name, long count, int y) {
+        if (y + step > height - 30) return y;
+        double worth = count > 0 ? Widget.PRICES.cost(name) * count : Widget.PRICES.of(name);
         String text = (count > 0 ? "%,dx ".formatted(count) : "") + Widget.CATALOG.title(name) + (worth > 0 ? ", " + Market.coins(worth) : "");
         int wide = width - 10 - width / 2 - 22;
-        addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(text, wide - 8)), button -> minecraft.setScreen(new ItemPage(name, this))).bounds(width / 2 + 22, y, wide, 18).build());
+        addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(text, wide - 8)), button -> minecraft.setScreen(new ItemPage(name, this))).bounds(width / 2 + 22, y, wide, step - 2).build());
         ItemStack stack = Widget.CATALOG.stack(name);
         addRenderableOnly((g, mouseX, mouseY, delta) -> g.item(stack, width / 2 + 2, y + 1));
-        return y + ROW;
+        return y + step;
     }
 
     @Override
@@ -90,11 +96,10 @@ final class ItemPage extends Screen {
             g.text(font, "Recipe" + (recipe.makes() > 1 ? " for " + recipe.makes() : "") + (cost > 0 ? ", one costs " + Market.coins(cost) : ""), x, TOP, 0xFFFFC46B);
         } else {
             g.text(font, "Recipe", x, TOP, 0xFFFFC46B);
-            g.text(font, "Not seen yet. Open it once", x, TOP + 14, 0xFF9A9AAE);
+            g.text(font, "None known. Open it once", x, TOP + 14, 0xFF9A9AAE);
             g.text(font, "in /recipe to learn it.", x, TOP + 24, 0xFF9A9AAE);
         }
-        int y = TOP + (recipe == null ? 34 : 16 + recipe.from().size() * ROW);
-        if (!uses.isEmpty() && y + ROW + 14 <= height - 30) g.text(font, "Used in", x, y + 2, 0xFFFFC46B);
+        if (!uses.isEmpty() && usesTop + ROW + 14 <= height - 30) g.text(font, "Used in", x, usesTop + 2, 0xFFFFC46B);
     }
 
     @Override

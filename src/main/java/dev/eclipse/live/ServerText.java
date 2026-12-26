@@ -13,18 +13,38 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.component.ItemLore;
 
 /** Collects how the server words things, so patterns that do not fit can be corrected. */
 final class ServerText {
     private static final int LINES = 30;
+    private static final int MENUS = 5;
 
     /** Titles of the last chests, because none is open while the menu is. */
     private final List<String> titles = new ArrayList<>();
+    /** What is in the last bazaar and recipe menus, by title. Recipes without descriptions, or it would be too much to read. */
+    private final Map<String, List<String>> menus = new LinkedHashMap<>();
+    private int ticks;
 
     void tick(Minecraft mc) {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
         String title = screen.getTitle().getString();
+        // Only these menus, because what is in your chests is private. The items come a moment after the menu.
+        if (ticks++ % 10 == 0 && Text.clean(title).matches(".*(?:order|bazaar|offer|recipe).*")) {
+            List<String> items = new ArrayList<>();
+            boolean orders = !Text.clean(title).contains("recipe");
+            for (Slot slot : screen.getMenu().slots) {
+                String name = slot.container instanceof Inventory || !slot.hasItem() ? "" : slot.getItem().getHoverName().getString();
+                if (name.isBlank()) continue;
+                items.add(slot.index + ": " + slot.getItem().getCount() + "x " + name);
+                if (orders) slot.getItem().getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().forEach(line -> items.add("  " + line.getString()));
+            }
+            menus.remove(title);
+            menus.put(title, items);
+            if (menus.size() > MENUS) menus.remove(menus.keySet().iterator().next());
+        }
         if (titles.contains(title)) return;
         titles.add(title);
         if (titles.size() > LINES) titles.removeFirst();
@@ -50,6 +70,7 @@ final class ServerText {
         }
         parts.put("Held item", item);
         parts.put("Chest titles", titles);
+        menus.forEach((title, items) -> parts.put("Menu " + title, items));
         parts.put("Chat", ChatTabs.history(mc.gui.getChat()).stream().map(message -> message.content().getString()).filter(ServerText::fromServer).limit(LINES).toList());
         return write(parts);
     }

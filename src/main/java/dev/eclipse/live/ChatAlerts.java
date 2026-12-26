@@ -21,7 +21,6 @@ final class ChatAlerts {
     private static final long FADE = 500;
     private static final long FIRE_SALE = 10_000;
 
-    private final ServerInfo info;
     private final PhraseList spam;
     private final PhraseList own;
     private final Waypoints waypoints;
@@ -35,8 +34,7 @@ final class ChatAlerts {
     private long bannerEnds;
     private long fireSale = System.nanoTime() / 1_000_000 - FIRE_SALE;
 
-    ChatAlerts(ServerInfo info, PhraseList spam, PhraseList own, Waypoints waypoints, ChatReplies replies) {
-        this.info = info;
+    ChatAlerts(PhraseList spam, PhraseList own, Waypoints waypoints, ChatReplies replies) {
         this.spam = spam;
         this.own = own;
         this.waypoints = waypoints;
@@ -48,7 +46,6 @@ final class ChatAlerts {
         List<GuiMessage> fresh = fresh(history);
         for (GuiMessage message : fresh) {
             String text = message.content().getString();
-            info.chat(Text.plain(text));
             if (!spam.in(text)) waypoints.chat(mc, Text.plain(text));
             replies.chat(mc, Text.plain(text));
             lastDeath.chat(mc, Text.plain(text));

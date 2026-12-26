@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -17,10 +18,10 @@ import org.junit.jupiter.api.Test;
 
 final class RecipesTest {
     private static final Map<String, Recipe> KNOWN = Map.of(
-        "helmet", new Recipe(1, Map.of("umbrite", 5, "coagulant", 8)),
-        "coagulant", new Recipe(2, Map.of("goo", 4)),
-        "umbrite", new Recipe(1, Map.of("block", 1)),
-        "block", new Recipe(1, Map.of("umbrite", 1)));
+        "helmet", new Recipe(1, Map.of("umbrite", 5L, "coagulant", 8L)),
+        "coagulant", new Recipe(2, Map.of("goo", 4L)),
+        "umbrite", new Recipe(1, Map.of("block", 1L)),
+        "block", new Recipe(1, Map.of("umbrite", 1L)));
 
     @Test
     void readsTheMenu() {
@@ -44,6 +45,16 @@ final class RecipesTest {
         assertEquals(50, Recipes.profit(150, 100));
         assertEquals(0, Recipes.profit(-1, 100));
         assertEquals(0, Recipes.profit(150, -1));
+    }
+
+    @Test
+    void knowsRecipesFromTheStart() {
+        Map<String, Recipe> list = Recipes.list(RecipeList.ALL);
+        assertEquals(521, list.size());
+        assertEquals(new Recipe(1, Map.of("fine umbrite", 5L, "rift coagulant", 8L)), list.get("abyssalwalker helmet"));
+        assertEquals(450_000_000, list.get("wormhole drill").from().get("coins"));
+        assertEquals(5_000_000_000L, list.get("void drill").from().get("coins"));
+        for (String item : list.keySet()) assertTrue(Recipes.cost(item, list, name -> 1, new HashSet<>()) > 0, item);
     }
 
     @Test

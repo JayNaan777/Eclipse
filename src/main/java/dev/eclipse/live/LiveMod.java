@@ -35,7 +35,7 @@ public final class LiveMod implements Live {
     private final Storage storage = new Storage();
     private final SlotHighlight highlight = new SlotHighlight();
     private final WardrobeKeys wardrobeKeys = new WardrobeKeys();
-    private final ChatAlerts chatAlerts = new ChatAlerts(Widget.INFO, spam, alerts, waypoints, new ChatReplies(ggAfter, Widget.SERVER));
+    private final ChatAlerts chatAlerts = new ChatAlerts(spam, alerts, waypoints, new ChatReplies(ggAfter, Widget.SERVER));
     private final CopyChat copyChat = new CopyChat();
     private final Reconnect reconnect = new Reconnect();
     private final Emojis emojis = new Emojis();
