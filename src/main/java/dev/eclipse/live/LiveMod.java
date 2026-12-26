@@ -226,6 +226,11 @@ public final class LiveMod implements Live {
                 PriceCheck.tell(mc, profile.substring(6).strip());
                 return null;
             }
+            if (profile.toLowerCase(Locale.ROOT).matches("timer( .*)?")) {
+                boolean set = Widget.TIMES.add(profile.substring(5));
+                PriceCheck.say(mc, set ? "Timer set: " + Widget.TIMES.text() : "Type a time and a name, such as /eclipse timer 20m Forge");
+                return null;
+            }
             if (profile.toLowerCase(Locale.ROOT).matches("toggle( .*)?")) {
                 chatAlerts.show(Component.literal(menu().toggle(profile.substring(6).strip())).withColor(0xFFC46B));
                 return null;
@@ -309,6 +314,10 @@ public final class LiveMod implements Live {
     @Override
     public void tooltip(ItemStack stack, List<Component> lines) {
         guard("Slot lock", () -> slotLock.tooltip(stack, lines));
+        guard("Item notes", () -> {
+            String note = stack.isEmpty() ? null : Widget.ITEM_NOTES.pairs().get(Prices.name(stack));
+            if (note != null) lines.add(Component.literal("✎ " + note).withColor(0xFFC46B));
+        });
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));
         guard("Recipes", () -> Widget.RECIPES.tooltip(mc, stack, lines));
         guard("Sacks", () -> Widget.SACKS.tooltip(stack, lines));

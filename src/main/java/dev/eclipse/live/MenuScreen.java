@@ -281,6 +281,7 @@ final class MenuScreen extends Screen {
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting", "Items that sell for more than their parts cost, before fees", Widget.RECIPES.paying))),
             new Module(Category.INVENTORY, "Sacks", "Shows how much of an item is in them", "sacks", true,
                 new Option("What is in them", () -> new PhraseScreen("Sacks", "Open a sack and its items show up here", Widget.SACKS))),
+            new Module(Category.INVENTORY, "Item notes", "Your own text in a description", () -> new PhraseScreen("Item notes", "An item and your text, such as null ovoid > keep ten", Widget.ITEM_NOTES)),
             new Module(Category.INVENTORY, "Also stored in", "Where you have more of an item", "stored_in", true),
             new Module(Category.DROPS, "Drop sources", "Tells who drops an item", "drop_sources", true),
             new Module(Category.AUCTIONS, "Auction total", "What your auctions make", "auction_total", true),
@@ -290,29 +291,30 @@ final class MenuScreen extends Screen {
                 new Option("Less than the lowest", "sell_price.less", "", "1", new Range(1, 10_000_000, 0))),
             new Module(Category.BAZAAR, "Outbid alert", "When someone beats your order", "bazaar.alert", true,
                 new Option("Asks every", "bazaar.every", " s", "60", new Range(30, 600, 5)),
-                sound("bazaar.sound", "Bell"),
+                sound("bazaar", "Bell"),
                 new Option("Watched orders", () -> new PhraseScreen("Watched orders", "Open your orders in the bazaar once, then they are here", Widget.BAZAAR.watched))),
             new Module(Category.BAZAAR, "Cancel when outbid", "Opens your orders and cancels it", "bazaar.cancel", false),
             new Module(Category.BAZAAR, "Open a new order", "When outbid, you type it in yourself", "bazaar.renew", false),
             new Module(Category.BAZAAR, "Filled alert", "When an order is complete", "bazaar.filled", true,
-                sound("bazaar.filled.sound", "Orb")),
+                sound("bazaar.filled", "Orb")),
             new Module(Category.BAZAAR, "Best price", "Types it on the sign of an order", "bazaar.sign", true),
             new Module(Category.PRICES, "DragSim prices", "Asks its market what items are worth", "market_prices", true),
             new Module(Category.PRICES, "Stack price", "When buyers want less than a stack", "stack_price", true),
             new Module(Category.PRICES, "Ironman prices", "Items are worth what shops pay", "ironman", false),
             new Module(Category.PRICES, "Price alerts", "Tells you when a price is reached", () -> new PhraseScreen("Price alerts", "Such as null ovoid < 300k to buy, or null ovoid > 2m to sell", Widget.MARKET.wishes),
-                sound("price_watch.sound", "Bell")),
+                sound("price_watch", "Bell")),
             new Module(Category.PRICES, "Upgrade worth", "What was put into an item", "upgrade_worth", true),
             new Module(Category.PRICES, "Shop price", "Green when a shop pays more", "shop_price", true),
             new Module(Category.BAZAAR, "Flips", "What pays between order and offer", () -> new PhraseScreen("Flips, before fees", "Nothing yet, it comes a moment after you join DragSim", Widget.MARKET.flips)),
             new Module(Category.AUCTIONS, "Auction alerts", "Undercut, sold, bid on or not sold", "auction_alerts", true,
-                sound("auction_alerts.sound", "Bell"),
+                sound("auction_alerts", "Bell"),
                 new Option("Your auctions", () -> new PhraseScreen("Your auctions", "None that DragSim's market knows", Widget.AUCTIONS.yours))),
             new Module(Category.PRICES, "Price movers", "What rose or fell since the last day", () -> new PhraseScreen("Price movers", "Nothing yet. Eclipse has to see the prices of two days first", new Finds(Widget.PRICES::movers, "Open"))),
             new Module(Category.PRICES, "Networth by day", "Asks DragSim's site for yours", "networth_days", true,
                 new Option("Show the days", () -> new PhraseScreen("Networth by day", "Nothing yet, it comes a moment after you join DragSim", new Finds(() -> NetworthDays.lines(NetworthDays.saved(minecraft)), null)))),
             new Module(Category.PRICES, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
             new Module(Category.PRICES, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
+            new Module(Category.AUCTIONS, "Your sales", "What you sold, and how much each day", () -> new PhraseScreen("Your sales", "Nothing yet. What you sell in the auction house shows up here", Widget.SALES)),
             new Module(Category.AUCTIONS, "Deal alert", "When a cheap one is listed", "deal_alert", false,
                 new Option("Saves at least", "deal_alert.least", "", "10000000", new Range(1000, 1_000_000_000, 0)),
                 sound("deal_alert", "Pling")),
@@ -462,6 +464,7 @@ final class MenuScreen extends Screen {
             Component.literal("Sidebar, tab list, boss bars, held item, chest titles, the last bazaar and recipe menus and server messages. Player chat should be left out, but names or a stray message can be in it, so read it before you share it."));
     }
 
+    /** Saved under the key with ".sound" behind it. */
     private static Option sound(String key, String fallback) {
         return new Option("Sound", key + ".sound", "", fallback, ChatAlerts.SOUNDS);
     }
@@ -472,6 +475,7 @@ final class MenuScreen extends Screen {
 
     private static Module tile(Widget widget, String about, Option... more) {
         List<Option> options = new ArrayList<>(List.of(more));
+        options.add(new Option("Only in some areas", () -> new PhraseScreen(widget.label + " only in", "Part of an area's name, such as Crypts" + (Widget.INFO.area().isEmpty() ? "" : ". You are in " + Widget.INFO.area()), new PhraseList(widget.areas))));
         options.addFirst(new Option("Colour", widget.key + ".colour", "", "Amber", Shade.NAMES));
         options.addFirst(new Option("Size", widget.key + ".size", "%", "100", new Range(50, 200, 5)));
         return new Module(EVERYWHERE.contains(widget) ? Category.HUD : Category.SKYBLOCK_HUD, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));

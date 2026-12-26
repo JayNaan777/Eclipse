@@ -51,7 +51,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Kills** counts what you kill by name and how many that makes per hour. It counts while you get Combat XP.
 
-**Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen. **Tab lines** does the same with lines of the tab list: pick them by a word, such as Gems. **Effects** shows your potion effects and how long they last.
+**Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen. `/eclipse timer 20m Forge` starts a countdown. **Only in some areas**, in the settings of every tile, hides it everywhere else. **Tab lines** does the same with lines of the tab list: pick them by a word, such as Gems. **Effects** shows your potion effects and how long they last.
 
 **Item list:** all of DragSim's items beside your inventory, with a search box. Click one for its page: what it does, what it is worth, who drops it, its recipe and what it is used in. Click a part to go on to its page. A right-click draws its price. `/eclipse item null ovoid` opens a page too, and so does the market key when you set it to Item page.
 
@@ -73,7 +73,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Storage preview:** point at a page in the Storage menu to see what was in it when you last closed it.
 
-**Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make, and **Storage total** above an open storage what is in it. **Also stored in** tells in an item's description which storages have more of it. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
+**Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make, and **Storage total** above an open storage what is in it. **Item notes** puts your own text into an item's description. **Also stored in** tells in an item's description which storages have more of it. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
 
 **Recent searches:** the search sign of the auction house has buttons for your last eight searches. `/eclipse price ovoid` tells you what Eclipse knows about an item without a menu, and `/eclipse worth` what everything you have is worth.
 
@@ -156,7 +156,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer, before fees. **Deal alert**, once you switch it on, tells you when such an auction is new and saves enough coins. **Auction deals** lists what is much cheaper than it usually sells for. Items with upgrades and pets are left out of the auction prices, because they cost something else.
 
-**Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **What you own** adds up your inventory, storages and sacks, the most valuable first.
+**Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **Your sales** keeps what you sold, with a total for each day. **What you own** adds up your inventory, storages and sacks, the most valuable first.
 
 `/eclipse graph null ovoid` draws the price of an item over the last days. The market key can do that too: set what it opens to Price graph.
 

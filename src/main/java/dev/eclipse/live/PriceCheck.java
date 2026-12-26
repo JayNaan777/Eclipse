@@ -71,6 +71,7 @@ final class PriceCheck {
         say(mc, "/eclipse player Alex shows someone's skills, items and pets");
         say(mc, "/eclipse networth Alex asks DragSim's site what someone has");
         say(mc, "/eclipse toggle fullbright switches a module, also with a command key");
+        say(mc, "/eclipse timer 20m Forge starts a countdown");
         say(mc, "/eclipse mining uses your profile called mining");
     }
 
