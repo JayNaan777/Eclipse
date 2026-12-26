@@ -37,7 +37,7 @@ Right-click a chat message to copy it.
 
 **Short commands** lets `/w` stand for `/warp`. **Public chat guard** holds a public message back until you send it a second time.
 
-**Auto GG** says gg after server messages with words you add. **Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords` only in your party. It is off until you switch it on, and sends at most one message every 2.5 seconds.
+**Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords` only in your party. It is off until you switch it on, and sends at most one message every 2.5 seconds.
 
 Rare drops show a banner and play a sound. Another sound plays when someone says your name in chat.
 
@@ -109,7 +109,9 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Etherwarp outline** marks the block you would land on while you sneak: green when there is room, red when not.
 
-**Item looks** draws an item as another one, such as `hyperion > iron_sword`. Only you see it.
+**Item looks** draws an item as another one: click it in your inventory, then click what it should look like. Only you see it.
+
+**Scythe Beam** draws a line where a Frozen or Glacial Scythe shoots, in place of its clouds and snowflakes. Set how wide and high it is, and its colour.
 
 Slots are coloured by the rarity in the item description.
 
@@ -121,13 +123,13 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute. **Kill times** tells in chat how long a boss took and what your best is. `/eclipse help` lists the commands.
 
-**Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it.
+**Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it. Lines show what belongs together.
 
 **Quick forge** puts your last six picks beside the forge's Select Process menu. **Quest swap** cancels your old quest when you pick a new one, once for each pick; it is off until you switch it on.
 
 **Inventory buttons** are your own commands above and below the inventory, such as `Hub > /warp hub`.
 
-**AFK rewards** opens `/afk` again when the server closes it. Close it yourself with Esc and it stays closed.
+**Auto AFK** starts when you type `/afk` on DragSim. When you are not in the Village it goes to `/hub` first. It opens the menu again when the server closes it, and joins again after a lost connection. Close the menu yourself and it ends.
 
 **Command keys** give a key a command: type the command, click the button on its right and press the key. Escape keeps the old key. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `/pc {pos}`.
 

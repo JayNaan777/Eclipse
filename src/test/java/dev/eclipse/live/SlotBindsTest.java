@@ -1,17 +1,51 @@
 package dev.eclipse.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.eclipse.live.Recipes.Recipe;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 final class SlotBindsTest {
     @Test
     void readsBinds() {
         assertEquals(Map.of(12, 3, 35, 8), SlotBinds.parse("12>3\n35>8\n3>4\n40>1\n12>9\nbroken"));
+    }
+
+    @Test
+    void takesTheBestLook() {
+        assertEquals("heroic hyperion", Looks.fits("§6Heroic Hyperion ✪✪", List.of("hyperion", "heroic hyperion", "terminator")));
+        assertEquals(null, Looks.fits("Aspect of the End", List.of("hyperion")));
+    }
+
+    @Test
+    void followsAScythe() {
+        ScytheBeam beam = new ScytheBeam();
+        beam.add(new ScytheBeam.Look(1, new Vec3(0, 60, 0), new Vec3(1, 0, 0), 0));
+        // Beside it, behind it and out of reach.
+        for (Vec3 other : List.of(new Vec3(10, 63, 0), new Vec3(-5, 60, 0), new Vec3(90, 60, 0))) assertFalse(beam.take(other, 0));
+        assertTrue(beam.take(new Vec3(1, 60, 0), 0));
+        assertEquals(0, beam.beams.size());
+        for (int x = 5; x < 30; x += 5) assertTrue(beam.take(new Vec3(x, 60.5, 0), x));
+        assertEquals(1, beam.beams.size());
+        assertEquals(25, beam.beams.getFirst().far, 1e-9);
+        beam.add(new ScytheBeam.Look(1, new Vec3(0, 60, 0), new Vec3(0, 0, 1), 0));
+        assertTrue(beam.take(new Vec3(0, 60, 12), 40));
+        assertEquals(2, beam.beams.size());
+    }
+
+    @Test
+    void knowsWhereAfkIs() {
+        assertTrue(AutoAfk.inVillage("Village"));
+        assertTrue(AutoAfk.inVillage(""));
+        assertFalse(AutoAfk.inVillage("Crypts"));
+        assertTrue(AutoAfk.isMenu("AFK Rewards ➜ 14:00"));
+        assertEquals(160_000, Reconnect.wait(12));
     }
 
     @Test
