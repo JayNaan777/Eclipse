@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +21,9 @@ import net.fabricmc.loader.api.FabricLoader;
 /** The lowest price of every item on each of the last days you looked at the market. */
 final class PriceHistory {
     private static final int DAYS = 7;
+    /** Percent. */
+    private static final int MOVED = 5;
+    private static final int MOST = 50;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
     private static final Gson GSON = new Gson();
 
@@ -37,6 +41,26 @@ final class PriceHistory {
         days.put(day, price);
         while (days.size() > DAYS) days.pollFirstEntry();
         return true;
+    }
+
+    /** What changed since the last day before today, the biggest change first. */
+    List<String> movers(long today) {
+        return movers(items, today);
+    }
+
+    static List<String> movers(Map<String, TreeMap<Long, Double>> items, long today) {
+        record Move(String text, double times) {}
+        List<Move> moves = new ArrayList<>();
+        items.forEach((item, days) -> {
+            Double now = days.get(today);
+            var before = days.lowerEntry(today);
+            if (now == null || before == null) return;
+            double change = now / before.getValue();
+            long percent = Math.round(100 * (change - 1));
+            // Twice as much is as big a change as half as much.
+            if (Math.abs(percent) >= MOVED) moves.add(new Move(item + ": " + DamageNumbers.compact(Math.round(before.getValue())) + " > " + DamageNumbers.compact(Math.round(now)) + " (%+d%%)".formatted(percent), Math.max(change, 1 / change)));
+        });
+        return moves.stream().sorted(Comparator.comparingDouble(move -> -move.times)).limit(MOST).map(Move::text).toList();
     }
 
     /** One line per day, the newest first, each with its change from the day before. */

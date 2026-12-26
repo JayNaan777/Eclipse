@@ -14,7 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,8 @@ final class Storage {
     private static final Pattern PAGE = Pattern.compile("(?i)ender chest|storage page|backpack|personal vault");
     private static final Pattern BUTTON = Pattern.compile("(?i)|close|go back|(first|previous|next|last) page.*");
     private static final Comparator<Found> MOST_FIRST = Comparator.comparingInt(Found::count).reversed();
+    private static final long KEEP = 1000;
+    private static final int PLACES = 3;
     private static final Gson GSON = new Gson();
 
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-storage.json");
@@ -52,6 +56,9 @@ final class Storage {
     private String world;
     private RegistryAccess registries;
     private String where;
+    private String lookedUp = "";
+    private long lookedUpAt;
+    private String elsewhere = "";
 
     void tick(Minecraft mc) {
         if (mc.screen == open) return;
@@ -73,6 +80,31 @@ final class Storage {
         if (Eclipse.CONFIG.on("sacks", true)) found.addAll(Widget.SACKS.search(query));
         found.sort(MOST_FIRST);
         return found;
+    }
+
+    /** Where there is more of it, without the storage you are looking at. */
+    void tooltip(Minecraft mc, ItemStack stack, List<Component> lines) {
+        if (stack.isEmpty() || !Eclipse.CONFIG.on("stored_in", true)) return;
+        String item = Prices.name(stack);
+        long now = System.nanoTime() / 1_000_000;
+        // A description is made anew in every frame.
+        if (!item.equals(lookedUp) || now - lookedUpAt > KEEP) {
+            lookedUp = item;
+            lookedUpAt = now;
+            elsewhere = elsewhere(worlds.getOrDefault(Waypoints.world(mc), Map.of()), item, open == null ? null : where);
+        }
+        if (!elsewhere.isEmpty()) lines.add(Component.literal(elsewhere).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /** "64 in Storage Page 3, 12 in Ender Chest", the most first, or an empty text. */
+    static String elsewhere(Map<String, Map<String, Integer>> storages, String item, String here) {
+        List<Found> found = new ArrayList<>();
+        storages.forEach((where, items) -> {
+            int count = where.equals(here) ? 0 : items.entrySet().stream().filter(each -> Prices.name(each.getKey()).equals(item)).mapToInt(Map.Entry::getValue).sum();
+            if (count > 0) found.add(new Found(item, count, where));
+        });
+        found.sort(MOST_FIRST);
+        return found.stream().limit(PLACES).map(each -> "%,d in %s".formatted(each.count, each.where)).collect(Collectors.joining(", ")) + (found.size() > PLACES ? " and " + (found.size() - PLACES) + " more" : "");
     }
 
     /** All storages together, with names as Prices has them. */

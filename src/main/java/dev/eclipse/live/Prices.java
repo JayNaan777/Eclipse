@@ -52,6 +52,8 @@ final class Prices {
     private Set<ItemStack> cheap = Set.of();
     private final PriceHistory history = new PriceHistory();
     private boolean newDay;
+    /** The market's answer that is in the history already. */
+    private Market.Data noted;
 
     void tick(Minecraft mc) {
         if (mc.screen != open) {
@@ -62,6 +64,12 @@ final class Prices {
             open = mc.screen instanceof AbstractContainerScreen<?> screen ? screen : null;
         }
         if (ticks++ % EVERY != 0 || mc.player == null) return;
+        if (Widget.MARKET.data() != noted && Eclipse.CONFIG.on("price_history", true) && Eclipse.CONFIG.on("market_prices", true)) {
+            noted = Widget.MARKET.data();
+            long day = LocalDate.now().toEpochDay();
+            for (String id : noted.bazaar().keySet()) newDay |= note(name(Market.name(id)), day);
+            for (String item : noted.lowest().keySet()) newDay |= note(item, day);
+        }
         worth = 0;
         for (ItemStack stack : mc.player.getInventory()) worth += Math.max(0, of(stack));
         cheap = new HashSet<>();
@@ -83,6 +91,15 @@ final class Prices {
             changed |= remember(seen, name, each, now);
             newDay |= history.add(name, each, LocalDate.now().toEpochDay());
         }
+    }
+
+    private boolean note(String item, long day) {
+        double price = Widget.MARKET.cost(item);
+        return price > 0 && history.add(item, price, day);
+    }
+
+    List<String> movers() {
+        return history.movers(LocalDate.now().toEpochDay());
     }
 
     private static boolean isCheap(double price, double known) {
@@ -167,6 +184,8 @@ final class Prices {
         if (price >= 0) lines.add(Component.literal("Worth " + DamageNumbers.compact(Math.round(price)) + (stack.getCount() > 1 ? " together" : "")).withStyle(ChatFormatting.GOLD));
         Market.Best best = price >= 0 && Eclipse.CONFIG.on("market_prices", true) ? Widget.MARKET.bazaar().get(Market.id(name(stack))) : null;
         if (best != null) lines.add(Component.literal("Bazaar: sells for " + DamageNumbers.compact(Math.round(best.bid())) + ", costs " + (best.ask() > 0 ? DamageNumbers.compact(Math.round(best.ask())) : "nothing on offer")).withStyle(ChatFormatting.GRAY));
+        String selling = best != null && Eclipse.CONFIG.on("stack_price", true) ? best.selling(stack.getCount()) : "";
+        if (!selling.isEmpty()) lines.add(Component.literal(selling).withStyle(ChatFormatting.RED));
         double upgrades = Eclipse.CONFIG.on("upgrade_worth", true) ? Upgrades.worth(stack, this::of) : 0;
         if (upgrades > 0) lines.add(Component.literal("Upgrades worth " + DamageNumbers.compact(Math.round(upgrades))).withStyle(ChatFormatting.GOLD));
         long shop = Eclipse.CONFIG.on("shop_price", true) && !Eclipse.CONFIG.on("ironman", false) ? Upgrades.shop(stack) * stack.getCount() : 0;

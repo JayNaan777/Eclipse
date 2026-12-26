@@ -49,4 +49,13 @@ final class StorageTest {
             assertThrows(JsonParseException.class, () -> Storage.parse(broken), broken);
         }
     }
+
+    @Test
+    void tellsWhereMoreIs() {
+        Map<String, Map<String, Integer>> storages = Map.of("Ender Chest", Map.of("Null Ovoid", 12), "Storage Page 3", Map.of("Null Ovoid", 1064, "Goop", 1), "Storage Page 4", Map.of("Goop", 5), "A", Map.of("Goop", 4), "B", Map.of("Goop", 3));
+        assertEquals("1,064 in Storage Page 3, 12 in Ender Chest", Storage.elsewhere(storages, Prices.name("Null Ovoid"), null));
+        assertEquals("12 in Ender Chest", Storage.elsewhere(storages, Prices.name("Null Ovoid"), "Storage Page 3"));
+        assertEquals("5 in Storage Page 4, 4 in A, 3 in B and 1 more", Storage.elsewhere(storages, Prices.name("Goop"), null));
+        assertEquals("", Storage.elsewhere(storages, "egg", null));
+    }
 }
