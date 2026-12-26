@@ -29,6 +29,7 @@ final class ServerInfo {
     private int ticks;
     private List<String> sidebar = List.of();
     private String cleanSidebar = "";
+    private List<String> listed = List.of();
     /** From the tab list, for when there is no sidebar. */
     private String areaListed = "";
     private String purseListed = "";
@@ -48,6 +49,7 @@ final class ServerInfo {
 
     void tab(Stream<String> lines) {
         List<String> plain = lines.map(Text::plain).toList();
+        listed = plain.stream().map(String::strip).filter(line -> !line.isEmpty()).toList();
         areaListed = first(plain, AREA_LISTED);
         purseListed = first(plain.stream().filter(line -> line.contains(":")).toList(), PURSE);
         // Not all other lines, because players are in there too.
@@ -61,6 +63,11 @@ final class ServerInfo {
     /** All sidebar lines, cleaned for matching. */
     String sidebar() {
         return cleanSidebar;
+    }
+
+    /** Every line of the tab list, players included. */
+    List<String> listed() {
+        return listed;
     }
 
     /** Where you are, or an empty text. */

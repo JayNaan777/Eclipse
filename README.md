@@ -1,7 +1,7 @@
 # Eclipse
 A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
-**Right Shift** or `/eclipse` opens the menu: pick one of the 15 categories on the left and click a module to switch it or open its screen. The search box finds modules on every page and says which one they are on. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
+**Right Shift** or `/eclipse` opens the menu: pick one of the categories on the left and click a module to switch it or open its screen. The search box finds modules on every page and says which one they are on. Right-click a module to put it into **Favourites**, the first category, and again to take it out. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
 
 ## HUD
 
@@ -51,7 +51,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Kills** counts what you kill by name and how many that makes per hour. It counts while you get Combat XP.
 
-**Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen.
+**Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen. **Tab lines** does the same with lines of the tab list: pick them by a word, such as Gems.
 
 **Item list:** all of DragSim's items beside your inventory, with a search box. Click one for its page: what it does, what it is worth, who drops it, its recipe and what it is used in. Click a part to go on to its page. A right-click draws its price. `/eclipse item null ovoid` opens a page too, and so does the market key when you set it to Item page.
 
@@ -73,7 +73,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Storage preview:** point at a page in the Storage menu to see what was in it when you last closed it.
 
-**Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
+**Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make, and **Storage total** above an open storage what is in it. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
 
 **Recent searches:** the search sign of the auction house has buttons for your last eight searches. `/eclipse price ovoid` tells you what Eclipse knows about an item without a menu, and `/eclipse worth` what everything you have is worth.
 
@@ -166,7 +166,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 Cancel when outbid and Open a new order click in menus for you, so check DragSim's rules before you use them.
 
-**Richest players** is DragSim's networth list. Profile opens the page of a player.
+**Networth by day** asks DragSim's site twice an hour what you have, by your player name, and keeps the last answer of each day. **Richest players** is DragSim's networth list. Profile opens the page of a player.
 
 ## World
 

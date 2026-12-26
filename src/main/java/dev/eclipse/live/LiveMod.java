@@ -61,6 +61,7 @@ public final class LiveMod implements Live {
     private final MarkedMobs markedMobs = new MarkedMobs();
     private final SellPrice sellPrice = new SellPrice();
     private final AuctionTotal auctionTotal = new AuctionTotal();
+    private final NetworthDays networthDays = new NetworthDays();
     private final EyeGuard eyeGuard = new EyeGuard();
     private final MobBoxes mobBoxes = new MobBoxes();
     private final SignKeys signKeys = new SignKeys();
@@ -163,7 +164,8 @@ public final class LiveMod implements Live {
         guard("Recent searches", () -> recentSearches.tick(mc, System.nanoTime() / 1_000_000));
         guard("Marked mobs", () -> markedMobs.tick(mc));
         guard("Sell price", () -> sellPrice.tick(mc, System.nanoTime() / 1_000_000));
-        guard("Auction total", () -> auctionTotal.tick(mc));
+        guard("Auction total", () -> auctionTotal.tick(mc, storage));
+        guard("Networth by day", () -> networthDays.tick(mc, System.nanoTime() / 1_000_000));
         guard("Sign Enter", () -> signKeys.tick(mc));
         guard("Pause menu buttons", () -> pauseButtons.tick(mc, this::openMenu));
         guard("Borderless window", () -> borderless.tick(mc));

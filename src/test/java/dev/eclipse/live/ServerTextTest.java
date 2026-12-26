@@ -21,6 +21,9 @@ final class ServerTextTest {
         assertEquals("12.5m", info.purse());
         assertEquals("Rising (Tier 3/5, 120 kills left)", info.protector());
         info.tab(Stream.of("Protector: Spawned!"));
+        info.tab(Stream.of("  §fNext expiry: §a39m 09s ", " "));
+        assertEquals(List.of("Next expiry: 39m 09s"), info.listed());
+        info.tab(Stream.of("Protector: Spawned!"));
         assertEquals("Spawned!", info.protector());
         // Without a sidebar the tab list has to do.
         info.sidebar(List.of());
