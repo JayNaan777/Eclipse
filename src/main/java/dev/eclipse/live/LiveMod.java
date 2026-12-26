@@ -80,6 +80,7 @@ public final class LiveMod implements Live {
     private final FishingAlert fishingAlert = new FishingAlert(chatAlerts);
     private final Routes routes = new Routes();
     private final AutoAfk autoAfk = new AutoAfk();
+    private final Arcade arcade = new Arcade();
     private final InventoryButtons inventoryButtons = new InventoryButtons();
     private final Zoom zoom = new Zoom();
     private final ChatTimes chatTimes = new ChatTimes();
@@ -122,6 +123,8 @@ public final class LiveMod implements Live {
         guard("Tooltip scroll", () -> tooltipScroll.tick(mc));
         guard("Slot search", () -> slotSearch.tick(mc));
         guard("Route", () -> routes.tick(mc));
+        // First, because Esc in a game must not end the AFK.
+        guard("AFK games", () -> arcade.tick(mc));
         guard("Auto AFK", () -> autoAfk.tick(mc));
         guard("Scythe Beam", () -> scytheBeam.tick(mc));
         guard("Inventory buttons", () -> inventoryButtons.tick(mc));

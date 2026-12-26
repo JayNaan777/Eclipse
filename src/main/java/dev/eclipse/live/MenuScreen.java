@@ -344,6 +344,8 @@ final class MenuScreen extends Screen {
             new Module(Category.SHORTCUTS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
             new Module(Category.SHORTCUTS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
             new Module(Category.SHORTCUTS, "Auto AFK", "Joins again, goes to /hub, opens /afk", AutoAfk.KEY, true),
+            new Module(Category.GAME, "AFK games", "Ten games beside the /afk menu", Arcade.KEY, true,
+                new Option("Side", Arcade.SIDE, "", "Left", List.of("Left", "Right"))),
             new Module(Category.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
             new Module(Category.SHORTCUTS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "/warp hub or /eclipse toggle zoom", commandKeys, " ")),
             new Module(Category.INVENTORY, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
