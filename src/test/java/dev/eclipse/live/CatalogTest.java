@@ -1,0 +1,45 @@
+package dev.eclipse.live;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.eclipse.live.ProfilePage.Skill;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+final class CatalogTest {
+    @Test
+    void readsItems() {
+        var items = Catalog.parse("""
+            {"items": {
+                "a": {"name": "Null Ovoid", "tier": "RARE", "category": "ITEM", "npc_sell_price": 5, "material": "monster_egg", "icon": null, "skin": {"value": "abc"}},
+                "b": {"name": "§4Goop Boots", "material": "leather_boots", "color": "255,0,1", "category": "BOOTS", "tier": "EPIC", "stats": {"CRITICAL_DAMAGE": 50}, "description": ["§7Sticky."], "glowing": true},
+                "c": {"name": "Null Ovoid", "material": "stick", "category": null, "npc_sell_price": null}
+            }, "progression": {"default": [50, 150]}}""").items();
+        assertEquals(List.of("goop boots", "null ovoid"), List.copyOf(items.keySet()));
+        assertEquals(new Catalog.Entry("§9Null Ovoid", "monster_egg", "abc", -1, false, List.of("§9§lRARE"), 5), items.get("null ovoid"));
+        assertEquals(new Catalog.Entry("§5Goop Boots", "leather_boots", "", 0xFF0001, true, List.of("§7Critical Damage: §a+50", "", "§7Sticky.", "", "§5§lEPIC BOOTS"), 0), items.get("goop boots"));
+    }
+
+    @Test
+    void readsProfiles() {
+        assertEquals(new Skill("Mining", 1, 2, 0.5, 100), ProfilePage.skill("Mining", 100, new double[] {50, 150, 400}, 2));
+        assertEquals(new Skill("Mining", 2, 2, 1, 900), ProfilePage.skill("Mining", 900, new double[] {50, 150, 400}, 2));
+        assertEquals(new Skill("Mining", 0, 0, 1, 900), ProfilePage.skill("Mining", 900, new double[0], 50));
+        JsonObject profile = JsonParser.parseString("""
+            {"coins": 5000, "skills": {"combat": 60}, "slayer": {"zombie_level": 9, "zombie_xp": 5}, "storage": {"0": {"items": {"3": {"entry": "a"}}}, "1": [null, {"entry": "b"}]}}""").getAsJsonObject();
+        assertEquals(List.of("Coins: 5k", "Revenant Horror 9"), ProfilePage.facts(profile));
+        assertEquals(55, ProfilePage.skills(profile, name -> new double[100]).getFirst().max());
+        assertEquals(2, ProfilePage.items(profile.get("storage")).size());
+    }
+
+    @Test
+    void knowsNewNames() {
+        assertEquals("golden_helmet", Catalog.modern("gold_helmet"));
+        assertEquals("gold_ingot", Catalog.modern("gold_ingot"));
+        assertEquals("diamond_shovel", Catalog.modern("diamond_spade"));
+        assertEquals("wooden_pickaxe", Catalog.modern("wood_pickaxe"));
+        assertEquals("oak_planks", Catalog.modern("wood"));
+    }
+}

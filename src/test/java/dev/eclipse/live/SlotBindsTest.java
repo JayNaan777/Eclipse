@@ -1,0 +1,50 @@
+package dev.eclipse.live;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import dev.eclipse.live.Recipes.Recipe;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+final class SlotBindsTest {
+    @Test
+    void readsBinds() {
+        assertEquals(Map.of(12, 3, 35, 8), SlotBinds.parse("12>3\n35>8\n3>4\n40>1\n12>9\nbroken"));
+    }
+
+    @Test
+    void knowsSlayerQuests() {
+        assertEquals(4, QuestSwap.tier("Voidgloom Seraph IV"));
+        assertEquals(0, QuestSwap.tier("Close"));
+        assertEquals("slayer enderman 4", QuestSwap.command("Slayer Voidgloom Seraph IV", 4));
+        assertEquals("slayer 5", QuestSwap.command("Revenant Horror V", 5));
+        assertEquals("", QuestSwap.command("Something else V", 5));
+    }
+
+    @Test
+    void readsShieldHits() {
+        assertEquals("5M/10M, 30 Hits", SlayerBoss.health("Voidgloom Seraph IV 5M/10M❤ 30 Hits"));
+        assertEquals("5M/10M", SlayerBoss.health("Voidgloom Seraph IV 5M/10M❤"));
+    }
+
+    @Test
+    void findsWhatAnItemIsUsedIn() {
+        var known = Map.of("block", new Recipe(1, Map.of("ingot", 9)), "axe", new Recipe(1, Map.of("ingot", 3, "stick", 2)), "chest", new Recipe(1, Map.of("plank", 8)));
+        assertEquals(List.of("axe", "block"), Recipes.uses("ingot", known));
+    }
+
+    @Test
+    void readsBuffs() {
+        ServerInfo info = new ServerInfo();
+        info.sidebar(List.of("Carrot Buff: 12m 3s", "Booster: None"));
+        info.tab(Stream.of("Alex"));
+        assertEquals(List.of("§6Carrot 12m 3s"), info.parts(part -> true).toList());
+        info.sidebar(List.of("Booster: Coin Booster"));
+        info.tab(Stream.of("Alex"));
+        assertEquals(List.of("§dCoin Booster"), info.parts(part -> true).toList());
+        info.tab(Stream.of("✦ Coin Booster 1h 20m"));
+        assertEquals(List.of("§dCoin Booster 1h 20m"), info.parts(part -> true).toList());
+    }
+}

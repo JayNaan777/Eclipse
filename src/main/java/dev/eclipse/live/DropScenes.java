@@ -1,0 +1,168 @@
+package dev.eclipse.live;
+
+import dev.eclipse.Eclipse;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Queue;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+
+/** Plays a short film over the game for a very rare drop. */
+final class DropScenes {
+    /** A drop with a film of its own. Some pets have one only when they are legendary. */
+    record Film(String title, Pattern name, String label, boolean legendary, Supplier<DropScene> make) {}
+
+    private record Showing(Film film, String label) {}
+
+    static final List<Film> FILMS = List.of(
+        new Film("Phoenix", name("phoenix"), "PET DROP!", false, PhoenixScene::new),
+        item("Warden Heart", "warden heart", WardenHeartScene::new),
+        item("Warden Core", "warden core", WardenCoreScene::new),
+        item("Giant's Core", "giant'?s core", GiantsCoreScene::new),
+        item("Necron's Handle", "necron'?s handle", NecronsHandleScene::new),
+        pet("Scatha", ScathaScene::new),
+        pet("Bal", BalScene::new),
+        pet("Obsidian Golem", ObsidianGolemScene::new),
+        pet("Endermite", EndermiteScene::new),
+        pet("Silverfish", SilverfishScene::new),
+        item("Shard of the Shredded", "shards? of the shredded", ShreddedScene::new),
+        item("Scythe Blade", "scythe blade", ScytheBladeScene::new),
+        item("Implosion Scroll", "implosion(?: scroll)?", ImplosionScene::new),
+        item("Wither Shield Scroll", "wither shield(?: scroll)?", WitherShieldScene::new),
+        item("Shadow Warp Scroll", "shadow warp(?: scroll)?", ShadowWarpScene::new),
+        item("Judgement Core", "judge?ment core", JudgementCoreScene::new),
+        pet("Ender Dragon", EnderDragonScene::new),
+        item("Golden Egg", "golden egg", GoldenEggScene::new),
+        item("Frozen Core", "frozen core", FrozenCoreScene::new));
+
+    private static final Pattern LABEL = Pattern.compile("(?i)[a-z ]*?drop!");
+    /** Uncommon, rare and epic. */
+    private static final Set<Integer> LOWER = Set.of(0x55FF55, 0x5555FF, 0xAA00AA);
+
+    private final Stage stage = new Stage();
+    private final Queue<Showing> waiting = new ArrayDeque<>();
+    private Film film;
+    private DropScene scene;
+    private String label = "";
+    private long start;
+    /** Sounds up to here have been played. */
+    private float heard;
+
+    private static Film item(String title, String name, Supplier<DropScene> make) {
+        return new Film(title, name(name), "RARE DROP!", false, make);
+    }
+
+    private static Film pet(String title, Supplier<DropScene> make) {
+        return new Film(title, name(title.toLowerCase(Locale.ROOT)), "PET DROP!", true, make);
+    }
+
+    /** "2x Warden Heart", "[Lvl 1] Scatha" or "Legendary Bal Pet", but not "Ender Dragon Fragment". */
+    private static Pattern name(String name) {
+        return Pattern.compile("(?:\\[lvl \\d+] ?)?(?:\\d+x )?(?:legendary )?(?:" + name + ")(?: pet)?(?! *[a-z](?!\\d))");
+    }
+
+    /** The film for your drop in this message, or null. */
+    static Film filmOf(Component message, String player) {
+        String text = message.getString();
+        String item = Text.clean(ChatAlerts.isLoot(text) ? DropLog.item(text) : found(Text.clean(text), player));
+        for (Film film : FILMS) {
+            if (!film.name.matcher(item).lookingAt()) continue;
+            // shortcut: a pet in another colour than its rarity's counts as legendary, read its tooltip if that is ever wrong.
+            return film.legendary && LOWER.contains(colour(message, item, film.title)) ? null : film;
+        }
+        return null;
+    }
+
+    /** What you found in "WOW! [MVP+] Steve found a Warden Heart from the Atoned Horror!", or nothing. */
+    private static String found(String text, String player) {
+        Matcher found = Pattern.compile("[a-z]+! *(?:\\[[^]]*] *)*" + Pattern.quote(player.toLowerCase(Locale.ROOT)) + " found (?:an? |the )?(.+?)(?: (?:from|mining|while|by|killing|fishing|digging|breaking|opening|in|at|on) .*)?!*").matcher(text);
+        return found.matches() ? found.group(1) : "";
+    }
+
+    /** The colour of the pet's name in the message, white when it is not known. */
+    private static int colour(Component message, String item, String name) {
+        StringBuilder text = new StringBuilder();
+        List<Integer> colours = new ArrayList<>();
+        message.visit((style, part) -> {
+            int own = style.getColor() == null ? 0xFFFFFF : style.getColor().getValue();
+            int now = own;
+            for (int i = 0; i < part.length(); i++) {
+                if (part.charAt(i) == '\u00a7' && i + 1 < part.length()) {
+                    ChatFormatting code = ChatFormatting.getByCode(part.charAt(++i));
+                    if (code == ChatFormatting.RESET) now = own;
+                    else if (code != null && code.getColor() != null) now = code.getColor();
+                    continue;
+                }
+                text.append(part.charAt(i));
+                colours.add(now);
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        Matcher found = Pattern.compile("(?i)" + Pattern.quote(item)).matcher(text);
+        return found.find() ? colours.get(found.start() + item.indexOf(name.toLowerCase(Locale.ROOT))) : 0xFFFFFF;
+    }
+
+    static String label(String message, String fallback) {
+        Matcher found = LABEL.matcher(Text.plain(message));
+        return found.find() ? found.group().strip().toUpperCase(Locale.ROOT) : fallback;
+    }
+
+    /** Whether there is a film for this message. It starts now, or after the one that is on. */
+    boolean drop(Component message, String player) {
+        Film next = filmOf(message, player);
+        if (next == null || !Eclipse.CONFIG.on("drop_scenes", true)) return false;
+        // The server can tell you twice about the same drop.
+        if (next == film || waiting.stream().anyMatch(one -> one.film == next)) return true;
+        waiting.add(new Showing(next, label(message.getString(), next.label)));
+        return true;
+    }
+
+    void play(Film film, String label) {
+        this.film = film;
+        scene = film.make.get();
+        this.label = label;
+        start = System.nanoTime();
+        heard = -1;
+    }
+
+    private float time() {
+        return (System.nanoTime() - start) / 1e9f;
+    }
+
+    void tick(Minecraft mc) {
+        if (mc.level == null) waiting.clear();
+        if (scene == null && !waiting.isEmpty()) {
+            Showing next = waiting.remove();
+            play(next.film, next.label);
+        }
+        if (scene == null) return;
+        float now = time();
+        if (mc.level == null || now >= scene.length()) {
+            scene = null;
+            film = null;
+            return;
+        }
+        for (DropScene.Cue cue : scene.cues()) {
+            if (cue.at() > heard && cue.at() <= now) mc.getSoundManager().play(SimpleSoundInstance.forUI(cue.sound(), cue.pitch(), cue.volume()));
+        }
+        heard = now;
+    }
+
+    void draw(GuiGraphicsExtractor g) {
+        if (scene == null) return;
+        stage.begin(g.guiWidth(), g.guiHeight());
+        scene.draw(stage, label, Math.min(time(), scene.length()));
+        stage.draw(g);
+    }
+}

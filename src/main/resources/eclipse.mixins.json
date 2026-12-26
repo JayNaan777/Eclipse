@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "package": "dev.eclipse.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BlockLookMixin",
+    "CameraMixin",
+    "CommandMixin",
+    "DropMixin",
+    "EntityLookMixin",
+    "EntityShowMixin",
+    "FogMixin",
+    "FullbrightMixin",
+    "GameRendererMixin",
+    "GuiMixin",
+    "ItemLookMixin",
+    "MinecraftMixin",
+    "MouseMixin",
+    "ParticleMixin",
+    "SlotClickMixin",
+    "SlotDrawMixin",
+    "SoundMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,257 @@
+package dev.eclipse.live;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import dev.eclipse.Eclipse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+
+/** What DragSim's site tells about a player: skills, slayers, coins, networth, items and pets. */
+final class ProfilePage extends Screen {
+    /** A maximum of 0 means that the levels are not known. */
+    record Skill(String name, int level, int max, double progress, double xp) {}
+
+    private static final Map<String, String> TABS = Map.of("Inventory", "inventory", "Ender chest", "ender_chest", "Storage", "storage", "Accessories", "accessory_bag", "Pets", "pets");
+    private static final List<String> ORDER = List.of("Inventory", "Ender chest", "Storage", "Accessories", "Pets");
+    private static final int TOP = 50;
+    private static final int CELL = 18;
+    private static final int COLUMNS = 9;
+    private static final int LINE = 12;
+
+    private final String player;
+    private JsonObject profile;
+    private String told = "Loading...";
+    private String networth = "";
+    private List<String> facts = List.of();
+    private List<Skill> skills = List.of();
+    private String tab = "Inventory";
+    private List<ItemStack> items = List.of();
+    private List<FormattedCharSequence> worth = List.of();
+    private int firstRow;
+    private boolean levelled;
+
+    ProfilePage(String player) {
+        super(Component.literal(player));
+        this.player = player;
+        Widget.CATALOG.want();
+        Minecraft mc = Minecraft.getInstance();
+        if (!player.matches("\\w{1,16}")) {
+            told = "Not a player's name";
+            return;
+        }
+        Market.get("player/" + player + "?mode=main").thenApply(answer -> JsonParser.parseString(answer).getAsJsonObject()).whenComplete((answer, error) -> mc.execute(() -> {
+            JsonObject found = error == null ? object(answer, "profile") : new JsonObject();
+            if (error != null) told = "Could not load it: " + Market.why(error);
+            else if (found.isEmpty()) told = "No profile with this name";
+            else {
+                profile = found;
+                read(() -> {
+                    facts = facts(profile);
+                    show("Inventory");
+                });
+            }
+        }));
+        Market.get("networth/" + player + "?mode=main").thenApply(answer -> Market.networth(player, answer)).exceptionally(error -> "").thenAccept(line -> mc.execute(() -> {
+            networth = line;
+            rebuildWidgets();
+        }));
+    }
+
+    /** A profile with something unexpected in it must not take the game down. */
+    private void read(Runnable part) {
+        try {
+            part.run();
+        } catch (RuntimeException e) {
+            Eclipse.LOG.warn("Could not read the profile of {}", player, e);
+            profile = null;
+            told = "Eclipse cannot read this profile";
+            rebuildWidgets();
+        }
+    }
+
+    private void show(String name) {
+        tab = name;
+        firstRow = 0;
+        items = isHidden(profile) ? List.of() : name.equals("Pets") ? pets(profile) : items(profile.get(TABS.get(name))).stream().map(ProfilePage::stack).toList();
+        rebuildWidgets();
+    }
+
+    private static boolean isHidden(JsonObject profile) {
+        return profile.has("inventory_hidden") && profile.get("inventory_hidden").getAsBoolean();
+    }
+
+    /** Never null. */
+    private static JsonObject object(JsonObject from, String key) {
+        return from.get(key) instanceof JsonObject found ? found : new JsonObject();
+    }
+
+    static List<String> facts(JsonObject profile) {
+        List<String> facts = new ArrayList<>();
+        for (String key : List.of("coins", "bank_balance", "bank", "bits", "motes")) if (Market.number(profile, key) > 0) facts.add(Catalog.words(key) + ": " + Market.coins(Market.number(profile, key)));
+        JsonObject slayer = object(profile, "slayer");
+        for (String key : slayer.keySet()) if (key.endsWith("_level")) facts.add(switch (key) {
+            case "zombie_level" -> "Revenant Horror";
+            case "enderman_level" -> "Voidgloom Seraph";
+            default -> Catalog.words(key.substring(0, key.length() - 6));
+        } + " " + (int) Market.number(slayer, key));
+        return facts;
+    }
+
+    static List<Skill> skills(JsonObject profile, Function<String, double[]> levels) {
+        JsonObject slayer = object(profile, "slayer");
+        List<Skill> skills = new ArrayList<>();
+        object(profile, "skills").asMap().forEach((name, value) -> {
+            if (!value.isJsonPrimitive()) return;
+            // Slayer levels above 4 raise the end of Combat, up to five each.
+            int most = name.equals("combat") ? 50 + Math.clamp((int) Market.number(slayer, "zombie_level") - 4, 0, 5) + Math.clamp((int) Market.number(slayer, "enderman_level") - 4, 0, 5) : 50;
+            skills.add(skill(Catalog.words(name), value.getAsDouble(), levels.apply(name), most));
+        });
+        return skills;
+    }
+
+    static Skill skill(String name, double xp, double[] levels, int most) {
+        int max = Math.min(most, levels.length);
+        int level = 0;
+        while (level < max && xp >= levels[level]) level++;
+        double from = level == 0 ? 0 : levels[level - 1];
+        return new Skill(name, level, max, level >= max ? 1 : (xp - from) / (levels[level] - from), xp);
+    }
+
+    /** All items in there, whatever they are sorted into. */
+    static List<JsonObject> items(JsonElement in) {
+        List<JsonObject> found = new ArrayList<>();
+        if (in instanceof JsonObject item && item.has("entry")) found.add(item);
+        else if (in instanceof JsonObject more) more.asMap().values().forEach(each -> found.addAll(items(each)));
+        else if (in != null && in.isJsonArray()) in.getAsJsonArray().forEach(each -> found.addAll(items(each)));
+        return found;
+    }
+
+    private static ItemStack stack(JsonObject item) {
+        JsonObject about = object(item, "item_data");
+        String name = Market.text(about, "item_name");
+        ItemStack stack = Widget.CATALOG.stack(Prices.name(name.isEmpty() ? Market.name(Market.text(item, "entry").toLowerCase()) : name)).copyWithCount(Math.clamp((int) Market.number(item, "count"), 1, 99));
+        // The stamps of the real one, so the prices know its upgrades.
+        CompoundTag data = new CompoundTag();
+        data.putLong("npc_sell_price", (long) Market.number(about, "npc_sell_price"));
+        CompoundTag modifiers = new CompoundTag();
+        object(item, "item_modifiers").asMap().forEach((key, value) -> {
+            if (!(value instanceof JsonPrimitive plain)) return;
+            if (plain.isBoolean()) modifiers.putBoolean(key, plain.getAsBoolean());
+            else if (plain.isNumber()) modifiers.putInt(key, plain.getAsInt());
+        });
+        CompoundTag tag = new CompoundTag();
+        tag.put("item_data", data);
+        tag.put("item_modifiers", modifiers);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        return stack;
+    }
+
+    private static List<ItemStack> pets(JsonObject profile) {
+        List<ItemStack> pets = new ArrayList<>();
+        if (profile.get("pets") != null && profile.get("pets").isJsonArray()) for (JsonElement each : profile.getAsJsonArray("pets")) {
+            if (!(each instanceof JsonObject pet)) continue;
+            ItemStack stack = Widget.CATALOG.pet(Market.text(pet, "type"), Market.text(pet, "rarity").toUpperCase());
+            if (pet.has("active") && pet.get("active").getAsBoolean()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            pets.add(stack);
+        }
+        return pets;
+    }
+
+    @Override
+    protected void init() {
+        worth = font.split(Component.literal(networth), left() - 20);
+        if (profile == null) return;
+        int x = 10;
+        for (String name : ORDER) {
+            Button button = Button.builder(Component.literal(name), pressed -> read(() -> show(name))).bounds(x, 24, 72, 18).build();
+            button.active = !name.equals(tab);
+            addRenderableWidget(button);
+            x += 76;
+        }
+    }
+
+    /** Where the items start. */
+    private int left() {
+        return width - COLUMNS * CELL - 14;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(g, mouseX, mouseY, delta);
+        g.text(font, title, 10, 8, 0xFFFFC46B);
+        if (profile == null) {
+            g.centeredText(font, told, width / 2, height / 2, 0xFF9A9AAE);
+            return;
+        }
+        // The list with the levels and the icons can come after the profile.
+        if (!levelled && !Widget.CATALOG.isEmpty()) {
+            levelled = true;
+            read(() -> {
+                skills = skills(profile, Widget.CATALOG::levels);
+                show(tab);
+            });
+            if (profile == null) return;
+        }
+        drawStats(g);
+        drawItems(g, mouseX, mouseY);
+    }
+
+    private void drawStats(GuiGraphicsExtractor g) {
+        int y = TOP;
+        for (FormattedCharSequence line : worth) {
+            g.text(font, line, 10, y, 0xFFFFC46B);
+            y += LINE;
+        }
+        int half = (left() - 24) / 2;
+        for (int i = 0; i < facts.size(); i++) g.text(font, facts.get(i), 10 + i % 2 * half, y + 4 + i / 2 * LINE, 0xFFFFFFFF);
+        y += 10 + Math.ceilDiv(facts.size(), 2) * LINE;
+        for (int i = 0; i < skills.size(); i++) {
+            Skill skill = skills.get(i);
+            int x = 10 + i % 2 * half;
+            int at = y + i / 2 * 18;
+            g.text(font, skill.name + " " + (skill.max == 0 ? Market.coins(skill.xp) + " XP" : skill.level), x, at, 0xFFFFFFFF);
+            g.fill(x, at + 10, x + half - 10, at + 12, 0xB0101018);
+            g.fill(x, at + 10, x + (int) ((half - 10) * skill.progress), at + 12, skill.progress >= 1 ? 0xFFFFC46B : 0xFF55FF55);
+        }
+    }
+
+    private void drawItems(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int x = left();
+        int rows = Math.max(1, (height - TOP - 10) / CELL);
+        firstRow = Math.clamp(firstRow, 0, Math.max(0, Math.ceilDiv(items.size(), COLUMNS) - rows));
+        g.fill(x, TOP, x + COLUMNS * CELL, TOP + rows * CELL, 0xB0101018);
+        if (items.isEmpty()) g.text(font, isHidden(profile) ? "Hidden by this player" : "Nothing in here", x + 4, TOP + 5, 0xFF9A9AAE);
+        for (int i = firstRow * COLUMNS; i < Math.min(items.size(), (firstRow + rows) * COLUMNS); i++) {
+            int left = x + i % COLUMNS * CELL;
+            int top = TOP + (i / COLUMNS - firstRow) * CELL;
+            g.item(items.get(i), left + 1, top + 1);
+            g.itemDecorations(font, items.get(i), left + 1, top + 1);
+            if (mouseX >= left && mouseX < left + CELL && mouseY >= top && mouseY < top + CELL) g.setTooltipForNextFrame(font, items.get(i), mouseX, mouseY);
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        firstRow -= (int) Math.signum(scrollY);
+        return true;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
