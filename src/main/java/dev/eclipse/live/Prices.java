@@ -132,6 +132,14 @@ final class Prices {
         return live >= 0 ? live : remembered(name);
     }
 
+    /** What you pay for that many, or less than 0 when unknown. */
+    double cost(String name, long count) {
+        double each = cost(name);
+        Market.Best best = Widget.MARKET.bazaar().get(Market.id(name));
+        // Only when it is the bazaar's price, and not one of your own.
+        return best != null && each > 0 && each == best.ask() ? best.buying(count) : each * count;
+    }
+
     /** What you pay for one. In the bazaar that can be much more than what you get for it. */
     double cost(String name) {
         double live = Eclipse.CONFIG.on("ironman", false) || own.pairs().containsKey(name) ? -1 : Widget.MARKET.cost(name);

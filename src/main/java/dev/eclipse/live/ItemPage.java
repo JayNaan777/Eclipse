@@ -69,7 +69,7 @@ final class ItemPage extends Screen {
     /** A button to the page of another item. What does not fit is left out. */
     private int row(String name, long count, int y) {
         if (y + step > height - 30) return y;
-        double worth = count > 0 ? Widget.PRICES.cost(name) * count : Widget.PRICES.of(name);
+        double worth = count > 0 ? Widget.PRICES.cost(name, count) : Widget.PRICES.of(name);
         String text = (count > 0 ? "%,dx ".formatted(count) : "") + Widget.CATALOG.title(name) + (worth > 0 ? ", " + Market.coins(worth) : "");
         int wide = width - 10 - width / 2 - 22;
         addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(text, wide - 8)), button -> minecraft.setScreen(new ItemPage(name, this))).bounds(width / 2 + 22, y, wide, step - 2).build());

@@ -129,7 +129,7 @@ final class Bazaar {
         String text = (order.buy ? "Buy " : "Sell ") + order.item + " at " + order.price;
         if (Widget.MARKET.bazaar().isEmpty()) return text;
         Market.Best best = Widget.MARKET.bazaar().get(order.id);
-        return text + (best == null ? ", not on DragSim's market" : !best.has(order) ? ", not in the market right now" : isBeaten(order, best, orders()) ? ", outbid at " + coins(order.buy ? best.bid() : best.ask()) : ", at the top");
+        return text + (best == null ? ", not on DragSim's market" : !best.has(order) ? ", not in the market right now" : isBeaten(order, best, orders()) ? ", outbid at " + coins(order.buy ? best.bid() : best.ask()) + ahead(order, best) : ", at the top");
     }
 
     /** All orders for the tile, or an empty text. */
@@ -140,8 +140,15 @@ final class Bazaar {
     /** Green at the top, red when outbid, grey when the market does not have it. */
     private String tile(Order order) {
         Market.Best best = Widget.MARKET.bazaar().get(order.id);
-        String colour = best == null || !best.has(order) ? "§7" : isBeaten(order, best, orders()) ? "§c" : "§a";
-        return colour + (order.buy ? "Buy " : "Sell ") + order.item + " §f" + order.price;
+        boolean waits = best != null && best.has(order);
+        boolean beaten = waits && isBeaten(order, best, orders());
+        return (!waits ? "§7" : beaten ? "§c" : "§a") + (order.buy ? "Buy " : "Sell ") + order.item + " §f" + order.price + (beaten ? "§7" + ahead(order, best) : "");
+    }
+
+    /** ", 2.4k ahead", or an empty text when the market does not say how many. */
+    private String ahead(Order order, Market.Best best) {
+        long ahead = best.ahead(order, orders());
+        return ahead > 0 ? ", " + DamageNumbers.compact(ahead) + " ahead" : "";
     }
 
     void tick(Minecraft mc, ChatAlerts alerts, long now) {
@@ -162,9 +169,10 @@ final class Bazaar {
             if (orders().contains(order) && (cancel || renew)) menus.start(mc, order, cancel, renew, now);
         }
         boolean watching = (cancel || renew || shows || Eclipse.CONFIG.on("bazaar.alert", true)) && !saved.phrases().isEmpty();
-        boolean news = Widget.MARKET.tick(mc, now, watching || Widget.AUCTIONS.any());
+        boolean news = Widget.MARKET.tick(mc, now, watching || Widget.AUCTIONS.any() || Eclipse.CONFIG.on("deal_alert", false));
         if (news) {
             Widget.MARKET.watch(mc, alerts);
+            Widget.AUCTIONS.bargains(mc, alerts);
             Widget.AUCTIONS.look(mc, alerts);
         }
         if (!watching) return;
