@@ -1,7 +1,7 @@
 # Eclipse
 A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
-**Right Shift** or `/eclipse` opens the menu: pick a category on the left and click a module to switch it or open its screen. The search box finds modules on every page. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
+**Right Shift** or `/eclipse` opens the menu: pick a category on the left and click a module to switch it or open its screen. The search box finds modules on every page. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
 
 ## HUD
 

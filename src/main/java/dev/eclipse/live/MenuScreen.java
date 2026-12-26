@@ -12,12 +12,14 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /** Categories on the left, a card for each module of the chosen one on the right. */
@@ -32,18 +34,27 @@ final class MenuScreen extends Screen {
         }
     }
 
-    /** A setting that steps through its choices, or opens a screen of its own. */
-    private record Option(String name, String key, String unit, String fallback, List<String> choices, Supplier<Screen> screen) {
+    /** A setting that steps through its choices, is a number in a range, or opens a screen of its own. */
+    private record Option(String name, String key, String unit, String fallback, List<String> choices, Range range, Supplier<Screen> screen) {
         Option(String name, String key, String unit, String fallback, List<String> choices) {
-            this(name, key, unit, fallback, choices, null);
+            this(name, key, unit, fallback, choices, null, null);
+        }
+
+        Option(String name, String key, String unit, String fallback, Range range) {
+            this(name, key, unit, fallback, List.of(), range, null);
         }
 
         Option(String name, Supplier<Screen> screen) {
-            this(name, null, "", "Open", List.of(), screen);
+            this(name, null, "", "Open", List.of(), null, screen);
         }
 
         String value() {
             return key == null ? fallback : Eclipse.CONFIG.get(key, fallback);
+        }
+
+        double number() {
+            double saved = Range.read(value());
+            return range.fit(saved < 0 ? Range.read(fallback) : saved);
         }
     }
 
@@ -68,7 +79,6 @@ final class MenuScreen extends Screen {
         }
     }
 
-    private static final List<String> SLOTS = List.of("Off", "1", "2", "3", "4", "5", "6", "7", "8", "9");
     private static final int SIDEBAR = 88;
     private static final int HEADER = 26;
     private static final int ROW = 26;
@@ -84,7 +94,7 @@ final class MenuScreen extends Screen {
     private Shade shade = Shade.AMBER;
     private int accent;
     private Module expanded;
-    private List<IntFunction<AbstractButton>> lines = List.of();
+    private List<IntFunction<AbstractWidget>> lines = List.of();
     private int left;
     private int top;
     private int right;
@@ -98,7 +108,7 @@ final class MenuScreen extends Screen {
             new Module(Category.HUD, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
                 new Option("Menu colour", "menu.colour", "", "Amber", Shade.NAMES),
-                new Option("Background", "hud.tiles.background", "%", "70", List.of("0", "35", "70", "100"))),
+                new Option("Background", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
             tile(Widget.TOP_BAR, "Purse, area, pet, boosters and more",
                 part("Area", "area"), part("Purse", "purse"), part("Gems", "gems"), part("Magic find", "magic_find"), part("Pet", "pet"), part("Arrows", "arrows"), part("Carrot buff", "carrot"), part("Booster", "booster"), part("Cooldowns", "cooldowns"),
                 new Option("Sound when an ability is ready", "cooldowns.sound", "", "Off", ChatAlerts.SOUNDS)),
@@ -125,7 +135,7 @@ final class MenuScreen extends Screen {
             tile(Widget.WORTH, "What you carry is worth"),
             tile(Widget.DRILL, "Fuel of the drill in your hand"),
             tile(Widget.DPS, "Damage numbers near you per second",
-                new Option("Within", "hud.dps.range", " blocks", "10", List.of("5", "10", "20", "40"))),
+                new Option("Within", "hud.dps.range", " blocks", "10", new Range(1, 100, 1))),
             tile(Widget.KILLS_PER_HOUR, "What you kill, and how many per hour",
                 new Option("See all", () -> new PhraseScreen("Kills", "Nothing yet. Switch the tile off and on to start over.", Widget.KILLED))),
             tile(Widget.GOALS, "Items you collect, with missing parts",
@@ -151,7 +161,7 @@ final class MenuScreen extends Screen {
                 sound("timers", "Bell")),
             new Module(Category.CHAT, "Chat tabs", "Party, guild, private and search", "chat_tabs", true),
             new Module(Category.CHAT, "Chat stacking", "Repeats become one line", "chat_stacking", true,
-                new Option("Merge within", "chat_stacking.seconds", " s", "60", List.of("30", "60", "300"))),
+                new Option("Merge within", "chat_stacking.seconds", " s", "60", new Range(5, 600, 5))),
             new Module(Category.CHAT, "Chat calculator", "Type a sum, such as =1.5m*3", "chat_calculator", true),
             new Module(Category.CHAT, "Emoji codes", "Codes such as :heart: and :star:", "emojis", true,
                 new Option("All codes", () -> new AlertScreen(() -> minecraft.setScreen(this), Component.literal("Emoji codes"), Component.literal(Emojis.all())))),
@@ -171,15 +181,15 @@ final class MenuScreen extends Screen {
             new Module(Category.CHAT, "Hidden drops", "Rare drops you do not care about", () -> new PhraseScreen("Hidden drops", "The name of an item, such as Null Ovoid", Widget.HIDDEN_DROPS)),
             new Module(Category.CHAT, "Hide server chatter", "Quest, boss, mana and roll messages", "hide_chatter", false,
                 chatter("Slayer quests", ServerChatter.SLAYER), chatter("Warden and Disturbed", ServerChatter.BOSSES), chatter("Mana and abilities", ServerChatter.ABILITIES), new Option("Loot rolls", ServerChatter.ROLLS.key, "", "Hidden", List.of("Hidden", "Close ones", "Shown")),
-                new Option("Close means missed by", "hide_chatter.close", "", "3", List.of("1", "3", "5", "10"))),
+                new Option("Close means missed by", "hide_chatter.close", "", "3", new Range(1, 100, 1))),
             new Module(Category.CHAT, "Own alerts", "Banner and sound for your phrases", () -> new PhraseScreen("Own alerts", "Chat messages with these words show a banner", alerts),
                 sound("chat_alerts", "Level up")),
             new Module(Category.SKYBLOCK, "Loot alerts", "Banner and sound for rare drops", "loot_alerts", true,
-                new Option("Banner time", "loot_alerts.seconds", " s", "3", List.of("2", "3", "5", "8")),
+                new Option("Banner time", "loot_alerts.seconds", " s", "3", new Range(1, 30, 0.5)),
                 sound("loot_alerts", "Level up")),
             new Module(Category.SKYBLOCK, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
             new Module(Category.SKYBLOCK, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
-                DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), () -> {
+                DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
                     scenes.play(film, film.label());
                     return null;
                 })).toArray(Option[]::new)),
@@ -196,17 +206,17 @@ final class MenuScreen extends Screen {
             new Module(Category.SKYBLOCK, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
             new Module(Category.SKYBLOCK, "Item looks", "Draw an item as another one", () -> new PhraseScreen("Item looks", "Words in its name and an item, such as hyperion > iron_sword", looks.items)),
             new Module(Category.SKYBLOCK, "Low health", "Red screen edges and a sound", "low_health", true,
-                new Option("Below", "low_health.below", "%", "25", List.of("15", "25", "35", "50")),
+                new Option("Below", "low_health.below", "%", "25", new Range(1, 99, 1)),
                 sound("low_health", "Pling")),
             new Module(Category.SKYBLOCK, "Inventory full", "A banner when no slot is free", "inventory_full", true,
                 sound("inventory_full", "Bell")),
             new Module(Category.SKYBLOCK, "Supplies", "Low arrows, carrot buff and booster", "supplies", true,
-                new Option("Arrows left", "supplies.arrows", "", "64", List.of("16", "32", "64", "128", "256")),
+                new Option("Arrows left", "supplies.arrows", "", "64", new Range(1, 2000, 10)),
                 sound("supplies", "Bell")),
             new Module(Category.SKYBLOCK, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
             new Module(Category.SKYBLOCK, "Slayer alert", "When your boss spawns", "slayer_alert", true,
-                new Option("Hotbar slot for the boss", "slayer_alert.boss_slot", "", "Off", SLOTS),
-                new Option("Hotbar slot afterwards", "slayer_alert.quest_slot", "", "Off", SLOTS),
+                new Option("Hotbar slot for the boss (0: off)", "slayer_alert.boss_slot", "", "0", new Range(0, 9, 1)),
+                new Option("Hotbar slot afterwards (0: off)", "slayer_alert.quest_slot", "", "0", new Range(0, 9, 1)),
                 sound("slayer_alert", "Pling")),
             new Module(Category.SKYBLOCK, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
             new Module(Category.SKYBLOCK, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
@@ -218,7 +228,7 @@ final class MenuScreen extends Screen {
             new Module(Category.SKYBLOCK, "Radiation beams", "Marks them and how far you can go", "slayer_beams", true),
             new Module(Category.SKYBLOCK, "Nukekubi heads", "Boxes around the heads of a Seraph", "nukekubi", true),
             new Module(Category.SKYBLOCK, "Crypt zombies", "Boxes around zombies in the Crypts", "crypt_zombies", false,
-                new Option("Up to", "crypt_zombies.range", " blocks", "30", List.of("15", "30", "45", "60"))),
+                new Option("Up to", "crypt_zombies.range", " blocks", "30", new Range(1, 100, 1))),
             new Module(Category.SKYBLOCK, "Event alerts", "Fireball, Protector, radiation, ...", "event_alerts", true,
                 new Option("Open the menu at a fire sale", "event_alerts.firesale", "", "Off", List.of("Off", "On")),
                 sound("event_alerts", "Bell")),
@@ -232,7 +242,7 @@ final class MenuScreen extends Screen {
                 sound("wormhole_core", "Pling")),
             new Module(Category.SKYBLOCK, "Faded souls", "Raised souls look like ghosts", "faded_souls", false),
             new Module(Category.SKYBLOCK, "Rift alert", "Use your Phoenix before it closes", "rift_alert", true,
-                new Option("Seconds left", "rift_alert.seconds", " s", "30", List.of("10", "20", "30", "60", "120")),
+                new Option("Seconds left", "rift_alert.seconds", " s", "30", new Range(5, 600, 5)),
                 sound("rift_alert", "Pling")),
             new Module(Category.SKYBLOCK, "Dragon alert", "Says which dragon spawned", "dragon_alert", true,
                 sound("dragon_alert", "Pling")),
@@ -242,7 +252,7 @@ final class MenuScreen extends Screen {
                 new Option("Own prices", () -> new PhraseScreen("Own prices", "An item and its price, such as summoning eye > 1.2m", Widget.PRICES.own))),
             new Module(Category.SKYBLOCK, "Price history", "Hold Shift over an item", "price_history", true),
             new Module(Category.SKYBLOCK, "Cheap offers", "Green frame in the auction house", "bargains", true,
-                new Option("Cheaper by", "bargains.percent", "%", "30", List.of("10", "20", "30", "50"))),
+                new Option("Cheaper by", "bargains.percent", "%", "30", new Range(1, 95, 1))),
             new Module(Category.SKYBLOCK, "Crafting cost", "Learns recipes you open in /recipe", "recipes", true,
                 new Option("Learned recipes", () -> new PhraseScreen("Learned recipes", "Open a recipe in /recipe and it shows up here", Widget.RECIPES)),
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting", "Items that sell for more than their parts cost, before fees", Widget.RECIPES.paying))),
@@ -253,9 +263,9 @@ final class MenuScreen extends Screen {
             new Module(Category.SKYBLOCK, "Eye guard", "A second click leaves a placed eye in", "eye_guard", true),
             new Module(Category.SKYBLOCK, "Recent searches", "Your last ones on the auction sign", "recent_searches", true),
             new Module(Category.SKYBLOCK, "Sell price", "Types an auction price on the sign", "sell_price", true,
-                new Option("Less than the lowest", "sell_price.less", "", "1", List.of("1", "1k", "100k", "1m"))),
+                new Option("Less than the lowest", "sell_price.less", "", "1", new Range(1, 10_000_000, 0))),
             new Module(Category.BAZAAR, "Outbid alert", "When someone beats your order", "bazaar.alert", true,
-                new Option("Asks every", "bazaar.every", " s", "60", List.of("30", "60", "180", "300")),
+                new Option("Asks every", "bazaar.every", " s", "60", new Range(30, 600, 5)),
                 sound("bazaar.sound", "Bell"),
                 new Option("Watched orders", () -> new PhraseScreen("Watched orders", "Open your orders in the bazaar once, then they are here", Widget.BAZAAR.watched))),
             new Module(Category.BAZAAR, "Cancel when outbid", "Opens your orders and cancels it", "bazaar.cancel", false),
@@ -285,7 +295,7 @@ final class MenuScreen extends Screen {
             new Module(Category.SKYBLOCK, "Forge timers", "Sets timers when you open the forge", "forge_timers", true),
             new Module(Category.SKYBLOCK, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
             new Module(Category.SKYBLOCK, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
-                new Option("Clicks per second", "auto_clicker.cps", "", "8", List.of("5", "8", "10", "12", "15", "20")),
+                new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, 20, 1)),
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
             new Module(Category.SKYBLOCK, "Pet keys", "One key press picks one pet", () -> new PhraseScreen("Pet keys", "Type a key and a pet, such as k > golden dragon", petKeys)),
             new Module(Category.SKYBLOCK, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
@@ -305,11 +315,11 @@ final class MenuScreen extends Screen {
             new Module(Category.WORLD, "Fullbright", "See in the dark", "fullbright", false),
             new Module(Category.WORLD, "Zoom", "Hold a key to look closer", "zoom", false,
                 new Option("Key", "zoom.key", "", "C", Keys.NAMES),
-                new Option("Times", "zoom.times", "x", "4", List.of("2", "3", "4", "6", "10"))),
+                new Option("Times", "zoom.times", "x", "4", new Range(1, 20, 0.5))),
             new Module(Category.WORLD, "Freelook", "Hold a key to look around", "freelook", false,
                 new Option("Key", "freelook.key", "", "Left Alt", Keys.NAMES)),
             new Module(Category.WORLD, "Camera", "Third person and hit shake", "camera", false,
-                new Option("Distance", "camera.distance", " blocks", "4", List.of("2", "4", "6", "8", "12", "16")),
+                new Option("Distance", "camera.distance", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Skip the front view", "camera.no_front", "", "Off", List.of("Off", "On")),
                 new Option("Through walls", "camera.walls", "", "Off", List.of("Off", "On")),
                 new Option("Shake when hit", "camera.shake", "", "On", List.of("On", "Off")),
@@ -320,10 +330,10 @@ final class MenuScreen extends Screen {
             new Module(Category.WORLD, "Hide armor", "Shows players without armor", "hide_armor", false,
                 new Option("For", "hide_armor.who", "", "You", List.of("You", "Everyone"))),
             new Module(Category.WORLD, "Hide close players", "When they stand in your view", "hide_players", false,
-                new Option("Closer than", "hide_players.range", " blocks", "2", List.of("1", "2", "3", "5", "10"))),
+                new Option("Closer than", "hide_players.range", " blocks", "2", new Range(0.5, 50, 0.5))),
             new Module(Category.WORLD, "Hide item name", "No name above the hotbar", "hide_item_name", false),
             new Module(Category.WORLD, "Player size", "Draws players smaller or bigger", "player_size", false,
-                new Option("Size", "player_size.size", "%", "75", List.of("25", "50", "75", "125", "150", "200")),
+                new Option("Size", "player_size.size", "%", "75", new Range(10, 300, 5)),
                 new Option("For", "player_size.who", "", "You", List.of("You", "Everyone"))),
             new Module(Category.WORLD, "Aura", "Lights around you in third person", "aura", false,
                 new Option("Shape", "aura.shape", "", "Halo", List.of("Halo", "Orbit", "Helix")),
@@ -347,7 +357,7 @@ final class MenuScreen extends Screen {
             new Module(Category.WORLD, "Route", "Spots in order, such as veins to mine", "route", false,
                 new Option("Your routes", () -> new PhraseScreen("Routes", "Type a name for a new route, then add spots with the key", routes)),
                 new Option("Key to add a spot", "route.key", "", "N", Keys.NAMES),
-                new Option("Next one within", "route.within", " blocks", "4", List.of("2", "3", "4", "6", "10")),
+                new Option("Next one within", "route.within", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Paste a route", () -> told("Paste a route", routes.paste(minecraft))),
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
             new Module(Category.WORLD, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
@@ -395,7 +405,7 @@ final class MenuScreen extends Screen {
     private static Module tile(Widget widget, String about, Option... more) {
         List<Option> options = new ArrayList<>(List.of(more));
         options.addFirst(new Option("Colour", widget.key + ".colour", "", "Amber", Shade.NAMES));
-        options.addFirst(new Option("Size", widget.key + ".size", "%", "100", List.of("75", "100", "125", "150")));
+        options.addFirst(new Option("Size", widget.key + ".size", "%", "100", new Range(50, 200, 5)));
         return new Module(Category.HUD, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
     }
 
@@ -445,15 +455,16 @@ final class MenuScreen extends Screen {
         lines = new ArrayList<>();
         for (Module module : modules()) {
             lines.add(y -> new Card(module, y));
-            if (module == expanded) for (Option option : module.options) lines.add(y -> new Choice(option, y));
+            if (module == expanded) for (Option option : module.options) lines.add(y -> option.range == null ? new Choice(option, y) : new Slider(option, y));
         }
         rows = Math.max(1, (bottom - top - HEADER - 4) / ROW);
         first = Math.clamp(first, 0, Math.max(0, lines.size() - rows));
         for (int i = first; i < Math.min(lines.size(), first + rows); i++) {
             int y = top + HEADER + (i - first) * ROW;
-            AbstractButton line = addRenderableWidget(lines.get(i).apply(y));
+            AbstractWidget line = addRenderableWidget(lines.get(i).apply(y));
             shown.add(line);
             if (line instanceof Card card && !card.module.options.isEmpty()) shown.add(addRenderableWidget(new Expand(card.module, i, y)));
+            if (line instanceof Slider slider) shown.add(addRenderableWidget(slider.box));
         }
     }
 
@@ -493,6 +504,13 @@ final class MenuScreen extends Screen {
         first -= (int) Math.signum(scrollY);
         list();
         return true;
+    }
+
+    /** Takes over a number that is still being typed, and saves what the sliders have set. */
+    @Override
+    public void removed() {
+        clearFocus();
+        Eclipse.CONFIG.save();
     }
 
     @Override
@@ -642,6 +660,101 @@ final class MenuScreen extends Screen {
         @Override
         protected void updateWidgetNarration(NarrationElementOutput output) {
             defaultButtonNarrationText(output);
+        }
+    }
+
+    /** A setting that is a number: slide it, or type it into the box on the right. */
+    private final class Slider extends AbstractSliderButton {
+        private static final int BOX = 56;
+        private final Option option;
+        private final int row;
+        final NumberBox box;
+
+        Slider(Option option, int y) {
+            super(left + SIDEBAR + 24, y + 11, right - left - SIDEBAR - 28 - BOX - 14 - font.width(option.unit), 12, Component.empty(), 0);
+            this.option = option;
+            row = y;
+            box = new NumberBox(option, this);
+        }
+
+        /** The box is what saves the number, so both always say the same. */
+        @Override
+        protected void applyValue() {
+            box.setValue(Range.text(option.range.at(value)));
+        }
+
+        private void follow(double number) {
+            value = option.range.share(number);
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Component.literal(option.name + ": " + Range.text(option.number()) + option.unit));
+        }
+
+        @Override
+        public boolean keyPressed(KeyEvent event) {
+            if (!event.isLeft() && !event.isRight()) return super.keyPressed(event);
+            double number = option.number();
+            double step = option.range.step() > 0 ? option.range.step() : Math.max(1, number / 10);
+            box.setValue(Range.text(option.range.fit(number + (event.isLeft() ? -step : step))));
+            return true;
+        }
+
+        @Override
+        public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+            g.fill(left + SIDEBAR + 20, row, right - 8, row + ROW - 2, isHoveredOrFocused() ? 0xFF303040 : 0xFF15151E);
+            g.text(font, option.name, getX() + 4, row + 3, GREY);
+            g.text(font, option.unit, right - 12 - font.width(option.unit), row + 8, GREY);
+            int from = getX() + 4;
+            int to = getRight() - 4;
+            int at = from + (int) Math.round((to - from) * value);
+            int middle = getY() + 6;
+            g.fill(from, middle - 1, to, middle + 1, 0xFF3A3A4A);
+            g.fill(from, middle - 1, at, middle + 1, accent);
+            g.fill(at - 2, middle - 4, at + 2, middle + 4, isHoveredOrFocused() ? WHITE : accent);
+            handleCursor(g);
+        }
+    }
+
+    /** The exact number of a slider. It counts while you type, and is put in order when you leave the box. */
+    private final class NumberBox extends EditBox {
+        private final Option option;
+
+        NumberBox(Option option, Slider slider) {
+            super(MenuScreen.this.font, right - 12 - MenuScreen.this.font.width(option.unit) - Slider.BOX - 4, slider.row + 4, Slider.BOX, 16, Component.literal(option.name + " number"));
+            this.option = option;
+            setMaxLength(10);
+            slider.follow(option.number());
+            setValue(Range.text(option.number()));
+            setResponder(text -> {
+                double number = Range.read(text);
+                if (number < 0 || option.range.fit(number) != number) return;
+                Eclipse.CONFIG.set(option.key, Range.text(number));
+                slider.follow(number);
+            });
+        }
+
+        @Override
+        public void setFocused(boolean focused) {
+            if (!focused && isFocused()) {
+                double number = Range.read(getValue());
+                setValue(Range.text(number < 0 ? option.number() : option.range.fit(number)));
+            }
+            super.setFocused(focused);
+            // The first key replaces the old number.
+            if (focused) {
+                moveCursorToEnd(false);
+                setHighlightPos(0);
+            }
+        }
+
+        @Override
+        public boolean keyPressed(KeyEvent event) {
+            if (!event.isConfirmation()) return super.keyPressed(event);
+            MenuScreen.this.clearFocus();
+            return true;
         }
     }
 }
