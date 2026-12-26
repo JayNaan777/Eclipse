@@ -63,6 +63,11 @@ final class Storage {
         registries = where == null ? null : mc.level.registryAccess();
     }
 
+    /** Whether this is a storage, and not one of the server's menus. */
+    boolean isOpen(AbstractContainerScreen<?> screen) {
+        return screen == open && where != null;
+    }
+
     List<Found> search(Minecraft mc, String query) {
         List<Found> found = new ArrayList<>(search(worlds.getOrDefault(Waypoints.world(mc), Map.of()), query));
         if (Eclipse.CONFIG.on("sacks", true)) found.addAll(Widget.SACKS.search(query));

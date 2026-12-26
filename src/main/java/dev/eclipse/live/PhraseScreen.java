@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Add or delete the entries of a list. */
@@ -71,6 +72,14 @@ final class PhraseScreen extends Screen {
         phrase = "";
         first = Integer.MAX_VALUE; // init() clamps this, so the new one is in view
         rebuildWidgets();
+    }
+
+    /** A click on Add or Delete makes new widgets, and the game then gives the focus to the old button. */
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        boolean used = super.mouseClicked(event, doubled);
+        if (getFocused() != null && !children().contains(getFocused())) children().stream().filter(EditBox.class::isInstance).findFirst().ifPresent(this::setFocused);
+        return used;
     }
 
     /** Enter adds too, and the text box keeps the focus for the next one. */

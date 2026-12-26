@@ -34,7 +34,7 @@ final class Profit {
         return signed(gain) + (time < RATE_AFTER ? "" : ", " + signed(Math.round(gain * 3_600_000.0 / time)) + "/h");
     }
 
-    private static String signed(long coins) {
+    static String signed(long coins) {
         return (coins < 0 ? "-" : "+") + DamageNumbers.compact(Math.abs(coins));
     }
 }

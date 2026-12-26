@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
@@ -40,6 +41,7 @@ enum Widget {
     DPS("DPS", 0.5f, 0.72f, false, mc -> Widget.dps()),
     CHECKLIST("Today", 0.32f, 0.66f, true, mc -> Widget.checklist()),
     NOTES("Notes", 1, 0.17f, true, mc -> Widget.notes()),
+    TAB_LINES("Tab lines", 1, 0.3f, true, mc -> Widget.tabLines()),
     KILLS_PER_HOUR("Kills", 0.5f, 0.8f, false, Widget::kills),
     RIFT("Rift", 0.5f, 0.36f, true, mc -> Widget.rift()),
     DISTURBED("Disturbed", 0.5f, 0.43f, true, mc -> Widget.disturbed()),
@@ -80,6 +82,8 @@ enum Widget {
     private static final Zealots ZEALOT_KILLS = new Zealots();
     static final Checklist TASKS = new Checklist();
     static final PhraseList NOTED = new PhraseList("notes");
+    static final PhraseList TAB_WANTED = new PhraseList("hud.tab_lines.wanted");
+    private static final int MOST_TAB_LINES = 8;
     static final LearnedDrops DROPS = new LearnedDrops();
     static final Kills KILLED = new Kills();
     static final Dps FIGHT = new Dps();
@@ -142,7 +146,7 @@ enum Widget {
     void tick(Minecraft mc) {
         value = source.apply(mc);
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
-        lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == ORDERS || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == ORDERS || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Eclipse.CONFIG.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = Math.clamp(Eclipse.CONFIG.number(key + ".size", 100) / 100, 0.5f, 2f);
         width = Math.round(fullWidth(mc) * scale);
@@ -348,6 +352,10 @@ enum Widget {
 
     private static String notes() {
         return String.join("\n", NOTED.phrases());
+    }
+
+    private static String tabLines() {
+        return INFO.listed().stream().filter(TAB_WANTED::in).limit(MOST_TAB_LINES).collect(Collectors.joining("\n"));
     }
 
     private static String kills(Minecraft mc) {

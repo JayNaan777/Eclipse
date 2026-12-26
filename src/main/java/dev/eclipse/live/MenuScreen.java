@@ -21,12 +21,13 @@ import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Categories on the left, a card for each module of the chosen one on the right. */
 final class MenuScreen extends Screen {
     private enum Category {
-        HUD("HUD"), SKYBLOCK_HUD("SkyBlock HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), DROPS("Drops"), INVENTORY("Inventory"), SHORTCUTS("Shortcuts"), PRICES("Prices"), BAZAAR("Bazaar"), AUCTIONS("Auctions"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
+        FAVOURITES("Favourites"), HUD("HUD"), SKYBLOCK_HUD("SkyBlock HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), DROPS("Drops"), INVENTORY("Inventory"), SHORTCUTS("Shortcuts"), PRICES("Prices"), BAZAAR("Bazaar"), AUCTIONS("Auctions"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
 
         final String label;
 
@@ -94,13 +95,15 @@ final class MenuScreen extends Screen {
     private static final int ROW = 26;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GREY = 0xFF9A9AAE;
-    /** Kept while the game runs, so the menu opens where you left it. */
     /** Tiles that have nothing to do with SkyBlock. */
-    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.NOTES, Widget.TIMERS, Widget.ACTIVE);
+    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.ACTIVE);
+    /** Kept while the game runs, so the menu opens where you left it. */
     private static Category category = Category.HUD;
 
     private final Stage stage = new Stage();
     private final List<Module> modules;
+    /** Names of modules. */
+    private final PhraseList favourites = new PhraseList("favourites");
     private final List<AbstractWidget> shown = new ArrayList<>();
     private String search = "";
     private Shade shade = Shade.AMBER;
@@ -158,6 +161,8 @@ final class MenuScreen extends Screen {
                 new Option("Set tasks", () -> new PhraseScreen("Today", "Things you do every day, open again at midnight", Widget.TASKS))),
             tile(Widget.NOTES, "Your own text on the screen",
                 new Option("Write notes", () -> new PhraseScreen("Notes", "Each entry is one line on the screen", Widget.NOTED))),
+            tile(Widget.TAB_LINES, "Lines you pick from the tab list",
+                new Option("Pick lines", () -> new PhraseScreen("Tab lines", "A word from the line, such as Gems or Next expiry", Widget.TAB_WANTED))),
             tile(Widget.RIFT, "Time left in the Rift"),
             tile(Widget.DISTURBED, "Its next form, and when to place goop"),
             tile(Widget.BOSS_HEALTH, "And distance of your slayer boss"),
@@ -300,6 +305,8 @@ final class MenuScreen extends Screen {
             new Module(Category.AUCTIONS, "Auction alerts", "Undercut, sold, bid on or not sold", "auction_alerts", true,
                 sound("auction_alerts.sound", "Bell"),
                 new Option("Your auctions", () -> new PhraseScreen("Your auctions", "None that DragSim's market knows", Widget.AUCTIONS.yours))),
+            new Module(Category.PRICES, "Networth by day", "Asks DragSim's site for yours", "networth_days", true,
+                new Option("Show the days", () -> new PhraseScreen("Networth by day", "Nothing yet, it comes a moment after you join DragSim", new Finds(() -> NetworthDays.lines(NetworthDays.saved(minecraft)), null)))),
             new Module(Category.PRICES, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
             new Module(Category.PRICES, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
             new Module(Category.AUCTIONS, "Auction deals", "Listed for less than it sells for", () -> new PhraseScreen("Auction deals", "Nothing much cheaper than usual right now", Widget.MARKET.deals)),
@@ -323,6 +330,7 @@ final class MenuScreen extends Screen {
             new Module(Category.INVENTORY, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
             new Module(Category.INVENTORY, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
+            new Module(Category.INVENTORY, "Storage total", "What an open storage is worth", "storage_total", true),
             new Module(Category.INVENTORY, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
             new Module(Category.INVENTORY, "Slot search", "Ctrl+F in a chest or menu", "slot_search", true),
             new Module(Category.INVENTORY, "Compare", "Hold Shift to compare with what you use", "compare", true),
@@ -473,7 +481,7 @@ final class MenuScreen extends Screen {
 
     /** The chosen category, or what the search finds anywhere. */
     private List<Module> modules() {
-        return modules.stream().filter(module -> search.isBlank() ? module.category == category : module.found(search)).toList();
+        return modules.stream().filter(module -> !search.isBlank() ? module.found(search) : category == Category.FAVOURITES ? favourites.phrases().contains(module.name) : module.category == category).toList();
     }
 
     /** Replaces only the cards, so the search box keeps its cursor while you type. */
@@ -505,7 +513,7 @@ final class MenuScreen extends Screen {
         logo(g, left + 13, top + 12.5f, 5.5f);
         g.text(font, title, left + 23, top + 9, accent);
         g.text(font, search.isBlank() ? category.label : "Search", left + SIDEBAR + 8, top + 9, WHITE);
-        if (lines.isEmpty()) g.text(font, "Nothing found", left + SIDEBAR + 8, top + HEADER + 6, GREY);
+        if (lines.isEmpty()) g.text(font, search.isBlank() ? "Right-click a module to put it here" : "Nothing found", left + SIDEBAR + 8, top + HEADER + 6, GREY);
         if (search.isBlank() && category == Category.DEVELOPER) {
             g.text(font, font.plainSubstrByWidth("Live updates: " + DevMode.status, right - left - SIDEBAR - 16), left + SIDEBAR + 8, top + HEADER + lines.size() * ROW + 6, GREY);
         }
@@ -611,10 +619,22 @@ final class MenuScreen extends Screen {
             setMessage(label(module));
         }
 
+        /** The right button puts it into the favourites, or takes it out. */
+        @Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+            if (event.button() != 1 || !isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubled);
+            if (favourites.phrases().contains(module.name)) favourites.remove(module.name);
+            else favourites.add(module.name);
+            playDownSound(minecraft.getSoundManager());
+            list();
+            return true;
+        }
+
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? 0xFF303040 : 0xFF1C1C28);
             g.text(font, module.name, getX() + 8, getY() + 3, WHITE);
+            if (favourites.phrases().contains(module.name)) g.text(font, "★", getX() + 12 + font.width(module.name), getY() + 3, accent);
             g.text(font, font.plainSubstrByWidth(search.isBlank() ? module.about : module.category.label + ": " + module.about, getWidth() - 50), getX() + 8, getY() + 13, GREY);
             if (module.screen != null) {
                 g.text(font, "Open", getRight() - 8 - font.width("Open"), getY() + 8, accent);

@@ -10,13 +10,18 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
-/** Above your auctions, what they make. */
+/** Above your auctions, what they make, and above a storage, what is in it. */
 final class AuctionTotal {
     private Event<?> attached;
+    private String text = "";
 
-    void tick(Minecraft mc) {
-        if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || !Text.clean(screen.getTitle().getString()).startsWith("manage auctions")) return;
+    void tick(Minecraft mc, Storage storage) {
+        text = mc.screen instanceof AbstractContainerScreen<?> open ? total(open, storage) : "";
+        if (text.isEmpty()) return;
+        var screen = (AbstractContainerScreen<?>) mc.screen;
         // Every new screen, and every resize, comes with a fresh event.
         var event = ScreenEvents.afterExtract(screen);
         if (event == attached) return;
@@ -24,10 +29,17 @@ final class AuctionTotal {
         event.register((current, g, mouseX, mouseY, delta) -> draw(mc, g, screen));
     }
 
-    private static void draw(Minecraft mc, GuiGraphicsExtractor g, AbstractContainerScreen<?> screen) {
-        if (!Eclipse.CONFIG.on("auction_total", true)) return;
-        String text = text(screen.getMenu().slots.stream().filter(slot -> !(slot.container instanceof Inventory)).map(slot -> slot.getItem().get(DataComponents.LORE)).filter(Objects::nonNull)
-            .map(lore -> lore.lines().stream().map(line -> Text.plain(line.getString())).toList()).toList());
+    private static String total(AbstractContainerScreen<?> screen, Storage storage) {
+        List<ItemStack> items = screen.getMenu().slots.stream().filter(slot -> !(slot.container instanceof Inventory)).map(Slot::getItem).toList();
+        if (storage.isOpen(screen)) {
+            double worth = Eclipse.CONFIG.on("storage_total", true) ? items.stream().mapToDouble(item -> Math.max(0, Widget.PRICES.of(item))).sum() : 0;
+            return worth > 0 ? "Worth " + Market.coins(worth) : "";
+        }
+        if (!Eclipse.CONFIG.on("auction_total", true) || !Text.clean(screen.getTitle().getString()).startsWith("manage auctions")) return "";
+        return text(items.stream().map(item -> item.get(DataComponents.LORE)).filter(Objects::nonNull).map(lore -> lore.lines().stream().map(line -> Text.plain(line.getString())).toList()).toList());
+    }
+
+    private void draw(Minecraft mc, GuiGraphicsExtractor g, AbstractContainerScreen<?> screen) {
         if (text.isEmpty()) return;
         int x = (int) ServerText.read(AbstractContainerScreen.class, "leftPos", screen);
         int y = Math.max(0, (int) ServerText.read(AbstractContainerScreen.class, "topPos", screen) - 14);
