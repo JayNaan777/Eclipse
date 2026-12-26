@@ -131,7 +131,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Drop scenes** plays a short film for the rarest drops. Each one has its own: ash becomes a phoenix and falls apart into ash again, a scythe blade breaks out of the Atoned Horror's axe while you fight, a Scatha runs into a lasso, end crystals bring a dragon back to life. You can play every film from the menu at any time.
 
-- Items: Warden Heart, Warden Core, Giant's Core, Necron's Handle, Shard of the Shredded, Scythe Blade, Implosion Scroll, Wither Shield Scroll, Shadow Warp Scroll, Judgement Core, Golden Egg, Frozen Core
+- Items: Warden Heart, Warden Core, Giant's Core, Necron's Handle, Shard of the Shredded, Scythe Blade, Implosion Scroll, Wither Shield Scroll, Shadow Warp Scroll, Judgement Core, Golden Egg, Frozen Core, Void Core, Soul of the Void
 - Pets: Phoenix, and only when they are legendary: Scatha, Bal, Obsidian Golem, Endermite, Silverfish, Ender Dragon
 
 **Drop log** keeps your last 500 rare drops with date and price.

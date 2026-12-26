@@ -41,6 +41,8 @@ class DropScenesTest {
         assertEquals("Warden Heart", film("\u00a7d\u00a7lWOW! \u00a7b[MVP\u00a7c+\u00a7b] Balthasar \u00a7efound a \u00a76Warden Heart \u00a7efrom the Atoned Horror!"));
         assertEquals("Bal", film("WOW! Balthasar found a Bal Pet mining a Crying Obsidian!"));
         assertEquals("Golden Egg", film("WOW! Balthasar found a Golden Egg!"));
+        assertEquals("Void Core", film("WORMHOLE! [DRAGON] Balthasar found Void Core!"));
+        assertEquals("Soul of the Void", film("\u00a7d\u00a7lWORMHOLE! \u00a7c[DRAGON] Balthasar \u00a7efound a \u00a75Soul of the Void\u00a7e opening a Wormhole Core!"));
         // Somebody else, or somebody who only writes it.
         assertEquals("", film("WOW! [MVP+] Steve found a Warden Heart from the Atoned Horror!"));
         assertEquals("", film("[MVP+] Steve: WOW! Balthasar found a Warden Heart from the Atoned Horror!"));
