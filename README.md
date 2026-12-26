@@ -1,7 +1,7 @@
 # Eclipse
 A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
-**Right Shift** or `/eclipse` opens the menu: pick a category on the left and click a module to switch it or open its screen. The search box finds modules on every page. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
+**Right Shift** or `/eclipse` opens the menu: pick one of the 15 categories on the left and click a module to switch it or open its screen. The search box finds modules on every page and says which one they are on. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
 
 ## HUD
 
@@ -89,7 +89,9 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Forge timers:** opening the forge sets a timer for everything in it.
 
-**Hide server chatter** keeps quest lines, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Golden Dragon math** shows the answer to its question.
+**Trade alert** shows a banner when someone wants to trade with you. **Broadcasts** does it for giveaways and other news, once you switch it on.
+
+**Hide server chatter** keeps who joins, leaves or dies, the advent calendar, quest lines, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Golden Dragon math** shows the answer to its question.
 
 **Nukekubi heads** and **Crypt zombies** draw boxes that walls hide.
 
@@ -163,6 +165,8 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 `/eclipse networth Alex` asks DragSim's site what a player has. Without a name it looks you up.
 
 Cancel when outbid and Open a new order click in menus for you, so check DragSim's rules before you use them.
+
+**Richest players** is DragSim's networth list. Profile opens the page of a player.
 
 ## World
 

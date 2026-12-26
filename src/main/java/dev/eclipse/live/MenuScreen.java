@@ -3,6 +3,7 @@ package dev.eclipse.live;
 import dev.eclipse.DevMode;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -25,7 +26,7 @@ import net.minecraft.network.chat.Component;
 /** Categories on the left, a card for each module of the chosen one on the right. */
 final class MenuScreen extends Screen {
     private enum Category {
-        HUD("HUD"), CHAT("Chat"), SKYBLOCK("SkyBlock"), BAZAAR("Bazaar"), WORLD("World"), DEVELOPER("Developer");
+        HUD("HUD"), SKYBLOCK_HUD("SkyBlock HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), DROPS("Drops"), INVENTORY("Inventory"), SHORTCUTS("Shortcuts"), PRICES("Prices"), BAZAAR("Bazaar"), AUCTIONS("Auctions"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
 
         final String label;
 
@@ -94,6 +95,8 @@ final class MenuScreen extends Screen {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GREY = 0xFF9A9AAE;
     /** Kept while the game runs, so the menu opens where you left it. */
+    /** Tiles that have nothing to do with SkyBlock. */
+    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.NOTES, Widget.TIMERS, Widget.ACTIVE);
     private static Category category = Category.HUD;
 
     private final Stage stage = new Stage();
@@ -179,100 +182,104 @@ final class MenuScreen extends Screen {
                 new Option("Say it in", "auto_gg.chat", "", "Public", List.of("Public", "Party"))),
             new Module(Category.CHAT, "Chat commands", "Answers !ping !tps !time !holding !cf", "chat_commands", false,
                 new Option("Answer in", "chat_commands.chats", "", "Party", List.of("Party", "Party and guild", "All"))),
-            new Module(Category.CHAT, "Short commands", "Your own names, such as /w for /warp", () -> new PhraseScreen("Short commands", "Type the short one and the full one, such as w > warp", shortCommands)),
+            new Module(Category.SHORTCUTS, "Short commands", "Your own names, such as /w for /warp", () -> new PhraseScreen("Short commands", "Type the short one and the full one, such as w > warp", shortCommands)),
             new Module(Category.CHAT, "Public chat guard", "Asks before you write to everyone", "chat_guard", false),
             new Module(Category.CHAT, "Copy chat", "Right-click a message to copy it", "copy_chat", true),
             new Module(Category.CHAT, "Chat times", "Point at a message to see when it came", "chat_times", true),
-            new Module(Category.CHAT, "Message alerts", "Banner and sound for private messages", "message_alerts", true,
+            new Module(Category.ALERTS, "Message alerts", "Banner and sound for private messages", "message_alerts", true,
                 sound("message_alerts", "Bell")),
-            new Module(Category.CHAT, "Name pings", "A sound when someone says your name", "name_pings", true,
+            new Module(Category.ALERTS, "Name pings", "A sound when someone says your name", "name_pings", true,
                 sound("name_pings", "Orb")),
             new Module(Category.CHAT, "Spam filter", "Hide messages with your phrases", () -> new PhraseScreen("Spam filter", "Chat messages with these words will be hidden", spam)),
-            new Module(Category.CHAT, "Hidden drops", "Rare drops you do not care about", () -> new PhraseScreen("Hidden drops", "The name of an item, such as Null Ovoid", Widget.HIDDEN_DROPS)),
-            new Module(Category.CHAT, "Hide server chatter", "Quest, boss, mana and roll messages", "hide_chatter", false,
-                chatter("Slayer quests", ServerChatter.SLAYER), chatter("Warden and Disturbed", ServerChatter.BOSSES), chatter("Mana and abilities", ServerChatter.ABILITIES), new Option("Loot rolls", ServerChatter.ROLLS.key, "", "Hidden", List.of("Hidden", "Close ones", "Shown")),
+            new Module(Category.DROPS, "Hidden drops", "Rare drops you do not care about", () -> new PhraseScreen("Hidden drops", "The name of an item, such as Null Ovoid", Widget.HIDDEN_DROPS)),
+            new Module(Category.CHAT, "Hide server chatter", "Joins, deaths, quests, mana, rolls", "hide_chatter", false,
+                chatter("Who joins and leaves", ServerChatter.JOINS), chatter("Deaths of others", ServerChatter.DEATHS), chatter("Advent calendar", ServerChatter.CALENDAR), chatter("Slayer quests", ServerChatter.SLAYER), chatter("Warden and Disturbed", ServerChatter.BOSSES), chatter("Mana and abilities", ServerChatter.ABILITIES), new Option("Loot rolls", ServerChatter.ROLLS.key, "", "Hidden", List.of("Hidden", "Close ones", "Shown")),
                 new Option("Close means missed by", "hide_chatter.close", "", "3", new Range(1, 100, 1))),
-            new Module(Category.CHAT, "Own alerts", "Banner and sound for your phrases", () -> new PhraseScreen("Own alerts", "Chat messages with these words show a banner", alerts),
+            new Module(Category.ALERTS, "Own alerts", "Banner and sound for your phrases", () -> new PhraseScreen("Own alerts", "Chat messages with these words show a banner", alerts),
                 sound("chat_alerts", "Level up")),
-            new Module(Category.SKYBLOCK, "Loot alerts", "Banner and sound for rare drops", "loot_alerts", true,
+            new Module(Category.DROPS, "Loot alerts", "Banner and sound for rare drops", "loot_alerts", true,
                 new Option("Banner time", "loot_alerts.seconds", " s", "3", new Range(1, 30, 0.5)),
                 sound("loot_alerts", "Level up")),
-            new Module(Category.SKYBLOCK, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
-            new Module(Category.SKYBLOCK, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
+            new Module(Category.DROPS, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
+            new Module(Category.DROPS, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
                 DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
                     scenes.play(film, film.label());
                     return null;
                 })).toArray(Option[]::new)),
-            new Module(Category.SKYBLOCK, "Drop pop-up", "Shows rare drops like a totem", "drop_popup", false),
-            new Module(Category.SKYBLOCK, "Damage numbers", "Shorter hits, coloured crits", "damage_numbers", true,
+            new Module(Category.DROPS, "Drop pop-up", "Shows rare drops like a totem", "drop_popup", false),
+            new Module(Category.COMBAT, "Damage numbers", "Shorter hits, coloured crits", "damage_numbers", true,
                 new Option("Crit colour", "damage_numbers.crit", "", "Amber", Shade.NAMES)),
-            new Module(Category.SKYBLOCK, "Item rarity", "Colours slots by rarity", "rarity", true),
-            new Module(Category.SKYBLOCK, "Slot lock", "Point at a slot and press L", "slot_lock", true,
+            new Module(Category.INVENTORY, "Item rarity", "Colours slots by rarity", "rarity", true),
+            new Module(Category.INVENTORY, "Slot lock", "Point at a slot and press L", "slot_lock", true,
                 new Option("Key", "slot_lock.key", "L")),
-            new Module(Category.SKYBLOCK, "Slot binds", "Shift-click swaps with the hotbar", "slot_binds", true,
+            new Module(Category.INVENTORY, "Slot binds", "Shift-click swaps with the hotbar", "slot_binds", true,
                 new Option("Key, over one slot and then the other", "slot_binds.key", "K")),
-            new Module(Category.SKYBLOCK, "Armor guard", "Locks the armor you wear", "armor_guard", false),
-            new Module(Category.SKYBLOCK, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
-            new Module(Category.SKYBLOCK, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
-            new Module(Category.SKYBLOCK, "Item looks", "Draw an item as another one", () -> new PhraseScreen("Item looks", "Words in its name and an item, such as hyperion > iron_sword", looks.items)),
-            new Module(Category.SKYBLOCK, "Low health", "Red screen edges and a sound", "low_health", true,
+            new Module(Category.INVENTORY, "Armor guard", "Locks the armor you wear", "armor_guard", false),
+            new Module(Category.INVENTORY, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
+            new Module(Category.COMBAT, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
+            new Module(Category.LOOKS, "Item looks", "Draw an item as another one", () -> new PhraseScreen("Item looks", "Words in its name and an item, such as hyperion > iron_sword", looks.items)),
+            new Module(Category.ALERTS, "Low health", "Red screen edges and a sound", "low_health", true,
                 new Option("Below", "low_health.below", "%", "25", new Range(1, 99, 1)),
                 sound("low_health", "Pling")),
-            new Module(Category.SKYBLOCK, "Inventory full", "A banner when no slot is free", "inventory_full", true,
+            new Module(Category.ALERTS, "Inventory full", "A banner when no slot is free", "inventory_full", true,
                 sound("inventory_full", "Bell")),
-            new Module(Category.SKYBLOCK, "Supplies", "Low arrows, carrot buff and booster", "supplies", true,
+            new Module(Category.ALERTS, "Supplies", "Low arrows, carrot buff and booster", "supplies", true,
                 new Option("Arrows left", "supplies.arrows", "", "64", new Range(1, 2000, 10)),
                 sound("supplies", "Bell")),
-            new Module(Category.SKYBLOCK, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
-            new Module(Category.SKYBLOCK, "Slayer alert", "When your boss spawns", "slayer_alert", true,
+            new Module(Category.COMBAT, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
+            new Module(Category.COMBAT, "Slayer alert", "When your boss spawns", "slayer_alert", true,
                 new Option("Hotbar slot for the boss (0: off)", "slayer_alert.boss_slot", "", "0", new Range(0, 9, 1)),
                 new Option("Hotbar slot afterwards (0: off)", "slayer_alert.quest_slot", "", "0", new Range(0, 9, 1)),
                 sound("slayer_alert", "Pling")),
-            new Module(Category.SKYBLOCK, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
-            new Module(Category.SKYBLOCK, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
+            new Module(Category.COMBAT, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
+            new Module(Category.COMBAT, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
                 new Option("Line to it", "slayer_outline.line", "", "Off", List.of("Off", "On"))),
-            new Module(Category.SKYBLOCK, "Marked mobs", "Outlines the mobs you name", () -> new PhraseScreen("Marked mobs", "Type part of a name, such as Special Zealot", markedMobs)),
-            new Module(Category.SKYBLOCK, "Slayer spawn marker", "Shows where your boss will appear", "slayer_spawn", true),
-            new Module(Category.SKYBLOCK, "Yang Glyphs", "Marks the beacons of a Seraph", "slayer_beacons", true,
+            new Module(Category.COMBAT, "Marked mobs", "Outlines the mobs you name", () -> new PhraseScreen("Marked mobs", "Type part of a name, such as Special Zealot", markedMobs)),
+            new Module(Category.COMBAT, "Slayer spawn marker", "Shows where your boss will appear", "slayer_spawn", true),
+            new Module(Category.COMBAT, "Yang Glyphs", "Marks the beacons of a Seraph", "slayer_beacons", true,
                 sound("slayer_beacons", "Bell")),
-            new Module(Category.SKYBLOCK, "Radiation beams", "Marks them and how far you can go", "slayer_beams", true),
-            new Module(Category.SKYBLOCK, "Nukekubi heads", "Boxes around the heads of a Seraph", "nukekubi", true),
-            new Module(Category.SKYBLOCK, "Crypt zombies", "Boxes around zombies in the Crypts", "crypt_zombies", false,
+            new Module(Category.COMBAT, "Radiation beams", "Marks them and how far you can go", "slayer_beams", true),
+            new Module(Category.COMBAT, "Nukekubi heads", "Boxes around the heads of a Seraph", "nukekubi", true),
+            new Module(Category.COMBAT, "Crypt zombies", "Boxes around zombies in the Crypts", "crypt_zombies", false,
                 new Option("Up to", "crypt_zombies.range", " blocks", "30", new Range(1, 100, 1))),
-            new Module(Category.SKYBLOCK, "Event alerts", "Fireball, Protector, radiation, ...", "event_alerts", true,
+            new Module(Category.ALERTS, "Trade alert", "When someone wants to trade with you", "trade_alert", true,
+                sound("trade_alert", "Pling")),
+            new Module(Category.ALERTS, "Broadcasts", "Banner for giveaways and other news", "broadcast_alert", false,
+                sound("broadcast_alert", "Bell")),
+            new Module(Category.ALERTS, "Event alerts", "Fireball, Protector, radiation, ...", "event_alerts", true,
                 new Option("Open the menu at a fire sale", "event_alerts.firesale", "", "Off", List.of("Off", "On")),
                 sound("event_alerts", "Bell")),
-            new Module(Category.SKYBLOCK, "Corpse waypoints", "Marks those you saw until searched", "corpses", true),
-            new Module(Category.SKYBLOCK, "Protector waypoint", "Marks it while it is up", "protector_waypoint", true),
-            new Module(Category.SKYBLOCK, "End nodes", "Boxes around the shiny ones", "end_nodes", true),
-            new Module(Category.SKYBLOCK, "Mining spread", "Outlines what breaks along", "mining_spread", true),
-            new Module(Category.SKYBLOCK, "Rift names", "Turns backwards names around", "rift_names", true),
-            new Module(Category.SKYBLOCK, "Rift mob size", "Mobs keep their normal size there", "rift_mob_size", true),
-            new Module(Category.SKYBLOCK, "Wormhole Core", "Marks it once you have seen it", "wormhole_core", true,
+            new Module(Category.WORLD, "Corpse waypoints", "Marks those you saw until searched", "corpses", true),
+            new Module(Category.WORLD, "Protector waypoint", "Marks it while it is up", "protector_waypoint", true),
+            new Module(Category.WORLD, "End nodes", "Boxes around the shiny ones", "end_nodes", true),
+            new Module(Category.WORLD, "Mining spread", "Outlines what breaks along", "mining_spread", true),
+            new Module(Category.WORLD, "Rift names", "Turns backwards names around", "rift_names", true),
+            new Module(Category.WORLD, "Rift mob size", "Mobs keep their normal size there", "rift_mob_size", true),
+            new Module(Category.WORLD, "Wormhole Core", "Marks it once you have seen it", "wormhole_core", true,
                 sound("wormhole_core", "Pling")),
-            new Module(Category.SKYBLOCK, "Faded souls", "Raised souls look like ghosts", "faded_souls", false),
-            new Module(Category.SKYBLOCK, "Rift alert", "Use your Phoenix before it closes", "rift_alert", true,
+            new Module(Category.COMBAT, "Faded souls", "Raised souls look like ghosts", "faded_souls", false),
+            new Module(Category.WORLD, "Rift alert", "Use your Phoenix before it closes", "rift_alert", true,
                 new Option("Seconds left", "rift_alert.seconds", " s", "30", new Range(5, 600, 5)),
                 sound("rift_alert", "Pling")),
-            new Module(Category.SKYBLOCK, "Dragon alert", "Says which dragon spawned", "dragon_alert", true,
+            new Module(Category.WORLD, "Dragon alert", "Says which dragon spawned", "dragon_alert", true,
                 sound("dragon_alert", "Pling")),
-            new Module(Category.SKYBLOCK, "Golden Dragon math", "Solves what it asks", "dragon_math", true,
+            new Module(Category.WORLD, "Golden Dragon math", "Solves what it asks", "dragon_math", true,
                 new Option("Copy the answer", "dragon_math.copy", "", "Off", List.of("Off", "On"))),
-            new Module(Category.SKYBLOCK, "Prices", "Shows what items are worth", "prices", true,
+            new Module(Category.PRICES, "Prices", "Shows what items are worth", "prices", true,
                 new Option("Own prices", () -> new PhraseScreen("Own prices", "An item and its price, such as summoning eye > 1.2m", Widget.PRICES.own))),
-            new Module(Category.SKYBLOCK, "Price history", "Hold Shift over an item", "price_history", true),
-            new Module(Category.SKYBLOCK, "Cheap offers", "Green frame in the auction house", "bargains", true,
+            new Module(Category.PRICES, "Price history", "Hold Shift over an item", "price_history", true),
+            new Module(Category.AUCTIONS, "Cheap offers", "Green frame in the auction house", "bargains", true,
                 new Option("Cheaper by", "bargains.percent", "%", "30", new Range(1, 95, 1))),
-            new Module(Category.SKYBLOCK, "Crafting cost", "Learns recipes you open in /recipe", "recipes", true,
+            new Module(Category.PRICES, "Crafting cost", "What the parts of an item cost", "recipes", true,
                 new Option("Learned recipes", () -> new PhraseScreen("Learned recipes", "Eclipse knows most. Others you open in /recipe show up here", Widget.RECIPES)),
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting", "Items that sell for more than their parts cost, before fees", Widget.RECIPES.paying))),
-            new Module(Category.SKYBLOCK, "Sacks", "Shows how much of an item is in them", "sacks", true,
+            new Module(Category.INVENTORY, "Sacks", "Shows how much of an item is in them", "sacks", true,
                 new Option("What is in them", () -> new PhraseScreen("Sacks", "Open a sack and its items show up here", Widget.SACKS))),
-            new Module(Category.SKYBLOCK, "Drop sources", "Tells who drops an item", "drop_sources", true),
-            new Module(Category.SKYBLOCK, "Auction total", "What your auctions make", "auction_total", true),
-            new Module(Category.SKYBLOCK, "Eye guard", "A second click leaves a placed eye in", "eye_guard", true),
-            new Module(Category.SKYBLOCK, "Recent searches", "Your last ones on the auction sign", "recent_searches", true),
-            new Module(Category.SKYBLOCK, "Sell price", "Types an auction price on the sign", "sell_price", true,
+            new Module(Category.DROPS, "Drop sources", "Tells who drops an item", "drop_sources", true),
+            new Module(Category.AUCTIONS, "Auction total", "What your auctions make", "auction_total", true),
+            new Module(Category.WORLD, "Eye guard", "A second click leaves a placed eye in", "eye_guard", true),
+            new Module(Category.AUCTIONS, "Recent searches", "Your last ones on the auction sign", "recent_searches", true),
+            new Module(Category.AUCTIONS, "Sell price", "Types an auction price on the sign", "sell_price", true,
                 new Option("Less than the lowest", "sell_price.less", "", "1", new Range(1, 10_000_000, 0))),
             new Module(Category.BAZAAR, "Outbid alert", "When someone beats your order", "bazaar.alert", true,
                 new Option("Asks every", "bazaar.every", " s", "60", new Range(30, 600, 5)),
@@ -283,81 +290,82 @@ final class MenuScreen extends Screen {
             new Module(Category.BAZAAR, "Filled alert", "When an order is complete", "bazaar.filled", true,
                 sound("bazaar.filled.sound", "Orb")),
             new Module(Category.BAZAAR, "Best price", "Types it on the sign of an order", "bazaar.sign", true),
-            new Module(Category.BAZAAR, "DragSim prices", "Asks its market what items are worth", "market_prices", true),
-            new Module(Category.BAZAAR, "Ironman prices", "Items are worth what shops pay", "ironman", false),
-            new Module(Category.BAZAAR, "Price alerts", "Tells you when a price is reached", () -> new PhraseScreen("Price alerts", "Such as null ovoid < 300k to buy, or null ovoid > 2m to sell", Widget.MARKET.wishes),
+            new Module(Category.PRICES, "DragSim prices", "Asks its market what items are worth", "market_prices", true),
+            new Module(Category.PRICES, "Ironman prices", "Items are worth what shops pay", "ironman", false),
+            new Module(Category.PRICES, "Price alerts", "Tells you when a price is reached", () -> new PhraseScreen("Price alerts", "Such as null ovoid < 300k to buy, or null ovoid > 2m to sell", Widget.MARKET.wishes),
                 sound("price_watch.sound", "Bell")),
-            new Module(Category.BAZAAR, "Upgrade worth", "What was put into an item", "upgrade_worth", true),
-            new Module(Category.BAZAAR, "Shop price", "Green when a shop pays more", "shop_price", true),
+            new Module(Category.PRICES, "Upgrade worth", "What was put into an item", "upgrade_worth", true),
+            new Module(Category.PRICES, "Shop price", "Green when a shop pays more", "shop_price", true),
             new Module(Category.BAZAAR, "Flips", "What pays between order and offer", () -> new PhraseScreen("Flips, before fees", "Nothing yet, it comes a moment after you join DragSim", Widget.MARKET.flips)),
-            new Module(Category.BAZAAR, "Auction alerts", "Undercut, sold, bid on or not sold", "auction_alerts", true,
+            new Module(Category.AUCTIONS, "Auction alerts", "Undercut, sold, bid on or not sold", "auction_alerts", true,
                 sound("auction_alerts.sound", "Bell"),
                 new Option("Your auctions", () -> new PhraseScreen("Your auctions", "None that DragSim's market knows", Widget.AUCTIONS.yours))),
-            new Module(Category.BAZAAR, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
-            new Module(Category.BAZAAR, "Auction deals", "Listed for less than it sells for", () -> new PhraseScreen("Auction deals", "Nothing much cheaper than usual right now", Widget.MARKET.deals)),
-            new Module(Category.SKYBLOCK, "Market key", "Point at an item to look it up", "market_key", true,
+            new Module(Category.PRICES, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
+            new Module(Category.PRICES, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
+            new Module(Category.AUCTIONS, "Auction deals", "Listed for less than it sells for", () -> new PhraseScreen("Auction deals", "Nothing much cheaper than usual right now", Widget.MARKET.deals)),
+            new Module(Category.SHORTCUTS, "Market key", "Point at an item to look it up", "market_key", true,
                 new Option("Key", "market_key.key", "O"),
                 new Option("Opens", "market_key.opens", "", "Auction house", List.of("Auction house", "Bazaar", "Price graph", "Item page"))),
-            new Module(Category.SKYBLOCK, "Item list", "All items beside your inventory", "item_list", true,
+            new Module(Category.INVENTORY, "Item list", "All items beside your inventory", "item_list", true,
                 new Option("Beside", "item_list.beside", "", "Inventory", List.of("Inventory", "Every menu")),
                 new Option("Side", "item_list.side", "", "Right", List.of("Right", "Left"))),
-            new Module(Category.SKYBLOCK, "Quick forge", "Your last picks beside the forge menu", "quick_forge", true),
-            new Module(Category.SKYBLOCK, "Forge timers", "Sets timers when you open the forge", "forge_timers", true),
-            new Module(Category.SKYBLOCK, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
-            new Module(Category.SKYBLOCK, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
+            new Module(Category.SHORTCUTS, "Quick forge", "Your last picks beside the forge menu", "quick_forge", true),
+            new Module(Category.SHORTCUTS, "Forge timers", "Sets timers when you open the forge", "forge_timers", true),
+            new Module(Category.ALERTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
+            new Module(Category.COMBAT, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
                 new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, 20, 1)),
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
-            new Module(Category.SKYBLOCK, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
-            new Module(Category.SKYBLOCK, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
-            new Module(Category.SKYBLOCK, "AFK rewards", "Opens /afk again when it closes", "afk_rewards", false),
-            new Module(Category.SKYBLOCK, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
-            new Module(Category.SKYBLOCK, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "A command, such as /warp hub", commandKeys, " ")),
-            new Module(Category.SKYBLOCK, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
+            new Module(Category.SHORTCUTS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
+            new Module(Category.SHORTCUTS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
+            new Module(Category.SHORTCUTS, "AFK rewards", "Opens /afk again when it closes", "afk_rewards", false),
+            new Module(Category.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
+            new Module(Category.SHORTCUTS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "A command, such as /warp hub", commandKeys, " ")),
+            new Module(Category.INVENTORY, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
-            new Module(Category.SKYBLOCK, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
-            new Module(Category.SKYBLOCK, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
-            new Module(Category.SKYBLOCK, "Slot search", "Ctrl+F in a chest or menu", "slot_search", true),
-            new Module(Category.SKYBLOCK, "Compare", "Hold Shift to compare with what you use", "compare", true),
-            new Module(Category.SKYBLOCK, "Fishing alert", "Banner and sound for a bite", "fishing_alert", true,
+            new Module(Category.INVENTORY, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
+            new Module(Category.INVENTORY, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
+            new Module(Category.INVENTORY, "Slot search", "Ctrl+F in a chest or menu", "slot_search", true),
+            new Module(Category.INVENTORY, "Compare", "Hold Shift to compare with what you use", "compare", true),
+            new Module(Category.ALERTS, "Fishing alert", "Banner and sound for a bite", "fishing_alert", true,
                 sound("fishing_alert", "Pling")),
-            new Module(Category.SKYBLOCK, "Tooltip scroll", "Mouse wheel for long descriptions", "tooltip_scroll", true),
-            new Module(Category.SKYBLOCK, "Sign Enter", "Enter finishes a sign", "sign_enter", false),
-            new Module(Category.WORLD, "Fullbright", "See in the dark", "fullbright", false),
-            new Module(Category.WORLD, "Zoom", "Hold a key to look closer", "zoom", false,
+            new Module(Category.INVENTORY, "Tooltip scroll", "Mouse wheel for long descriptions", "tooltip_scroll", true),
+            new Module(Category.SHORTCUTS, "Sign Enter", "Enter finishes a sign", "sign_enter", false),
+            new Module(Category.LOOKS, "Fullbright", "See in the dark", "fullbright", false),
+            new Module(Category.LOOKS, "Zoom", "Hold a key to look closer", "zoom", false,
                 new Option("Key", "zoom.key", "C"),
                 new Option("Times", "zoom.times", "x", "4", new Range(1, 20, 0.5))),
-            new Module(Category.WORLD, "Freelook", "Hold a key to look around", "freelook", false,
+            new Module(Category.LOOKS, "Freelook", "Hold a key to look around", "freelook", false,
                 new Option("Key", "freelook.key", "Left Alt")),
-            new Module(Category.WORLD, "Camera", "Third person and hit shake", "camera", false,
+            new Module(Category.LOOKS, "Camera", "Third person and hit shake", "camera", false,
                 new Option("Distance", "camera.distance", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Skip the front view", "camera.no_front", "", "Off", List.of("Off", "On")),
                 new Option("Through walls", "camera.walls", "", "Off", List.of("Off", "On")),
                 new Option("Shake when hit", "camera.shake", "", "On", List.of("On", "Off")),
                 new Option("Crosshair in third person", "camera.crosshair", "", "Off", List.of("Off", "On"))),
-            new Module(Category.WORLD, "No fog", "Clear view to the horizon", "no_fog", false,
+            new Module(Category.LOOKS, "No fog", "Clear view to the horizon", "no_fog", false,
                 new Option("In water and lava", "no_fog.fluids", "", "Off", List.of("Off", "On"))),
-            new Module(Category.WORLD, "Hide explosions", "No explosion clouds", "no_explosions", false),
-            new Module(Category.WORLD, "Hide armor", "Shows players without armor", "hide_armor", false,
+            new Module(Category.LOOKS, "Hide explosions", "No explosion clouds", "no_explosions", false),
+            new Module(Category.LOOKS, "Hide armor", "Shows players without armor", "hide_armor", false,
                 new Option("For", "hide_armor.who", "", "You", List.of("You", "Everyone"))),
-            new Module(Category.WORLD, "Hide close players", "When they stand in your view", "hide_players", false,
+            new Module(Category.LOOKS, "Hide close players", "When they stand in your view", "hide_players", false,
                 new Option("Closer than", "hide_players.range", " blocks", "2", new Range(0.5, 50, 0.5))),
-            new Module(Category.WORLD, "Hide item name", "No name above the hotbar", "hide_item_name", false),
-            new Module(Category.WORLD, "Player size", "Draws players smaller or bigger", "player_size", false,
+            new Module(Category.LOOKS, "Hide item name", "No name above the hotbar", "hide_item_name", false),
+            new Module(Category.LOOKS, "Player size", "Draws players smaller or bigger", "player_size", false,
                 new Option("Size", "player_size.size", "%", "75", new Range(10, 300, 5)),
                 new Option("For", "player_size.who", "", "You", List.of("You", "Everyone"))),
-            new Module(Category.WORLD, "Aura", "Lights around you in third person", "aura", false,
+            new Module(Category.LOOKS, "Aura", "Lights around you in third person", "aura", false,
                 new Option("Shape", "aura.shape", "", "Halo", List.of("Halo", "Orbit", "Helix")),
                 new Option("Colour", "aura.colour", "", "Amber", Shade.NAMES)),
-            new Module(Category.WORLD, "Block looks", "Draw a block as another one", () -> new PhraseScreen("Block looks", "Two blocks, such as stone > glass", looks.blocks)),
-            new Module(Category.WORLD, "Swapped sounds", "Plays another sound instead of one", () -> new PhraseScreen("Swapped sounds", "Two sounds, such as anvil.place > note_block.bell", SoundSwaps.SWAPS)),
-            new Module(Category.WORLD, "Muted sounds", "Sounds you never want to hear", () -> new PhraseScreen("Muted sounds", "Part of a sound name, such as anvil", muted)),
-            new Module(Category.WORLD, "Hide particles", "Particles you never want to see", () -> new PhraseScreen("Hide particles", "Part of a particle name, such as snowflake for scythe trails", hiddenParticles)),
-            new Module(Category.WORLD, "Borderless window", "Fills the screen without a frame", "borderless", false),
-            new Module(Category.WORLD, "Pause menu buttons", "Eclipse and Quit game", "pause_buttons", true),
-            new Module(Category.WORLD, "Quick join", "Your last server on the title screen", "quick_join", true),
-            new Module(Category.WORLD, "Screenshot preview", "Shows it for a moment after F2", "screenshot_preview", true),
-            new Module(Category.WORLD, "Screenshots", "Look through your pictures", () -> new Gallery(minecraft.gameDirectory.toPath())),
-            new Module(Category.WORLD, "Auto reconnect", "Joins again after a lost connection", "reconnect", false),
+            new Module(Category.LOOKS, "Block looks", "Draw a block as another one", () -> new PhraseScreen("Block looks", "Two blocks, such as stone > glass", looks.blocks)),
+            new Module(Category.GAME, "Swapped sounds", "Plays another sound instead of one", () -> new PhraseScreen("Swapped sounds", "Two sounds, such as anvil.place > note_block.bell", SoundSwaps.SWAPS)),
+            new Module(Category.GAME, "Muted sounds", "Sounds you never want to hear", () -> new PhraseScreen("Muted sounds", "Part of a sound name, such as anvil", muted)),
+            new Module(Category.LOOKS, "Hide particles", "Particles you never want to see", () -> new PhraseScreen("Hide particles", "Part of a particle name, such as snowflake for scythe trails", hiddenParticles)),
+            new Module(Category.GAME, "Borderless window", "Fills the screen without a frame", "borderless", false),
+            new Module(Category.GAME, "Pause menu buttons", "Eclipse and Quit game", "pause_buttons", true),
+            new Module(Category.GAME, "Quick join", "Your last server on the title screen", "quick_join", true),
+            new Module(Category.GAME, "Screenshot preview", "Shows it for a moment after F2", "screenshot_preview", true),
+            new Module(Category.GAME, "Screenshots", "Look through your pictures", () -> new Gallery(minecraft.gameDirectory.toPath())),
+            new Module(Category.GAME, "Auto reconnect", "Joins again after a lost connection", "reconnect", false),
             new Module(Category.WORLD, "Waypoints", "Save spots and see them in the world", () -> new WaypointScreen(waypoints),
                 new Option("Markers", "waypoints.show", "", "Shown", List.of("Shown", "Hidden")),
                 new Option("Beams", "waypoints.beams", "", "On", List.of("On", "Off")),
@@ -370,8 +378,8 @@ final class MenuScreen extends Screen {
                 new Option("Next one within", "route.within", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Paste a route", () -> told("Paste a route", routes.paste(minecraft))),
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
-            new Module(Category.WORLD, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
-            new Module(Category.WORLD, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
+            new Module(Category.GAME, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
+            new Module(Category.GAME, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
                 new Option("Copy your settings", () -> told("Copy your settings", profiles.copy(minecraft))),
                 new Option("Paste settings", () -> told("Paste settings", profiles.paste(minecraft)))),
             new Module(Category.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
@@ -388,7 +396,7 @@ final class MenuScreen extends Screen {
 
     /** Names of what is switched on, without the tiles, which you can see anyway. */
     String active() {
-        return modules.stream().filter(module -> module.category != Category.HUD && module.on()).map(Module::name).sorted().collect(Collectors.joining("\n"));
+        return modules.stream().filter(module -> module.category != Category.HUD && module.category != Category.SKYBLOCK_HUD && module.on()).map(Module::name).sorted().collect(Collectors.joining("\n"));
     }
 
     private Screen told(String title, String text) {
@@ -424,7 +432,7 @@ final class MenuScreen extends Screen {
         List<Option> options = new ArrayList<>(List.of(more));
         options.addFirst(new Option("Colour", widget.key + ".colour", "", "Amber", Shade.NAMES));
         options.addFirst(new Option("Size", widget.key + ".size", "%", "100", new Range(50, 200, 5)));
-        return new Module(Category.HUD, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
+        return new Module(EVERYWHERE.contains(widget) ? Category.HUD : Category.SKYBLOCK_HUD, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
     }
 
     @Override
@@ -432,13 +440,15 @@ final class MenuScreen extends Screen {
         shade = Shade.named(Eclipse.CONFIG.get("menu.colour", ""));
         accent = 0xFF000000 | shade.from;
         int panelWidth = Math.min(380, width - 16);
-        int panelHeight = Math.min(230, height - 16);
+        int panelHeight = Math.min(290, height - 16);
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         right = left + panelWidth;
         bottom = top + panelHeight;
+        // All of them have to fit, also in a small window.
+        int step = Math.min(20, (panelHeight - HEADER - 24) / Category.values().length);
         for (Category each : Category.values()) {
-            addRenderableWidget(new Tab(each.label, top + HEADER + each.ordinal() * 20, each, () -> {
+            addRenderableWidget(new Tab(each.label, top + HEADER + each.ordinal() * step, step - 1, each, () -> {
                 category = each;
                 search = "";
                 expanded = null;
@@ -446,7 +456,7 @@ final class MenuScreen extends Screen {
                 rebuildWidgets();
             }));
         }
-        addRenderableWidget(new Tab("Move HUD", bottom - 24, null, () -> minecraft.setScreen(new HudScreen(this))));
+        addRenderableWidget(new Tab("Move HUD", bottom - 22, 18, null, () -> minecraft.setScreen(new HudScreen(this))));
 
         EditBox box = new EditBox(font, right - 118, top + 5, 110, 16, Component.literal("Search modules"));
         box.setHint(Component.literal("Search"));
@@ -554,8 +564,8 @@ final class MenuScreen extends Screen {
         private final Category opens;
         private final Runnable action;
 
-        Tab(String label, int y, Category opens, Runnable action) {
-            super(left + 6, y, SIDEBAR - 12, 18, Component.literal(label));
+        Tab(String label, int y, int high, Category opens, Runnable action) {
+            super(left + 6, y, SIDEBAR - 12, high, Component.literal(label));
             this.opens = opens;
             this.action = action;
         }
@@ -569,7 +579,7 @@ final class MenuScreen extends Screen {
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             boolean chosen = opens == category && search.isBlank();
             if (chosen || isHoveredOrFocused()) g.fill(getX(), getY(), getRight(), getBottom(), chosen ? 0x40000000 | shade.from : 0x30FFFFFF);
-            g.text(font, getMessage(), getX() + 6, getY() + 5, chosen ? accent : WHITE);
+            g.text(font, getMessage(), getX() + 6, getY() + (getHeight() - 8) / 2, chosen ? accent : WHITE);
         }
 
         @Override
@@ -605,7 +615,7 @@ final class MenuScreen extends Screen {
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? 0xFF303040 : 0xFF1C1C28);
             g.text(font, module.name, getX() + 8, getY() + 3, WHITE);
-            g.text(font, font.plainSubstrByWidth(module.about, getWidth() - 50), getX() + 8, getY() + 13, GREY);
+            g.text(font, font.plainSubstrByWidth(search.isBlank() ? module.about : module.category.label + ": " + module.about, getWidth() - 50), getX() + 8, getY() + 13, GREY);
             if (module.screen != null) {
                 g.text(font, "Open", getRight() - 8 - font.width("Open"), getY() + 8, accent);
                 return;

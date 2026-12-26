@@ -76,6 +76,16 @@ final class ChatAlerts {
                 show(Component.literal(event).withColor(0xFFC46B));
                 play(mc, "event_alerts.sound", "Bell");
             }
+            String trader = Eclipse.CONFIG.on("trade_alert", true) ? EventAlerts.trade(Text.plain(text)) : "";
+            if (!trader.isEmpty()) {
+                show(Component.literal("Trade with " + trader + "?").withColor(0x55FFFF));
+                play(mc, "trade_alert.sound", "Pling");
+            }
+            String news = Eclipse.CONFIG.on("broadcast_alert", false) ? EventAlerts.broadcast(Text.plain(text)) : "";
+            if (!news.isEmpty()) {
+                show(Component.literal(news).withColor(0xFFC46B));
+                play(mc, "broadcast_alert.sound", "Bell");
+            }
             String dragon = Widget.DRAGONS.chat(Text.plain(text), mc.getUser().getName(), now);
             if (!dragon.isEmpty() && Eclipse.CONFIG.on("dragon_alert", true)) {
                 show(Component.literal(dragon + " Dragon").withColor(0xFFC46B));
