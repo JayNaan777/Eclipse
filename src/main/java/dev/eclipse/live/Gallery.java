@@ -109,13 +109,13 @@ final class Gallery extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.centeredText(font, title, width / 2, 12, 0xFFFFC46B);
+        g.centeredText(font, title, width / 2, 12, Scheme.title());
         if (files.isEmpty()) g.centeredText(font, "Press F2 to take one", width / 2, TOP + 6, 0xFF9A9AAE);
         int pointed = at(mouseX, mouseY);
         for (int i = first * COLUMNS; i < Math.min(files.size(), (first + rows()) * COLUMNS); i++) {
             int x = x(i);
             int y = y(i);
-            g.fill(x - 1, y - 1, x + cellWidth + 1, y + cellHeight + 1, i == pointed ? 0xFFFFC46B : 0xFF1C1C28);
+            g.fill(x - 1, y - 1, x + cellWidth + 1, y + cellHeight + 1, i == pointed ? Scheme.title() : 0xFF1C1C28);
             Picture picture = pictures.get(files.get(i));
             if (picture == null) continue;
             // The whole picture, whatever its shape.

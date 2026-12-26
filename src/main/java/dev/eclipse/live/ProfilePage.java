@@ -192,7 +192,7 @@ final class ProfilePage extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        g.text(font, title, 10, 8, 0xFFFFC46B);
+        g.text(font, title, 10, 8, Scheme.title());
         if (profile == null) {
             g.centeredText(font, told, width / 2, height / 2, 0xFF9A9AAE);
             return;
@@ -213,7 +213,7 @@ final class ProfilePage extends Screen {
     private void drawStats(GuiGraphicsExtractor g) {
         int y = TOP;
         for (FormattedCharSequence line : worth) {
-            g.text(font, line, 10, y, 0xFFFFC46B);
+            g.text(font, line, 10, y, Scheme.title());
             y += LINE;
         }
         int half = (left() - 24) / 2;
@@ -225,7 +225,7 @@ final class ProfilePage extends Screen {
             int at = y + i / 2 * 18;
             g.text(font, skill.name + " " + (skill.max == 0 ? Market.coins(skill.xp) + " XP" : skill.level), x, at, 0xFFFFFFFF);
             g.fill(x, at + 10, x + half - 10, at + 12, 0xB0101018);
-            g.fill(x, at + 10, x + (int) ((half - 10) * skill.progress), at + 12, skill.progress >= 1 ? 0xFFFFC46B : 0xFF55FF55);
+            g.fill(x, at + 10, x + (int) ((half - 10) * skill.progress), at + 12, skill.progress >= 1 ? Scheme.title() : 0xFF55FF55);
         }
     }
 

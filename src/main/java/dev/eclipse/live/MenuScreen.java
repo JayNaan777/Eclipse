@@ -93,8 +93,6 @@ final class MenuScreen extends Screen {
     private static final int SIDEBAR = 88;
     private static final int HEADER = 26;
     private static final int ROW = 26;
-    private static final int WHITE = 0xFFFFFFFF;
-    private static final int GREY = 0xFF9A9AAE;
     /** Tiles that have nothing to do with SkyBlock. */
     private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.EFFECTS, Widget.ACTIVE);
     /** Kept while the game runs, so the menu opens where you left it. */
@@ -106,7 +104,7 @@ final class MenuScreen extends Screen {
     private final PhraseList favourites = new PhraseList("favourites");
     private final List<AbstractWidget> shown = new ArrayList<>();
     private String search = "";
-    private Shade shade = Shade.AMBER;
+    private Scheme scheme = Scheme.NORMAL;
     private int accent;
     private Module expanded;
     /** The setting that takes the next key. */
@@ -124,8 +122,13 @@ final class MenuScreen extends Screen {
         modules = Stream.of(
             new Module(Category.HUD, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
-                new Option("Menu colour", "menu.colour", "", "Amber", Shade.NAMES),
                 new Option("Background", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
+            new Module(Category.HUD, "Colour scheme", "The whole menu in other colours", Scheme.KEY, false,
+                new Option("Scheme", "menu.scheme.name", "", "Light", Scheme.NAMES),
+                new Option("Colour when off", "menu.colour", "", "Amber", Shade.NAMES)),
+            new Module(Category.HUD, "Grid", "Lines in Move HUD to line up tiles", HudScreen.GRID, false,
+                new Option("Size", "hud.grid.size", "", "20", HudScreen.SIZES),
+                new Option("Tiles snap to it", "hud.grid.snap", "", "On", List.of("On", "Off"))),
             tile(Widget.COOLDOWN, "Until a right-click ability is ready",
                 new Option("Sound when an ability is ready", "cooldowns.sound", "", "Off", ChatAlerts.SOUNDS)),
             tile(Widget.FPS, "Frames per second"),
@@ -483,8 +486,6 @@ final class MenuScreen extends Screen {
 
     @Override
     protected void init() {
-        shade = Shade.named(Eclipse.CONFIG.get("menu.colour", ""));
-        accent = 0xFF000000 | shade.from;
         int panelWidth = Math.min(380, width - 16);
         int panelHeight = Math.min(290, height - 16);
         left = (width - panelWidth) / 2;
@@ -504,6 +505,7 @@ final class MenuScreen extends Screen {
         }
         addRenderableWidget(new Tab("Move HUD", bottom - 22, 18, null, () -> minecraft.setScreen(new HudScreen(this))));
 
+        addRenderableWidget(new SchemeSwitch());
         EditBox box = new EditBox(font, right - 118, top + 5, 110, 16, Component.literal("Search modules"));
         box.setHint(Component.literal("Search"));
         box.setValue(search);
@@ -545,22 +547,29 @@ final class MenuScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        g.fill(left, top, right, bottom, 0xE0101018);
-        g.fill(left, top, left + SIDEBAR, bottom, 0x60000000);
-        g.fillGradient(left, top, left + 2, bottom, accent, 0xFF000000 | shade.to);
+        // In every frame, so a change shows at once.
+        scheme = Scheme.now();
+        accent = scheme.accent();
+        g.fill(left, top, right, bottom, scheme.panel);
+        g.fill(left, top, left + SIDEBAR, bottom, scheme.side);
+        g.fillGradient(left, top, left + 2, bottom, accent, scheme.end());
         logo(g, left + 13, top + 12.5f, 5.5f);
-        g.text(font, title, left + 23, top + 9, accent);
-        g.text(font, search.isBlank() ? category.label : "Search", left + SIDEBAR + 8, top + 9, WHITE);
-        if (lines.isEmpty()) g.text(font, search.isBlank() ? "Right-click a module to put it here" : "Nothing found", left + SIDEBAR + 8, top + HEADER + 6, GREY);
+        write(g, title.getString(), left + 23, top + 9, accent);
+        write(g, search.isBlank() ? category.label : "Search", left + SIDEBAR + 8, top + 9, scheme.text);
+        if (lines.isEmpty()) write(g, search.isBlank() ? "Right-click a module to put it here" : "Nothing found", left + SIDEBAR + 8, top + HEADER + 6, scheme.faint);
         if (search.isBlank() && category == Category.DEVELOPER) {
-            g.text(font, font.plainSubstrByWidth("Live updates: " + DevMode.status, right - left - SIDEBAR - 16), left + SIDEBAR + 8, top + HEADER + lines.size() * ROW + 6, GREY);
+            write(g, font.plainSubstrByWidth("Live updates: " + DevMode.status, right - left - SIDEBAR - 16), left + SIDEBAR + 8, top + HEADER + lines.size() * ROW + 6, scheme.faint);
         }
         if (lines.size() > rows) {
             int track = rows * ROW - 2;
             int bar = top + HEADER + track * first / lines.size();
-            g.fill(right - 5, bar, right - 3, bar + track * rows / lines.size(), GREY);
+            g.fill(right - 5, bar, right - 3, bar + track * rows / lines.size(), scheme.faint);
         }
         super.extractRenderState(g, mouseX, mouseY, delta);
+    }
+
+    private void write(GuiGraphicsExtractor g, String text, int x, int y, int colour) {
+        g.text(font, text, x, y, colour, scheme.shadow());
     }
 
     /** The moon in front of the sun, in the menu's colour. */
@@ -570,7 +579,7 @@ final class MenuScreen extends Screen {
         float[] radii = {0, 0.95f, 1.05f};
         float[] shares = {1, 1, 0};
         stage.rings(stage.text, x, y, size, size, radii, shares, accent);
-        stage.rings(stage.text, x - size * 0.13f, y + size * 0.13f, size * 0.8f, size * 0.8f, radii, shares, 0xFF101018);
+        stage.rings(stage.text, x - size * 0.13f, y + size * 0.13f, size * 0.8f, size * 0.8f, radii, shares, 0xFF000000 | scheme.panel);
         stage.draw(g);
     }
 
@@ -624,8 +633,35 @@ final class MenuScreen extends Screen {
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             boolean chosen = opens == category && search.isBlank();
-            if (chosen || isHoveredOrFocused()) g.fill(getX(), getY(), getRight(), getBottom(), chosen ? 0x40000000 | shade.from : 0x30FFFFFF);
-            g.text(font, getMessage(), getX() + 6, getY() + (getHeight() - 8) / 2, chosen ? accent : WHITE);
+            if (chosen || isHoveredOrFocused()) g.fill(getX(), getY(), getRight(), getBottom(), chosen ? 0x40000000 | accent & 0xFFFFFF : scheme.over);
+            write(g, getMessage().getString(), getX() + 6, getY() + (getHeight() - 8) / 2, chosen ? accent : scheme.text);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
+    /** Beside the search on every page: the whole menu in the other colours. */
+    private final class SchemeSwitch extends AbstractButton {
+        SchemeSwitch() {
+            super(right - 138, top + 5, 16, 16, Component.literal("Colour scheme"));
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            Eclipse.CONFIG.set(Scheme.KEY, !Eclipse.CONFIG.on(Scheme.KEY, false));
+            Eclipse.CONFIG.save();
+            // The card of it says On or Off too.
+            list();
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
+            g.fill(getX() + 4, getY() + 4, getX() + 8, getBottom() - 4, accent);
+            g.fill(getX() + 8, getY() + 4, getRight() - 4, getBottom() - 4, scheme.faint);
         }
 
         @Override
@@ -670,19 +706,19 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? 0xFF303040 : 0xFF1C1C28);
-            g.text(font, module.name, getX() + 8, getY() + 3, WHITE);
-            if (favourites.phrases().contains(module.name)) g.text(font, "★", getX() + 12 + font.width(module.name), getY() + 3, accent);
-            g.text(font, font.plainSubstrByWidth(search.isBlank() ? module.about : module.category.label + ": " + module.about, getWidth() - 50), getX() + 8, getY() + 13, GREY);
+            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
+            write(g, module.name, getX() + 8, getY() + 3, scheme.text);
+            if (favourites.phrases().contains(module.name)) write(g, "★", getX() + 12 + font.width(module.name), getY() + 3, accent);
+            write(g, font.plainSubstrByWidth(search.isBlank() ? module.about : module.category.label + ": " + module.about, getWidth() - 50), getX() + 8, getY() + 13, scheme.faint);
             if (module.screen != null) {
-                g.text(font, "Open", getRight() - 8 - font.width("Open"), getY() + 8, accent);
+                write(g, "Open", getRight() - 8 - font.width("Open"), getY() + 8, accent);
                 return;
             }
             int x = getRight() - 30;
             int y = getY() + 7;
             boolean on = module.on();
-            g.fill(x, y, x + 22, y + 10, on ? accent : 0xFF3A3A4A);
-            g.fill(on ? x + 13 : x + 1, y + 1, on ? x + 21 : x + 9, y + 9, on ? 0xFF101018 : GREY);
+            g.fill(x, y, x + 22, y + 10, on ? accent : scheme.track);
+            g.fill(on ? x + 13 : x + 1, y + 1, on ? x + 21 : x + 9, y + 9, on ? 0xFF000000 | scheme.panel : scheme.faint);
         }
 
         @Override
@@ -714,8 +750,8 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? 0xFF303040 : 0xFF1C1C28);
-            g.centeredText(font, module == expanded ? "-" : "+", getX() + 9, getY() + 8, accent);
+            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
+            write(g, module == expanded ? "-" : "+", getX() + 6, getY() + 8, accent);
         }
 
         @Override
@@ -755,10 +791,10 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? 0xFF303040 : 0xFF15151E);
-            g.text(font, option.name, getX() + 8, getY() + 8, GREY);
+            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.inner);
+            write(g, option.name, getX() + 8, getY() + 8, scheme.faint);
             String value = waiting == this ? "Press a key" : option.shown();
-            g.text(font, value, getRight() - 8 - font.width(value), getY() + 8, accent);
+            write(g, value, getRight() - 8 - font.width(value), getY() + 8, accent);
         }
 
         @Override
@@ -808,16 +844,16 @@ final class MenuScreen extends Screen {
 
         @Override
         public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(left + SIDEBAR + 20, row, right - 8, row + ROW - 2, isHoveredOrFocused() ? 0xFF303040 : 0xFF15151E);
-            g.text(font, option.name, getX() + 4, row + 3, GREY);
-            g.text(font, option.unit, right - 12 - font.width(option.unit), row + 8, GREY);
+            g.fill(left + SIDEBAR + 20, row, right - 8, row + ROW - 2, isHoveredOrFocused() ? scheme.over : scheme.inner);
+            write(g, option.name, getX() + 4, row + 3, scheme.faint);
+            write(g, option.unit, right - 12 - font.width(option.unit), row + 8, scheme.faint);
             int from = getX() + 4;
             int to = getRight() - 4;
             int at = from + (int) Math.round((to - from) * value);
             int middle = getY() + 6;
-            g.fill(from, middle - 1, to, middle + 1, 0xFF3A3A4A);
+            g.fill(from, middle - 1, to, middle + 1, scheme.track);
             g.fill(from, middle - 1, at, middle + 1, accent);
-            g.fill(at - 2, middle - 4, at + 2, middle + 4, isHoveredOrFocused() ? WHITE : accent);
+            g.fill(at - 2, middle - 4, at + 2, middle + 4, isHoveredOrFocused() ? scheme.text : accent);
             handleCursor(g);
         }
     }
