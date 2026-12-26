@@ -101,6 +101,7 @@ public final class LiveMod implements Live {
         guard("Last death", () -> lastDeath.tick(mc));
         guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
         guard("Server info", () -> Widget.INFO.tick(mc));
+        guard("Hidden commands", () -> CommandOwner.hide(mc));
         guard("TPS", () -> Widget.SERVER.tick(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.tick(mc));
         // Once a second is enough for switches people click.
@@ -279,6 +280,7 @@ public final class LiveMod implements Live {
             return null;
         }
         String full = ask("Short commands", command, () -> lengthen(command, shortCommands.pairs()));
+        guard("Casino", () -> Widget.CASINO_GAME.typed(full, Text.amount(Widget.INFO.purse()), !Eclipse.CONFIG.get("casino.restart", "On").equals("Off"), System.nanoTime() / 1_000_000));
         return place(ask("Auto AFK", full, () -> autoAfk.typed(mc, full)), mc.player == null ? null : mc.player.blockPosition());
     }
 
@@ -308,6 +310,7 @@ public final class LiveMod implements Live {
         guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
+        guard("Casino", () -> Widget.CASINO_GAME.clicked(mc, slot, System.nanoTime() / 1_000_000));
         guard("Quest swap", () -> chatAlerts.questSwap.clicked(mc, slot, System.nanoTime() / 1_000_000));
         return true;
     }

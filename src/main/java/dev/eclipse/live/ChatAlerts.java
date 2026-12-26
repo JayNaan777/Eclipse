@@ -53,6 +53,7 @@ final class ChatAlerts {
             Widget.SLAYER_TIMER.chat(Text.plain(text), now);
             questSwap.chat(Text.plain(text), now);
             Widget.BAZAAR.chat(mc, Text.plain(text), this);
+            Widget.CASINO_GAME.chat(Text.plain(text), Text.amount(Widget.INFO.purse()), now);
             Widget.COOLDOWNS.chat(Text.plain(text), now);
             Widget.DISTURBED_FORMS.chat(Text.plain(text), now);
             String defeated = BossProfit.defeated(Text.plain(text));

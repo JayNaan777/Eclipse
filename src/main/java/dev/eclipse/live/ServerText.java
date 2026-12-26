@@ -25,7 +25,7 @@ final class ServerText {
 
     /** Titles of the last chests, because none is open while the menu is. */
     private final List<String> titles = new ArrayList<>();
-    /** What is in the last bazaar and recipe menus, by title. Recipes without descriptions, or it would be too much to read. */
+    /** What is in the last bazaar, casino and recipe menus, by title. Recipes without descriptions, or it would be too much to read. */
     private final Map<String, List<String>> menus = new LinkedHashMap<>();
     private int ticks;
 
@@ -33,7 +33,8 @@ final class ServerText {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
         String title = screen.getTitle().getString();
         // Only these menus, because what is in your chests is private. The items come a moment after the menu.
-        if (ticks++ % 10 == 0 && (Text.clean(title).matches(".*(?:order|bazaar|offer|recipe|how much|how many).*") || Widget.RECIPES.isListed(title))) {
+        boolean casino = Widget.CASINO_GAME.isPlaying();
+        if (ticks++ % 10 == 0 && (casino || Text.clean(title).matches(".*(?:order|bazaar|offer|recipe|how much|how many).*") || Widget.RECIPES.isListed(title))) {
             List<String> items = new ArrayList<>();
             boolean orders = !Text.clean(title).contains("recipe");
             for (Slot slot : screen.getMenu().slots) {
@@ -42,8 +43,10 @@ final class ServerText {
                 items.add(slot.index + ": " + slot.getItem().getCount() + "x " + name);
                 if (orders) slot.getItem().getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().forEach(line -> items.add("  " + line.getString()));
             }
-            menus.remove(title);
-            menus.put(title, items);
+            // Its title is a picture.
+            String known = casino ? "Casino" : title;
+            menus.remove(known);
+            menus.put(known, items);
             if (menus.size() > MENUS) menus.remove(menus.keySet().iterator().next());
         }
         if (titles.contains(title)) return;
