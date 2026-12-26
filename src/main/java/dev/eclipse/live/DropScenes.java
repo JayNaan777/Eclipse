@@ -44,7 +44,9 @@ final class DropScenes {
         item("Judgement Core", "judge?ment core", JudgementCoreScene::new),
         pet("Ender Dragon", EnderDragonScene::new),
         item("Golden Egg", "golden egg", GoldenEggScene::new),
-        item("Frozen Core", "frozen core", FrozenCoreScene::new));
+        item("Frozen Core", "frozen core", FrozenCoreScene::new),
+        item("Void Core", "void core", VoidCoreScene::new),
+        item("Soul of the Void", "soul of the void", VoidSoulScene::new));
 
     private static final Pattern LABEL = Pattern.compile("(?i)[a-z ]*?drop!");
     /** Uncommon, rare and epic. */
