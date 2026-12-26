@@ -68,11 +68,11 @@ final class PriceCheck {
         say(mc, "/eclipse item null ovoid shows what an item does, costs and is made of");
         say(mc, "/eclipse graph null ovoid shows its price over the last days");
         say(mc, "/eclipse worth adds up what you have");
-        say(mc, "/eclipse player Alex shows someone's skills, items and pets");
+        say(mc, "/eclipse player shows your skills, items and pets, /eclipse player Alex those of someone else");
         say(mc, "/eclipse networth Alex asks DragSim's site what someone has");
         say(mc, "/eclipse toggle fullbright switches a module, also with a command key");
         say(mc, "/eclipse timer 20m Forge starts a countdown");
-        say(mc, "/eclipse mining uses your profile called mining");
+        say(mc, "/eclipse mining uses the settings you saved as mining");
     }
 
     static void say(Minecraft mc, String text) {

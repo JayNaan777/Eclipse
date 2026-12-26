@@ -38,6 +38,8 @@ final class ProfilePage extends Screen {
 
     private final String player;
     private List<Choice> choices = List.of();
+    /** Who the site is asked about: the name, or your id when it does not know your name. */
+    private String who;
     /** The profile that was asked for, or nothing for the one in use. */
     private String wanted = "";
     private JsonObject profile;
@@ -54,6 +56,7 @@ final class ProfilePage extends Screen {
     ProfilePage(String player) {
         super(Component.literal(player));
         this.player = player;
+        who = player;
         Widget.CATALOG.want();
         if (!player.matches("\\w{1,16}")) {
             told = "Not a player's name";
@@ -70,10 +73,15 @@ final class ProfilePage extends Screen {
         levelled = false;
         networth = "";
         told = "Loading...";
-        Market.get("player/" + player + ask).thenApply(answer -> JsonParser.parseString(answer).getAsJsonObject()).whenComplete((answer, error) -> mc.execute(() -> {
+        Market.get("player/" + who + ask).thenApply(answer -> JsonParser.parseString(answer).getAsJsonObject()).whenComplete((answer, error) -> mc.execute(() -> {
             // You have switched to another one since.
             if (!wanted.equals(id)) return;
             JsonObject found = error == null ? object(answer, "profile") : new JsonObject();
+            if (error != null && who.equals(player) && player.equalsIgnoreCase(mc.getUser().getName())) {
+                who = mc.getUser().getProfileId().toString();
+                load(id);
+                return;
+            }
             if (error == null) choices = choices(answer);
             if (error != null) told = "Could not load dragsim.co/api/player/" + player + ": " + Market.why(error);
             else if (found.isEmpty() && id.isEmpty() && !choices.isEmpty()) load(choices.getFirst().id);
@@ -86,7 +94,7 @@ final class ProfilePage extends Screen {
                 });
             }
         }));
-        Market.get("networth/" + player + ask).thenApply(answer -> Market.networth(player, answer)).exceptionally(error -> "").thenAccept(line -> mc.execute(() -> {
+        Market.get("networth/" + who + ask).thenApply(answer -> Market.networth(player, answer)).exceptionally(error -> "").thenAccept(line -> mc.execute(() -> {
             if (!wanted.equals(id)) return;
             networth = line;
             rebuildWidgets();

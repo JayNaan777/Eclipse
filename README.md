@@ -166,7 +166,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Price alerts** waits for a price: `null ovoid < 300k` tells you when you can buy one for less, and `null ovoid > 2m` when you get more for one. **Upgrade worth** adds to an item what its potato books, stars, recombobulator and Art of War cost. **Shop price** shows what a shop pays, in green when that is more than players pay. **Ironman prices** makes that the worth of every item, for players who cannot trade.
 
-`/eclipse player Alex` shows a player's skills, slayers, coins, networth, items and pets, as far as they let others see them.
+`/eclipse player` shows your own page, and `/eclipse player Alex` or only `/eclipse Alex` shows a player's skills, slayers, coins, networth, items and pets, as far as they let others see them.
 
 `/eclipse networth Alex` asks DragSim's site what a player has. Without a name it looks you up.
 

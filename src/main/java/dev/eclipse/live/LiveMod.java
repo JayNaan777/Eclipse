@@ -249,8 +249,8 @@ public final class LiveMod implements Live {
                 mc.schedule(() -> mc.setScreen(new ItemPage(item, null)));
                 return null;
             }
-            if (profile.toLowerCase(Locale.ROOT).matches("player( .*)?")) {
-                String player = profile.substring(6).strip();
+            if (profile.toLowerCase(Locale.ROOT).matches("(player|profile)( .*)?")) {
+                String player = profile.replaceFirst("^\\S+", "").strip();
                 mc.schedule(() -> mc.setScreen(new ProfilePage(player.isEmpty() ? mc.getUser().getName() : player)));
                 return null;
             }
@@ -268,7 +268,10 @@ public final class LiveMod implements Live {
                 PriceCheck.worth(mc, storage);
                 return null;
             }
-            chatAlerts.show(Component.literal(profiles.use(profile) ? "Profile " + profile : "No profile " + profile).withColor(0xFFC46B));
+            boolean used = profiles.use(profile);
+            // Any other word can be a player.
+            if (!used && profile.matches("\\w{3,16}")) mc.schedule(() -> mc.setScreen(new ProfilePage(profile)));
+            else chatAlerts.show(Component.literal(used ? "Using your settings " + profile : "Eclipse has no command or settings called " + profile).withColor(0xFFC46B));
             return null;
         }
         String full = ask("Short commands", command, () -> lengthen(command, shortCommands.pairs()));

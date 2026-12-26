@@ -322,6 +322,7 @@ final class MenuScreen extends Screen {
             new Module(Category.PRICES, "Price movers", "What rose or fell since the last day", () -> new PhraseScreen("Price movers", "Nothing yet. Eclipse has to see the prices of two days first", new Finds(Widget.PRICES::movers, "Open"))),
             new Module(Category.PRICES, "Networth by day", "Asks DragSim's site for yours", "networth_days", true,
                 new Option("Show the days", () -> new PhraseScreen("Networth by day", "Nothing yet, it comes a moment after you join DragSim", new Finds(() -> NetworthDays.lines(NetworthDays.saved(minecraft)), null)))),
+            new Module(Category.PRICES, "Your player page", "Your skills, items and pets on DragSim", () -> new ProfilePage(minecraft.getUser().getName())),
             new Module(Category.PRICES, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
             new Module(Category.PRICES, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
             new Module(Category.AUCTIONS, "Your sales", "What you sold, and how much each day", () -> new PhraseScreen("Your sales", "Nothing yet. What you sell in the auction house shows up here", Widget.SALES)),
