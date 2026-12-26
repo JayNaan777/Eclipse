@@ -1,6 +1,7 @@
 package dev.eclipse.live;
 
 import com.mojang.brigadier.tree.CommandNode;
+import dev.eclipse.Eclipse;
 import java.nio.file.Path;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -15,17 +16,31 @@ import net.minecraft.network.chat.MutableComponent;
 
 /** Tells which mod adds a command, and the file it is in. */
 final class CommandOwner {
+    /** Commands of the server that chat does not suggest. */
+    static final PhraseList HIDDEN = new PhraseList("hidden_commands", Eclipse.CONFIG.get("hidden_commands", "zenith").lines().toList());
+
     private CommandOwner() {}
+
+    /** Again and again, because the server sends its list anew when you change worlds. */
+    static void hide(Minecraft mc) {
+        if (mc.getConnection() == null || HIDDEN.phrases().isEmpty()) return;
+        mc.getConnection().getCommands().getRoot().getChildren().removeIf(node -> isHidden(node.getName()));
+    }
+
+    private static boolean isHidden(String name) {
+        return HIDDEN.phrases().stream().anyMatch(hidden -> name.equalsIgnoreCase(hidden.replaceFirst("^/", "")) || name.toLowerCase(Locale.ROOT).endsWith(":" + hidden.toLowerCase(Locale.ROOT)));
+    }
 
     static void tell(Minecraft mc, String text) {
         String name = text.strip().replaceFirst("^/", "").toLowerCase(Locale.ROOT);
         var added = ClientCommands.getActiveDispatcher();
-        ModContainer mod = added == null ? null : owner(added.getRoot().getChild(name));
+        CommandNode<?> node = added == null ? null : added.getRoot().getChild(name);
+        ModContainer mod = owner(node);
         // shortcut: a mod that catches what you type without adding a command is only found by its own name
         if (mod == null) mod = FabricLoader.getInstance().getModContainer(name).orElse(null);
         if (mod == null) {
             boolean server = mc.getConnection() != null && mc.getConnection().getCommands().getRoot().getChild(name) != null;
-            PriceCheck.say(mc, server ? "The server adds /" + name + ", no mod does" : "No mod and not the server adds /" + name);
+            PriceCheck.say(mc, node != null ? "A mod adds /" + name + ", but it does not show which" : isHidden(name) ? "The server adds /" + name + ", and you hid it from the suggestions" : server ? "The server adds /" + name + ", no mod does" : "No mod and not the server adds /" + name);
             return;
         }
         while (mod.getContainingMod().isPresent()) mod = mod.getContainingMod().get();

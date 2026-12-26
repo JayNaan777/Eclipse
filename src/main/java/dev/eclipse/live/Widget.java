@@ -54,6 +54,7 @@ enum Widget {
     PROTECTOR("Protector", 0.9f, false, mc -> Widget.protector()),
     INVENTORY("Inventory", 1, 0.75f, false, mc -> mc.player == null ? "" : "shown"),
     ORDERS("Orders", 1, 0.95f, false, mc -> Widget.orders()),
+    CASINO("Huff N' Puff", 1, 0.55f, true, Widget::casino),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
@@ -105,6 +106,7 @@ enum Widget {
     static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
     static final Auctions AUCTIONS = new Auctions();
     static final Bazaar BAZAAR = new Bazaar();
+    static final Casino CASINO_GAME = new Casino();
     static final Timers TIMES = new Timers();
     static final PhraseList BOSSES = new PhraseList("hud.boss.names");
     private static final BossTimer BOSS_TIMER = new BossTimer(BOSSES, Widget::killed);
@@ -158,7 +160,7 @@ enum Widget {
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
-        lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Eclipse.CONFIG.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = Math.clamp(Eclipse.CONFIG.number(key + ".size", 100) / 100, 0.5f, 2f);
         width = Math.round(fullWidth(mc) * scale);
@@ -274,6 +276,11 @@ enum Widget {
 
     private static String boss(Minecraft mc) {
         return BOSS_TIMER.update(mc);
+    }
+
+    private static String casino(Minecraft mc) {
+        if (!CASINO.shown()) CASINO_GAME.restart();
+        return CASINO_GAME.text(Text.amount(INFO.purse()), System.nanoTime() / 1_000_000);
     }
 
     private static String cooldowns() {
