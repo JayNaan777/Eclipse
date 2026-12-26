@@ -37,8 +37,25 @@ import net.minecraft.network.chat.Component;
 
 /** What DragSim's public market says: the bazaar's orders, the auctions and the last sales. */
 final class Market {
-    /** The highest buy order and the lowest sell offer, or 0 when there is none, and the prices of all of them. */
-    record Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded) {
+    /** The highest buy order and the lowest sell offer, or 0 when there is none, the prices of all of them, and how many each buy order wants. */
+    record Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded, List<Double> wanted) {
+        Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded) {
+            this(bid, ask, bids, asks, traded, List.of());
+        }
+
+        /** What selling that many right now does, when they do not all get the best price. Otherwise an empty text. */
+        String selling(int count) {
+            double left = count;
+            double coins = 0;
+            for (int i = 0; i < wanted.size() && left > 0; i++) {
+                double sold = Math.min(left, wanted.get(i));
+                coins += sold * bids.get(i);
+                left -= sold;
+            }
+            if (wanted.isEmpty() || left <= 0 && coins >= bid * count * NEARLY) return "";
+            return "Selling " + (left > 0 ? "now: " : "all now: ") + coins(coins) + (left > 0 ? ", buyers want only " + "%,d".formatted(Math.round(count - left)) : "");
+        }
+
         /** Whether someone, which can be you, has an order at this price. */
         boolean has(Order order) {
             return (order.buy() ? bids : asks).stream().anyMatch(order::isAt);
@@ -69,6 +86,8 @@ final class Market {
     private static final int MOST = 40;
     private static final int TOP = 5;
     /** Only a test changes these two. */
+    /** Orders that differ by less are the same price to a player. */
+    private static final double NEARLY = 0.97;
     private static String url = "https://dragsim.co/api/";
     private static boolean anywhere;
 
@@ -249,7 +268,7 @@ final class Market {
         Map<String, Best> bazaar = new HashMap<>();
         for (JsonElement product : all.getAsJsonArray("products")) {
             JsonObject each = product.getAsJsonObject();
-            bazaar.put(each.get("id").getAsString(), new Best(number(each, "best_bid"), number(each, "best_ask"), prices(each, "buys"), prices(each, "sells"), (long) number(each, "traded")));
+            bazaar.put(each.get("id").getAsString(), new Best(number(each, "best_bid"), number(each, "best_ask"), prices(each, "buys"), prices(each, "sells"), (long) number(each, "traded"), levels(each, "buys", "amount")));
         }
         List<Auction> auctions = auctions(all, "auctions");
         List<Auction> sales = auctions(all, "sales");
@@ -321,7 +340,11 @@ final class Market {
     }
 
     private static List<Double> prices(JsonObject from, String key) {
-        return from.getAsJsonArray(key).asList().stream().map(level -> level.getAsJsonObject().get("price").getAsDouble()).toList();
+        return levels(from, key, "price");
+    }
+
+    private static List<Double> levels(JsonObject from, String key, String what) {
+        return from.getAsJsonArray(key).asList().stream().map(level -> number(level.getAsJsonObject(), what)).toList();
     }
 
     static double number(JsonObject from, String key) {

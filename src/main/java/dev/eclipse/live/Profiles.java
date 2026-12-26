@@ -124,7 +124,7 @@ final class Profiles implements TextList {
     }
 
     // Reflection, because the host has no way to remove a setting and is not updated live.
-    private static Properties values() {
+    static Properties values() {
         return (Properties) ServerText.read(Config.class, "values", Eclipse.CONFIG);
     }
 

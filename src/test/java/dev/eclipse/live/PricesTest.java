@@ -9,6 +9,7 @@ import com.google.gson.JsonParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 final class PricesTest {
@@ -60,5 +61,22 @@ final class PricesTest {
         assertEquals(16_202_000, ForgeTimers.left("Time Remaining: 4h 30m 2s"));
         assertEquals(86_400_000, ForgeTimers.left("Time left: 1d"));
         assertEquals(0, ForgeTimers.left("Time Remaining: Completed!"));
+    }
+
+    @Test
+    void findsWhatMoved() {
+        Map<String, TreeMap<Long, Double>> items = Map.of("rose", new TreeMap<>(Map.of(8L, 100.0, 10L, 150.0)), "fell", new TreeMap<>(Map.of(9L, 1000.0, 10L, 250.0)), "same", new TreeMap<>(Map.of(9L, 100.0, 10L, 103.0)), "old", new TreeMap<>(Map.of(8L, 1.0, 9L, 9.0)), "new", new TreeMap<>(Map.of(10L, 5.0)));
+        assertEquals(List.of("fell: 1k > 250 (-75%)", "rose: 100 > 150 (+50%)"), PriceHistory.movers(items, 10));
+    }
+
+    @Test
+    void sellsAStackToSeveralOrders() {
+        Market.Best horn = new Market.Best(50_000_000, 149_000_000, List.of(50_000_000.0, 10_000_000.0), List.of(), 5, List.of(3.0, 7.0));
+        assertEquals("", horn.selling(1));
+        assertEquals("", horn.selling(3));
+        assertEquals("Selling all now: 220M", horn.selling(10));
+        assertEquals("Selling now: 220M, buyers want only 10", horn.selling(64));
+        assertEquals("", new Market.Best(5, 6, List.of(5.0), List.of(6.0), 1).selling(64));
+        assertEquals("", new Market.Best(100, 0, List.of(100.0, 99.0), List.of(), 1, List.of(1.0, 99.0)).selling(64));
     }
 }

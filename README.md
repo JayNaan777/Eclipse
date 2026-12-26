@@ -1,7 +1,7 @@
 # Eclipse
 A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
-**Right Shift** or `/eclipse` opens the menu: pick one of the categories on the left and click a module to switch it or open its screen. The search box finds modules on every page and says which one they are on. Right-click a module to put it into **Favourites**, the first category, and again to take it out. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
+**Right Shift** or `/eclipse` opens the menu: pick one of the categories on the left and click a module to switch it or open its screen. The search box finds modules on every page and says which one they are on. Right-click a module to put it into **Favourites**, the first category, and again to take it out. **Default settings** under a module puts its settings back. `/eclipse toggle fullbright` switches a module without the menu, so a command key can do it too. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. Every number has a slider, and a box for an exact one. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
 
 ## HUD
 
@@ -73,7 +73,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Storage preview:** point at a page in the Storage menu to see what was in it when you last closed it.
 
-**Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make, and **Storage total** above an open storage what is in it. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
+**Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make, and **Storage total** above an open storage what is in it. **Also stored in** tells in an item's description which storages have more of it. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
 
 **Recent searches:** the search sign of the auction house has buttons for your last eight searches. `/eclipse price ovoid` tells you what Eclipse knows about an item without a menu, and `/eclipse worth` what everything you have is worth.
 
@@ -151,6 +151,8 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 **Cancel when outbid** opens your orders and cancels the one that was beaten. **Open a new order** then goes to the page where you put in the next one, and leaves the amount and the price to you. Both are off at first, wait until you have no menu open, and stop when you close one. Together they cancel first and open the new one after that.
 
 **Best price:** on the sign for an order's price, a button types one coin more than the best buy order, or one less than the lowest sell offer. **Filled alert** tells you when an order is complete, and the **Orders** tile keeps all of them on the screen: green at the top, red when outbid.
+
+**Stack price** warns in red when the buyers of the bazaar do not want a whole stack for the best price. **Price movers** lists what rose or fell since the last day you played.
 
 **DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer, before fees. **Auction deals** lists what is much cheaper than it usually sells for. Items with upgrades and pets are left out of the auction prices, because they cost something else.
 

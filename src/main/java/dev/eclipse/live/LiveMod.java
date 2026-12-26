@@ -226,6 +226,10 @@ public final class LiveMod implements Live {
                 PriceCheck.tell(mc, profile.substring(6).strip());
                 return null;
             }
+            if (profile.toLowerCase(Locale.ROOT).matches("toggle( .*)?")) {
+                chatAlerts.show(Component.literal(menu().toggle(profile.substring(6).strip())).withColor(0xFFC46B));
+                return null;
+            }
             if (profile.equalsIgnoreCase("help")) {
                 PriceCheck.help(mc);
                 return null;
@@ -308,6 +312,7 @@ public final class LiveMod implements Live {
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));
         guard("Recipes", () -> Widget.RECIPES.tooltip(mc, stack, lines));
         guard("Sacks", () -> Widget.SACKS.tooltip(stack, lines));
+        guard("Also stored in", () -> storage.tooltip(mc, stack, lines));
         guard("Drop sources", () -> DropSources.tooltip(stack, lines));
         guard("Compare", () -> Compare.tooltip(mc, stack, lines));
         guard("Tooltip scroll", () -> tooltipScroll.tooltip(mc, stack, lines));

@@ -121,7 +121,7 @@ final class MenuScreen extends Screen {
 
     MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, PhraseList ggAfter, CommandKeys commandKeys, ServerText serverText, Looks looks, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
         super(Component.literal("Eclipse"));
-        modules = List.of(
+        modules = Stream.of(
             new Module(Category.HUD, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
                 new Option("Menu colour", "menu.colour", "", "Amber", Shade.NAMES),
@@ -280,6 +280,7 @@ final class MenuScreen extends Screen {
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting", "Items that sell for more than their parts cost, before fees", Widget.RECIPES.paying))),
             new Module(Category.INVENTORY, "Sacks", "Shows how much of an item is in them", "sacks", true,
                 new Option("What is in them", () -> new PhraseScreen("Sacks", "Open a sack and its items show up here", Widget.SACKS))),
+            new Module(Category.INVENTORY, "Also stored in", "Where you have more of an item", "stored_in", true),
             new Module(Category.DROPS, "Drop sources", "Tells who drops an item", "drop_sources", true),
             new Module(Category.AUCTIONS, "Auction total", "What your auctions make", "auction_total", true),
             new Module(Category.WORLD, "Eye guard", "A second click leaves a placed eye in", "eye_guard", true),
@@ -296,6 +297,7 @@ final class MenuScreen extends Screen {
                 sound("bazaar.filled.sound", "Orb")),
             new Module(Category.BAZAAR, "Best price", "Types it on the sign of an order", "bazaar.sign", true),
             new Module(Category.PRICES, "DragSim prices", "Asks its market what items are worth", "market_prices", true),
+            new Module(Category.PRICES, "Stack price", "When buyers want less than a stack", "stack_price", true),
             new Module(Category.PRICES, "Ironman prices", "Items are worth what shops pay", "ironman", false),
             new Module(Category.PRICES, "Price alerts", "Tells you when a price is reached", () -> new PhraseScreen("Price alerts", "Such as null ovoid < 300k to buy, or null ovoid > 2m to sell", Widget.MARKET.wishes),
                 sound("price_watch.sound", "Bell")),
@@ -305,6 +307,7 @@ final class MenuScreen extends Screen {
             new Module(Category.AUCTIONS, "Auction alerts", "Undercut, sold, bid on or not sold", "auction_alerts", true,
                 sound("auction_alerts.sound", "Bell"),
                 new Option("Your auctions", () -> new PhraseScreen("Your auctions", "None that DragSim's market knows", Widget.AUCTIONS.yours))),
+            new Module(Category.PRICES, "Price movers", "What rose or fell since the last day", () -> new PhraseScreen("Price movers", "Nothing yet. Eclipse has to see the prices of two days first", new Finds(Widget.PRICES::movers, "Open"))),
             new Module(Category.PRICES, "Networth by day", "Asks DragSim's site for yours", "networth_days", true,
                 new Option("Show the days", () -> new PhraseScreen("Networth by day", "Nothing yet, it comes a moment after you join DragSim", new Finds(() -> NetworthDays.lines(NetworthDays.saved(minecraft)), null)))),
             new Module(Category.PRICES, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
@@ -326,7 +329,7 @@ final class MenuScreen extends Screen {
             new Module(Category.SHORTCUTS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
             new Module(Category.SHORTCUTS, "AFK rewards", "Opens /afk again when it closes", "afk_rewards", false),
             new Module(Category.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
-            new Module(Category.SHORTCUTS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "A command, such as /warp hub", commandKeys, " ")),
+            new Module(Category.SHORTCUTS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "/warp hub or /eclipse toggle zoom", commandKeys, " ")),
             new Module(Category.INVENTORY, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
             new Module(Category.INVENTORY, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
@@ -392,7 +395,34 @@ final class MenuScreen extends Screen {
                 new Option("Paste settings", () -> told("Paste settings", profiles.paste(minecraft)))),
             new Module(Category.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
             new Module(Category.DEVELOPER, "Paste GitHub token", "From your clipboard, for updates", () -> told("Paste GitHub token", pasteToken())),
-            new Module(Category.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText)));
+            new Module(Category.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText))).map(this::withReset).toList();
+    }
+
+    /** One more button under the settings, for modules with a few of them. */
+    private Module withReset(Module module) {
+        List<String> keys = module.options.stream().map(Option::key).filter(Objects::nonNull).toList();
+        if (keys.size() < 2) return module;
+        Option reset = new Option("Default settings", null, "", "Reset", List.of(), null, () -> {
+            // A number box that is still open would save its number again.
+            clearFocus();
+            Profiles.values().keySet().removeAll(keys);
+            Eclipse.CONFIG.save();
+            return this;
+        });
+        return new Module(module.category, module.name, module.about, module.key, module.fallback, module.screen, Stream.concat(module.options.stream(), Stream.of(reset)).toList());
+    }
+
+    /** Switches a module by its name, or by words that fit only one. Tells how it is now. */
+    String toggle(String name) {
+        List<Module> switches = modules.stream().filter(module -> module.key != null).toList();
+        List<Module> found = switches.stream().filter(module -> module.name.equalsIgnoreCase(name)).toList();
+        if (found.isEmpty()) found = switches.stream().filter(module -> Text.hasWords(module.name, name)).toList();
+        if (name.isBlank() || found.isEmpty()) return "No switch called " + name;
+        if (found.size() > 1) return found.stream().limit(3).map(Module::name).collect(Collectors.joining(", ")) + (found.size() > 3 ? "..." : "") + "?";
+        Module module = found.getFirst();
+        Eclipse.CONFIG.set(module.key, !module.on());
+        Eclipse.CONFIG.save();
+        return module.name + (module.on() ? ": On" : ": Off");
     }
 
     /** Every setting in this menu and the places of the tiles, but not developer mode, so a profile cannot stop updates. */
