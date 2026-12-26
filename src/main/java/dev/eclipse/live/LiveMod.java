@@ -351,6 +351,8 @@ public final class LiveMod implements Live {
 
     @Override
     public void look(Entity entity, EntityRenderState state) {
+        // Before Hide armour takes it all off.
+        guard("Item looks", () -> looks.wear(entity, state));
         guard("Player looks", () -> view.look(entity, state));
         // First, so the outline of your boss stays the one it is.
         guard("Marked mobs", () -> markedMobs.look(entity, state));

@@ -1,12 +1,8 @@
 package dev.eclipse.live;
 
-import com.google.common.collect.ImmutableMultimap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,7 +23,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.component.ResolvableProfile;
 
 /** Every item and pet DragSim has, from the list its own site uses. */
 final class Catalog {
@@ -168,7 +162,7 @@ final class Catalog {
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         if (entry.glows) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         if (entry.colour >= 0) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(entry.colour));
-        if (!entry.skin.isEmpty()) stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(UUID.nameUUIDFromBytes(entry.skin.getBytes()), "item", new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", entry.skin))))));
+        if (!entry.skin.isEmpty()) stack.set(DataComponents.PROFILE, Skins.profile(entry.skin));
         // As DragSim stamps it, so the shop price shows up here too.
         CompoundTag data = new CompoundTag();
         data.putLong("npc_sell_price", entry.shop);
