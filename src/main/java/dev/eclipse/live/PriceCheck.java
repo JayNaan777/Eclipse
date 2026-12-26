@@ -72,6 +72,7 @@ final class PriceCheck {
         say(mc, "/eclipse networth Alex asks DragSim's site what someone has");
         say(mc, "/eclipse toggle fullbright switches a module, also with a command key");
         say(mc, "/eclipse timer 20m Forge starts a countdown");
+        say(mc, "/eclipse who warp tells which mod adds the command /warp, and its file");
         say(mc, "/eclipse mining uses the settings you saved as mining");
     }
 

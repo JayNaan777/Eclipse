@@ -240,6 +240,10 @@ public final class LiveMod implements Live {
                 chatAlerts.show(Component.literal(menu().toggle(profile.substring(6).strip())).withColor(0xFFC46B));
                 return null;
             }
+            if (profile.toLowerCase(Locale.ROOT).startsWith("who ")) {
+                CommandOwner.tell(mc, profile.substring(4));
+                return null;
+            }
             if (profile.equalsIgnoreCase("help")) {
                 PriceCheck.help(mc);
                 return null;
