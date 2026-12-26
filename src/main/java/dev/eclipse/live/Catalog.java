@@ -30,10 +30,13 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
 
-/** Every item DragSim has, from the list its own site uses. */
+/** Every item and pet DragSim has, from the list its own site uses. */
 final class Catalog {
     /** The skin is empty for items that are no head, and the colour -1 for those that are not dyed. */
     record Entry(String title, String material, String skin, int colour, boolean glows, List<String> lore, long shop) {}
+
+    /** Items by name as Prices has it, in the order of the names. Pets by type. The experience each level of a skill takes in all. */
+    record Data(Map<String, Entry> items, Map<String, Entry> pets, Map<String, double[]> levels) {}
 
     private static final long RETRY = 180_000;
     /** The list has the item names of Minecraft 1.8. Those that only changed their first or last word are in modern(). */
@@ -46,23 +49,30 @@ final class Catalog {
         Map.entry("carpet", "white_carpet"), Map.entry("banner", "white_banner"), Map.entry("watch", "clock"), Map.entry("diode", "repeater"), Map.entry("eye_of_ender", "ender_eye"), Map.entry("ender_stone", "end_stone"),
         Map.entry("water_lily", "lily_pad"), Map.entry("snow_ball", "snowball"), Map.entry("seeds", "wheat_seeds"), Map.entry("monster_egg", "enderman_spawn_egg"), Map.entry("grilled_pork", "cooked_porkchop"));
 
-    /** By name as Prices has it, in the order of the names. Filled by the thread that asks. */
-    private volatile Map<String, Entry> items = Map.of();
+    /** Filled by the thread that asks. */
+    private volatile Data data = new Data(Map.of(), Map.of(), Map.of());
+    /** A page of Eclipse needs it, whatever is switched on. */
+    private boolean wanted;
     private final Map<String, ItemStack> stacks = new HashMap<>();
     private long next;
 
     void tick(Minecraft mc, long now) {
-        if (!items.isEmpty() || now < next || !Eclipse.CONFIG.on("ironman", false) && !Eclipse.CONFIG.on("item_list", true) || !Market.isDragSim(mc)) return;
+        if (!data.items.isEmpty() || now < next || !wanted && !Eclipse.CONFIG.on("ironman", false) && !Eclipse.CONFIG.on("item_list", true) || !Market.isDragSim(mc)) return;
         next = now + RETRY;
-        Market.get("../data/catalog.json").thenAccept(answer -> items = parse(answer)).exceptionally(error -> {
+        Market.get("../data/catalog.json").thenAccept(answer -> data = parse(answer)).exceptionally(error -> {
             Eclipse.LOG.warn("Could not read DragSim's items: {}", Market.why(error));
             return null;
         });
     }
 
-    static Map<String, Entry> parse(String json) {
+    void want() {
+        wanted = true;
+    }
+
+    static Data parse(String json) {
+        JsonObject catalog = JsonParser.parseString(json).getAsJsonObject();
         List<Entry> all = new ArrayList<>();
-        for (JsonElement each : JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("items").asMap().values()) {
+        for (JsonElement each : catalog.getAsJsonObject("items").asMap().values()) {
             JsonObject item = each.getAsJsonObject();
             String tier = Market.text(item, "tier");
             List<String> lore = new ArrayList<>();
@@ -75,14 +85,22 @@ final class Catalog {
             String category = Market.text(item, "category").replace('_', ' ');
             if (!tier.isEmpty()) lore.add(colour(tier) + "§l" + tier + (category.isEmpty() || category.equals("ITEM") || category.equals("NONE") ? "" : " " + category));
             String[] dye = Market.text(item, "color").split(",");
-            all.add(new Entry(colour(tier) + Text.plain(item.get("name").getAsString()), Market.text(item, "material"), item.has("skin") && item.get("skin").isJsonObject() ? Market.text(item.getAsJsonObject("skin"), "value") : "",
+            all.add(new Entry(colour(tier) + Text.plain(item.get("name").getAsString()), Market.text(item, "material"), skin(item),
                 dye.length == 3 ? Integer.parseInt(dye[0]) << 16 | Integer.parseInt(dye[1]) << 8 | Integer.parseInt(dye[2]) : -1, item.has("glowing") && item.get("glowing").getAsBoolean(), lore, (long) Market.number(item, "npc_sell_price")));
         }
         all.sort(Comparator.comparing(entry -> Prices.name(entry.title)));
         Map<String, Entry> items = new LinkedHashMap<>();
         // The boosts have one name for five rarities, and one of them is enough.
         for (Entry entry : all) items.putIfAbsent(Prices.name(entry.title), entry);
-        return items;
+        Map<String, Entry> pets = new HashMap<>();
+        if (catalog.has("pets")) catalog.getAsJsonObject("pets").asMap().forEach((type, pet) -> pets.put(type, new Entry(Market.text(pet.getAsJsonObject(), "display"), "skull_item", skin(pet.getAsJsonObject()), -1, false, List.of(), 0)));
+        Map<String, double[]> levels = new HashMap<>();
+        if (catalog.has("progression")) catalog.getAsJsonObject("progression").asMap().forEach((skill, steps) -> levels.put(skill, steps.getAsJsonArray().asList().stream().mapToDouble(JsonElement::getAsDouble).toArray()));
+        return new Data(items, pets, levels);
+    }
+
+    private static String skin(JsonObject item) {
+        return item.has("skin") && item.get("skin").isJsonObject() ? Market.text(item.getAsJsonObject("skin"), "value") : "";
     }
 
     /** "CRITICAL_DAMAGE" as "Critical Damage". */
@@ -106,29 +124,41 @@ final class Catalog {
     }
 
     boolean isEmpty() {
-        return items.isEmpty();
+        return data.items.isEmpty();
     }
 
     /** Names with all of these words. */
     List<String> search(String words) {
-        return items.keySet().stream().filter(name -> Text.hasWords(name, words)).toList();
+        return data.items.keySet().stream().filter(name -> Text.hasWords(name, words)).toList();
     }
 
     /** What a shop pays for one, or -1. */
     double shop(String name) {
-        Entry entry = items.get(name);
+        Entry entry = data.items.get(name);
         return entry == null || entry.shop <= 0 ? -1 : entry.shop;
     }
 
     /** How it is written, without colours. */
     String title(String name) {
-        Entry entry = items.get(name);
+        Entry entry = data.items.get(name);
         return entry == null ? words(name) : Text.plain(entry.title);
+    }
+
+    /** What each level takes, or nothing when unknown. */
+    double[] levels(String skill) {
+        return data.levels.getOrDefault(skill, data.levels.getOrDefault("default", new double[0]));
+    }
+
+    /** A pet by its type, such as "enderdragon". */
+    ItemStack pet(String type, String rarity) {
+        Entry pet = data.pets.get(type.toLowerCase(Locale.ROOT));
+        if (pet == null) return named(new ItemStack(Items.BONE), colour(rarity) + words(type));
+        return named(stack(pet), colour(rarity) + pet.title);
     }
 
     /** The item as it looks on DragSim. Paper when it is not on the list. */
     ItemStack stack(String name) {
-        Entry entry = items.get(name);
+        Entry entry = data.items.get(name);
         return entry == null ? named(new ItemStack(Items.PAPER), "§f" + words(name)) : stacks.computeIfAbsent(name, key -> stack(entry));
     }
 

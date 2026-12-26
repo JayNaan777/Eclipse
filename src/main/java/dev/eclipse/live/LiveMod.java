@@ -233,6 +233,11 @@ public final class LiveMod implements Live {
                 mc.schedule(() -> mc.setScreen(new ItemPage(item, null)));
                 return null;
             }
+            if (profile.toLowerCase(Locale.ROOT).matches("player( .*)?")) {
+                String player = profile.substring(6).strip();
+                mc.schedule(() -> mc.setScreen(new ProfilePage(player.isEmpty() ? mc.getUser().getName() : player)));
+                return null;
+            }
             if (profile.toLowerCase(Locale.ROOT).startsWith("graph ")) {
                 String item = profile.substring(6).strip();
                 mc.schedule(() -> mc.setScreen(new PriceGraph(item)));
