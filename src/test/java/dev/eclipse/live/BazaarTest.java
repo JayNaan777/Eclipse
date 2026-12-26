@@ -55,6 +55,16 @@ class BazaarTest {
     }
 
     @Test
+    void readsOrdersInOtherWords() {
+        Map<String, Best> market = Map.of("null_ovoid", new Best(250, 300, List.of(250.0, 249.5), List.of(300.0, 301.0), 5), "goop", best(5, 9));
+        assertEquals(new Order(false, "Null Ovoid", "301", "null_ovoid"), Bazaar.guess("64x Null Ovoid", List.of("You sell 64 of them", "Worth 19,264 coins", "Listed at 301"), "", market));
+        assertEquals(new Order(true, "Null Ovoid", "249.5", "null_ovoid"), Bazaar.guess("Null Ovoid", List.of("Amount: 0/64", "249.5 coins"), "", market));
+        assertNull(Bazaar.guess("Null Ovoid", List.of("You sell 64 of them", "250 coins"), "", market));
+        assertNull(Bazaar.guess("Go Back", List.of("To the bazaar"), "", market));
+        assertNull(Bazaar.guess("Null Ovoid", List.of("Filled: 100%", "301 coins"), "", market));
+    }
+
+    @Test
     void knowsWhoIsBeaten() {
         assertTrue(buy("12.1").isBeatenBy(best(12.2, 20)));
         assertFalse(buy("12.1").isBeatenBy(best(12.1, 20)));

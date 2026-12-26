@@ -18,6 +18,12 @@ final class ServerChatterTest {
         assertEquals(List.of(ServerChatter.BOSSES), kinds("The Disturbed: WHO DARES"));
         assertEquals(List.of(ServerChatter.ABILITIES), kinds("OOPS! You don't have enough mana!"));
         assertEquals(List.of(ServerChatter.ROLLS), kinds("1.24468 → Defender Talisman miss (✯ 277.33462 | 1/88)"));
+        assertEquals(List.of(ServerChatter.JOINS), kinds("§8[§a+§8] [DRAGON] Mingkyy ♲"));
+        assertEquals(List.of(ServerChatter.JOINS), kinds("§7[§c-§7] [MVP+] Alex"));
+        assertEquals(List.of(), kinds("§8[§a+§8] [DRAGON] Alex joined your party"));
+        assertEquals(List.of(ServerChatter.DEATHS), kinds("§c ☠ §b[MVP§c+§b] JustWalter_§7 was killed by §4Atoned Horror §8[§dstreak 5§8]§7."));
+        assertEquals(List.of(), kinds("§b[MVP] Alex§f: Steve was killed by me"));
+        assertEquals(List.of(ServerChatter.CALENDAR), kinds("§c❄ §6§lADVENT CALENDAR §a❄ §r§b[MVP§c+§b] Alex §eopened a present and found §a§l24x Frozen Fragment§e! §c🎁"));
         assertEquals(List.of(ServerChatter.ROLLS), kinds("MOST WANTED · Roll 21.49/100"));
     }
 

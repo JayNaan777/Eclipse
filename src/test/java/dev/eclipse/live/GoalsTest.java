@@ -41,9 +41,11 @@ final class GoalsTest {
 
     @Test
     void knowsWhenYouDied() {
-        assertTrue(LastDeath.died(" You were killed by Zealot."));
-        assertTrue(LastDeath.died("You died!"));
-        assertFalse(LastDeath.died("Alex: You died!"));
-        assertFalse(LastDeath.died("You received 5 coins"));
+        assertTrue(LastDeath.died(" You were killed by Zealot.", "Alex"));
+        assertTrue(LastDeath.died("You died!", "Alex"));
+        assertFalse(LastDeath.died("Alex: You died!", "Alex"));
+        assertFalse(LastDeath.died("You received 5 coins", "Alex"));
+        assertTrue(LastDeath.died(Text.plain("§c ☠ §b[MVP§c+§b] Alex§7 was killed by the void§7."), "Alex"));
+        assertFalse(LastDeath.died(Text.plain("§c ☠ §4[PRIME] Steve§7 was killed by Alex§7."), "Alex"));
     }
 }

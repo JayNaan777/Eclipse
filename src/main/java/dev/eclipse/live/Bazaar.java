@@ -71,6 +71,9 @@ final class Bazaar {
     /** The surest first: a plain price can also be that of all together. */
     private static final List<Pattern> PRICES = Stream.of("\\W*(?:(?:unit )?price per (?:unit|item)|unit price|price each|per unit|each)\\W+N\\b.*", ".*?\\bN(?: coins?)? (?:each|per unit|per item)\\b.*", "\\W*price\\W+N\\b.*")
         .map(wording -> Pattern.compile("(?i)" + wording.replace("N", "(\\d[\\d,.]*(?<=\\d)[kmb]?)"))).toList();
+    private static final Pattern NUMBER = Pattern.compile("(?i)(?<![\\w.,/])\\d[\\d,.]*(?<=\\d)[kmb]?(?![\\w/%])");
+    private static final Pattern COINS = Pattern.compile("(?i)price|coin|each|unit");
+    private static final Pattern ANY_SIDE = Pattern.compile("(?i)\\b(?:buy|sell)(?:ing)?\\b");
     private static final Pattern FILLED = Pattern.compile("(?i).*filled.*\\b100(?:\\.0+)?%.*");
     private static final Pattern SETUP = Pattern.compile("(?i)\\[bazaar] (?:(buy) order|sell offer) setup\\W+(?:([\\d,]+)x )?(.+?) for ([\\d,.]*\\d) coins.*");
     private static final Pattern DONE = Pattern.compile("(?i)\\[bazaar] your (?:(buy) order|sell offer) for (?:[\\d,]+x )?(.+?) was .*filled.*");
@@ -310,7 +313,35 @@ final class Bazaar {
     static Order order(ItemStack stack) {
         var data = stack.get(DataComponents.CUSTOM_DATA);
         String id = data == null ? "" : data.copyTag().getStringOr("entry", data.copyTag().getCompoundOrEmpty("item_data").getStringOr("item_id", ""));
-        return order(Text.plain(stack.getHoverName().getString()), lore(stack), id);
+        String name = Text.plain(stack.getHoverName().getString());
+        Order known = order(name, lore(stack), id);
+        return known != null ? known : guess(name, lore(stack), id, Widget.MARKET.bazaar());
+    }
+
+    /** For an order in words Eclipse does not know: one of its numbers has to be a price in the market's list of orders for that item. Or null. */
+    static Order guess(String name, List<String> lore, String id, Map<String, Market.Best> market) {
+        if (lore.stream().anyMatch(line -> FILLED.matcher(line).matches())) return null;
+        String product = market.containsKey(Market.id(id)) ? Market.id(id) : product(name, List.of(), market);
+        if (product.isEmpty()) product = product(String.join(" ", lore), List.of(), market);
+        if (product.isEmpty()) return null;
+        boolean buy = said("buy", name, lore);
+        boolean sell = said("sell", name, lore);
+        // The lines that talk about coins first, so an amount is not taken for a price.
+        List<String> lines = Stream.concat(lore.stream().filter(line -> COINS.matcher(line).find()), lore.stream().filter(line -> !COINS.matcher(line).find())).toList();
+        for (String line : lines) for (Matcher number = NUMBER.matcher(line); number.find();) {
+            if (Text.amount(number.group()) <= 0) continue;
+            for (boolean side : new boolean[] {true, false}) {
+                Order order = new Order(side, Market.name(product), number.group(), product);
+                if ((side ? buy || !sell : sell || !buy) && market.get(product).has(order)) return order;
+            }
+        }
+        return null;
+    }
+
+    /** In the name, or only then in the description, where "click to sell" can stand too. */
+    private static boolean said(String side, String name, List<String> lore) {
+        Pattern word = Pattern.compile("(?i)\\b" + side + "(?:ing)?\\b");
+        return ANY_SIDE.matcher(name).find() ? word.matcher(name).find() : lore.stream().anyMatch(line -> word.matcher(line).find());
     }
 
     /** One that is still waiting, or null. */

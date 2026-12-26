@@ -18,7 +18,11 @@ enum ServerChatter {
         "Corruption rains from the sky!", "Stones tear loose and ", "Something is coming up through the altar!", "What was left of it dissolves", "A (?:dreg crawls back|glob reaches the core)", "\\d+ pieces? of it (?:is|are) still ", "Your bowstring turns to smoke", "\\?\\?\\? \\.\\.\\.under you"),
     ABILITIES("(?:OOPS! )?You (?:don't|do not) have enough mana", "This ability is on cooldown", "Your .+ hit [\\d,]+ enem(?:y|ies) for ", "Salvation found nothing "),
     /** Chances, with or without a drop. The drop has a message of its own. */
-    ROLLS("\\[Debug] ", "MOST WANTED +Roll ", "[\\d.]+ +.+\\( *[\\d.]+ \\| [^)]*\\)", ".+ rolled like .+! Loot number: ", "\\d+ item odds \\(hover\\)");
+    ROLLS("\\[Debug] ", "MOST WANTED +Roll ", "[\\d.]+ +.+\\( *[\\d.]+ \\| [^)]*\\)", ".+ rolled like .+! Loot number: ", "\\d+ item odds \\(hover\\)"),
+    JOINS("\\[[+-]] (?:\\[[A-Z+]+] )?\\w{1,16}\\s*$"),
+    /** Yours has your name too, but you know that one. */
+    DEATHS("(?:\\[[A-Z+]+] )?\\w{1,16} was killed by "),
+    CALENDAR("ADVENT CALENDAR +(?:\\[[A-Z+]+] )?\\w{1,16} opened a present ");
 
     private static final int CLOSE = 1 << 8;
     private static final Pattern MISS = Pattern.compile("(?i)\\b(?:miss|nothing)\\b(?! chance)|item odds");

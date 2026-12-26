@@ -19,6 +19,7 @@ final class PhraseScreen extends Screen {
     private int rows;
     /** From the middle of the screen to either end of a row. */
     private int half;
+    private int shown;
 
     PhraseScreen(String title, String about, TextList list) {
         super(Component.literal(title));
@@ -29,6 +30,7 @@ final class PhraseScreen extends Screen {
     @Override
     protected void init() {
         List<String> phrases = list.phrases();
+        shown = phrases.size();
         half = Math.min(180, width / 2 - 20);
         rows = Math.max(1, (height - LIST_TOP - 10) / ROW);
         first = Math.clamp(first, 0, Math.max(0, phrases.size() - rows));
@@ -46,6 +48,12 @@ final class PhraseScreen extends Screen {
                 rebuildWidgets();
             }).bounds(width / 2 + half - (list.canRemove() ? 105 : 50), LIST_TOP + (i - first) * ROW, 50, 20).build());
         }
+    }
+
+    /** Some lists come a moment later, and their buttons have to come too. */
+    @Override
+    public void tick() {
+        if (list.phrases().size() != shown) rebuildWidgets();
     }
 
     private void addInput() {

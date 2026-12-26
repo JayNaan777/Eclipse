@@ -10,6 +10,8 @@ final class EventAlerts {
     /** "Party > [VIP] Alex: ", so nobody can set off a banner by writing the words. */
     private static final Pattern PLAYER = Pattern.compile("(?:\\w+ > |from |to |<)?(?:\\[[^]]*] ?)*\\w{1,16}(?: ?\\[[^]]*])*(?: ?: |> )", Pattern.CASE_INSENSITIVE);
     private static final Pattern PHASE = Pattern.compile("(?i)\\W*(?:voidbound|umbral wyrmling|dreadfang drake|abyssal harbinger|endermauler|nihil)[^!]*? enters phase (\\d+)");
+    private static final Pattern TRADE = Pattern.compile("You have received a trade request from (?:\\[[^]]*] ?)*(\\w{1,16})\\W*");
+    private static final int BANNER = 45;
     private static final Map<Pattern, String> EVENTS = new LinkedHashMap<>();
 
     static {
@@ -29,6 +31,19 @@ final class EventAlerts {
 
     private static void add(String words, String banner) {
         EVENTS.put(Pattern.compile("(?i)" + words), banner);
+    }
+
+    /** Who wants to trade with you, or an empty text. */
+    static String trade(String line) {
+        Matcher asked = TRADE.matcher(line);
+        return asked.matches() ? asked.group(1) : "";
+    }
+
+    /** What the staff told everyone, short enough for a banner, or an empty text. */
+    static String broadcast(String line) {
+        if (!line.startsWith("[Broadcast] ")) return "";
+        String text = line.substring(12).strip();
+        return text.length() <= BANNER ? text : text.substring(0, BANNER).strip() + "...";
     }
 
     /** What the banner should say, or an empty text. */
