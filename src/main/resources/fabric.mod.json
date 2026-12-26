@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "eclipse",
+  "version": "${version}",
+  "name": "Eclipse",
+  "description": "A clean, movable HUD with live developer updates.",
+  "authors": ["JayNaan777"],
+  "license": "MIT",
+  "icon": "assets/eclipse/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.eclipse.Eclipse"] },
+  "mixins": ["eclipse.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

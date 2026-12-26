@@ -1,0 +1,116 @@
+package dev.eclipse.live;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.eclipse.live.Bazaar.Order;
+import dev.eclipse.live.Market.Best;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class BazaarTest {
+    private static Order buy(String price) {
+        return new Order(true, "Null Ovoid", price, "null_ovoid");
+    }
+
+    private static Order sell(String price) {
+        return new Order(false, "Null Ovoid", price, "null_ovoid");
+    }
+
+    /** With orders of everyone at these prices. */
+    private static Best best(double bid, double ask) {
+        return new Best(bid, ask, List.of(bid, 12.1), List.of(ask, 12.1), 10);
+    }
+
+    @Test
+    void readsOrders() {
+        assertEquals(buy("1,250.5"), Bazaar.order("BUY Null Ovoid", List.of("Order amount: 64x", "Price per unit: 1,250.5 coins"), ""));
+        assertEquals(new Order(false, "Porier's Present", "3M", "crypt_cache_item"), Bazaar.order("Porier's Present", List.of("Sell Offer", "Price per unit: 3M coins"), "crypt_cache"));
+        assertNull(Bazaar.order("BUY Null Ovoid", List.of("Filled: 64/64 100%!", "Price per unit: 5 coins"), ""));
+        assertNull(Bazaar.order("Sell Inventory Now", List.of("Click to sell"), ""));
+        assertEquals("crypt_cache_item", Market.id("Porier's Present"));
+        assertEquals("ender_stone", Market.id("End Stone"));
+        assertEquals("enchanted_end_stone", Market.id("Enchanted End Stone"));
+        assertEquals("500,003", Bazaar.each("5,000,030", "10"));
+        assertEquals("", Bazaar.each("5,000,031", "10"));
+        assertEquals(sell("1,250.5"), Order.parse(sell("1,250.5").toString()));
+        assertNull(Order.parse("something else"));
+        assertTrue(Bazaar.isOrders("Your Bazaar Orders"));
+        assertFalse(Bazaar.isOrders("Order options"));
+    }
+
+    @Test
+    void knowsWhoIsBeaten() {
+        assertTrue(buy("12.1").isBeatenBy(best(12.2, 20)));
+        assertFalse(buy("12.1").isBeatenBy(best(12.1, 20)));
+        assertTrue(sell("12.1").isBeatenBy(best(5, 12)));
+        assertFalse(sell("12.1").isBeatenBy(best(5, 0)));
+        // 1.2M can be anything up to 1.3M.
+        assertFalse(buy("1.2M").isBeatenBy(best(1_234_567, 0)));
+        assertTrue(buy("1.2M").isBeatenBy(best(1_310_000, 0)));
+    }
+
+    @Test
+    void tellsOnce() {
+        Set<Order> told = new HashSet<>();
+        Map<String, Best> better = Market.parse("{\"products\":[{\"id\":\"null_ovoid\",\"best_bid\":12.2,\"best_ask\":null,\"buys\":[{\"price\":12.2},{\"price\":12.1}],\"sells\":[]}]}").bazaar();
+        assertEquals(List.of(buy("12.1")), Bazaar.beaten(List.of(buy("12.1")), better, told));
+        assertEquals(List.of(), Bazaar.beaten(List.of(buy("12.1")), better, told));
+        assertEquals(List.of(), Bazaar.beaten(List.of(buy("12.1")), Map.of("null_ovoid", best(12.1, 0)), told));
+        assertEquals(List.of(buy("12.1")), Bazaar.beaten(List.of(buy("12.1")), better, told));
+        // Filled or cancelled meanwhile, or too new.
+        assertEquals(List.of(), Bazaar.beaten(List.of(buy("11")), better, new HashSet<>()));
+        // Your own better order does not count.
+        assertEquals(List.of(), Bazaar.beaten(List.of(buy("12.1"), buy("12.2")), better, new HashSet<>()));
+    }
+
+    private static String sale(String name, int price, String more) {
+        return "{\"bin\":true,\"unit_price\":" + price + ",\"item\":{\"item_data\":{\"item_name\":\"" + name + "\",\"reforge\":\"\"},\"item_modifiers\":{" + more + "}}}";
+    }
+
+    @Test
+    void readsTheMarket() {
+        String list = String.join(",", sale("Dragon Sword", 60, "\"star_level\":0,\"kills\":7"), sale("Dragon Sword", 50, "\"star_level\":5"), sale("[Lvl 1] Wolf", 5, ""));
+        String sales = String.join(",", sale("Dragon Sword", 100, ""), sale("Dragon Sword", 90, ""), sale("Dragon Sword", 900, ""));
+        Market.Data data = Market.parse("{\"products\":[],\"auctions\":[" + list + "],\"sales\":[" + sales + "]}");
+        assertEquals(Map.of("dragon sword", 60.0), data.lowest());
+        assertEquals(List.of("dragon sword: 60, sells for 100"), Market.deals(data, 30));
+        assertEquals(List.of(), Market.deals(data, 50));
+        assertEquals(List.of("Null Ovoid: 1k > 2k (+100%), 10 traded"), Market.flips(Map.of("null_ovoid", best(1000, 2000), "obsidian", best(3, 999_991), "goop", best(5, 0))));
+    }
+
+    @Test
+    void findsTheBestPrice() {
+        Map<String, Best> market = Map.of("obsidian", best(3, 9), "enchanted_obsidian", best(7, 90), "crypt_cache_item", best(5, 0));
+        assertEquals("enchanted_obsidian", Bazaar.product("Mining > Enchanted Obsidian", List.of(), market));
+        assertEquals("crypt_cache_item", Bazaar.product("Bazaar", List.of("go back", "crypt cache"), market));
+        assertEquals("", Bazaar.product("Bazaar", List.of("go back"), market));
+        assertEquals(8, Bazaar.better(best(7, 90), true));
+        assertEquals(89, Bazaar.better(best(7, 90), false));
+        assertEquals(0, Bazaar.better(best(7, 0), false));
+        assertEquals("Crypt Cache", Market.name("crypt_cache_item"));
+        assertEquals("Golden Hot Potato Book", Market.name("golden_hot_potato_book"));
+    }
+
+    @Test
+    void waitsForPrices() {
+        Market.Data data = new Market.Data(Map.of("null_ovoid", best(200, 280)), Map.of("golden gun", 700.0), Map.of());
+        Set<String> told = new HashSet<>();
+        List<String> wishes = List.of("Null Ovoid < 300", "null ovoid > 250", "golden gun<1k", "unknown < 5", "nonsense");
+        assertEquals(List.of("null ovoid costs 280", "golden gun costs 700"), Market.watch(wishes, data, told));
+        assertEquals(List.of(), Market.watch(wishes, data, told));
+        assertEquals(List.of("null ovoid sells for 260"), Market.watch(wishes, new Market.Data(Map.of("null_ovoid", best(260, 280)), Map.of("golden gun", 700.0), Map.of()), told));
+    }
+
+    @Test
+    void readsNetworth() {
+        assertEquals("Alex has 9k, most of it: Null Ovoid 5k, Goop 1k.", Market.networth("Alex", "{\"total\":9000,\"rows\":[{\"name\":\"\u00a75Null Ovoid\",\"value\":2000},{\"name\":\"Null Ovoid\",\"value\":3000},{\"name\":\"Goop\",\"value\":1000},{\"name\":\"Dirt\",\"value\":null}]}"));
+        assertEquals("Alex hides their networth.", Market.networth("Alex", "{\"hidden\":true}"));
+        assertEquals("No networth for Alex.", Market.networth("Alex", "{\"total\":null}"));
+    }
+}

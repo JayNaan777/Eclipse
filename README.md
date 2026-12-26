@@ -1,0 +1,210 @@
+# Eclipse
+A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
+
+**Right Shift** or `/eclipse` opens the menu: pick a category on the left and click a module to switch it or open its screen. The search box finds modules on every page. A **+** shows its settings, such as the size and colour of a tile or the sound of an alert. **Move HUD** lets you drag the tiles, which snap to each other, or put them back.
+
+## HUD
+
+The top bar shows your area, purse, magic find (MF), active pet and running right-click cooldowns. The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background.
+
+The top bar stays hidden when there is nothing to show, and its settings let you leave parts out.
+
+The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Disturbed, Boss health, Zealots, Protector, Inventory and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
+
+The Boss tile times a fight while the boss bar is up, with the health left, then shows how long ago it ended.
+
+The Slayer tile times each quest from the sidebar: time until the boss spawns, then time to kill it.
+
+**Timers** are your own countdowns. Type `20m Forge` or `1h 30m` in the settings of the Timers tile; a banner and a sound tell you when one is done, and they carry on while the game is closed. `every 30m Potion` starts again each time.
+
+## Chat
+
+Chat tabs above the chat box show only party, guild or private messages. The chosen tab stays active after chat closes. The search box next to them shows only messages with your words until you close the chat.
+
+Type a sum such as `=1.5m*3` in the chat box to see the result. Enter puts the result in the box instead of sending the sum.
+
+A message that repeats within a minute (adjustable) becomes one line with a counter.
+
+**Spam filter** hides chat messages that contain a phrase you add. They come back when you delete the phrase. `[BOSS]` hides what bosses say, and `blocks in the way` the ability warnings.
+
+**Hidden drops** keeps the rare drops of items you name out of chat, without a banner. The drop log still has them.
+
+**Own alerts** shows the same banner for chat messages that contain a phrase you add.
+
+Codes such as `:heart:` turn into symbols while you type.
+
+Right-click a chat message to copy it.
+
+**Short commands** lets `/w` stand for `/warp`. **Public chat guard** holds a public message back until you send it a second time.
+
+**Auto GG** says gg after server messages with words you add. **Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords` only in your party. It is off until you switch it on, and sends at most one message every 2.5 seconds.
+
+Rare drops show a banner and play a sound. Another sound plays when someone says your name in chat.
+
+## SkyBlock
+
+**Prices:** Eclipse shows what an item is worth. Your own prices, such as `summoning eye > 1.2m`, come first, then what DragSim's market says: the best buy order in the bazaar, or the lowest price in the auction house. For everything else it is the lowest price of the last day you saw yourself. The Loot tile adds up what you pick up, and the Worth tile what you carry.
+
+**Profit per boss** (in the settings of the Boss tile) counts what you pick up in the 20 seconds after a boss or slayer boss dies, with the prices Eclipse knows. **Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone. It counts Zealots and Crypt Caches the same way, and takes off what a cache would have sold for.
+
+**Crafting cost:** open a recipe in `/recipe` once and Eclipse remembers it. The item then says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost, before the market's fees. **Goal** next to a recipe puts it on the Goals tile.
+
+**Kills** counts what you kill by name and how many that makes per hour. It counts while you get Combat XP.
+
+**Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen.
+
+**Item list:** all of DragSim's items beside your inventory, with a search box. Click one for its page: what it does, what it is worth, who drops it, its recipe and what it is used in. Click a part to go on to its page. A right-click draws its price. `/eclipse item null ovoid` opens a page too, and so does the market key when you set it to Item page.
+
+**Goals:** set how many of an item you want, such as `null ovoid > 500`, in the settings of the Goals tile. It counts your inventory, sacks and storages. If Eclipse knows the recipe, it also lists the parts you still need. `coins > 50m` counts your purse. The last line says what everything that is missing costs.
+
+**Cheap offers:** an item in the auction house or bazaar gets a green frame when it costs much less than the lowest price Eclipse knows, or than your own price for it. Look at the item before you buy: a pet or a weapon with fewer upgrades can have the same name.
+
+**Price history:** hold Shift over an item to see its lowest price on the last seven days you looked at the market.
+
+**Compare:** hold Shift over armor or a weapon to see what it changes compared with what you wear or hold.
+
+**Fishing alert** shows a banner and plays a sound when something bites.
+
+**Slot search:** press Ctrl+F in a chest or menu and type. Everything that does not fit goes dark, also on the next pages. Esc ends it.
+
+**Tooltip scroll:** the mouse wheel moves an item description that is too long for the screen.
+
+**Sacks:** open a sack once, and its items say how much of them is in it. The settings list everything in your sacks, the most valuable first.
+
+**Storage preview:** point at a page in the Storage menu to see what was in it when you last closed it.
+
+**Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
+
+**Recent searches:** the search sign of the auction house has buttons for your last eight searches. `/eclipse price ovoid` tells you what Eclipse knows about an item without a menu, and `/eclipse worth` what everything you have is worth.
+
+**Marked mobs** outlines the mobs you name, while you can see them.
+
+**Sell price:** on the sign for an auction's price, a button types a little less than the lowest price Eclipse has seen. You still list it yourself.
+
+**Drop pop-up** shows a rare drop big on the screen. **Rift names** turns backwards names around, and **Rift mob size** draws the mobs there as big as anywhere else. **Faded souls** shows raised souls as ghosts.
+
+**End nodes** draws boxes around the shiny nodes in the End. **Mining spread** outlines the blocks that break together with the one you mine, once it has seen it happen a few times.
+
+**Market key:** point at an item and press O to look it up in the auction house (`/ahs`) or the bazaar (`/bazaar`).
+
+**Forge timers:** opening the forge sets a timer for everything in it.
+
+**Hide server chatter** keeps quest lines, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Golden Dragon math** shows the answer to its question.
+
+**Nukekubi heads** and **Crypt zombies** draw boxes that walls hide.
+
+**Slayer spawn marker** shows where your boss will appear, about a second before it does. The Boss health tile has its health, and a banner tells its phase.
+
+**Slayer boss outline** marks the boss you spawned, with a line to it if you like, **Yang Glyphs** the beacons a Seraph puts down, and **Radiation beams** its beams and the ring you have to stay in. **Event alerts** shows a banner for a dragon's fireball, "don't move", heart radiation, the Endstone Protector, a special Zealot, a restart and a fire sale. **Rift alert** tells you to use your Phoenix 30 seconds before the Rift closes. **Chat timers** counts down to the next Dragon Egg and the end of your Goop Bait.
+
+**Slayer alert** and **Dragon alert** show a banner when a boss spawns. The slayer alert can also pick a hotbar slot for the boss and another one afterwards. The Boss tile keeps your best kill times.
+
+**Pet keys:** `k > golden dragon` opens the pet menu and picks that pet when you press K. It goes through the pages until it finds it.
+
+**Auto clicker** clicks while you hold the mouse button, but not while you mine a block. It is off until you switch it on. It plays for you, so make sure your server allows it.
+
+**Slot lock:** point at a slot of your own inventory and press L. Items in it cannot be moved, swapped or dropped until you press L again. **Armor guard** does the same for the armor you wear, and **Offhand guard** blocks the key that swaps your hands. The armor guard does not stop a right-click with armor in your hand.
+
+**Etherwarp outline** marks the block you would land on while you sneak: green when there is room, red when not.
+
+**Item looks** draws an item as another one, such as `hyperion > iron_sword`. Only you see it.
+
+Slots are coloured by the rarity in the item description.
+
+Damage numbers are shortened (`1,234,567` becomes `1.2M`), and critical hits stand out in a colour you choose.
+
+The screen edges turn red when your health is low, and a banner tells you when your inventory is full.
+
+While the wardrobe is open, the hotbar keys (1 to 9) click the button of the armor set in that column.
+
+**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute. **Kill times** tells in chat how long a boss took and what your best is. `/eclipse help` lists the commands.
+
+**Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it.
+
+**Quick forge** puts your last six picks beside the forge's Select Process menu. **Quest swap** cancels your old quest when you pick a new one, once for each pick; it is off until you switch it on.
+
+**Inventory buttons** are your own commands above and below the inventory, such as `Hub > /warp hub`.
+
+**AFK rewards** opens `/afk` again when the server closes it. Close it yourself with Esc and it stays closed.
+
+**Command keys** give a key a command, such as `k /warp hub`. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `k /pc {pos}`.
+
+**Drop scenes** plays a short film for the rarest drops. Each one has its own: ash becomes a phoenix and falls apart into ash again, a scythe blade breaks out of the Atoned Horror's axe while you fight, a Scatha runs into a lasso, end crystals bring a dragon back to life. You can play every film from the menu at any time.
+
+- Items: Warden Heart, Warden Core, Giant's Core, Necron's Handle, Shard of the Shredded, Scythe Blade, Implosion Scroll, Wither Shield Scroll, Shadow Warp Scroll, Judgement Core, Golden Egg, Frozen Core
+- Pets: Phoenix, and only when they are legendary: Scatha, Bal, Obsidian Golem, Endermite, Silverfish, Ender Dragon
+
+**Drop log** keeps your last 500 rare drops with date and price.
+
+**Storage search** finds an item in every chest, ender chest page, backpack and sack you have opened, as it was when you last closed it. For two minutes after a search, matching items are marked in every chest you open. Click a chest in the list to mark it in the world, or right-click a storage to forget it.
+
+**Storage overview** shows all those storages side by side. Point at an item to read it, and click an ender chest page or a backpack to open it. It fills as you open your storages.
+
+**Sign Enter** lets Enter finish a sign, for servers that ask for numbers on one. Shift + Enter still goes to the next line. It is off until you switch it on.
+
+## Bazaar
+
+**Outbid alert:** Eclipse asks DragSim's market once a minute whether someone pays more than your buy order or asks less than your sell offer, and tells you with a banner, a sound and a line in chat. It learns your orders when you open them in the bazaar, or when you put one in. DragSim updates its market every 30 seconds, so a new order counts after that. **Watched orders** in its settings lists them and says whether each one is still at the top. Nothing but the question itself is sent.
+
+**Cancel when outbid** opens your orders and cancels the one that was beaten. **Open a new order** then goes to the page where you put in the next one, and leaves the amount and the price to you. Both are off at first, wait until you have no menu open, and stop when you close one. Together they cancel first and open the new one after that.
+
+**Best price:** on the sign for an order's price, a button types one coin more than the best buy order, or one less than the lowest sell offer. **Filled alert** tells you when an order is complete, and the **Orders** tile keeps all of them on the screen: green at the top, red when outbid.
+
+**DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer, before fees. **Auction deals** lists what is much cheaper than it usually sells for. Items with upgrades and pets are left out of the auction prices, because they cost something else.
+
+**Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **What you own** adds up your inventory, storages and sacks, the most valuable first.
+
+`/eclipse graph null ovoid` draws the price of an item over the last days. The market key can do that too: set what it opens to Price graph.
+
+**Price alerts** waits for a price: `null ovoid < 300k` tells you when you can buy one for less, and `null ovoid > 2m` when you get more for one. **Upgrade worth** adds to an item what its potato books, stars, recombobulator and Art of War cost. **Shop price** shows what a shop pays, in green when that is more than players pay. **Ironman prices** makes that the worth of every item, for players who cannot trade.
+
+`/eclipse networth Alex` asks DragSim's site what a player has. Without a name it looks you up.
+
+Cancel when outbid and Open a new order click in menus for you, so check DragSim's rules before you use them.
+
+## World
+
+**Freelook**, **Camera**, **No fog**, **Hide explosions**, **Hide armor**, **Hide item name**, **Hide close players**, **Player size**, **Aura** (a halo, orbit or helix around you in third person), **Block looks** (such as `stone > glass`), **Hide particles** (such as `snowflake`) **Muted sounds** (such as `anvil`) and **Swapped sounds** (such as `anvil.place > note_block.bell`) only change what you see and hear.
+
+**Borderless window** fills the screen without a frame. The pause menu has buttons for the Eclipse menu and for quitting the game.
+
+**Screenshots** shows your pictures. Click one to open it. **Screenshot preview** shows a new one for a moment at the side.
+
+**Quick join** puts your last server on the title screen and shows how many are online.
+
+**Auto reconnect** joins the last server again after a lost connection: up to five tries, with a longer wait each time, and never after a ban or a login from somewhere else. It is off until you switch it on.
+
+**Route** leads you from spot to spot and starts over at the end. Switch it on, look at a block and press N to add it. You can also copy a route, or paste one from another mod that shares routes as `[{"x":1,"y":2,"z":3}, ...]`.
+
+**Hide pop-ups** takes away those about recipes, advancements and the tutorial.
+
+**Zoom:** hold C to look closer. Switch it on in the menu first.
+
+**Profiles** save everything that is on, its settings and the places of the tiles under a name. `/eclipse mining` uses the profile called mining, and Command keys can send that for you. Your own lists are the same in all profiles. You can copy your settings to share them, or paste those of someone else as a new profile.
+
+**Last death** marks where you died for two minutes.
+
+**Waypoints** in the menu saves the spot you are standing on and shows it in the world with its distance and in the colour you pick, and with a line to it if you like. Coordinates another player posts in chat, such as `x: 12, y: 64, z: -300`, are marked for two minutes. **Share** puts a waypoint into your chat box in the same form.
+
+## If something does not work
+
+Eclipse knows how DragSim words most of its messages and menus. If something is missing, add boss names under **Boss** and storage page titles under **Storage search** in the menu.
+
+If a module runs into an error, only that module stops, and a red chat message names it.
+
+If something never shows up on your server, open **Developer, Copy server text**. It copies how the server words its sidebar, tab list, boss bars, held item, chest titles and messages, so the pattern can be corrected. Player chat should be left out, but read it before you share it, because names or a stray message can be in it.
+
+## Developer mode
+Every push builds the mod and replaces `eclipse.jar` in the `dev` release. With developer mode on, the game
+fetches that build and swaps it in without a restart.
+
+1. Install `eclipse.jar` from the [dev release](https://github.com/JayNaan777/cheetah/releases/tag/dev).
+2. While this repository is private, create a fine-grained GitHub token for this repository only, with
+   **Contents: Read-only**. Close the game and add `github_token=<token>` to `config/eclipse.properties`.
+   It is stored as plain text, so never share that file.
+3. Turn on **Developer mode** in the menu.
+
+Only code in `dev.eclipse.live` is swapped live. Changes elsewhere (mixins, hooks, the updater) need the new jar
+and a restart; the game tells you when that happens.
+
+Developer mode runs whatever this repository publishes, so anyone who can push here can run code in your game.

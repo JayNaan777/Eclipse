@@ -1,0 +1,255 @@
+package dev.eclipse.live;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
+import com.google.gson.reflect.TypeToken;
+import dev.eclipse.Eclipse;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.ToDoubleFunction;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/** Learns a recipe when you open it in the recipe menu, and tells what crafting the item costs. */
+final class Recipes implements TextList {
+    /** How many it makes, and out of what. Names as Prices has them. */
+    private static final int MOST_USES = 5;
+
+    record Recipe(int makes, Map<String, Integer> from) {}
+
+    /** An item in a menu with rows of nine. */
+    record Placed(int slot, String name, int count) {}
+
+    /** "Recipes (1/6)". */
+    private static final Pattern LIST = Pattern.compile(".*recipe.*\\d+\\s*/\\s*\\d+.*");
+    private static final int EVERY = 5;
+    private static final Gson GSON = new Gson();
+
+    /** The price of one item, or less than 0 when unknown. */
+    private final ToDoubleFunction<String> price;
+    private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-recipes.json");
+    private final Map<String, Recipe> known = load();
+    /** What the last page of the list had. A menu opened from there is the recipe of one of these. */
+    private Set<String> listed = Set.of();
+    private int ticks;
+
+    Recipes(ToDoubleFunction<String> price) {
+        this.price = price;
+    }
+
+    void tick(Minecraft mc) {
+        if (ticks++ % EVERY != 0) return;
+        if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) {
+            // Between two menus there is none for a moment, so only the game itself ends it.
+            if (mc.screen == null && mc.player != null && mc.player.containerMenu == mc.player.inventoryMenu && ticks % 40 == 1) listed = Set.of();
+            return;
+        }
+        List<Placed> items = screen.getMenu().slots.stream().filter(slot -> !(slot.container instanceof Inventory) && slot.hasItem()).map(Recipes::placed).filter(item -> !item.name.isEmpty()).toList();
+        if (LIST.matcher(Text.clean(screen.getTitle().getString())).matches()) {
+            if (!items.isEmpty()) listed = items.stream().map(Placed::name).collect(Collectors.toSet());
+            return;
+        }
+        if (listed.isEmpty()) return;
+        var found = read(items, listed);
+        if (found == null || found.getValue().equals(known.get(found.getKey()))) return;
+        known.put(found.getKey(), found.getValue());
+        save();
+    }
+
+    private static Placed placed(Slot slot) {
+        return new Placed(slot.index, Prices.name(slot.getItem()), slot.getItem().getCount());
+    }
+
+    // shortcut: takes the nine places on the left as the grid and the last item on the right as the result, adjust if DragSim's recipe menu looks different
+    /** The recipe in a menu, or null when it is something else. */
+    static Map.Entry<String, Recipe> read(List<Placed> items, Set<String> listed) {
+        Placed result = items.stream().filter(item -> item.slot % 9 > 4 && item.slot < 45 && listed.contains(item.name)).reduce((a, b) -> b).orElse(null);
+        Map<String, Integer> from = new TreeMap<>();
+        for (Placed item : items) if (item.slot % 9 < 4 && item.slot >= 9 && item.slot < 45) from.merge(item.name, item.count, Integer::sum);
+        return result == null || from.isEmpty() ? null : Map.entry(result.name, new Recipe(result.count, from));
+    }
+
+    /** What one costs to craft, or -1 when a price is missing. */
+    static double cost(String item, Map<String, Recipe> known, ToDoubleFunction<String> price, Set<String> making) {
+        Recipe recipe = known.get(item);
+        // Some items can be turned into each other and back.
+        if (recipe == null || !making.add(item)) return -1;
+        double sum = 0;
+        for (var part : recipe.from.entrySet()) {
+            double bought = price.applyAsDouble(part.getKey());
+            double crafted = cost(part.getKey(), known, price, making);
+            if (bought < 0 && crafted < 0) sum = Double.NaN;
+            else sum += part.getValue() * (bought < 0 ? crafted : crafted < 0 ? bought : Math.min(bought, crafted));
+        }
+        making.remove(item);
+        return Double.isNaN(sum) ? -1 : sum / recipe.makes;
+    }
+
+    /** What sells for more than its parts cost, the most first. */
+    final TextList paying = new TextList() {
+        @Override
+        public List<String> phrases() {
+            return known.keySet().stream().filter(item -> profit(item) > 0).sorted(Comparator.comparingDouble(item -> -profit(item))).map(this::line).toList();
+        }
+
+        private String line(String item) {
+            return item + ", +" + DamageNumbers.compact(Math.round(profit(item))) + " (" + Math.round(100 * profit(item) / cost(item)) + "%)";
+        }
+
+        @Override
+        public boolean canAdd() {
+            return false;
+        }
+
+        @Override
+        public boolean add(String text) {
+            return false;
+        }
+
+        @Override
+        public void remove(String line) {
+            known.keySet().removeIf(item -> profit(item) > 0 && line(item).equals(line));
+            save();
+        }
+
+        @Override
+        public String action() {
+            return "Goal";
+        }
+
+        @Override
+        public boolean use(String line) {
+            return known.keySet().stream().filter(item -> line(item).equals(line)).findFirst().filter(Recipes::collect).isPresent();
+        }
+    };
+
+    private double profit(String item) {
+        return profit(price.applyAsDouble(item), cost(item));
+    }
+
+    /** What is left after buying the parts, or 0 when a price is missing. */
+    static double profit(double price, double cost) {
+        return price < 0 || cost <= 0 ? 0 : price - cost;
+    }
+
+    /** Or null when it was never opened. */
+    Recipe of(String item) {
+        return known.get(item);
+    }
+
+    List<String> uses(String item) {
+        return uses(item, known);
+    }
+
+    /** Or -1 when unknown. */
+    double cost(String item) {
+        return cost(item, known, price, new HashSet<>());
+    }
+
+    Set<String> items() {
+        return known.keySet();
+    }
+
+    /** The cost, and with Shift what goes in. */
+    void tooltip(Minecraft mc, ItemStack stack, List<Component> lines) {
+        String name = stack.isEmpty() ? "" : Prices.name(stack);
+        if (name.isEmpty() || !Eclipse.CONFIG.on("recipes", true)) return;
+        if (mc.hasShiftDown()) uses(name, known).stream().limit(MOST_USES).forEach(item -> lines.add(Component.literal("Used in " + item).withStyle(ChatFormatting.GRAY)));
+        Recipe recipe = known.get(name);
+        if (recipe == null) return;
+        double cost = cost(name);
+        lines.add(Component.literal("Crafting costs " + (cost < 0 ? "?" : DamageNumbers.compact(Math.round(cost)))).withStyle(ChatFormatting.GOLD));
+        if (!mc.hasShiftDown()) return;
+        recipe.from.forEach((part, count) -> lines.add(Component.literal("  " + count + "x " + part + worth(part, count)).withStyle(ChatFormatting.GRAY)));
+    }
+
+    @Override
+    public List<String> phrases() {
+        return known.keySet().stream().sorted().map(this::line).toList();
+    }
+
+    private String line(String item) {
+        double cost = cost(item);
+        return item + (cost < 0 ? "" : ", " + DamageNumbers.compact(Math.round(cost)));
+    }
+
+    /** Only the recipe menu adds to it. */
+    @Override
+    public boolean canAdd() {
+        return false;
+    }
+
+    @Override
+    public boolean add(String text) {
+        return false;
+    }
+
+    @Override
+    public void remove(String line) {
+        known.keySet().removeIf(item -> line(item).equals(line));
+        save();
+    }
+
+    @Override
+    public String action() {
+        return "Goal";
+    }
+
+    @Override
+    public boolean use(String line) {
+        return known.keySet().stream().filter(item -> line(item).equals(line)).findFirst().filter(Recipes::collect).isPresent();
+    }
+
+    /** The Goals tile lists what is missing for one. */
+    static boolean collect(String item) {
+        return Widget.GOAL_LIST.wanted.pairs().containsKey(item) || Widget.GOAL_LIST.wanted.add(item + " > 1");
+    }
+
+    static List<String> uses(String item, Map<String, Recipe> known) {
+        return known.entrySet().stream().filter(entry -> entry.getValue().from.containsKey(item)).map(Map.Entry::getKey).sorted().toList();
+    }
+
+    private String worth(String part, int count) {
+        double each = price.applyAsDouble(part);
+        return each < 0 ? "" : ", " + DamageNumbers.compact(Math.round(each * count));
+    }
+
+    private void save() {
+        try {
+            Files.writeString(file, GSON.toJson(known));
+        } catch (IOException e) {
+            Eclipse.LOG.error("Could not save the recipes", e);
+        }
+    }
+
+    private Map<String, Recipe> load() {
+        try {
+            if (Files.exists(file)) return parse(Files.readString(file));
+        } catch (IOException | JsonParseException e) {
+            Eclipse.LOG.error("Could not read the recipes, they fill again as you open them", e);
+        }
+        return new HashMap<>();
+    }
+
+    static Map<String, Recipe> parse(String json) {
+        Map<String, Recipe> recipes = GSON.fromJson(json, new TypeToken<HashMap<String, Recipe>>() {});
+        if (recipes == null || recipes.values().stream().anyMatch(recipe -> recipe == null || recipe.makes < 1 || recipe.from == null || recipe.from.containsValue(null))) throw new JsonParseException("incomplete recipes");
+        return recipes;
+    }
+}

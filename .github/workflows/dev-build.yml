@@ -1,0 +1,31 @@
+name: Dev build
+on:
+  push:
+    branches: [main, claude/peaceful-darwin-k0tszq]
+permissions:
+  contents: write
+concurrency: dev-build
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone # actions/checkout@v4 cannot fetch this repository's SHA-256 commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth setup-git && gh repo clone "$GITHUB_REPOSITORY" . -- --depth 1 --branch "$GITHUB_REF_NAME"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.4.1
+      - run: gradle build
+      - name: Publish to the dev release that developer mode polls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp build/libs/eclipse-*.jar eclipse.jar
+          gh release view dev || gh release create dev --prerelease --title "Dev build" --notes "Latest build for Eclipse developer mode."
+          gh release upload dev eclipse.jar --clobber
