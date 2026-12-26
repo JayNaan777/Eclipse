@@ -39,9 +39,9 @@ final class RecipesTest {
     void takesTheCheapestWay() {
         Map<String, Double> prices = Map.of("umbrite", 10.0, "coagulant", 100.0, "goo", 3.0);
         // Five umbrite for 50 and eight coagulant for 6 each.
-        assertEquals(98, Recipes.cost("helmet", KNOWN, name -> prices.getOrDefault(name, -1.0), new HashSet<>()));
-        assertEquals(-1, Recipes.cost("helmet", KNOWN, name -> -1, new HashSet<>()));
-        assertEquals(-1, Recipes.cost("stick", KNOWN, name -> 1, new HashSet<>()));
+        assertEquals(98, Recipes.cost("helmet", KNOWN, (name, count) -> count * prices.getOrDefault(name, -1.0), new HashSet<>()));
+        assertEquals(-1, Recipes.cost("helmet", KNOWN, (name, count) -> -1, new HashSet<>()));
+        assertEquals(-1, Recipes.cost("stick", KNOWN, (name, count) -> 1, new HashSet<>()));
     }
 
     @Test
@@ -58,7 +58,7 @@ final class RecipesTest {
         assertEquals(new Recipe(1, Map.of("fine umbrite", 5L, "rift coagulant", 8L)), list.get("abyssalwalker helmet"));
         assertEquals(450_000_000, list.get("wormhole drill").from().get("coins"));
         assertEquals(5_000_000_000L, list.get("void drill").from().get("coins"));
-        for (String item : list.keySet()) assertTrue(Recipes.cost(item, list, name -> 1, new HashSet<>()) > 0, item);
+        for (String item : list.keySet()) assertTrue(Recipes.cost(item, list, (name, count) -> count, new HashSet<>()) > 0, item);
     }
 
     @Test

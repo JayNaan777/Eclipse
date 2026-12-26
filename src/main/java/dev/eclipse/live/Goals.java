@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.ToDoubleFunction;
+import java.util.function.ToDoubleBiFunction;
 import java.util.function.ToLongFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -48,7 +48,7 @@ final class Goals {
     }
 
     /** One line per goal, one for each part of what is still to be crafted, and what all that is missing costs. */
-    static List<String> lines(Map<String, String> wanted, ToLongFunction<String> have, java.util.function.Function<String, Recipes.Recipe> recipes, ToDoubleFunction<String> price) {
+    static List<String> lines(Map<String, String> wanted, ToLongFunction<String> have, java.util.function.Function<String, Recipes.Recipe> recipes, ToDoubleBiFunction<String, Long> price) {
         List<String> lines = new ArrayList<>();
         double[] rest = {0};
         wanted.entrySet().forEach(goal -> {
@@ -59,13 +59,14 @@ final class Goals {
             long missing = need - have.applyAsLong(item);
             if (missing <= 0) return;
             if (recipe == null) {
-                if (!item.equals("coins")) rest[0] += missing * Math.max(0, price.applyAsDouble(item));
+                if (!item.equals("coins")) rest[0] += Math.max(0, price.applyAsDouble(item, missing));
                 return;
             }
             long times = Math.ceilDiv(missing, (long) recipe.makes());
             recipe.from().forEach((part, count) -> {
                 lines.add("  " + line(part, have.applyAsLong(part), count * times));
-                rest[0] += Math.max(0, count * times - have.applyAsLong(part)) * Math.max(0, price.applyAsDouble(part));
+                long lacking = count * times - have.applyAsLong(part);
+                if (lacking > 0) rest[0] += Math.max(0, price.applyAsDouble(part, lacking));
             });
         });
         List<String> shown = new ArrayList<>(lines.subList(0, Math.min(LINES, lines.size())));

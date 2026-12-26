@@ -51,7 +51,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Kills** counts what you kill by name and how many that makes per hour. It counts while you get Combat XP.
 
-**Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen. **Tab lines** does the same with lines of the tab list: pick them by a word, such as Gems.
+**Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen. **Tab lines** does the same with lines of the tab list: pick them by a word, such as Gems. **Effects** shows your potion effects and how long they last.
 
 **Item list:** all of DragSim's items beside your inventory, with a search box. Click one for its page: what it does, what it is worth, who drops it, its recipe and what it is used in. Click a part to go on to its page. A right-click draws its price. `/eclipse item null ovoid` opens a page too, and so does the market key when you set it to Item page.
 
@@ -150,11 +150,11 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Cancel when outbid** opens your orders and cancels the one that was beaten. **Open a new order** then goes to the page where you put in the next one, and leaves the amount and the price to you. Both are off at first, wait until you have no menu open, and stop when you close one. Together they cancel first and open the new one after that.
 
-**Best price:** on the sign for an order's price, a button types one coin more than the best buy order, or one less than the lowest sell offer. **Filled alert** tells you when an order is complete, and the **Orders** tile keeps all of them on the screen: green at the top, red when outbid.
+**Best price:** on the sign for an order's price, a button types one coin more than the best buy order, or one less than the lowest sell offer. **Filled alert** tells you when an order is complete, and the **Orders** tile keeps all of them on the screen: green at the top, red when outbid, with how many items are ahead of yours.
 
 **Stack price** warns in red when the buyers of the bazaar do not want a whole stack for the best price. **Price movers** lists what rose or fell since the last day you played.
 
-**DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer, before fees. **Auction deals** lists what is much cheaper than it usually sells for. Items with upgrades and pets are left out of the auction prices, because they cost something else.
+**DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer, before fees. **Deal alert**, once you switch it on, tells you when such an auction is new and saves enough coins. **Auction deals** lists what is much cheaper than it usually sells for. Items with upgrades and pets are left out of the auction prices, because they cost something else.
 
 **Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **What you own** adds up your inventory, storages and sacks, the most valuable first.
 

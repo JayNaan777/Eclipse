@@ -71,12 +71,22 @@ final class PricesTest {
 
     @Test
     void sellsAStackToSeveralOrders() {
-        Market.Best horn = new Market.Best(50_000_000, 149_000_000, List.of(50_000_000.0, 10_000_000.0), List.of(), 5, List.of(3.0, 7.0));
+        Market.Best horn = new Market.Best(50_000_000, 149_000_000, List.of(50_000_000.0, 10_000_000.0), List.of(), 5, List.of(3.0, 7.0), List.of());
         assertEquals("", horn.selling(1));
         assertEquals("", horn.selling(3));
         assertEquals("Selling all now: 220M", horn.selling(10));
         assertEquals("Selling now: 220M, buyers want only 10", horn.selling(64));
         assertEquals("", new Market.Best(5, 6, List.of(5.0), List.of(6.0), 1).selling(64));
-        assertEquals("", new Market.Best(100, 0, List.of(100.0, 99.0), List.of(), 1, List.of(1.0, 99.0)).selling(64));
+        assertEquals("", new Market.Best(100, 0, List.of(100.0, 99.0), List.of(), 1, List.of(1.0, 99.0), List.of()).selling(64));
+    }
+
+    @Test
+    void buysTheCheapestOnesFirst() {
+        Market.Best eye = new Market.Best(5, 10, List.of(), List.of(10.0, 20.0), 5, List.of(), List.of(3.0, 7.0));
+        assertEquals(20, eye.buying(2));
+        assertEquals(50, eye.buying(4));
+        // Only ten are on offer.
+        assertEquals(210, eye.buying(12));
+        assertEquals(40, new Market.Best(5, 10, List.of(), List.of(10.0), 1).buying(4));
     }
 }

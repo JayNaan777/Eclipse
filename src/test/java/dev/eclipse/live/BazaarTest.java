@@ -138,4 +138,14 @@ class BazaarTest {
         assertEquals("Alex hides their networth.", Market.networth("Alex", "{\"hidden\":true}"));
         assertEquals("No networth for Alex.", Market.networth("Alex", "{\"total\":null}"));
     }
+
+    @Test
+    void countsWhatIsAhead() {
+        Best market = new Best(12, 20, List.of(12.0, 11.0, 10.0, 9.0), List.of(20.0, 21.0, 22.0), 5, List.of(5.0, 60.0, 700.0, 8.0), List.of(1.0, 2.0, 4.0));
+        Order buy = new Order(true, "Goop", "10", "goop");
+        assertEquals(65, market.ahead(buy, List.of(buy)));
+        assertEquals(5, market.ahead(buy, List.of(buy, new Order(true, "Goop", "11", "goop"), new Order(false, "Goop", "12", "goop"))));
+        assertEquals(3, market.ahead(new Order(false, "Goop", "22", "goop"), List.of()));
+        assertEquals(0, market.ahead(new Order(false, "Goop", "20", "goop"), List.of()));
+    }
 }

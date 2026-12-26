@@ -4,6 +4,7 @@ import dev.eclipse.Eclipse;
 import java.lang.management.ManagementFactory;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -12,8 +13,10 @@ import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.minecraft.util.Util;
+import net.minecraft.world.effect.MobEffectUtil;
 
 /** One HUD tile. Text is refreshed per tick, so a frame only draws. */
 enum Widget {
@@ -41,6 +44,7 @@ enum Widget {
     DPS("DPS", 0.5f, 0.72f, false, mc -> Widget.dps()),
     CHECKLIST("Today", 0.32f, 0.66f, true, mc -> Widget.checklist()),
     NOTES("Notes", 1, 0.17f, true, mc -> Widget.notes()),
+    EFFECTS("Effects", 1, 0.45f, false, Widget::effects),
     TAB_LINES("Tab lines", 1, 0.3f, true, mc -> Widget.tabLines()),
     KILLS_PER_HOUR("Kills", 0.5f, 0.8f, false, Widget::kills),
     RIFT("Rift", 0.5f, 0.36f, true, mc -> Widget.rift()),
@@ -84,6 +88,7 @@ enum Widget {
     static final PhraseList NOTED = new PhraseList("notes");
     static final PhraseList TAB_WANTED = new PhraseList("hud.tab_lines.wanted");
     private static final int MOST_TAB_LINES = 8;
+    private static final int MOST_EFFECTS = 10;
     static final LearnedDrops DROPS = new LearnedDrops();
     static final Kills KILLED = new Kills();
     static final Dps FIGHT = new Dps();
@@ -146,7 +151,7 @@ enum Widget {
     void tick(Minecraft mc) {
         value = source.apply(mc);
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
-        lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == ORDERS || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Eclipse.CONFIG.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = Math.clamp(Eclipse.CONFIG.number(key + ".size", 100) / 100, 0.5f, 2f);
         width = Math.round(fullWidth(mc) * scale);
@@ -352,6 +357,13 @@ enum Widget {
 
     private static String notes() {
         return String.join("\n", NOTED.phrases());
+    }
+
+    /** "Speed 2 3:04", what ends first on top. */
+    private static String effects(Minecraft mc) {
+        if (mc.player == null) return "";
+        return mc.player.getActiveEffects().stream().sorted(Comparator.comparingInt(effect -> effect.isInfiniteDuration() ? Integer.MAX_VALUE : effect.getDuration())).limit(MOST_EFFECTS)
+            .map(effect -> Component.translatable(effect.getDescriptionId()).getString() + (effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "") + " §7" + MobEffectUtil.formatDuration(effect, 1, 20).getString()).collect(Collectors.joining("\n"));
     }
 
     private static String tabLines() {

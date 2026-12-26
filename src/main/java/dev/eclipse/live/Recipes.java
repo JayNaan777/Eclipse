@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.ToDoubleBiFunction;
 import java.util.function.ToDoubleFunction;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -44,8 +45,8 @@ final class Recipes implements TextList {
     /** The screen asks for the list in every frame. */
     private static final long FRESH = 2000;
 
-    /** What you pay for one item, or less than 0 when unknown. */
-    private final ToDoubleFunction<String> price;
+    /** What you pay for that many of an item, or less than 0 when unknown. */
+    private final ToDoubleBiFunction<String, Long> price;
     /** What you get for one, or less than 0 when unknown. */
     private final ToDoubleFunction<String> worth;
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-recipes.json");
@@ -57,10 +58,10 @@ final class Recipes implements TextList {
     private Set<String> listed = Set.of();
     private int ticks;
 
-    Recipes(ToDoubleFunction<String> price, ToDoubleFunction<String> worth) {
+    Recipes(ToDoubleBiFunction<String, Long> price, ToDoubleFunction<String> worth) {
         this.worth = worth;
         // The forge also takes coins.
-        this.price = item -> item.equals("coins") ? 1 : price.applyAsDouble(item);
+        this.price = (item, count) -> item.equals("coins") ? count : price.applyAsDouble(item, count);
         refresh();
     }
 
@@ -123,16 +124,16 @@ final class Recipes implements TextList {
     }
 
     /** What one costs to craft, or -1 when a price is missing. */
-    static double cost(String item, Map<String, Recipe> known, ToDoubleFunction<String> price, Set<String> making) {
+    static double cost(String item, Map<String, Recipe> known, ToDoubleBiFunction<String, Long> price, Set<String> making) {
         Recipe recipe = known.get(item);
         // Some items can be turned into each other and back.
         if (recipe == null || !making.add(item)) return -1;
         double sum = 0;
         for (var part : recipe.from.entrySet()) {
-            double bought = price.applyAsDouble(part.getKey());
-            double crafted = cost(part.getKey(), known, price, making);
+            double bought = price.applyAsDouble(part.getKey(), part.getValue());
+            double crafted = part.getValue() * cost(part.getKey(), known, price, making);
             if (bought < 0 && crafted < 0) sum = Double.NaN;
-            else sum += part.getValue() * (bought < 0 ? crafted : crafted < 0 ? bought : Math.min(bought, crafted));
+            else sum += bought < 0 ? crafted : crafted < 0 ? bought : Math.min(bought, crafted);
         }
         making.remove(item);
         return Double.isNaN(sum) ? -1 : sum / recipe.makes;
@@ -227,7 +228,7 @@ final class Recipes implements TextList {
 
     /** The first part that is not for sale and cannot be crafted from what is. */
     private String unpriced(Recipe recipe) {
-        return recipe.from.keySet().stream().filter(part -> price.applyAsDouble(part) < 0 && cost(part) < 0).findFirst().orElse("a part");
+        return recipe.from.keySet().stream().filter(part -> price.applyAsDouble(part, 1L) < 0 && cost(part) < 0).findFirst().orElse("a part");
     }
 
     @Override
@@ -277,8 +278,8 @@ final class Recipes implements TextList {
     }
 
     private String worth(String part, long count) {
-        double each = price.applyAsDouble(part);
-        return each < 0 ? "" : ", " + DamageNumbers.compact(Math.round(each * count));
+        double all = price.applyAsDouble(part, count);
+        return all < 0 ? "" : ", " + DamageNumbers.compact(Math.round(all));
     }
 
     private void save() {

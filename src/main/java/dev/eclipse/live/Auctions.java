@@ -19,12 +19,40 @@ final class Auctions {
     private final Set<String> undercut = new HashSet<>();
     private final Set<String> sold = new HashSet<>();
     private boolean started;
+    /** Ids of the cheap auctions at the last look, or null before the first one. */
+    private Set<String> offered;
 
     final TextList yours = new Finds(() -> list(Widget.MARKET.data(), Minecraft.getInstance().getUser().getName()), "Open");
 
     /** Whether you have any, so the market should be asked more often. */
     boolean any() {
         return !before.isEmpty() && Eclipse.CONFIG.on("auction_alerts", true);
+    }
+
+    /** What is listed much cheaper than it sells for since the last look, and saves enough. Not your own, and nothing at the first look. */
+    List<String> bargains(Market.Data data, double percent, double least, String me) {
+        List<String> news = new ArrayList<>();
+        Set<String> cheap = new HashSet<>();
+        for (Auction auction : data.auctions()) {
+            double usual = data.usual().getOrDefault(auction.item(), -1.0);
+            if (!auction.bin() || !auction.plain() || auction.seller().equalsIgnoreCase(me) || !Prices.isCheap(auction.each(), usual, percent) || (usual - auction.each()) * auction.count() < least) continue;
+            cheap.add(auction.id());
+            if (offered != null && !offered.contains(auction.id())) news.add(auction.name() + (auction.count() > 1 ? " x" + auction.count() : "") + " for " + Market.coins(auction.price()) + ", sells for " + Market.coins(usual * auction.count()));
+        }
+        offered = cheap;
+        return news;
+    }
+
+    void bargains(Minecraft mc, ChatAlerts alerts) {
+        if (!Eclipse.CONFIG.on("deal_alert", false)) {
+            offered = null;
+            return;
+        }
+        for (String line : bargains(Widget.MARKET.data(), Eclipse.CONFIG.number("bargains.percent", 30), Eclipse.CONFIG.number("deal_alert.least", 10_000_000), mc.getUser().getName())) {
+            alerts.show(Component.literal(line).withColor(0x55FF55));
+            ChatAlerts.play(mc, "deal_alert.sound", "Pling");
+            PriceCheck.say(mc, "Deal: " + line + ".");
+        }
     }
 
     void look(Minecraft mc, ChatAlerts alerts) {

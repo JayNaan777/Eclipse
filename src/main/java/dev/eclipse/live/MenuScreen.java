@@ -96,7 +96,7 @@ final class MenuScreen extends Screen {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GREY = 0xFF9A9AAE;
     /** Tiles that have nothing to do with SkyBlock. */
-    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.ACTIVE);
+    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.EFFECTS, Widget.ACTIVE);
     /** Kept while the game runs, so the menu opens where you left it. */
     private static Category category = Category.HUD;
 
@@ -163,6 +163,7 @@ final class MenuScreen extends Screen {
                 new Option("Write notes", () -> new PhraseScreen("Notes", "Each entry is one line on the screen", Widget.NOTED))),
             tile(Widget.TAB_LINES, "Lines you pick from the tab list",
                 new Option("Pick lines", () -> new PhraseScreen("Tab lines", "A word from the line, such as Gems or Next expiry", Widget.TAB_WANTED))),
+            tile(Widget.EFFECTS, "Your potion effects and their time"),
             tile(Widget.RIFT, "Time left in the Rift"),
             tile(Widget.DISTURBED, "Its next form, and when to place goop"),
             tile(Widget.BOSS_HEALTH, "And distance of your slayer boss"),
@@ -171,7 +172,7 @@ final class MenuScreen extends Screen {
             tile(Widget.SECOND_CHAT, "One chat in a tile of its own",
                 new Option("Shows", "hud.second_chat.shows", "", "Party", List.of("Party", "Guild", "Instance", "Private"))),
             tile(Widget.INVENTORY, "Your items without opening it"),
-            tile(Widget.ORDERS, "Your bazaar orders, red when outbid"),
+            tile(Widget.ORDERS, "Red when outbid, and how many are ahead"),
             tile(Widget.ACTIVE, "What is switched on"),
             tile(Widget.TPS, "How fast the server runs, 20 is full speed"),
             tile(Widget.TIMERS, "Your own countdowns",
@@ -312,6 +313,9 @@ final class MenuScreen extends Screen {
                 new Option("Show the days", () -> new PhraseScreen("Networth by day", "Nothing yet, it comes a moment after you join DragSim", new Finds(() -> NetworthDays.lines(NetworthDays.saved(minecraft)), null)))),
             new Module(Category.PRICES, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
             new Module(Category.PRICES, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
+            new Module(Category.AUCTIONS, "Deal alert", "When a cheap one is listed", "deal_alert", false,
+                new Option("Saves at least", "deal_alert.least", "", "10000000", new Range(1000, 1_000_000_000, 0)),
+                sound("deal_alert", "Pling")),
             new Module(Category.AUCTIONS, "Auction deals", "Listed for less than it sells for", () -> new PhraseScreen("Auction deals", "Nothing much cheaper than usual right now", Widget.MARKET.deals)),
             new Module(Category.SHORTCUTS, "Market key", "Point at an item to look it up", "market_key", true,
                 new Option("Key", "market_key.key", "O"),

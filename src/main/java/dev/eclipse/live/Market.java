@@ -37,10 +37,38 @@ import net.minecraft.network.chat.Component;
 
 /** What DragSim's public market says: the bazaar's orders, the auctions and the last sales. */
 final class Market {
-    /** The highest buy order and the lowest sell offer, or 0 when there is none, the prices of all of them, and how many each buy order wants. */
-    record Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded, List<Double> wanted) {
+    /** The highest buy order and the lowest sell offer, or 0 when there is none, the prices of all of them, and how many each buy order wants and each sell offer has. */
+    record Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded, List<Double> wanted, List<Double> offered) {
         Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded) {
-            this(bid, ask, bids, asks, traded, List.of());
+            this(bid, ask, bids, asks, traded, List.of(), List.of());
+        }
+
+        /** What that many cost right now. The cheapest offers run out first. */
+        // shortcut: more than there are on offer cost what the last ones do
+        double buying(long count) {
+            double left = count;
+            double coins = 0;
+            double each = ask;
+            for (int i = 0; i < offered.size() && left > 0; i++) {
+                each = asks.get(i);
+                double bought = Math.min(left, offered.get(i));
+                coins += bought * each;
+                left -= bought;
+            }
+            return coins + left * each;
+        }
+
+        /** How many are wanted or offered at a better price than this order, other orders of your own aside. */
+        long ahead(Order order, List<Order> all) {
+            List<Double> prices = order.buy() ? bids : asks;
+            List<Double> amounts = order.buy() ? wanted : offered;
+            double ahead = 0;
+            for (int i = 0; i < amounts.size(); i++) {
+                double price = prices.get(i);
+                if (order.isAt(price) || (order.buy() ? price < order.each() : price > order.each())) continue;
+                if (all.stream().noneMatch(other -> other.buy() == order.buy() && other.id().equals(order.id()) && other.isAt(price))) ahead += amounts.get(i);
+            }
+            return Math.round(ahead);
         }
 
         /** What selling that many right now does, when they do not all get the best price. Otherwise an empty text. */
@@ -268,7 +296,7 @@ final class Market {
         Map<String, Best> bazaar = new HashMap<>();
         for (JsonElement product : all.getAsJsonArray("products")) {
             JsonObject each = product.getAsJsonObject();
-            bazaar.put(each.get("id").getAsString(), new Best(number(each, "best_bid"), number(each, "best_ask"), prices(each, "buys"), prices(each, "sells"), (long) number(each, "traded"), levels(each, "buys", "amount")));
+            bazaar.put(each.get("id").getAsString(), new Best(number(each, "best_bid"), number(each, "best_ask"), prices(each, "buys"), prices(each, "sells"), (long) number(each, "traded"), levels(each, "buys", "amount"), levels(each, "sells", "amount")));
         }
         List<Auction> auctions = auctions(all, "auctions");
         List<Auction> sales = auctions(all, "sales");
