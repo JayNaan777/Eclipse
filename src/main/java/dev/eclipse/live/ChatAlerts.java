@@ -25,6 +25,9 @@ final class ChatAlerts {
     private final PhraseList own;
     private final Waypoints waypoints;
     private final ChatReplies replies;
+    // shortcut: more than this at once is old chat that another mod brings back, tell them apart by their text if a server ever sends as many
+    static final int RESTORED = 60;
+
     final QuestSwap questSwap = new QuestSwap();
     final DropLog dropLog = new DropLog();
     private final ChatStacks stacks = new ChatStacks();
@@ -147,7 +150,7 @@ final class ChatAlerts {
             if (message == last || last != null && message.addedTime() < last.addedTime()) break;
             fresh.addFirst(message);
         }
-        if (started) return fresh;
+        if (started) return fresh.size() > RESTORED ? List.of() : fresh;
         started = true; // whatever was in chat before a live update is old news
         return List.of();
     }
