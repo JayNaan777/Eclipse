@@ -58,6 +58,7 @@ final class ChatAlerts {
             Widget.BAZAAR.chat(mc, Text.plain(text), this);
             Widget.CASINO_GAME.chat(Text.plain(text), Text.amount(Widget.INFO.purse()), now);
             Widget.COOLDOWNS.chat(Text.plain(text), now);
+            Widget.TRACKERS.chat(text, mc.getUser().getName(), SlayerTimer.name(Widget.INFO.sidebar()), Math.round(Eclipse.CONFIG.number("tracker.discount", 0)), now);
             Widget.DISTURBED_FORMS.chat(Text.plain(text), now);
             String defeated = BossProfit.defeated(Text.plain(text));
             Widget.BOSS_PROFIT.placed(Text.plain(text));

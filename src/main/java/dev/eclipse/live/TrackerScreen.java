@@ -1,0 +1,141 @@
+package dev.eclipse.live;
+
+import dev.eclipse.Eclipse;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** Everything a profit tracker counted, one page for each boss. */
+final class TrackerScreen extends Screen {
+    private static final int TOP = 87;
+    private static final int TABLE = TOP + 54;
+    private static final int ROW = 18;
+    private static final int GREEN = 0xFF55FF55;
+    private static final int RED = 0xFFFF6B6B;
+    private static final int GOLD = 0xFFFFC46B;
+    private static final int GREY = 0xFF9A9AAE;
+    /** Kept while the game runs, so it opens where you left it. */
+    private static Trackers.Kind kind;
+    private int first;
+    private boolean sure;
+
+    TrackerScreen() {
+        super(Component.literal("Profit trackers"));
+        Trackers.Kind current = Widget.TRACKERS.current(System.nanoTime() / 1_000_000, Long.MAX_VALUE);
+        if (current != null) kind = current;
+        if (kind == null) kind = Trackers.Kind.REVENANT;
+        Widget.CATALOG.want();
+    }
+
+    @Override
+    protected void init() {
+        Trackers.Kind[] kinds = Trackers.Kind.values();
+        for (int i = 0; i < kinds.length; i++) {
+            Trackers.Kind each = kinds[i];
+            button(each.label, left() + i % 4 * 101, 22 + i / 4 * 20, 98, asked -> {
+                kind = each;
+                first = 0;
+            }).active = each != kind;
+        }
+        int x = left();
+        button("Show: " + (Trackers.isTotal() ? "All time" : "Session"), x, 64, 98, asked -> next(Trackers.TIME, Trackers.TIMES));
+        button("Prices: " + Eclipse.CONFIG.get(Trackers.PRICES, Trackers.MARKETS.getFirst()), x + 101, 64, 98, asked -> next(Trackers.PRICES, Trackers.MARKETS));
+        button("Reset session", x + 202, 64, 98, asked -> Widget.TRACKERS.resetSession(kind));
+        button(sure ? "Sure? Click again" : "Reset all time", x + 303, 64, 98, asked -> {
+            if (asked) Widget.TRACKERS.resetAll(kind);
+            sure = !asked;
+        });
+    }
+
+    /** Every press answers the question whether you are sure, and only one of them with yes. */
+    private Button button(String label, int x, int y, int wide, Consumer<Boolean> press) {
+        return addRenderableWidget(Button.builder(Component.literal(label), button -> {
+            boolean asked = sure;
+            sure = false;
+            press.accept(asked);
+            rebuildWidgets();
+        }).bounds(x, y, wide, 18).build());
+    }
+
+    private int left() {
+        return width / 2 - 200;
+    }
+
+    private void next(String key, List<String> choices) {
+        Eclipse.CONFIG.set(key, choices.get((choices.indexOf(Eclipse.CONFIG.get(key, choices.getFirst())) + 1) % choices.size()));
+        Eclipse.CONFIG.save();
+    }
+
+    private int rows() {
+        return Math.max(1, (height - TABLE - 20) / ROW);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double sideways, double up) {
+        int drops = Widget.TRACKERS.stats(kind, Trackers.isTotal()).drops.size();
+        first = Math.clamp(first - (int) Math.signum(up), 0, Math.max(0, drops - rows()));
+        return true;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(g, mouseX, mouseY, delta);
+        g.centeredText(font, title, width / 2, 8, Scheme.title());
+        Trackers.Stats stats = Widget.TRACKERS.stats(kind, Trackers.isTotal());
+        double profit = stats.profit(Trackers::price);
+        double spent = stats.spent(Trackers::price);
+        int colour = profit < 0 ? RED : GREEN;
+        int x = left();
+        g.fill(x, TOP, x + 401, TOP + 48, 0xB0101018);
+        cell(g, 0, 0, "Profit", Trackers.signed(profit), colour);
+        cell(g, 1, 0, "Per hour", stats.hourly(profit).isEmpty() ? "after a minute" : stats.hourly(profit), stats.hourly(profit).isEmpty() ? GREY : colour);
+        cell(g, 2, 0, kind == Trackers.Kind.MINING ? "Kinds of items" : "Kills", "%,d".formatted(kind == Trackers.Kind.MINING ? stats.drops.size() : stats.kills), -1);
+        cell(g, 3, 0, "Time", SkillXp.time(stats.active / 3_600_000.0), -1);
+        cell(g, 0, 1, "Loot", Trackers.signed(stats.earned(Trackers::price)), GREEN);
+        cell(g, 1, 1, "Costs", spent == 0 ? "0" : Trackers.signed(-spent), spent == 0 ? GREY : RED);
+        cell(g, 2, 1, "Per kill", stats.kills == 0 ? "-" : Trackers.signed(profit / stats.kills), stats.kills == 0 ? GREY : colour);
+        cell(g, 3, 1, "Paid", paid(stats), GREY);
+        List<Map.Entry<String, Long>> drops = stats.best(Trackers::price);
+        if (drops.isEmpty()) g.centeredText(font, "Nothing yet. What it drops shows up here", width / 2, TABLE + 12, GREY);
+        first = Math.clamp(first, 0, Math.max(0, drops.size() - rows()));
+        for (int i = first; i < Math.min(drops.size(), first + rows()); i++) {
+            String item = drops.get(i).getKey();
+            long count = drops.get(i).getValue();
+            double each = Trackers.price(item);
+            int y = TABLE + (i - first) * ROW;
+            g.fill(x, y, x + 401, y + ROW - 1, 0x80101018);
+            g.item(Widget.CATALOG.stack(item), x + 2, y);
+            g.text(font, "%,dx ".formatted(count) + Widget.CATALOG.title(item), x + 24, y + 5, -1);
+            right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
+            right(g, each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, GOLD);
+        }
+        g.centeredText(font, "Your own prices, under Prices, count before the bazaar and the auctions", width / 2, height - 12, GREY);
+    }
+
+    /** "12 eyes, 5M fees", what the costs are made of. */
+    private static String paid(Trackers.Stats stats) {
+        long items = stats.costs.values().stream().mapToLong(Long::longValue).sum();
+        String fees = stats.fees == 0 ? "" : Market.coins(stats.fees) + " fees";
+        return items == 0 ? fees.isEmpty() ? "-" : fees : items + (kind == Trackers.Kind.DISTURBED ? " goop" : items == 1 ? " eye" : " eyes");
+    }
+
+    private void cell(GuiGraphicsExtractor g, int column, int row, String label, String value, int colour) {
+        int x = left() + 6 + column * 100;
+        int y = TOP + 3 + row * 23;
+        g.text(font, label, x, y, GREY);
+        g.text(font, value, x, y + 10, colour);
+    }
+
+    private void right(GuiGraphicsExtractor g, String text, int x, int y, int colour) {
+        g.text(font, text, x - font.width(text), y, colour);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

@@ -1,0 +1,565 @@
+package dev.eclipse.live;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
+import dev.eclipse.Eclipse;
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+
+/** What each boss, the Zealots and mining bring you after costs: for this session, and for all time. */
+final class Trackers {
+    /** The bosses come before the Zealots, because a drop that both have is the boss's right after it died. */
+    enum Kind {
+        REVENANT("Revenant", 10_000, List.of(25_000, 125_000, 500_000, 2_500_000, 5_000_000), """
+            revenant viscera, revenant flesh, revenant catalyst, undead catalyst, beheaded horror, crypt cache, flesh fang, shard of the shredded, scythe blade, rose of lies, warden heart"""),
+        VOIDGLOOM("Voidgloom", 10_000, List.of(25_000, 125_000, 500_000, 5_000_000, 10_000_000), """
+            summoning eye, golden eye, null ovoid, null atom, void talisman, crypt cache, transmission tuner, etherwarp conduit, etherwarp merger, soulflow pile, high class archfiend dice, void fang,
+            void upgrade stone, judgement core, twilight arrow poison, seraph plating, voidgloom fragment, riftstring, whetstone, streak anchor, flesh fang, seraph's tally, ender artifact, seraph's halo,
+            magical scroll, black hole fragment, seraph quill, the art of war, shadow warp scroll"""),
+        VOIDBOUND("Voidbound", 10_000, List.of(25_000, 125_000, 500_000, 2_500_000, 5_000_000), """
+            rift coagulant, cystblob, riftspirit, end sludgestone, worldshard, mana soulstone, enquickening, voidbound wormhole cell, voidstalker cell, slimy engraving, rune-etched blade,
+            voidstalker carapace, soul of the forgotten, rift apex, void knight skin, empyrean, eye of nihility, singularity core, crown of the eclipsed, peak of the void, eclipsed knight skin"""),
+        DRAGONS("Dragons", 8_000, List.of(), """
+            ender dragon, mysterious handle, mythic carrot, dragon scale, dragon claw, aspect of the dragons, crystal fragment, frozen fragment, frozen core, crypt cache, dwarf turtle shelmet, pure seeds,
+            hardened scales, hot potato book, fierce feather, maxor's wand, suspicious vial, travel scroll to dragon nest, spirit stone, optical lens, rapid cannon, necron aegis, necron's aegis, iron claws,
+            sharpened claws, tiger, heroic stone, storm's wand, sheep, textbook, crown of greed, necromancer's brooch, golden gun, lucky clover, black cat, dragon horn, golden fragment, golden egg,
+            golden droplet, midas jewel, recombobulator 3000, golden hot potato book, draconic talisman, swallowed pickaxe, ancestral scale, null ovoid, summoning eye, magical wool coat, arcane heart,
+            enderman, enderman cortex rewriter, chaotic stinger, canned cat food, berserk fang"""),
+        WARDENS("Wardens", 8_000, List.of(), """
+            hot potato book, endstone rose bush, end stone rose, livid dagger, precursor gear, golem, defender talisman, mysterious handle, giant's core, tier boost core, golem upgrader, lament, warden,
+            warden core, wither shield scroll"""),
+        DISTURBED("Disturbed", 8_000, List.of(), """
+            rift goo, gelatinous membrane, crypt cache, goop, spicy wart, training weights, rift shard, primordial ooze, heart of the disturbed, rift hourglass, corrupted core, the art of war,
+            implosion scroll, necron's handle, habanero pepper"""),
+        ZEALOTS("Zealots", 5_000, List.of(), """
+            summoning eye, golden eye, divine golden eye, warden catalyst, rift pass, lustrous orb, null ovoid, enderman, warped stone, infinieye, goop, spicy wart, wolf, crypt cache"""),
+        MINING("Mining", 0, List.of(), """
+            stone, cobblestone, end stone, enchanted end stone, refined end stone, obsidian, enchanted obsidian, refined obsidian, crying obsidian, enchanted crying obsidian, refined crying obsidian,
+            rough amethyst, flawed amethyst, fine amethyst, flawless amethyst, perfect amethyst, wormhole core, void core, soul of the void, scatha, bal, jolly pink rock""");
+
+        final String label;
+        /** How long after a kill its loot may take. */
+        private final long looting;
+        /** What a quest costs, by tier. */
+        private final List<Integer> fees;
+        private final Set<String> loot;
+
+        Kind(String label, long looting, List<Integer> fees, String loot) {
+            this.label = label;
+            this.looting = looting;
+            this.fees = fees;
+            this.loot = Set.of(loot.strip().split(",\\s+"));
+        }
+
+        boolean drops(String item) {
+            return loot.contains(item) || this == DRAGONS && ARMOUR.matcher(item).matches();
+        }
+
+        /** The slayer a boss belongs to, such as "Atoned Horror". */
+        static Kind slayer(String boss) {
+            String name = boss.toLowerCase(Locale.ROOT);
+            return name.contains("horror") ? REVENANT : name.contains("seraph") ? VOIDGLOOM : VOIDBOUND;
+        }
+    }
+
+    /** Counted since it was last reset. The prices are looked up later, so they can be changed. */
+    static final class Stats {
+        int kills;
+        /** Coins for slayer quests. */
+        long fees;
+        /** Milliseconds, without breaks. */
+        long active;
+        Map<String, Long> drops = new HashMap<>();
+        /** Eyes and goop you placed. */
+        Map<String, Long> costs = new HashMap<>();
+
+        double earned(ToDoubleFunction<String> price) {
+            return worth(drops, price);
+        }
+
+        double spent(ToDoubleFunction<String> price) {
+            return fees + worth(costs, price);
+        }
+
+        double profit(ToDoubleFunction<String> price) {
+            return earned(price) - spent(price);
+        }
+
+        private static double worth(Map<String, Long> items, ToDoubleFunction<String> price) {
+            return items.entrySet().stream().mapToDouble(item -> Math.max(0, price.applyAsDouble(item.getKey())) * item.getValue()).sum();
+        }
+
+        /** The most valuable first. */
+        List<Map.Entry<String, Long>> best(ToDoubleFunction<String> price) {
+            Map<String, Double> worth = drops.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, item -> price.applyAsDouble(item.getKey()) * item.getValue()));
+            return drops.entrySet().stream().sorted(Comparator.comparingDouble((Map.Entry<String, Long> item) -> -worth.get(item.getKey())).thenComparing(Map.Entry.comparingByKey())).toList();
+        }
+
+        /** Before a minute, one drop would look like a fortune per hour. */
+        String hourly(double coins) {
+            return active < 60_000 ? "" : signed(coins * 3_600_000 / active) + "/h";
+        }
+
+        boolean isEmpty() {
+            return kills == 0 && fees == 0 && drops.isEmpty() && costs.isEmpty();
+        }
+    }
+
+    /** The session belongs to one start of the game, and a live update must not end it. */
+    record Saved(long start, Map<Kind, Stats> session, Map<Kind, Stats> total) {}
+
+    /** The same drop can be announced, be in a list of rewards and land in your inventory. */
+    enum Source { ANNOUNCED, LISTED, INVENTORY }
+
+    private static final class Seen {
+        final long[] counts = new long[Source.values().length];
+        long at;
+
+        long most() {
+            return Math.max(counts[0], Math.max(counts[1], counts[2]));
+        }
+
+        /** Those that did not reach your inventory, so they are in a sack. */
+        long inSack() {
+            return most() - counts[Source.INVENTORY.ordinal()];
+        }
+    }
+
+    private record Early(String item, int count, Source source, long at) {}
+
+    private record Reading(long count, long at) {}
+
+    static final String TIME = "tracker.time";
+    static final String PRICES = "tracker.prices";
+    static final List<String> TIMES = List.of("Session", "All time");
+    static final List<String> MARKETS = List.of("Bazaar", "Auctions", "NPC");
+    static final String NOW = "What you do now";
+
+    private static final Pattern ARMOUR = Pattern.compile("(?:protector|old|unstable|young|strong|wise|superior|golden|arcane|chaotic|berserk) dragon (?:fragment|helmet|chestplate|leggings|boots)");
+    private static final Pattern COUNTED = Pattern.compile("(?:([\\d,]{1,9})x? )?(.+?)(?: x([\\d,]{1,9}))?");
+    private static final Pattern BONUS = Pattern.compile("BONUS! You received (.+?)!?");
+    /** "41.2 → Revenant Viscera (✯ 349.3 | 1/1)", the only line that a drop you always get has. */
+    private static final Pattern SURE = Pattern.compile("[\\d.]+ → ([^;(]+?)(?:;[^(]*)?(?: HIT)? \\([^|]*\\| (?:1/1|guaranteed)\\).*");
+    private static final Pattern QUEST = Pattern.compile("\\W*Slay ([\\d,]{1,12}) Combat XP worth of (Zombies|Endermen|Enderlings)\\b.*");
+    private static final Pattern VOIDBOUND_QUEST = Pattern.compile("\\W*Earn ([\\d,]{1,12}) Quest XP by defeating .*");
+    private static final Pattern SPAWNING = Pattern.compile("\\W*SLAYER BOSS SPAWNING.*");
+    private static final Pattern SLAIN = Pattern.compile("\\W*(?:NICE! )?SLAYER BOSS SLAIN.*");
+    private static final Pattern DOWN = Pattern.compile("\\W*(?:THE )?(?:([A-Z]+) DRAGON|ENDSTONE PROTECTOR|WARDEN) DOWN!.*");
+    private static final Pattern DAMAGE = Pattern.compile("\\W*Your Damage: ([\\d,.]+).*");
+    private static final Pattern EYE = Pattern.compile("\\W*You placed an? ((?:\\w+ )?\\w+ Eye)\\b.*");
+    private static final Pattern GOOP = Pattern.compile("\\W*(?:\\[[^]]+] ?)?(\\w{1,16}) squeezes the goop into the altar.*");
+    private static final Pattern DISTURBED = Pattern.compile("\\W*THE DISTURBED DROPPED\\b.*");
+    private static final Pattern TOP_THREE = Pattern.compile("\\+([\\d,]{1,9}) Crypt Cache, ([\\d,]{1,9}) Rift Goo and ([\\d,]{1,9}) Gelatinous Membranes?\\b.*");
+    private static final String GOLDEN_LOOT = "Here is your loot from the last dragon:";
+    private static final Pattern OBTAINED = Pattern.compile("(?:\\[[^]]+]\\s*)*(\\w{1,16})\\W* has obtained (.+?)!?");
+    /** Items that came or went another way. */
+    private static final Pattern MOVED = Pattern.compile("(?:Deposited|Withdrew|You bought|You claimed|You purchased|Moved|\\[Bazaar]|Trade completed)\\b?.*");
+
+    private static final long EARLY = 3_000;
+    private static final long SAME = 5_000;
+    private static final long GOLDEN = 60_000;
+    private static final long TITLE = 2_000;
+    private static final long FIGHT = 600_000;
+    private static final long BREAK = 180_000;
+    private static final long SAVE_EVERY = 5_000;
+    private static final int LOG = 120;
+    private static final Gson GSON = new Gson();
+
+    private final Path file;
+    /** Items you added yourself, for what DragSim brings later. */
+    private final Supplier<List<String>> moreMining;
+    private Saved saved;
+    private boolean changed;
+    private long savedAt;
+    private int ticks;
+    private String text = "";
+
+    private final Map<Kind, Long> open = new EnumMap<>(Kind.class);
+    private final Map<Kind, Long> last = new EnumMap<>(Kind.class);
+    private final List<Early> early = new ArrayList<>();
+    private final Map<String, Seen> seen = new HashMap<>();
+    private final Map<String, Reading> sacks = new HashMap<>();
+    private final Map<String, Long> sacked = new HashMap<>();
+    /** The slayer whose quest you have, or null. */
+    private Kind quest;
+    private Kind slayer = Kind.REVENANT;
+    private Kind title;
+    private boolean golden;
+    private long titled;
+    private boolean placedEyes;
+    private Kind reading;
+    private long awake = -FIGHT;
+    private long fetched = -EARLY;
+    /** What was counted and why, for "Copy server text". */
+    private final List<String> log = new ArrayList<>();
+
+    /** The file can be null, then nothing is kept. */
+    Trackers(Path file, Supplier<List<String>> moreMining) {
+        this.file = file;
+        this.moreMining = moreMining;
+        saved = load(file, ManagementFactory.getRuntimeMXBean().getStartTime());
+    }
+
+    static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("eclipse-profit.json");
+    }
+
+    /** An item as Prices has it. A pet is only its name, and Crypt Caches have an old name. */
+    static String item(String name) {
+        String item = Prices.name(name).replaceFirst("^\\[lvl \\d+] ?", "");
+        return item.matches("porier'?s present") ? "crypt cache" : item;
+    }
+
+    /** What one is worth there. Most items are sold in only one of the two markets, so the other one fills the gap, and then the shops. */
+    // shortcut: a pet's name does not say how rare it is, so it has the price of a legendary one until you set your own
+    static double price(String item) {
+        String from = Eclipse.CONFIG.get(PRICES, MARKETS.getFirst());
+        double shop = Widget.CATALOG.shop(item);
+        if (from.equals("NPC")) return shop;
+        if (Widget.PRICES.own.pairs().containsKey(item)) return Widget.PRICES.of(item);
+        Market.Best best = Widget.MARKET.bazaar().get(Market.id(item));
+        double bazaar = best == null || best.bid() <= 0 ? -1 : best.bid();
+        double auction = Widget.MARKET.data().lowest().getOrDefault(item, -1.0);
+        return first(from.equals("Auctions") ? auction : bazaar, from.equals("Auctions") ? bazaar : auction, Widget.PRICES.of(item), shop);
+    }
+
+    private static double first(double... prices) {
+        for (double price : prices) if (price > 0) return price;
+        return -1;
+    }
+
+    static boolean isTotal() {
+        return Eclipse.CONFIG.get(TIME, TIMES.getFirst()).equals(TIMES.getLast());
+    }
+
+    Stats stats(Kind kind, boolean total) {
+        return (total ? saved.total : saved.session).computeIfAbsent(kind, key -> new Stats());
+    }
+
+    private List<Stats> both(Kind kind) {
+        return List.of(stats(kind, false), stats(kind, true));
+    }
+
+    /** All time stays as it is. */
+    void resetSession(Kind kind) {
+        saved.session.remove(kind);
+        changed = true;
+        ticks = 0;
+        save();
+    }
+
+    void resetAll(Kind kind) {
+        saved.total.remove(kind);
+        resetSession(kind);
+    }
+
+    List<String> log() {
+        return log;
+    }
+
+    private void log(long now, String what) {
+        log.add(now % 10_000_000 + " " + what);
+        if (log.size() > LOG) log.removeFirst();
+    }
+
+    // What happens
+
+    void chat(String message, String me, String boss, int discount, long now) {
+        for (String line : Text.uncoloured(message).split("\\R")) line(line, me, boss, discount, now);
+    }
+
+    private void line(String raw, String me, String boss, int discount, long now) {
+        String line = raw.strip();
+        if (reading != null) {
+            boolean listed = reading == Kind.DISTURBED ? raw.startsWith("  ") && !line.matches(".*[.!?:].*") : line.startsWith("- ");
+            if (listed) {
+                count(line.startsWith("- ") ? line.substring(2) : line, reading, Source.LISTED, now);
+                return;
+            }
+            if (!line.isEmpty()) reading = null;
+        }
+        Matcher found;
+        if (ChatAlerts.isLoot(line)) {
+            count(DropLog.item(line), null, Source.ANNOUNCED, now);
+        } else if ((found = BONUS.matcher(line)).matches()) {
+            count(found.group(1), null, Source.ANNOUNCED, now);
+        } else if ((found = SURE.matcher(line)).matches()) {
+            count(found.group(1), null, Source.LISTED, now);
+        } else if ((found = QUEST.matcher(line)).matches()) {
+            quest(found.group(2).equals("Zombies") ? Kind.REVENANT : Kind.VOIDGLOOM, tier(number(found.group(1)), 300, 2_600, 8_000, 12_000, 22_000), discount, now);
+        } else if ((found = VOIDBOUND_QUEST.matcher(line)).matches()) {
+            quest(Kind.VOIDBOUND, tier(number(found.group(1)), 1_000, 2_250, 4_500, 7_500, -1), discount, now);
+        } else if (SPAWNING.matcher(line).matches()) {
+            touch(boss.isEmpty() ? slayer : Kind.slayer(boss), now);
+        } else if (SLAIN.matcher(line).matches()) {
+            if (!boss.isEmpty()) slayer = Kind.slayer(boss);
+            killed(slayer, 1, now);
+        } else if ((found = DOWN.matcher(line)).matches()) {
+            title = found.group(1) == null ? Kind.WARDENS : Kind.DRAGONS;
+            golden = "GOLDEN".equals(found.group(1));
+            titled = now;
+        } else if ((found = DAMAGE.matcher(line)).matches()) {
+            damage(found.group(1).matches(".*[1-9].*"), now);
+        } else if ((found = EYE.matcher(line)).matches()) {
+            placedEyes = true;
+            paid(Kind.DRAGONS, item(found.group(1)), now);
+        } else if ((found = GOOP.matcher(line)).matches()) {
+            awake = now;
+            if (found.group(1).equalsIgnoreCase(me)) paid(Kind.DISTURBED, "goop", now);
+        } else if (line.contains("has woken something under the altar")) {
+            awake = now;
+        } else if (DISTURBED.matcher(line).matches()) {
+            reading = Kind.DISTURBED;
+            looting(Kind.DISTURBED, now);
+        } else if ((found = TOP_THREE.matcher(line)).matches()) {
+            // On top of what it dropped, so the same item twice is no repeat.
+            add(Kind.DISTURBED, "crypt cache", number(found.group(1)));
+            add(Kind.DISTURBED, "rift goo", number(found.group(2)));
+            add(Kind.DISTURBED, "gelatinous membrane", number(found.group(3)));
+            log(now, "top three: " + line);
+        } else if (isGolden(now) && line.equals(GOLDEN_LOOT)) {
+            reading = Kind.DRAGONS;
+        } else if (isGolden(now) && (found = OBTAINED.matcher(line)).matches() && found.group(1).equalsIgnoreCase(me)) {
+            count(found.group(2), Kind.DRAGONS, Source.ANNOUNCED, now);
+        } else if (MOVED.matcher(line).matches()) {
+            fetched = now;
+            sacks.clear();
+            sacked.clear();
+        }
+    }
+
+    private static int tier(long xp, long first, long second, long third, long fourth, long alsoFourth) {
+        return xp <= first ? 1 : xp <= second ? 2 : xp <= third ? 3 : xp <= fourth || xp == alsoFourth ? 4 : 5;
+    }
+
+    private static long number(String text) {
+        return Long.parseLong(text.replace(",", ""));
+    }
+
+    private void quest(Kind kind, int tier, int discount, long now) {
+        slayer = kind;
+        quest = kind;
+        touch(kind, now);
+        long fee = kind.fees.get(tier - 1) * (100L - discount) / 100;
+        both(kind).forEach(stats -> stats.fees += fee);
+        log(now, kind + " quest " + tier + " for " + fee);
+    }
+
+    /** Every boss tells your damage, so the line before says which one it was. */
+    private void damage(boolean any, long now) {
+        if (title != null && now - titled < TITLE) {
+            // The Golden Dragon gives loot for eyes too.
+            if (any || golden && placedEyes) killed(title, 1, now);
+            else log(now, "no damage to " + title);
+            if (title == Kind.DRAGONS) placedEyes = false;
+        } else if (now - awake < FIGHT && any) {
+            awake = now - FIGHT;
+            killed(Kind.DISTURBED, 1, now);
+        }
+        title = null;
+    }
+
+    void killed(Kind kind, int kills, long now) {
+        both(kind).forEach(stats -> stats.kills += kills);
+        if (kind != Kind.ZEALOTS) log(now, "killed " + kind);
+        looting(kind, now);
+    }
+
+    /** From now on its loot counts, and what was told a moment before. */
+    private void looting(Kind kind, long now) {
+        touch(kind, now);
+        open.put(kind, now + (kind == Kind.DRAGONS && golden ? GOLDEN : kind.looting));
+        List<Early> mine = early.stream().filter(drop -> now - drop.at < EARLY && kind.drops(drop.item)).toList();
+        early.removeAll(mine);
+        for (Early drop : mine) add(kind, drop.item, drop.count, drop.source, now);
+    }
+
+    private boolean isGolden(long now) {
+        return golden && now <= open.getOrDefault(Kind.DRAGONS, now - 1);
+    }
+
+    private void paid(Kind kind, String item, long now) {
+        touch(kind, now);
+        both(kind).forEach(stats -> stats.costs.merge(item, 1L, Long::sum));
+        log(now, "paid " + item);
+    }
+
+    /** "2x Null Ovoid", "Null Ovoid x2" or "3 Rift Goo". The kind is null when the line does not say whose it is. */
+    private void count(String text, Kind kind, Source source, long now) {
+        Matcher parts = COUNTED.matcher(text.strip());
+        if (!parts.matches() || text.startsWith("RNG METER")) return;
+        String count = parts.group(1) == null ? parts.group(3) : parts.group(1);
+        String item = item(parts.group(2));
+        if (!item.isEmpty()) gained(item, count == null ? 1 : (int) number(count), kind, source, now);
+    }
+
+    void pickedUp(String name, int count, long now) {
+        if (now - fetched >= EARLY) gained(item(name), count, null, Source.INVENTORY, now);
+    }
+
+    private void gained(String item, int count, Kind known, Source source, long now) {
+        Kind kind = known != null ? known : owner(item, now);
+        if (kind != null) {
+            add(kind, item, count, source, now);
+            return;
+        }
+        early.removeIf(drop -> now - drop.at >= EARLY);
+        early.add(new Early(item, count, source, now));
+        if (source != Source.INVENTORY) log(now, "nobody's yet: " + count + " " + item);
+    }
+
+    private Kind owner(String item, long now) {
+        for (Kind kind : Kind.values()) if (now <= open.getOrDefault(kind, now - 1) && kind.drops(item)) return kind;
+        return isMined(item) ? Kind.MINING : null;
+    }
+
+    private boolean isMined(String item) {
+        return Kind.MINING.drops(item) || moreMining.get().stream().anyMatch(more -> item(more).equals(item));
+    }
+
+    private void add(Kind kind, String item, int count, Source source, long now) {
+        Seen drop = seen.get(item);
+        if (drop == null || now - drop.at > (kind == Kind.DRAGONS && isGolden(now) ? GOLDEN : SAME)) seen.put(item, drop = new Seen());
+        long before = drop.most();
+        long sack = drop.inSack();
+        drop.counts[source.ordinal()] += count;
+        drop.at = now;
+        sacked.merge(item, drop.inSack() - sack, Long::sum);
+        touch(kind, now);
+        if (drop.most() > before) add(kind, item, drop.most() - before);
+        if (kind != Kind.MINING) log(now, kind + " " + source + " " + count + " " + item + (drop.most() > before ? "" : ", known"));
+    }
+
+    private void add(Kind kind, String item, long count) {
+        both(kind).forEach(stats -> stats.drops.merge(item, count, Long::sum));
+        changed = true;
+    }
+
+    /** What you see when you open a sack. More than the last time is loot that no message told about. */
+    void sack(String name, long count, long now) {
+        String item = item(name);
+        Reading before = sacks.put(item, new Reading(count, now));
+        long told = sacked.getOrDefault(item, 0L);
+        sacked.remove(item);
+        // While it stays open, you put things in yourself.
+        if (before == null || now - before.at < EARLY) return;
+        long more = count - before.count - Math.max(0, told);
+        Kind kind = Stream.of(Kind.values()).filter(each -> each != Kind.MINING && each.drops(item) && last.getOrDefault(each, before.at - 1) >= before.at).max(Comparator.comparing(last::get)).orElse(isMined(item) ? Kind.MINING : null);
+        if (more <= 0 || kind == null) return;
+        add(kind, item, more);
+        log(now, kind + " sack " + more + " " + item);
+    }
+
+    /** Adds the time since the last thing, unless that was a break. */
+    void touch(Kind kind, long now) {
+        Long before = last.put(kind, now);
+        if (before != null && now - before < BREAK) both(kind).forEach(stats -> stats.active += now - before);
+        changed = true;
+    }
+
+    // What you see
+
+    /** What you are doing. During a slayer quest that is the slayer, whatever else you kill for it. */
+    Kind current(long now, long quiet) {
+        String shows = Eclipse.CONFIG.get("tracker.shows", NOW);
+        for (Kind kind : Kind.values()) if (kind.label.equals(shows)) return kind;
+        return current(quest, now, quiet);
+    }
+
+    Kind current(Kind quest, long now, long quiet) {
+        if (quest != null && now - last.getOrDefault(quest, now - quiet) < quiet) return quest;
+        return last.entrySet().stream().filter(kind -> now - kind.getValue() < quiet).max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+    }
+
+    String update(Minecraft mc, long now) {
+        if (ticks++ % 10 != 0) return text;
+        String boss = SlayerTimer.name(Widget.INFO.sidebar());
+        quest = boss.isEmpty() ? null : Kind.slayer(boss);
+        // Blocks can go straight into sacks, and then only this says that you mine.
+        if (SkillXp.actionBar(mc).contains(" Mining (")) touch(Kind.MINING, now);
+        if (changed && now - savedAt >= SAVE_EVERY) {
+            savedAt = now;
+            save();
+        }
+        Widget.CATALOG.want();
+        Kind kind = Widget.TRACKER.shown() ? current(now, (long) (Eclipse.CONFIG.number("tracker.quiet", 5) * 60_000)) : null;
+        text = kind == null ? "" : text(kind, isTotal(), Trackers::price, Math.round(Eclipse.CONFIG.number("tracker.drops", 5)));
+        return text;
+    }
+
+    String text(Kind kind, boolean total, ToDoubleFunction<String> price, int drops) {
+        Stats stats = stats(kind, total);
+        double profit = stats.profit(price);
+        double spent = stats.spent(price);
+        String hourly = stats.hourly(profit);
+        List<String> lines = new ArrayList<>();
+        lines.add("§7" + kind.label + ", " + (total ? "all time" : "session"));
+        lines.add((profit < 0 ? "§c" : "§a") + signed(profit) + (hourly.isEmpty() ? "" : " §7" + hourly));
+        if (kind != Kind.MINING) lines.add("%,d".formatted(stats.kills) + (stats.kills == 1 ? " kill" : " kills") + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
+        if (spent > 0) lines.add("Costs §c" + signed(-spent));
+        stats.best(price).stream().limit(drops).forEach(item -> {
+            double each = price.applyAsDouble(item.getKey());
+            lines.add("%,dx ".formatted(item.getValue()) + Widget.CATALOG.title(item.getKey()) + " §6" + (each < 0 ? "?" : Market.coins(each * item.getValue())));
+        });
+        return String.join("\n", lines);
+    }
+
+    static String signed(double coins) {
+        return (coins < 0 ? "-" : "+") + Market.coins(Math.abs(coins));
+    }
+
+    // The file
+
+    // shortcut: closing the game can lose the last five seconds, save on the way out when live code can hear that
+    private void save() {
+        changed = false;
+        if (file == null) return;
+        try {
+            // In one go, so a crash cannot leave half a file.
+            Path half = file.resolveSibling(file.getFileName() + ".new");
+            Files.writeString(half, GSON.toJson(saved));
+            Files.move(half, file, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            Eclipse.LOG.error("Could not save the profit trackers", e);
+        }
+    }
+
+    static Saved load(Path file, long start) {
+        try {
+            if (file != null && Files.exists(file)) return parse(Files.readString(file), start);
+        } catch (IOException | JsonParseException e) {
+            Eclipse.LOG.error("Could not read the profit trackers, the old file is kept as .broken", e);
+            try {
+                Files.move(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException again) {
+                Eclipse.LOG.error("Could not keep it", again);
+            }
+        }
+        return new Saved(start, new HashMap<>(), new HashMap<>());
+    }
+
+    static Saved parse(String json, long start) {
+        Saved before = GSON.fromJson(json, Saved.class);
+        if (before == null || before.total == null || before.session == null || before.total.containsKey(null) || before.total.containsValue(null) || before.session.containsValue(null)) throw new JsonParseException("incomplete");
+        return new Saved(start, before.start == start ? new HashMap<>(before.session) : new HashMap<>(), new HashMap<>(before.total));
+    }
+}

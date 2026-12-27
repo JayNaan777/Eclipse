@@ -77,6 +77,7 @@ final class ServerText {
         parts.put("Held item", item);
         parts.put("Chest titles", titles);
         menus.forEach((title, items) -> parts.put("Menu " + title, items));
+        parts.put("Profit log", Widget.TRACKERS.log());
         parts.put("Casino log", Widget.CASINO_GAME.log());
         parts.put("Bazaar messages", ChatTabs.history(mc.gui.getChat()).stream().map(message -> message.content().getString()).filter(line -> Text.uncoloured(line).startsWith("[Bazaar]")).limit(LINES).toList());
         parts.put("Chat", ChatTabs.history(mc.gui.getChat()).stream().map(message -> message.content().getString()).filter(ServerText::fromServer).limit(LINES).toList());
