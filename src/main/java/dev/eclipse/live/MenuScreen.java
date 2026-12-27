@@ -140,7 +140,7 @@ final class MenuScreen extends Screen {
                 new Option("More boss names", () -> new PhraseScreen("More boss names", "Words in the boss bar of other bosses", Widget.BOSSES)),
                 new Option("Best kill times", () -> new PhraseScreen("Best kill times", "Win a boss fight and its time shows up here", Widget.KILLS))),
             tile(Widget.PROFIT, "Coins won, off and on to restart"),
-            tile(Widget.TRACKER, "Bosses, Zealots and mining",
+            tile(Widget.TRACKER, "Bosses, Zealots, caches, mining",
                 new Option("All trackers and reset", TrackerScreen::new),
                 new Option("Show", Trackers.TIME, "", Trackers.TIMES.getFirst(), Trackers.TIMES),
                 new Option("Prices from", Trackers.PRICES, "", Trackers.MARKETS.getFirst(), Trackers.MARKETS),

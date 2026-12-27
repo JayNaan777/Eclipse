@@ -36,7 +36,7 @@ final class TrackerScreen extends Screen {
         Trackers.Kind[] kinds = Trackers.Kind.values();
         for (int i = 0; i < kinds.length; i++) {
             Trackers.Kind each = kinds[i];
-            button(each.label, left() + i % 4 * 101, 22 + i / 4 * 20, 98, asked -> {
+            button(each.label, left() + i % 5 * 81, 22 + i / 5 * 20, 77, asked -> {
                 kind = each;
                 first = 0;
             }).active = each != kind;
@@ -93,11 +93,11 @@ final class TrackerScreen extends Screen {
         g.fill(x, TOP, x + 401, TOP + 48, 0xB0101018);
         cell(g, 0, 0, "Profit", Trackers.signed(profit), colour);
         cell(g, 1, 0, "Per hour", stats.hourly(profit).isEmpty() ? "after a minute" : stats.hourly(profit), stats.hourly(profit).isEmpty() ? GREY : colour);
-        cell(g, 2, 0, kind == Trackers.Kind.MINING ? "Kinds of items" : "Kills", "%,d".formatted(kind == Trackers.Kind.MINING ? stats.drops.size() : stats.kills), -1);
+        cell(g, 2, 0, kind == Trackers.Kind.MINING ? "Kinds of items" : kind == Trackers.Kind.CACHES ? "Opened" : "Kills", "%,d".formatted(kind == Trackers.Kind.MINING ? stats.drops.size() : stats.kills), -1);
         cell(g, 3, 0, "Time", SkillXp.time(stats.active / 3_600_000.0), -1);
         cell(g, 0, 1, "Loot", Trackers.signed(stats.earned(Trackers::price)), GREEN);
         cell(g, 1, 1, "Costs", spent == 0 ? "0" : Trackers.signed(-spent), spent == 0 ? GREY : RED);
-        cell(g, 2, 1, "Per kill", stats.kills == 0 ? "-" : Trackers.signed(profit / stats.kills), stats.kills == 0 ? GREY : colour);
+        cell(g, 2, 1, kind == Trackers.Kind.CACHES ? "Per cache" : "Per kill", stats.kills == 0 ? "-" : Trackers.signed(profit / stats.kills), stats.kills == 0 ? GREY : colour);
         cell(g, 3, 1, "Paid", paid(stats), GREY);
         List<Map.Entry<String, Long>> drops = stats.best(Trackers::price);
         if (drops.isEmpty()) g.centeredText(font, "Nothing yet. What it drops shows up here", width / 2, TABLE + 12, GREY);
@@ -120,7 +120,7 @@ final class TrackerScreen extends Screen {
     private static String paid(Trackers.Stats stats) {
         long items = stats.costs.values().stream().mapToLong(Long::longValue).sum();
         String fees = stats.fees == 0 ? "" : Market.coins(stats.fees) + " fees";
-        return items == 0 ? fees.isEmpty() ? "-" : fees : items + (kind == Trackers.Kind.DISTURBED ? " goop" : items == 1 ? " eye" : " eyes");
+        return items == 0 ? fees.isEmpty() ? "-" : fees : items + (kind == Trackers.Kind.CACHES ? items == 1 ? " cache" : " caches" : kind == Trackers.Kind.DISTURBED ? " goop" : items == 1 ? " eye" : " eyes");
     }
 
     private void cell(GuiGraphicsExtractor g, int column, int row, String label, String value, int colour) {

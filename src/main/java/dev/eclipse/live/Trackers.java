@@ -50,6 +50,8 @@ final class Trackers {
         DISTURBED("Disturbed", 8_000, List.of(), """
             rift goo, gelatinous membrane, crypt cache, goop, spicy wart, training weights, rift shard, primordial ooze, heart of the disturbed, rift hourglass, corrupted core, the art of war,
             implosion scroll, necron's handle, habanero pepper"""),
+        /** What was in one is always listed in chat. */
+        CACHES("Caches", 0, List.of(), ""),
         ZEALOTS("Zealots", 5_000, List.of(), """
             summoning eye, golden eye, divine golden eye, warden catalyst, rift pass, lustrous orb, null ovoid, enderman, warped stone, infinieye, goop, spicy wart, wolf, crypt cache"""),
         MINING("Mining", 0, List.of(), """
@@ -131,6 +133,7 @@ final class Trackers {
     enum Source { ANNOUNCED, LISTED, INVENTORY }
 
     private static final class Seen {
+        Kind kind;
         final long[] counts = new long[Source.values().length];
         long at;
 
@@ -169,6 +172,7 @@ final class Trackers {
     private static final Pattern GOOP = Pattern.compile("\\W*(?:\\[[^]]+] ?)?(\\w{1,16}) squeezes the goop into the altar.*");
     private static final Pattern DISTURBED = Pattern.compile("\\W*THE DISTURBED DROPPED\\b.*");
     private static final Pattern TOP_THREE = Pattern.compile("\\+([\\d,]{1,9}) Crypt Cache, ([\\d,]{1,9}) Rift Goo and ([\\d,]{1,9}) Gelatinous Membranes?\\b.*");
+    private static final Pattern CACHE = Pattern.compile("[✦☠]\\s*(?:Crypt Cache|Porier's Present)(?: \\(x\\d+\\))?");
     private static final String GOLDEN_LOOT = "Here is your loot from the last dragon:";
     private static final Pattern OBTAINED = Pattern.compile("(?:\\[[^]]+]\\s*)*(\\w{1,16})\\W* has obtained (.+?)!?");
     /** Items that came or went another way. */
@@ -290,7 +294,7 @@ final class Trackers {
     private void line(String raw, String me, String boss, int discount, long now) {
         String line = raw.strip();
         if (reading != null) {
-            boolean listed = reading == Kind.DISTURBED ? raw.startsWith("  ") && !line.matches(".*[.!?:].*") : line.startsWith("- ");
+            boolean listed = reading == Kind.DRAGONS ? line.startsWith("- ") : raw.startsWith("  ") && !line.matches("[✦☠].*|.*[.!?:].*");
             if (listed) {
                 count(line.startsWith("- ") ? line.substring(2) : line, reading, Source.LISTED, now);
                 return;
@@ -330,6 +334,11 @@ final class Trackers {
         } else if (DISTURBED.matcher(line).matches()) {
             reading = Kind.DISTURBED;
             looting(Kind.DISTURBED, now);
+        } else if (CACHE.matcher(line).matches()) {
+            reading = Kind.CACHES;
+            killed(Kind.CACHES, 1, now);
+            // You could have sold it instead.
+            paid(Kind.CACHES, "crypt cache", now);
         } else if ((found = TOP_THREE.matcher(line)).matches()) {
             // On top of what it dropped, so the same item twice is no repeat.
             add(Kind.DISTURBED, "crypt cache", number(found.group(1)));
@@ -405,7 +414,8 @@ final class Trackers {
 
     /** "2x Null Ovoid", "Null Ovoid x2" or "3 Rift Goo". The kind is null when the line does not say whose it is. */
     private void count(String text, Kind kind, Source source, long now) {
-        Matcher parts = COUNTED.matcher(text.strip());
+        // Some mods write how often a message came behind it.
+        Matcher parts = COUNTED.matcher(text.strip().replaceFirst(" \\(x\\d+\\)$", ""));
         if (!parts.matches() || text.startsWith("RNG METER")) return;
         String count = parts.group(1) == null ? parts.group(3) : parts.group(1);
         String item = item(parts.group(2));
@@ -417,7 +427,10 @@ final class Trackers {
     }
 
     private void gained(String item, int count, Kind known, Source source, long now) {
-        Kind kind = known != null ? known : owner(item, now);
+        Seen told = seen.get(item);
+        // It lands in your inventory after chat told whose it is.
+        boolean lands = source == Source.INVENTORY && told != null && now - told.at <= SAME && told.inSack() > 0;
+        Kind kind = known != null ? known : lands ? told.kind : owner(item, now);
         if (kind != null) {
             add(kind, item, count, source, now);
             return;
@@ -441,6 +454,7 @@ final class Trackers {
         if (drop == null || now - drop.at > (kind == Kind.DRAGONS && isGolden(now) ? GOLDEN : SAME)) seen.put(item, drop = new Seen());
         long before = drop.most();
         long sack = drop.inSack();
+        drop.kind = kind;
         drop.counts[source.ordinal()] += count;
         drop.at = now;
         sacked.merge(item, drop.inSack() - sack, Long::sum);
@@ -514,7 +528,7 @@ final class Trackers {
         List<String> lines = new ArrayList<>();
         lines.add("§7" + kind.label + ", " + (total ? "all time" : "session"));
         lines.add((profit < 0 ? "§c" : "§a") + signed(profit) + (hourly.isEmpty() ? "" : " §7" + hourly));
-        if (kind != Kind.MINING) lines.add("%,d".formatted(stats.kills) + (stats.kills == 1 ? " kill" : " kills") + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
+        if (kind != Kind.MINING) lines.add("%,d".formatted(stats.kills) + (kind == Kind.CACHES ? " opened" : stats.kills == 1 ? " kill" : " kills") + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
         if (spent > 0) lines.add("Costs §c" + signed(-spent));
         stats.best(price).stream().limit(drops).forEach(item -> {
             double each = price.applyAsDouble(item.getKey());
