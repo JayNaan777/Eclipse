@@ -43,7 +43,7 @@ final class ScythePause {
             if (wait > 0) DELAY.setInt(mc, Math.max(DELAY.getInt(mc), 1));
             else if (queued || use.isDown() && DELAY.getInt(mc) == 0) {
                 queued = false;
-                wait = ticks(Eclipse.CONFIG.number("scythe_pause.seconds", 0.1f));
+                wait = ticks(Settings.number("scythe_pause.seconds", 0.1f));
             }
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);

@@ -50,7 +50,7 @@ final class Routes implements TextList {
         if (!here) return;
         double[] away = route.spots.stream().mapToDouble(spot -> Math.sqrt(block(spot).distToCenterSqr(mc.player.position()))).toArray();
         if (next < 0 || next >= away.length) next = nearest(away);
-        next = advance(away, next, Eclipse.CONFIG.number("route.within", 4));
+        next = advance(away, next, Settings.number("route.within", 4));
     }
 
     static int nearest(double[] away) {

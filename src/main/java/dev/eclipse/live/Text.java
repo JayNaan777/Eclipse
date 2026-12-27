@@ -15,12 +15,12 @@ final class Text {
     private Text() {}
 
     static String uncoloured(String text) {
-        return COLOURS.matcher(text).replaceAll("");
+        return text.indexOf('§') < 0 ? text : COLOURS.matcher(text).replaceAll("");
     }
 
     /** Server text without colour codes or icons. */
     static String plain(String text) {
-        return COLOURS_AND_ICONS.matcher(text).replaceAll("").strip();
+        return text.chars().allMatch(letter -> letter >= ' ' && letter <= '~') ? text.strip() : COLOURS_AND_ICONS.matcher(text).replaceAll("").strip();
     }
 
     /** The same in lower case, for matching. */

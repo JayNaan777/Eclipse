@@ -143,8 +143,8 @@ final class ScytheBeam {
     void draw(Minecraft mc) {
         if (beams.isEmpty()) return;
         long now = System.nanoTime() / 1_000_000;
-        double width = Eclipse.CONFIG.number("scythe_beam.width", 5) / 200;
-        double height = Eclipse.CONFIG.number("scythe_beam.height", 5) / 200;
+        double width = Settings.number("scythe_beam.width", 5) / 200;
+        double height = Settings.number("scythe_beam.height", 5) / 200;
         String name = Eclipse.CONFIG.get("scythe_beam.colour", "Blue");
         int colour = name.equals("Own") ? part("red") << 16 | part("green") << 8 | part("blue") : Shade.named(name).from;
         try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
@@ -163,7 +163,7 @@ final class ScytheBeam {
     }
 
     private static int part(String name) {
-        return Math.clamp((int) Eclipse.CONFIG.number("scythe_beam." + name, 255), 0, 255);
+        return Math.clamp((int) Settings.number("scythe_beam." + name, 255), 0, 255);
     }
 
     private static void bar(Vec3 from, Vec3 to, Vec3 side, Vec3 up, GizmoStyle style) {

@@ -4,6 +4,8 @@ import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -19,13 +21,16 @@ final class RiftNames {
     private static final Pattern LEVEL = Pattern.compile("\\]\\d+vL\\[");
     private static final Pattern NAMES = Pattern.compile("(?<![A-Za-z])(?:" + Stream.of("Zealot Bruiser", "Zealot", "Enderman", "Endstone Protector", "Obsidian Defender", "Watcher").map(RiftNames::backwards).collect(Collectors.joining("|")) + ")(?![A-Za-z])");
 
+    /** The text every mob had when it was last looked at. */
+    private static final Map<Entity, Component> SEEN = new WeakHashMap<>();
+
     private RiftNames() {}
 
     static void tick(Minecraft mc) {
         if (mc.level == null || !Eclipse.CONFIG.on("rift_names", true)) return;
         for (Entity entity : mc.level.entitiesForRendering()) {
             Component name = NameTags.get(entity);
-            Component turned = name == null ? null : turn(name);
+            Component turned = name == null || SEEN.put(entity, name) == name ? null : turn(name);
             if (turned != null) NameTags.set(entity, turned);
         }
     }

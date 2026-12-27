@@ -36,6 +36,9 @@ final class ServerInfo {
     private String protector = "";
     private String booster = "";
     private int arrows;
+    private String area = "";
+    private String purse = "";
+    private String carrot = "";
 
     void tick(Minecraft mc) {
         if (ticks++ % EVERY != 0) return;
@@ -72,8 +75,7 @@ final class ServerInfo {
 
     /** Where you are, or an empty text. */
     String area() {
-        String shown = first(sidebar, AREA);
-        return shown.isEmpty() ? areaListed : shown;
+        return area.isEmpty() ? areaListed : area;
     }
 
     /** What the tab list says about the End Stone Protector. */
@@ -86,7 +88,7 @@ final class ServerInfo {
     }
 
     String carrot() {
-        return first(sidebar, CARROT);
+        return carrot;
     }
 
     String booster() {
@@ -94,8 +96,7 @@ final class ServerInfo {
     }
 
     String purse() {
-        String shown = first(sidebar, PURSE);
-        return shown.isEmpty() ? purseListed : shown;
+        return purse.isEmpty() ? purseListed : purse;
     }
 
     static String first(List<String> lines, Pattern pattern) {
@@ -107,7 +108,12 @@ final class ServerInfo {
     }
 
     void sidebar(List<String> lines) {
+        // An empty one is filled from the tab list.
+        if (!lines.isEmpty() && lines.equals(sidebar)) return;
         sidebar = lines;
+        area = first(lines, AREA);
+        purse = first(lines, PURSE);
+        carrot = first(lines, CARROT);
         cleanSidebar = lines.stream().map(Text::clean).collect(Collectors.joining("\n"));
     }
 

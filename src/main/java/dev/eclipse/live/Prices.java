@@ -103,7 +103,7 @@ final class Prices {
     }
 
     private static boolean isCheap(double price, double known) {
-        return isCheap(price, known, Eclipse.CONFIG.number("bargains.percent", 30));
+        return isCheap(price, known, Settings.number("bargains.percent", 30));
     }
 
     static boolean isCheap(double price, double known, double percent) {

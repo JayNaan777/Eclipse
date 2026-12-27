@@ -27,7 +27,7 @@ final class Warnings {
         }
         boolean settled = mc.player.tickCount > SETTLED;
         float health = mc.player.getHealth() / mc.player.getMaxHealth();
-        boolean nowLow = settled && health > 0 && health * 100 <= Eclipse.CONFIG.number("low_health.below", 25) && Eclipse.CONFIG.on("low_health", true);
+        boolean nowLow = settled && health > 0 && health * 100 <= Settings.number("low_health.below", 25) && Eclipse.CONFIG.on("low_health", true);
         if (nowLow && !low) ChatAlerts.play(mc, "low_health.sound", "Pling");
         low = nowLow;
 

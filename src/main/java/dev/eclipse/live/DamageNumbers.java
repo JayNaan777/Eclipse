@@ -21,7 +21,7 @@ final class DamageNumbers {
         boolean shorten = Eclipse.CONFIG.on("damage_numbers", true);
         boolean count = mc.player != null && Widget.DPS.shown();
         if (mc.level == null || !shorten && !count) return;
-        double range = Eclipse.CONFIG.number("hud.dps.range", 10);
+        double range = Settings.number("hud.dps.range", 10);
         Shade crit = Shade.named(Eclipse.CONFIG.get("damage_numbers.crit", ""));
         for (var entity : mc.level.entitiesForRendering()) {
             // Hits get their name as they appear, so older ones need no look.

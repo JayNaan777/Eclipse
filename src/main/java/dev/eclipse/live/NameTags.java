@@ -2,6 +2,8 @@ package dev.eclipse.live;
 
 import java.lang.reflect.Field;
 import java.util.Comparator;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -38,10 +40,18 @@ final class NameTags {
         else entity.setCustomName(text);
     }
 
+    private record Read(Component from, String text) {}
+
+    /** Many modules ask for every mob on every tick, and a text rarely changes. */
+    private static final Map<Entity, Read> READ = new WeakHashMap<>();
+
     /** Without colour codes, or empty when it has none. */
     static String text(Entity entity) {
         Component text = get(entity);
-        return text == null ? "" : Text.uncoloured(text.getString());
+        if (text == null) return "";
+        Read read = READ.get(entity);
+        if (read == null || read.from != text) READ.put(entity, read = new Read(text, Text.uncoloured(text.getString())));
+        return read.text;
     }
 
     /** The mob a text belongs to: the one that carries it, or the nearest one under it. Null when there is none. */

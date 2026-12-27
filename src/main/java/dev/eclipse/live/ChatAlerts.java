@@ -49,25 +49,26 @@ final class ChatAlerts {
         List<GuiMessage> fresh = fresh(history);
         for (GuiMessage message : fresh) {
             String text = message.content().getString();
-            if (!spam.in(text)) waypoints.chat(mc, Text.plain(text));
-            replies.chat(mc, Text.plain(text));
-            lastDeath.chat(mc, Text.plain(text));
+            String plain = Text.plain(text);
+            if (!spam.in(text)) waypoints.chat(mc, plain);
+            replies.chat(mc, plain);
+            lastDeath.chat(mc, plain);
             long now = System.nanoTime() / 1_000_000;
-            Widget.SLAYER_TIMER.chat(Text.plain(text), now);
-            questSwap.chat(Text.plain(text), now);
-            Widget.BAZAAR.chat(mc, Text.plain(text), this);
-            Widget.CASINO_GAME.chat(Text.plain(text), Text.amount(Widget.INFO.purse()), now);
-            Widget.COOLDOWNS.chat(Text.plain(text), now);
-            Widget.TRACKERS.chat(text, mc.getUser().getName(), SlayerTimer.name(Widget.INFO.sidebar()), Math.round(Eclipse.CONFIG.number("tracker.discount", 0)), now);
-            Widget.DISTURBED_FORMS.chat(Text.plain(text), now);
-            ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) ? ChatTimers.of(Text.plain(text)) : null;
+            Widget.SLAYER_TIMER.chat(plain, now);
+            questSwap.chat(plain, now);
+            Widget.BAZAAR.chat(mc, plain, this);
+            Widget.CASINO_GAME.chat(plain, Text.amount(Widget.INFO.purse()), now);
+            Widget.COOLDOWNS.chat(plain, now);
+            Widget.TRACKERS.chat(text, mc.getUser().getName(), SlayerTimer.name(Widget.INFO.sidebar()), Math.round(Settings.number("tracker.discount", 0)), now);
+            Widget.DISTURBED_FORMS.chat(plain, now);
+            ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) ? ChatTimers.of(plain) : null;
             if (timer != null) Widget.TIMES.replace(timer.name(), System.currentTimeMillis() + timer.millis());
             String answer = Eclipse.CONFIG.on("dragon_math", true) ? DragonMath.answer(text) : "";
             if (!answer.isEmpty()) {
                 show(Component.literal("Answer: " + answer).withColor(0x55FF55));
                 if (Eclipse.CONFIG.get("dragon_math.copy", "").equals("On")) mc.keyboardHandler.setClipboard(answer);
             }
-            String event = Eclipse.CONFIG.on("event_alerts", true) ? EventAlerts.of(Text.plain(text)) : "";
+            String event = Eclipse.CONFIG.on("event_alerts", true) ? EventAlerts.of(plain) : "";
             if (event.equals("Fire sale") && Eclipse.CONFIG.get("event_alerts.firesale", "").equals("On") && mc.screen == null && now - fireSale > FIRE_SALE) {
                 // The server can announce the same one twice.
                 fireSale = now;
@@ -77,17 +78,17 @@ final class ChatAlerts {
                 show(Component.literal(event).withColor(0xFFC46B));
                 play(mc, "event_alerts.sound", "Bell");
             }
-            String trader = Eclipse.CONFIG.on("trade_alert", true) ? EventAlerts.trade(Text.plain(text)) : "";
+            String trader = Eclipse.CONFIG.on("trade_alert", true) ? EventAlerts.trade(plain) : "";
             if (!trader.isEmpty()) {
                 show(Component.literal("Trade with " + trader + "?").withColor(0x55FFFF));
                 play(mc, "trade_alert.sound", "Pling");
             }
-            String news = Eclipse.CONFIG.on("broadcast_alert", false) ? EventAlerts.broadcast(Text.plain(text)) : "";
+            String news = Eclipse.CONFIG.on("broadcast_alert", false) ? EventAlerts.broadcast(plain) : "";
             if (!news.isEmpty()) {
                 show(Component.literal(news).withColor(0xFFC46B));
                 play(mc, "broadcast_alert.sound", "Bell");
             }
-            String dragon = Widget.DRAGONS.chat(Text.plain(text), mc.getUser().getName(), now);
+            String dragon = Widget.DRAGONS.chat(plain, mc.getUser().getName(), now);
             if (!dragon.isEmpty() && Eclipse.CONFIG.on("dragon_alert", true)) {
                 show(Component.literal(dragon + " Dragon").withColor(0xFFC46B));
                 play(mc, "dragon_alert.sound", "Pling");
@@ -106,7 +107,7 @@ final class ChatAlerts {
             } else if (own.in(text)) {
                 show(message.content());
                 play(mc, "chat_alerts.sound", "Level up");
-            } else if (Eclipse.CONFIG.on("message_alerts", true) && PRIVATE.matcher(Text.plain(text)).lookingAt() && !spam.in(text)) {
+            } else if (Eclipse.CONFIG.on("message_alerts", true) && PRIVATE.matcher(plain).lookingAt() && !spam.in(text)) {
                 show(message.content());
                 play(mc, "message_alerts.sound", "Bell");
             } else if (Eclipse.CONFIG.on("name_pings", true) && mentions(text, mc.getUser().getName()) && !spam.in(text)) {
@@ -120,7 +121,7 @@ final class ChatAlerts {
 
     void show(Component text) {
         banner = text;
-        bannerEnds = System.nanoTime() / 1_000_000 + (long) (Eclipse.CONFIG.number("loot_alerts.seconds", 3) * 1000);
+        bannerEnds = System.nanoTime() / 1_000_000 + (long) (Settings.number("loot_alerts.seconds", 3) * 1000);
     }
 
     static void play(Minecraft mc, String key, String fallback) {

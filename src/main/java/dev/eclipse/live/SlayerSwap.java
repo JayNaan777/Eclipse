@@ -23,7 +23,7 @@ final class SlayerSwap {
             ChatAlerts.play(mc, "slayer_alert.sound", "Pling");
         }
         // Off is not a number.
-        int slot = (int) Eclipse.CONFIG.number(now ? "slayer_alert.boss_slot" : "slayer_alert.quest_slot", 0);
+        int slot = (int) Settings.number(now ? "slayer_alert.boss_slot" : "slayer_alert.quest_slot", 0);
         if (slot >= 1 && slot <= 9) mc.player.getInventory().setSelectedSlot(slot - 1);
     }
 }

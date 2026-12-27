@@ -14,7 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Guardian;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BeaconBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Outlines the slayer boss you spawned, and marks the beacons and the radiation of a Voidgloom. */
@@ -103,8 +104,12 @@ final class SlayerBoss {
     private static List<BlockPos> beacons(Minecraft mc) {
         List<BlockPos> found = new ArrayList<>();
         BlockPos at = mc.player.blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-SIDE, -UP, -SIDE), at.offset(SIDE, UP, SIDE))) {
-            if (mc.level.getBlockState(pos).is(Blocks.BEACON)) found.add(pos.immutable());
+        // The chunks have a list of their beacons, so not every block has to be looked at.
+        for (int x = at.getX() - SIDE >> 4; x <= at.getX() + SIDE >> 4; x++) for (int z = at.getZ() - SIDE >> 4; z <= at.getZ() + SIDE >> 4; z++) {
+            for (BlockEntity each : mc.level.getChunk(x, z).getBlockEntities().values()) {
+                BlockPos away = each.getBlockPos().subtract(at);
+                if (each instanceof BeaconBlockEntity && Math.abs(away.getX()) <= SIDE && Math.abs(away.getY()) <= UP && Math.abs(away.getZ()) <= SIDE) found.add(each.getBlockPos());
+            }
         }
         return found;
     }
