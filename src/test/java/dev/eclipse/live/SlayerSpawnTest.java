@@ -1,9 +1,7 @@
 package dev.eclipse.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.eclipse.live.NewParticles.Kind;
 import dev.eclipse.live.NewParticles.Mote;
@@ -31,10 +29,8 @@ final class SlayerSpawnTest {
     }
 
     @Test
-    void knowsPhasesAndCaches() {
+    void knowsPhases() {
         assertEquals("Phase 2", EventAlerts.of("☠ Nihil, the Eclipsed One enters phase 2!"));
         assertEquals("", EventAlerts.of("Alex: Nihil enters phase 2"));
-        assertTrue(BossProfit.isCache(Text.plain("§6✦ Crypt Cache (x2)")));
-        assertFalse(BossProfit.isCache("Alex: Crypt Cache"));
     }
 }

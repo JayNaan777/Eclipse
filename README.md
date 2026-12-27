@@ -45,7 +45,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Prices:** Eclipse shows what an item is worth. Your own prices, such as `summoning eye > 1.2m`, come first, then what DragSim's market says: the best buy order in the bazaar, or the lowest price in the auction house. For everything else it is the lowest price of the last day you saw yourself. The Loot tile adds up what you pick up, and the Worth tile what you carry.
 
-**Profit per boss** (in the settings of the Boss tile) counts what you pick up in the 20 seconds after a boss or slayer boss dies, with the prices Eclipse knows. **Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone. It counts Zealots and Crypt Caches the same way, and takes off what a cache would have sold for.
+**Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone.
 
 **Crafting cost:** Eclipse knows over 500 recipes of `/recipe` and `/forge`. A recipe you open in `/recipe` counts more than the built-in one. The item says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost, before the market's fees. **Goal** next to a recipe puts it on the Goals tile.
 

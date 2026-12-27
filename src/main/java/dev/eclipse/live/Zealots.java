@@ -46,7 +46,6 @@ final class Zealots {
             }
         }
         if (kills > before) {
-            Widget.BOSS_PROFIT.killedCommon("Zealot", kills - before, now);
             Widget.TRACKERS.killed(Trackers.Kind.ZEALOTS, kills - before, now);
             Eclipse.CONFIG.set(SINCE, since);
             Eclipse.CONFIG.save();

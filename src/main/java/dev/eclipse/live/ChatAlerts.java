@@ -60,10 +60,6 @@ final class ChatAlerts {
             Widget.COOLDOWNS.chat(Text.plain(text), now);
             Widget.TRACKERS.chat(text, mc.getUser().getName(), SlayerTimer.name(Widget.INFO.sidebar()), Math.round(Eclipse.CONFIG.number("tracker.discount", 0)), now);
             Widget.DISTURBED_FORMS.chat(Text.plain(text), now);
-            String defeated = BossProfit.defeated(Text.plain(text));
-            Widget.BOSS_PROFIT.placed(Text.plain(text));
-            if (!defeated.isEmpty()) Widget.BOSS_PROFIT.killed(defeated, now);
-            if (BossProfit.isCache(Text.plain(text))) Widget.BOSS_PROFIT.killedCommon("Crypt Cache", 1, now);
             ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) ? ChatTimers.of(Text.plain(text)) : null;
             if (timer != null) Widget.TIMES.replace(timer.name(), System.currentTimeMillis() + timer.millis());
             String answer = Eclipse.CONFIG.on("dragon_math", true) ? DragonMath.answer(text) : "";

@@ -106,6 +106,11 @@ public final class LiveMod implements Live {
     /** Modules that failed. They stay off until the next start or live update. */
     private final Set<String> stopped = new HashSet<>();
 
+    {
+        // The totals of the old list of profit per boss, which the profit trackers replaced.
+        if (Profiles.values().remove("boss_profit") != null) Eclipse.CONFIG.save();
+    }
+
     @Override
     public void tick() {
         guard("Chat tabs", () -> chatTabs.tick(mc));
