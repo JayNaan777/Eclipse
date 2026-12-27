@@ -111,6 +111,22 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void aCacheCostsWhatItWouldHaveSoldFor() {
+        trackers.killed(Kind.ZEALOTS, 1, 0);
+        chat(1_000, "✦ Crypt Cache", "   3x Summoning Eye", "   Porier's Present (x2)", "✦ Porier's Present (x2)", "   Jolly Pink Rock", "[VIP] Sam: hi", "   Null Ovoid");
+        // All of it lands in the inventory too, and is not the Zealot's or mined.
+        trackers.pickedUp("Summoning Eye", 3, 1_500);
+        trackers.pickedUp("Jolly Pink Rock", 1, 1_500);
+        chat(9_000, "[VIP] Sam: ✦ Crypt Cache", "- Crypt Cache");
+        Trackers.Stats caches = trackers.stats(Kind.CACHES, false);
+        assertEquals(Map.of("summoning eye", 3L, "crypt cache", 1L, "jolly pink rock", 1L), caches.drops);
+        assertEquals(2, caches.kills);
+        assertEquals(5 - 2, caches.profit(item -> 1));
+        assertTrue(drops(Kind.ZEALOTS).isEmpty());
+        assertTrue(drops(Kind.MINING).isEmpty());
+    }
+
+    @Test
     void whatRoseInASackIsLootUnlessYouPutItThere() {
         trackers.sack("Revenant Viscera", 100, 0);
         chat(10_000, "SLAYER BOSS SLAIN!", "41.2 → Revenant Viscera (✯ 349.3 | 1/1)");
