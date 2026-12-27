@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
@@ -70,6 +71,15 @@ public final class LiveMod implements Live {
     private int ticks;
     private final QuickJoin quickJoin = new QuickJoin();
     private final Freelook freelook = new Freelook();
+    /** Milliseconds. A whole frame has 16 of them at 60 FPS. */
+    private static final long SLOW_FROM = 3;
+
+    record Slow(int times, long most) {}
+
+    /** The parts that held up the game, for "Copy server text". */
+    static final Map<String, Slow> SLOW = new ConcurrentHashMap<>();
+
+    private final ScythePause scythePause = new ScythePause();
     private final ScytheBeam scytheBeam = new ScytheBeam();
     private final Looks looks = new Looks(mc);
     private final Supplies supplies = new Supplies(chatAlerts);
@@ -216,7 +226,8 @@ public final class LiveMod implements Live {
         guard("Slot lock", slotLock::beforeKeys);
         guard("Auto clicker", () -> autoClicker.beforeKeys(mc));
         guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
-        // After the guard, which takes clicks away.
+        // After those that make clicks or take them away.
+        guard("Scythe pause", () -> scythePause.beforeKeys(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.beforeKeys(mc));
     }
 
@@ -440,8 +451,11 @@ public final class LiveMod implements Live {
     /** One broken module must not take the others, or the game, down with it. */
     private void guard(String module, Runnable work) {
         if (stopped.contains(module)) return;
+        long start = System.nanoTime();
         try {
             work.run();
+            long took = (System.nanoTime() - start) / 1_000_000;
+            if (took >= SLOW_FROM) SLOW.merge(module, new Slow(1, took), (a, b) -> new Slow(a.times + 1, Math.max(a.most, b.most)));
         } catch (RuntimeException | LinkageError e) {
             stopped.add(module);
             Eclipse.LOG.error("{} stopped after an error", module, e);

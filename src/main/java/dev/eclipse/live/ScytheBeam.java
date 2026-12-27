@@ -1,6 +1,7 @@
 package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import net.minecraft.client.particle.PlayerCloudParticle;
 import net.minecraft.client.particle.SnowflakeParticle;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** The trail of a Frozen or Glacial Scythe as one line. Its clouds and snowflakes are taken away, those of others stay. */
@@ -25,13 +27,13 @@ final class ScytheBeam {
     /** Where someone with a scythe looked. */
     record Look(int player, Vec3 eye, Vec3 way, long at) {
         double along(Vec3 spot) {
-            return spot.subtract(eye).dot(way);
+            return (spot.x - eye.x) * way.x + (spot.y - eye.y) * way.y + (spot.z - eye.z) * way.z;
         }
 
         /** How far a place is from what the scythe can reach, or far too much. */
         double off(Vec3 spot) {
             double along = along(spot);
-            return along < -1 || along > REACH ? Double.MAX_VALUE : spot.distanceTo(eye.add(way.scale(along)));
+            return along < -1 || along > REACH ? Double.MAX_VALUE : Math.sqrt(Math.max(0, spot.distanceToSqr(eye) - along * along));
         }
     }
 
@@ -56,8 +58,29 @@ final class ScytheBeam {
     /** About three degrees. */
     private static final double SAME = 0.9987;
 
+    // Reflection, because mixin accessors could not be updated live. Looked up once, because there are hundreds of particles.
+    private static final Field AGE = field("age");
+    private static final Field X = field("x");
+    private static final Field Y = field("y");
+    private static final Field Z = field("z");
+
     private final List<Look> looks = new ArrayList<>();
     final List<Beam> beams = new ArrayList<>();
+
+    private static Field field(String name) {
+        try {
+            Field field = Particle.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static boolean isScythe(ItemStack held) {
+        String name = Text.clean(held.getHoverName().getString());
+        return name.contains("frozen scythe") || name.contains("glacial scythe");
+    }
 
     void tick(Minecraft mc) {
         long now = System.nanoTime() / 1_000_000;
@@ -68,13 +91,23 @@ final class ScytheBeam {
             return;
         }
         for (var player : mc.level.players()) {
-            String held = Text.clean(player.getMainHandItem().getHoverName().getString());
-            if (held.contains("frozen scythe") || held.contains("glacial scythe")) looks.add(new Look(player.getId(), player.getEyePosition(), player.getLookAngle(), now));
+            if (!isScythe(player.getMainHandItem())) continue;
+            Look look = new Look(player.getId(), player.getEyePosition(), player.getLookAngle(), now);
+            // Standing still, one is enough.
+            looks.removeIf(old -> old.player == look.player && old.eye.equals(look.eye) && old.way.equals(look.way));
+            looks.add(look);
         }
         if (looks.isEmpty()) return;
         for (Object group : ((Map<?, ?>) ServerText.read(ParticleEngine.class, "particles", mc.particleEngine)).values()) {
-            ((ParticleGroup<?>) group).getAll().removeIf(made -> (made instanceof SnowflakeParticle || made instanceof PlayerCloudParticle) && (int) ServerText.read(Particle.class, "age", made) <= 1
-                && take(new Vec3((double) ServerText.read(Particle.class, "x", made), (double) ServerText.read(Particle.class, "y", made), (double) ServerText.read(Particle.class, "z", made)), now));
+            ((ParticleGroup<?>) group).getAll().removeIf(made -> (made instanceof SnowflakeParticle || made instanceof PlayerCloudParticle) && isTrail(made, now));
+        }
+    }
+
+    private boolean isTrail(Object made, long now) {
+        try {
+            return AGE.getInt(made) <= 1 && take(new Vec3(X.getDouble(made), Y.getDouble(made), Z.getDouble(made)), now);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -85,8 +118,14 @@ final class ScytheBeam {
     /** Whether something at that place is part of a trail. Its beam then reaches there. */
     boolean take(Vec3 spot, long now) {
         Look best = null;
-        // The newest of those that fit equally well.
-        for (Look look : looks) if (look.off(spot) <= WIDE && (best == null || look.off(spot) <= best.off(spot))) best = look;
+        double least = WIDE;
+        for (Look look : looks) {
+            double off = look.off(spot);
+            // The newest of those that fit equally well.
+            if (off > least) continue;
+            least = off;
+            best = look;
+        }
         if (best == null) return false;
         Look look = best;
         double along = look.along(spot);
