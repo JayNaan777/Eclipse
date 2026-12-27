@@ -45,6 +45,7 @@ final class Sacks implements TextList {
         if (open == null || ticks++ % EVERY != 0 || !Eclipse.CONFIG.on("sacks", true)) return;
         for (Slot slot : open.getMenu().slots) {
             long count = slot.container instanceof Inventory || !slot.hasItem() ? -1 : count(slot.getItem());
+            if (count >= 0) Widget.TRACKERS.sack(slot.getItem().getHoverName().getString(), count, System.nanoTime() / 1_000_000);
             Long before = count < 0 ? null : stored.put(Prices.name(slot.getItem()), count);
             changed |= count >= 0 && (before == null || before != count);
         }

@@ -125,6 +125,8 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it. Lines show what belongs together.
 
+**Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Zealots and mining bring you, minus quest fees, eyes and goop. It shows the session or all time, at bazaar, auction or NPC prices. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. Loot that goes into a sack without a message is counted when you open the sack before and after.
+
 **Huff N' Puff** is a tile that starts with `/casino`: it keeps your purse from then, takes off the price on the spin button for each spin and adds what chat says you won. **Hidden commands** keeps commands of the server out of the suggestions. **Auto sprint** holds the sprint key for you. **Scythe pause** holds back clicks with a Frozen or Glacial Scythe that come before it can shoot again.
 
 **Quick forge** puts your last six picks beside the forge's Select Process menu. **Quest swap** cancels your old quest when you pick a new one, once for each pick; it is off until you switch it on.
