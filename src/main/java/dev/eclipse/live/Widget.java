@@ -76,7 +76,6 @@ enum Widget {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     static final Prices PRICES = new Prices();
     static final Loot LOOTED = new Loot(item -> PRICES.of(Prices.name(item)));
-    static final BossProfit BOSS_PROFIT = new BossProfit(item -> PRICES.of(Prices.name(item)), Eclipse.CONFIG.get("boss_profit", ""));
     private static final Pickups ITEMS = new Pickups(Widget::pickedUp);
     private static final Clicks LEFT = new Clicks();
     private static final Clicks RIGHT = new Clicks();
@@ -112,7 +111,7 @@ enum Widget {
     static final Trackers TRACKERS = new Trackers(Trackers.file(), MINED::phrases);
     static final Timers TIMES = new Timers();
     static final PhraseList BOSSES = new PhraseList("hud.boss.names");
-    private static final BossTimer BOSS_TIMER = new BossTimer(BOSSES, Widget::killed);
+    private static final BossTimer BOSS_TIMER = new BossTimer(BOSSES, Widget::timed);
 
     final String label;
     final String key = "hud." + name().toLowerCase(Locale.ROOT);
@@ -247,13 +246,7 @@ enum Widget {
 
     private static void pickedUp(String item, int count) {
         LOOTED.add(item, count);
-        BOSS_PROFIT.gained(item, count, System.nanoTime() / 1_000_000);
         TRACKERS.pickedUp(item, count, System.nanoTime() / 1_000_000);
-    }
-
-    private static String killed(String boss, long took) {
-        BOSS_PROFIT.killed(boss, System.nanoTime() / 1_000_000);
-        return timed(boss, took);
     }
 
     /** Gives back the word about your best time. */
@@ -272,10 +265,7 @@ enum Widget {
         long now = System.nanoTime() / 1_000_000;
         String text = SLAYER_TIMER.update(INFO.sidebar(), now);
         String slain = SLAYER_TIMER.takeKill();
-        if (!slain.isEmpty()) {
-            BOSS_PROFIT.killed(slain, now);
-            timed(slain, SLAYER_TIMER.took());
-        }
+        if (!slain.isEmpty()) timed(slain, SLAYER_TIMER.took());
         return text;
     }
 
