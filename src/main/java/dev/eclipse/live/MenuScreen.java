@@ -399,6 +399,7 @@ final class MenuScreen extends Screen {
             new Module(Category.GAME, "Quick join", "Your last server on the title screen", "quick_join", true),
             new Module(Category.GAME, "Screenshot preview", "Shows it for a moment after F2", "screenshot_preview", true),
             new Module(Category.GAME, "Screenshots", "Look through your pictures", () -> new Gallery(minecraft.gameDirectory.toPath())),
+            new Module(Category.GAME, "Auto sprint", "You sprint without holding the key", "auto_sprint", true),
             new Module(Category.GAME, "Auto reconnect", "Joins again after a lost connection", "reconnect", false),
             new Module(Category.WORLD, "Waypoints", "Save spots and see them in the world", () -> new WaypointScreen(waypoints),
                 new Option("Markers", "waypoints.show", "", "Shown", List.of("Shown", "Hidden")),

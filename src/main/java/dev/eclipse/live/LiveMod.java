@@ -40,6 +40,7 @@ public final class LiveMod implements Live {
     private final Emojis emojis = new Emojis();
     private final Calculator calculator = new Calculator();
     private final CommandKeys commandKeys = new CommandKeys(new PhraseList("command_keys"));
+    private final AutoSprint autoSprint = new AutoSprint();
     private final ServerText serverText = new ServerText();
     private final Warnings warnings = new Warnings(chatAlerts);
     private final DamageNumbers damageNumbers = new DamageNumbers();
@@ -128,6 +129,7 @@ public final class LiveMod implements Live {
         guard("AFK games", () -> arcade.tick(mc));
         guard("Auto AFK", () -> autoAfk.tick(mc));
         guard("Scythe Beam", () -> scytheBeam.tick(mc));
+        guard("Auto sprint", () -> autoSprint.tick(mc));
         guard("Inventory buttons", () -> inventoryButtons.tick(mc));
         guard("Drop sources", () -> Widget.DROPS.tick(mc));
         guard("Zoom", () -> zoom.tick(mc));

@@ -125,7 +125,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it. Lines show what belongs together.
 
-**Huff N' Puff** is a tile that starts with `/casino`: it keeps your purse from then, takes off the price on the spin button for each spin and adds what chat says you won. **Hidden commands** keeps commands of the server out of the suggestions.
+**Huff N' Puff** is a tile that starts with `/casino`: it keeps your purse from then, takes off the price on the spin button for each spin and adds what chat says you won. **Hidden commands** keeps commands of the server out of the suggestions. **Auto sprint** holds the sprint key for you.
 
 **Quick forge** puts your last six picks beside the forge's Select Process menu. **Quest swap** cancels your old quest when you pick a new one, once for each pick; it is off until you switch it on.
 
