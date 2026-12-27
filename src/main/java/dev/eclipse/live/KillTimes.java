@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 /** Your fastest kill of every boss. */
 final class KillTimes implements TextList {
     private static final String KEY = "kill_times";
+    /** Below this, the start of the fight was not seen. */
+    static final long LEAST = 1000;
 
     private final Map<String, Long> best = load(Eclipse.CONFIG.get(KEY, ""));
 
@@ -52,6 +54,7 @@ final class KillTimes implements TextList {
     static Map<String, Long> load(String saved) {
         Map<String, Long> times = new TreeMap<>();
         saved.lines().filter(line -> line.matches("\\d{1,12} .+")).forEach(line -> times.put(line.substring(line.indexOf(' ') + 1), Long.parseLong(line.substring(0, line.indexOf(' ')))));
+        times.values().removeIf(took -> took < LEAST);
         return times;
     }
 }

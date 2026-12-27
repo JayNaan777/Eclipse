@@ -254,6 +254,7 @@ enum Widget {
 
     /** Gives back the word about your best time. */
     private static String timed(String boss, long took) {
+        if (took < KillTimes.LEAST) return "";
         String record = KILLS.add(boss, took);
         if (Eclipse.CONFIG.on("kill_messages", true)) PriceCheck.say(Minecraft.getInstance(), boss + " took " + SlayerTimer.time(took) + (record.isEmpty() ? "" : ", " + record));
         return record;

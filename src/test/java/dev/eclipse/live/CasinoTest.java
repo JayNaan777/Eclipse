@@ -19,17 +19,14 @@ class CasinoTest {
 
     @Test
     void readsTheSpinButton() {
-        assertEquals(124_197_171, Casino.price(List.of("Spin", "", "Bet: 124,197,171 Coins", "Win up to 5,000x", "Click to spin!")));
-        assertEquals(500_000, Casino.price(List.of("SPIN", "500K")));
-        assertEquals(500_000, Casino.price(List.of("Spin (500,000)")));
-        assertEquals(2_000_000, Casino.price(List.of("Spin", "Credit: 38B Coins", "Page 1/144", "2M Coins")));
-        assertEquals(0, Casino.price(List.of("Spin", "Bet: 500K Coins", "Free Spins: 7")));
-        assertEquals(500_000, Casino.price(List.of("Spin", "3 hats give 10 free spins", "Costs", "500K Coins")));
-        assertEquals(-1, Casino.price(List.of("Spin", "Returns 0.75x", "RTP 96%")));
-        assertTrue(Casino.isSpin(List.of("SPIN")));
-        assertFalse(Casino.isSpin(List.of("Auto Spin")));
-        assertFalse(Casino.isSpin(List.of("Buy Free Spins")));
-        assertFalse(Casino.isSpin(List.of("Spinning...")));
+        assertEquals(500_000, Casino.price(List.of("SPIN", "500,000 Coins")));
+        assertEquals(124_197_171, Casino.price(List.of("SPIN", "124,197,171 Coins")));
+        assertEquals(0, Casino.price(List.of("SPIN", "Free spin")));
+        assertEquals(-1, Casino.price(List.of("SPIN")));
+        assertTrue(Casino.isSpin(List.of("SPIN", "500,000 Coins")));
+        assertFalse(Casino.isSpin(List.of("SPIN", "500 Bits")));
+        assertFalse(Casino.isSpin(List.of("QUICK SPIN", "Huff N' Even More Puff")));
+        assertFalse(Casino.isSpin(List.of("Price per spin: 500,000", "1 credits x 500,000 Coins")));
     }
 
     @Test

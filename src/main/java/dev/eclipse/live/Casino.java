@@ -19,14 +19,8 @@ final class Casino {
     /** The tile goes away this long after the last spin. */
     private static final long QUIET = 600_000;
     private static final Pattern WIN = Pattern.compile("(?i)\\W*huff n\\b.*?\\bpuff[^\\w-]+([\\d,.]*\\d ?[kmb]?) coins?\\b.*");
-    private static final Pattern SPIN = Pattern.compile("(?i)^(?!.*\\bauto).*\\bspin\\b");
-    private static final Pattern FREE = Pattern.compile("(?i)\\bfree (?:spins?|games?)\\b\\D*[1-9]");
-    /** Not "0.75x", "5%" or "1/144". */
-    private static final Pattern NUMBER = Pattern.compile("(?<![\\w.,/])\\d[\\d,]*+(?:\\.\\d++)?+[kKmMbB]?+(?![\\w%/])");
-    private static final Pattern OTHER = Pattern.compile("(?i)\\b(?:balance|purse|credits?|win|won|jackpot)\\b");
-    /** Where the price can be, the surest first. */
-    private static final List<Pattern> PRICED = List.of(Pattern.compile("(?i)\\b(?:cost|bet|price|wager|stake)\\b"), Pattern.compile("(?i)\\bcoins?\\b"), Pattern.compile(""));
-
+    /** Below the word SPIN, such as "500,000 Coins". */
+    private static final Pattern PRICE = Pattern.compile("(?i)(?:.* )?(\\d[\\d,.]*[kmb]?) coins?\\b.*");
     private static final int LOG = 120;
 
     /** What happened and how it was counted, for "Copy server text". */
@@ -122,17 +116,16 @@ final class Casino {
         return lines;
     }
 
+    /** Not QUICK SPIN, which only hurries the reels, and not a spin for bits. */
     static boolean isSpin(List<String> lines) {
-        return SPIN.matcher(lines.getFirst()).find() || lines.stream().anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("click to spin"));
+        return lines.getFirst().equalsIgnoreCase("spin") && lines.stream().noneMatch(line -> line.toLowerCase(Locale.ROOT).matches(".*\\bbits?\\b.*"));
     }
 
     /** What the button says a spin costs, 0 when it is free, or less than 0 when it does not say. */
     static double price(List<String> lines) {
-        if (lines.stream().anyMatch(line -> FREE.matcher(line).find())) return 0;
-        for (Pattern sure : PRICED) for (String line : lines) {
-            if (!sure.matcher(line).find() || OTHER.matcher(line).find()) continue;
-            Matcher number = NUMBER.matcher(line);
-            if (number.find()) return Text.amount(number.group());
+        for (String line : lines) {
+            Matcher found = PRICE.matcher(line);
+            if (found.matches()) return Text.amount(found.group(1));
         }
         return lines.stream().anyMatch(line -> line.toLowerCase(Locale.ROOT).contains("free")) ? 0 : -1;
     }
