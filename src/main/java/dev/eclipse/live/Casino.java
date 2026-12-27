@@ -1,6 +1,5 @@
 package dev.eclipse.live;
 
-import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -76,7 +75,7 @@ final class Casino {
             return;
         }
         // shortcut: a click while the reels still turn is told from a new spin only by the time, raise the setting if spins are counted twice
-        if (clicked != 0 && now - clicked < Eclipse.CONFIG.number("casino.pause", 0.5f) * 1000) {
+        if (clicked != 0 && now - clicked < Settings.number("casino.pause", 0.5f) * 1000) {
             log(now, "click too soon");
             return;
         }

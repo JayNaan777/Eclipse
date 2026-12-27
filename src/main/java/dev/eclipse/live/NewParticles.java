@@ -1,5 +1,7 @@
 package dev.eclipse.live;
 
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +22,17 @@ final class NewParticles {
     /** Where the server put it. */
     record Mote(Kind kind, Vec3 at) {}
 
+    /** Asked for thousands of particles on every tick, where plain reflection is far too slow. */
+    private static final VarHandle AGE;
+
+    static {
+        try {
+            AGE = MethodHandles.privateLookupIn(Particle.class, MethodHandles.lookup()).findVarHandle(Particle.class, "age", int.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
     private NewParticles() {}
 
     /** Those that are at most this many ticks old. */
@@ -28,7 +41,7 @@ final class NewParticles {
         for (Object group : ((Map<?, ?>) ServerText.read(ParticleEngine.class, "particles", mc.particleEngine)).values()) {
             for (Object made : ((ParticleGroup<?>) group).getAll()) {
                 Kind kind = made.getClass() == PortalParticle.class ? Kind.PORTAL : made.getClass() == SpellParticle.class ? Kind.WITCH : made.getClass() == FlyTowardsPositionParticle.class ? Kind.ENCHANT : null;
-                if (kind == null || (int) ServerText.read(Particle.class, "age", made) > age) continue;
+                if (kind == null || (int) AGE.get((Particle) made) > age) continue;
                 // Witch particles only drift a little, the others know where they started.
                 Class<?> type = kind == Kind.WITCH ? Particle.class : made.getClass();
                 String start = kind == Kind.WITCH ? "" : "Start";

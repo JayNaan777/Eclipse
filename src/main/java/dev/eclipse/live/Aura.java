@@ -18,7 +18,7 @@ final class Aura {
         Shade shade = Shade.named(Eclipse.CONFIG.get("aura.colour", ""));
         Vec3 feet = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
         // The Player size module only changes how you look, so the game does not know it.
-        double size = Eclipse.CONFIG.on("player_size", false) ? Eclipse.CONFIG.number("player_size.size", 75) / 100 : 1;
+        double size = Eclipse.CONFIG.on("player_size", false) ? Settings.number("player_size.size", 75) / 100 : 1;
         double turn = System.nanoTime() / 1e9 / TURN_SECONDS % 1;
         try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
             for (int i = 0; i < LIGHTS; i++) {

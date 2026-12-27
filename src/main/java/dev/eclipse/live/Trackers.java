@@ -515,8 +515,8 @@ final class Trackers {
             save();
         }
         Widget.CATALOG.want();
-        Kind kind = Widget.TRACKER.shown() ? current(now, (long) (Eclipse.CONFIG.number("tracker.quiet", 5) * 60_000)) : null;
-        text = kind == null ? "" : text(kind, isTotal(), Trackers::price, Math.round(Eclipse.CONFIG.number("tracker.drops", 5)));
+        Kind kind = Widget.TRACKER.shown() ? current(now, (long) (Settings.number("tracker.quiet", 5) * 60_000)) : null;
+        text = kind == null ? "" : text(kind, isTotal(), Trackers::price, Math.round(Settings.number("tracker.drops", 5)));
         return text;
     }
 

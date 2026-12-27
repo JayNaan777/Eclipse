@@ -1,6 +1,5 @@
 package dev.eclipse.live;
 
-import dev.eclipse.Eclipse;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collections;
@@ -43,7 +42,7 @@ final class ChatStacks {
     @SuppressWarnings("unchecked")
     void stack(ChatComponent chat, List<GuiMessage> fresh) {
         List<GuiMessage> history = ChatTabs.history(chat);
-        if (!merge(history, fresh, Eclipse.CONFIG.number("chat_stacking.seconds", 60) * 20)) return;
+        if (!merge(history, fresh, Settings.number("chat_stacking.seconds", 60) * 20)) return;
         try {
             // Only the newest lines are made again. All of them would take long, and some mods keep thousands.
             made.addAll(fresh);

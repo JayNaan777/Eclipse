@@ -19,7 +19,7 @@ final class Zealots {
     /** Living ones near you, and whether they are special. */
     private final Map<LivingEntity, Boolean> alive = new HashMap<>();
     private int kills;
-    private int since = Math.round(Eclipse.CONFIG.number(SINCE, 0));
+    private int since = Math.round(Settings.number(SINCE, 0));
     private long last;
     private int ticks;
 

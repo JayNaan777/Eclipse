@@ -31,7 +31,7 @@ final class MobBoxes {
         if (!crypts && !seraph) return;
         zombies = new ArrayList<>();
         heads = new ArrayList<>();
-        float range = Eclipse.CONFIG.number("crypt_zombies.range", 30);
+        float range = Settings.number("crypt_zombies.range", 30);
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (crypts && entity instanceof Zombie zombie && zombie.isAlive() && zombie.distanceToSqr(mc.player) < range * range) zombies.add(entity);
             if (seraph && isHead(entity)) heads.add(entity);

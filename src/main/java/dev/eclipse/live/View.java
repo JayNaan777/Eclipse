@@ -52,7 +52,7 @@ final class View {
 
     float distance(float normal) {
         // Minecraft's 4 blocks, already scaled for the player's size.
-        return Eclipse.CONFIG.on("camera", false) ? normal * Eclipse.CONFIG.number("camera.distance", 4) / 4 : normal;
+        return Eclipse.CONFIG.on("camera", false) ? normal * Settings.number("camera.distance", 4) / 4 : normal;
     }
 
     boolean stopsAtWalls() {
@@ -92,7 +92,7 @@ final class View {
 
     boolean shows(Entity entity) {
         if (!(entity instanceof Player) || entity == mc.player || mc.player == null || !Eclipse.CONFIG.on("hide_players", false)) return true;
-        float range = Eclipse.CONFIG.number("hide_players.range", 2);
+        float range = Settings.number("hide_players.range", 2);
         return entity.distanceToSqr(mc.player) > range * range;
     }
 
@@ -106,7 +106,7 @@ final class View {
             state.wornHeadType = null;
         }
         if (wanted("player_size", player)) {
-            float size = Eclipse.CONFIG.number("player_size.size", 75) / 100;
+            float size = Settings.number("player_size.size", 75) / 100;
             state.scale *= size;
             state.shadowRadius *= size;
             if (state.nameTagAttachment != null) state.nameTagAttachment = state.nameTagAttachment.scale(size);

@@ -44,7 +44,7 @@ final class HudScreen extends Screen {
     }
 
     private static int size() {
-        return (int) SIZES.fit(Eclipse.CONFIG.number("hud.grid.size", 20));
+        return (int) SIZES.fit(Settings.number("hud.grid.size", 20));
     }
 
     private static Component gridLabel() {

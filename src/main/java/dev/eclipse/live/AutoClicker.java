@@ -44,7 +44,7 @@ final class AutoClicker {
 
     private static float click(KeyMapping key, float due, boolean wanted) {
         if (!wanted || !key.isDown()) return 0;
-        due += perTick(Eclipse.CONFIG.number("auto_clicker.cps", 8));
+        due += perTick(Settings.number("auto_clicker.cps", 8));
         for (; due >= 1; due--) KeyMapping.click(InputConstants.getKey(key.saveString()));
         // Never quite 0 while it is held.
         return Math.max(due, 0.001f);

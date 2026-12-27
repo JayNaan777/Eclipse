@@ -26,7 +26,7 @@ final class Supplies {
     void tick(Minecraft mc) {
         if (ticks++ % EVERY != 0 || !Eclipse.CONFIG.on("supplies", true)) return;
         int arrows = Widget.INFO.arrows();
-        int few = (int) Eclipse.CONFIG.number("supplies.arrows", 64);
+        int few = (int) Settings.number("supplies.arrows", 64);
         // Only on the way down, so a bow you just started to use says nothing.
         if (arrows < before && arrows <= few && before > few) warn(mc, arrows == 0 ? "No arrows left" : arrows + " arrows left");
         before = arrows;

@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
@@ -129,6 +130,8 @@ enum Widget {
     private boolean here = true;
     /** For tiles with more than one line, which go under the label. */
     private List<String> lines = List.of();
+    /** Before scaling. Measured once per tick, not in every frame. */
+    private int wide;
     int width = 1;
     int height = HEIGHT;
 
@@ -159,13 +162,15 @@ enum Widget {
 
     void tick(Minecraft mc) {
         value = source.apply(mc);
+        if (!shown()) return;
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
         lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
-        background = Math.round(Math.clamp(Eclipse.CONFIG.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
-        scale = Math.clamp(Eclipse.CONFIG.number(key + ".size", 100) / 100, 0.5f, 2f);
-        width = Math.round(fullWidth(mc) * scale);
+        background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
+        scale = Math.clamp(Settings.number(key + ".size", 100) / 100, 0.5f, 2f);
+        wide = fullWidth(mc);
+        width = Math.round(wide * scale);
         height = Math.round(fullHeight() * scale);
     }
 
@@ -183,11 +188,11 @@ enum Widget {
 
     /** Saved as a share of the free space, so tiles stay on screen at any size. */
     int x(int screenWidth) {
-        return MARGIN + Math.round(Eclipse.CONFIG.number(key + ".x", defaultX) * (screenWidth - width - 2 * MARGIN));
+        return MARGIN + Math.round(Settings.number(key + ".x", defaultX) * (screenWidth - width - 2 * MARGIN));
     }
 
     int y(int screenHeight) {
-        return MARGIN + Math.round(Eclipse.CONFIG.number(key + ".y", defaultY) * (screenHeight - height - 2 * MARGIN));
+        return MARGIN + Math.round(Settings.number(key + ".y", defaultY) * (screenHeight - height - 2 * MARGIN));
     }
 
     void moveTo(double x, double y, int screenWidth, int screenHeight) {
@@ -204,7 +209,7 @@ enum Widget {
         g.pose().pushMatrix();
         g.pose().translate(x(g.guiWidth()), y(g.guiHeight()));
         g.pose().scale(scale);
-        int width = fullWidth(mc);
+        int width = wide;
         int height = fullHeight();
         int from = 0xFF000000 | shade.from;
         int to = 0xFF000000 | shade.to;
@@ -331,11 +336,22 @@ enum Widget {
         return "%d:%02d h".formatted(minutes / 60, minutes % 60);
     }
 
+    private static GuiMessage chatLast;
+    private static ChatTabs.Tab chatTab;
+
     /** The newest messages of one chat, so they do not get lost between the others. */
     private static String secondChat(Minecraft mc) {
-        if (!SECOND_CHAT.shown()) return "";
+        if (!SECOND_CHAT.shown()) {
+            chatTab = null;
+            return "";
+        }
         ChatTabs.Tab tab = ChatTabs.Tab.valueOf(Eclipse.CONFIG.get("hud.second_chat.shows", "Party").toUpperCase(Locale.ROOT));
-        List<String> newest = ChatTabs.history(mc.gui.getChat()).stream().map(message -> Text.uncoloured(message.content().getString())).filter(tab::shows)
+        List<GuiMessage> history = ChatTabs.history(mc.gui.getChat());
+        GuiMessage last = history.isEmpty() ? null : history.getFirst();
+        if (last == chatLast && tab == chatTab) return SECOND_CHAT.value;
+        chatLast = last;
+        chatTab = tab;
+        List<String> newest = history.stream().map(message -> Text.uncoloured(message.content().getString())).filter(tab::shows)
             .limit(CHAT_LINES).map(text -> mc.font.plainSubstrByWidth(text.replace('\n', ' '), CHAT_WIDTH)).toList();
         return String.join("\n", newest.reversed());
     }

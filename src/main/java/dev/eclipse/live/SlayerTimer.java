@@ -16,6 +16,10 @@ final class SlayerTimer {
     // The bosses of DragSim's three slayers. The strongest have no number.
     private static final Pattern NAME = Pattern.compile("(?m)^[^\\w\\n]*((?:revenant horror|atoned horror|voidgloom seraph|riftborn seraph|voidbound|umbral wyrmling|dreadfang drake|abyssal harbinger|endermauler|nihil)[a-z, ]*)$");
 
+    /** The last question and its answer, because the sidebar stays the same for a long time. */
+    private static String asked = "";
+    private static String named = "";
+
     private Phase phase = Phase.NONE;
     private long since;
     private long lastSeen;
@@ -92,6 +96,14 @@ final class SlayerTimer {
 
     /** The slayer boss in the sidebar, such as "Voidgloom Seraph IV", or an empty text. */
     static String name(String sidebar) {
+        if (!sidebar.equals(asked)) {
+            named = find(sidebar);
+            asked = sidebar;
+        }
+        return named;
+    }
+
+    private static String find(String sidebar) {
         Matcher found = NAME.matcher(sidebar);
         if (!found.find()) return "";
         String upper = Pattern.compile("\\b[a-z]").matcher(found.group(1).strip()).replaceAll(letter -> letter.group().toUpperCase(Locale.ROOT));

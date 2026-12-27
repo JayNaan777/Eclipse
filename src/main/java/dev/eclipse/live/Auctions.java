@@ -48,7 +48,7 @@ final class Auctions {
             offered = null;
             return;
         }
-        for (String line : bargains(Widget.MARKET.data(), Eclipse.CONFIG.number("bargains.percent", 30), Eclipse.CONFIG.number("deal_alert.least", 10_000_000), mc.getUser().getName())) {
+        for (String line : bargains(Widget.MARKET.data(), Settings.number("bargains.percent", 30), Settings.number("deal_alert.least", 10_000_000), mc.getUser().getName())) {
             alerts.show(Component.literal(line).withColor(0x55FF55));
             ChatAlerts.play(mc, "deal_alert.sound", "Pling");
             PriceCheck.say(mc, "Deal: " + line + ".");

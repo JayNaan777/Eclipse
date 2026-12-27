@@ -18,7 +18,7 @@ final class RiftTime {
 
     void tick(Minecraft mc, ChatAlerts alerts) {
         long now = System.nanoTime() / 1_000_000;
-        int low = (int) Eclipse.CONFIG.number("rift_alert.seconds", 30);
+        int low = (int) Settings.number("rift_alert.seconds", 30);
         boolean news = false;
         for (var bar : BossTimer.bars(mc)) news |= read(Text.uncoloured(bar.getName().getString()), low, now);
         if (!news || !Eclipse.CONFIG.on("rift_alert", true)) return;

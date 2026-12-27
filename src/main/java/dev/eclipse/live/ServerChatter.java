@@ -49,7 +49,7 @@ enum ServerChatter {
     static int chosen() {
         int bits = 0;
         for (ServerChatter kind : values()) if (kind.hidden()) bits |= 1 << kind.ordinal();
-        if (Eclipse.CONFIG.on("hide_chatter", false) && Eclipse.CONFIG.get(ROLLS.key, "").equals("Close ones")) bits |= CLOSE | (int) Eclipse.CONFIG.number("hide_chatter.close", 3) << 16;
+        if (Eclipse.CONFIG.on("hide_chatter", false) && Eclipse.CONFIG.get(ROLLS.key, "").equals("Close ones")) bits |= CLOSE | (int) Settings.number("hide_chatter.close", 3) << 16;
         return bits;
     }
 

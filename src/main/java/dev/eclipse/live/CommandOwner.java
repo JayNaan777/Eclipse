@@ -21,9 +21,15 @@ final class CommandOwner {
 
     private CommandOwner() {}
 
-    /** Again and again, because the server sends its list anew when you change worlds. */
+    /** The list of commands and the phrases that were last gone through. */
+    private static Object cleaned;
+    private static Object phrases;
+
+    /** The server sends its list anew when you change worlds. */
     static void hide(Minecraft mc) {
-        if (mc.getConnection() == null || HIDDEN.phrases().isEmpty()) return;
+        if (mc.getConnection() == null || mc.getConnection().getCommands() == cleaned && HIDDEN.phrases() == phrases) return;
+        cleaned = mc.getConnection().getCommands();
+        phrases = HIDDEN.phrases();
         mc.getConnection().getCommands().getRoot().getChildren().removeIf(node -> isHidden(node.getName()));
     }
 

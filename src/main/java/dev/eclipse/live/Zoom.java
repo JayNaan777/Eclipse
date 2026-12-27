@@ -14,7 +14,7 @@ final class Zoom {
 
     void tick(Minecraft mc) {
         boolean held = mc.player != null && mc.screen == null && Eclipse.CONFIG.on("zoom", false) && Keys.down(mc, "zoom.key", "C");
-        wanted = held ? Math.clamp(Eclipse.CONFIG.number("zoom.times", 4), 1, 20) : 1;
+        wanted = held ? Math.clamp(Settings.number("zoom.times", 4), 1, 20) : 1;
     }
 
     /** Every frame. */

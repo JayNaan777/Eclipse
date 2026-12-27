@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
@@ -100,12 +101,23 @@ final class ServerText {
         return text.toString();
     }
 
+    /** Looking one up takes far longer than reading it, and some are read for every particle. */
+    private static final Map<Class<?>, Map<String, Field>> FIELDS = new ConcurrentHashMap<>();
+
     // Reflection, because a mixin accessor could not be updated live.
     static Object read(Class<?> type, String name, Object from) {
         try {
+            return FIELDS.computeIfAbsent(type, found -> new ConcurrentHashMap<>()).computeIfAbsent(name, found -> field(type, name)).get(from);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Field field(Class<?> type, String name) {
+        try {
             Field field = type.getDeclaredField(name);
             field.setAccessible(true);
-            return field.get(from);
+            return field;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

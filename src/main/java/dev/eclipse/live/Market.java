@@ -132,12 +132,12 @@ final class Market {
     /** What pays when you buy with an order and sell with an offer. */
     final TextList flips = new Finds(() -> flips(data.bazaar), "Open");
     /** What is in the auction house for much less than it sells for. */
-    final TextList deals = new Finds(() -> deals(data, Eclipse.CONFIG.number("bargains.percent", 30)), "Open");
+    final TextList deals = new Finds(() -> deals(data, Settings.number("bargains.percent", 30)), "Open");
 
     /** Whether there is something new. */
     boolean tick(Minecraft mc, long now, boolean urgent) {
         if (!urgent && !Eclipse.CONFIG.on("market_prices", true) || !isDragSim(mc)) return false;
-        long every = urgent ? (long) (Eclipse.CONFIG.number("bazaar.every", 60) * 1000) : SLOW;
+        long every = urgent ? (long) (Settings.number("bazaar.every", 60) * 1000) : SLOW;
         if (now >= next || next - now > every) {
             next = now + every;
             ask();
