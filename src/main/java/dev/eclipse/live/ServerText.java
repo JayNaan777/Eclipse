@@ -57,6 +57,7 @@ final class ServerText {
     String collect(Minecraft mc) {
         Map<String, List<String>> parts = new LinkedHashMap<>();
         parts.put("Eclipse", List.of("Live updates: " + DevMode.status));
+        parts.put("Slow parts", LiveMod.SLOW.entrySet().stream().map(part -> part.getKey() + ": " + part.getValue().times() + " times, " + part.getValue().most() + " ms at most").toList());
         parts.put("Sidebar", ServerInfo.sidebar(mc));
         List<String> tab = new ArrayList<>();
         if (mc.getConnection() != null) mc.getConnection().getListedOnlinePlayers().stream().map(player -> player.getTabListDisplayName())

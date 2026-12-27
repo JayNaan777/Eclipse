@@ -127,6 +127,16 @@ final class ChatTabs {
         return false;
     }
 
+    /** Whether the tab, the search and the hidden phrases let it through. */
+    @SuppressWarnings("unchecked")
+    static boolean shows(ChatComponent chat, GuiMessage message) {
+        try {
+            return ((Predicate<GuiMessage>) CURRENT_FILTER.get(chat)).test(message);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** Newest first. */
     @SuppressWarnings("unchecked")
     static List<GuiMessage> history(ChatComponent chat) {

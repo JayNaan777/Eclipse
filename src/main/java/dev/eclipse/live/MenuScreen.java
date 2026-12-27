@@ -343,6 +343,8 @@ final class MenuScreen extends Screen {
             new Module(Category.SHORTCUTS, "Quick forge", "Your last picks beside the forge menu", "quick_forge", true),
             new Module(Category.SHORTCUTS, "Forge timers", "Sets timers when you open the forge", "forge_timers", true),
             new Module(Category.ALERTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
+            new Module(Category.COMBAT, "Scythe pause", "Frozen and Glacial Scythe shoot only when they can", "scythe_pause", true,
+                new Option("Time between shots", "scythe_pause.seconds", " s", "0.1", ScythePause.STEPS)),
             new Module(Category.COMBAT, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
                 new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, 20, 1)),
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
