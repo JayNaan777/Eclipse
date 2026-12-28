@@ -23,6 +23,14 @@ final class MiningTest {
     }
 
     @Test
+    void findsTheNodeUnderACloud() {
+        BlockPos node = new BlockPos(-563, 99, -278);
+        assertEquals(node, EndNodes.under(new Vec3(-562.5, 100.1, -277.5)));
+        assertEquals(node, EndNodes.under(new Vec3(-562.9, 100.5, -277.1)));
+        assertEquals(node, EndNodes.under(new Vec3(-562.1, 99.7, -277.9)));
+    }
+
+    @Test
     void learnsAndForgets() {
         MiningSpread.Seen seen = new MiningSpread.Seen();
         seen.add(true);
