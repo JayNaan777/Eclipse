@@ -19,6 +19,7 @@ final class ServerInfo {
     private static final Pattern AREA_LISTED = Pattern.compile("(?i)\\W*area: (.+)");
     private static final Pattern PURSE = Pattern.compile("(?i)[^\\w]*(?:purse|piggy|coins)\\s*[:»]?\\s*([\\d,.]*\\d(?:[kmb]\\b)?)");
     private static final Pattern PROTECTOR = Pattern.compile("(?i)\\W*(?:end ?stone )?protector: (.+)");
+    private static final Pattern PET = Pattern.compile("(?i)\\W*pet: (.+)");
     private static final Pattern CARROT = Pattern.compile("(?i)carrot buff:\\s*(.+)");
     private static final Pattern BOOSTER_LISTED = Pattern.compile("(?i)\\W*([a-z0-9_\\- ]+?booster\\s+(?:\\d+\\s*[dhms]\\s*)+)");
     private static final Pattern BOOSTER = Pattern.compile("(?i)booster:\\s*+(?!none)(.+)");
@@ -39,6 +40,7 @@ final class ServerInfo {
     private String area = "";
     private String purse = "";
     private String carrot = "";
+    private String pet = "";
 
     void tick(Minecraft mc) {
         if (ticks++ % EVERY != 0) return;
@@ -87,6 +89,11 @@ final class ServerInfo {
         return arrows;
     }
 
+    /** "None", or an empty text when the sidebar does not say it. */
+    String pet() {
+        return pet;
+    }
+
     String carrot() {
         return carrot;
     }
@@ -114,6 +121,7 @@ final class ServerInfo {
         area = first(lines, AREA);
         purse = first(lines, PURSE);
         carrot = first(lines, CARROT);
+        pet = first(lines, PET);
         cleanSidebar = lines.stream().map(Text::clean).collect(Collectors.joining("\n"));
     }
 

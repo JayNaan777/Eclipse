@@ -59,6 +59,7 @@ final class ChatAlerts {
             Widget.BAZAAR.chat(mc, plain, this);
             Widget.CASINO_GAME.chat(plain, Text.amount(Widget.INFO.purse()), now);
             Widget.COOLDOWNS.chat(plain, now);
+            Widget.petChat(plain);
             Widget.TRACKERS.chat(text, mc.getUser().getName(), SlayerTimer.name(Widget.INFO.sidebar()), Math.round(Settings.number("tracker.discount", 0)), now);
             Widget.DISTURBED_FORMS.chat(plain, now);
             ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) ? ChatTimers.of(plain) : null;
@@ -100,8 +101,10 @@ final class ChatAlerts {
                 if (!film && !unwanted) popup.drop(text, now);
                 dropLog.drop(text, System.currentTimeMillis());
             }
-            if (Eclipse.CONFIG.on("loot_alerts", true) && isLoot(text) && !unwanted) {
-                double worth = Widget.PRICES.of(Prices.name(DropLog.item(text)));
+            double worth = isLoot(text) ? Widget.PRICES.of(Prices.name(DropLog.item(text))) : 0;
+            // One without a known price can be the best of all.
+            boolean cheap = worth > 0 && worth < Settings.number("loot_alerts.least", 0) * 1_000_000;
+            if (Eclipse.CONFIG.on("loot_alerts", true) && isLoot(text) && !unwanted && !cheap) {
                 show(worth <= 0 ? message.content() : message.content().copy().append(Component.literal(" " + Market.coins(worth)).withColor(0xFFC46B)));
                 play(mc, "loot_alerts.sound", "Level up");
             } else if (own.in(text)) {

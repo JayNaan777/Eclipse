@@ -1,0 +1,35 @@
+package dev.eclipse.live;
+
+import dev.eclipse.Eclipse;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+/** Saves files one after the other beside the game, which would otherwise stand still for the disk and the virus scanner. */
+final class Disk {
+    // The thread ends when it is idle, so that a live update can leave these classes behind.
+    static final ThreadPoolExecutor WRITER = new ThreadPoolExecutor(0, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), Thread.ofPlatform().daemon().name("Eclipse saves").factory());
+
+    private Disk() {}
+
+    static void write(Path file, String text) {
+        WRITER.execute(() -> {
+            try {
+                now(file, text);
+            } catch (IOException e) {
+                Eclipse.LOG.error("Could not save {}", file, e);
+            }
+        });
+    }
+
+    /** In one go, so a crash cannot leave half a file. */
+    static void now(Path file, String text) throws IOException {
+        Path half = file.resolveSibling(file.getFileName() + ".new");
+        Files.writeString(half, text);
+        Files.move(half, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+}

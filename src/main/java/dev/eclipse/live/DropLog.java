@@ -76,11 +76,7 @@ final class DropLog implements TextList {
     }
 
     private void save() {
-        try {
-            Files.writeString(file, drops.stream().map(drop -> drop.time + " " + drop.item).collect(Collectors.joining("\n")));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the rare drops", e);
-        }
+        Disk.write(file, drops.stream().map(drop -> drop.time + " " + drop.item).collect(Collectors.joining("\n")));
     }
 
     private List<Drop> load() {

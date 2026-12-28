@@ -7,7 +7,7 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines.
 
-The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
+The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Magic Find and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
 
 The Ping tile measures how long the server takes to answer, every two seconds.
 
@@ -105,7 +105,9 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Auto clicker** clicks while you hold the mouse button, but not while you mine a block. It is off until you switch it on. It plays for you, so make sure your server allows it.
 
-**Slot lock:** point at a slot of your own inventory and press L. Items in it cannot be moved, swapped or dropped until you press L again. **Armor guard** does the same for the armor you wear, and **Offhand guard** blocks the key that swaps your hands. The armor guard does not stop a right-click with armor in your hand.
+**Sneak to swap armor** keeps a right-click with armor in your hand from putting it on unless you sneak.
+
+**Slot lock:** point at a slot of your own inventory and press L. Items in it cannot be moved, swapped or dropped until you press L again. **Armor guard** does the same for the armor you wear, and **Offhand guard** blocks the key that swaps your hands.
 
 **Etherwarp outline** marks the block you would land on while you sneak: green when there is room, red when not.
 

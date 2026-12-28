@@ -41,6 +41,7 @@ final class TrackerScreen extends Screen {
                 first = 0;
             }).active = each != kind;
         }
+        button("Copy", left() + 4 * 81, 42, 77, asked -> minecraft.keyboardHandler.setClipboard(copied()));
         int x = left();
         button("Show: " + (Trackers.isTotal() ? "All time" : "Session"), x, 64, 98, asked -> next(Trackers.TIME, Trackers.TIMES));
         button("Prices: " + Eclipse.CONFIG.get(Trackers.PRICES, Trackers.MARKETS.getFirst()), x + 101, 64, 98, asked -> next(Trackers.PRICES, Trackers.MARKETS));
@@ -59,6 +60,11 @@ final class TrackerScreen extends Screen {
             press.accept(asked);
             rebuildWidgets();
         }).bounds(x, y, wide, 18).build());
+    }
+
+    /** To send to someone, without the colours. */
+    private static String copied() {
+        return "Profit tracker, " + Text.uncoloured(Widget.TRACKERS.text(kind, Trackers.isTotal(), Trackers::price, Integer.MAX_VALUE));
     }
 
     private int left() {
@@ -109,7 +115,10 @@ final class TrackerScreen extends Screen {
             int y = TABLE + (i - first) * ROW;
             g.fill(x, y, x + 401, y + ROW - 1, 0x80101018);
             g.item(Widget.CATALOG.stack(item), x + 2, y);
-            g.text(font, "%,dx ".formatted(count) + Widget.CATALOG.title(item), x + 24, y + 5, -1);
+            int since = kind == Trackers.Kind.MINING ? -1 : stats.since(item);
+            String ago = since < 1 ? "" : "%,d".formatted(since) + (kind == Trackers.Kind.CACHES ? since == 1 ? " cache ago" : " caches ago" : since == 1 ? " kill ago" : " kills ago");
+            right(g, ago, x + 245, y + 5, GREY);
+            g.text(font, font.plainSubstrByWidth("%,dx ".formatted(count) + Widget.CATALOG.title(item), 215 - font.width(ago)), x + 24, y + 5, -1);
             right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
             right(g, each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, GOLD);
         }

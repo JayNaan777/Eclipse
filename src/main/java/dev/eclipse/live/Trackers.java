@@ -91,6 +91,8 @@ final class Trackers {
         /** Milliseconds, without breaks. */
         long active;
         Map<String, Long> drops = new HashMap<>();
+        /** How many kills there were when it last dropped. */
+        Map<String, Integer> dropped = new HashMap<>();
         /** Eyes and goop you placed. */
         Map<String, Long> costs = new HashMap<>();
 
@@ -114,6 +116,11 @@ final class Trackers {
         List<Map.Entry<String, Long>> best(ToDoubleFunction<String> price) {
             Map<String, Double> worth = drops.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, item -> price.applyAsDouble(item.getKey()) * item.getValue()));
             return drops.entrySet().stream().sorted(Comparator.comparingDouble((Map.Entry<String, Long> item) -> -worth.get(item.getKey())).thenComparing(Map.Entry.comparingByKey())).toList();
+        }
+
+        /** Kills since the last one, or -1 when that was not counted yet. */
+        int since(String item) {
+            return dropped.containsKey(item) ? kills - dropped.get(item) : -1;
         }
 
         /** Before a minute, one drop would look like a fortune per hour. */
@@ -464,7 +471,10 @@ final class Trackers {
     }
 
     private void add(Kind kind, String item, long count) {
-        both(kind).forEach(stats -> stats.drops.merge(item, count, Long::sum));
+        both(kind).forEach(stats -> {
+            stats.drops.merge(item, count, Long::sum);
+            stats.dropped.put(item, stats.kills);
+        });
         changed = true;
     }
 
@@ -547,14 +557,7 @@ final class Trackers {
     private void save() {
         changed = false;
         if (file == null) return;
-        try {
-            // In one go, so a crash cannot leave half a file.
-            Path half = file.resolveSibling(file.getFileName() + ".new");
-            Files.writeString(half, GSON.toJson(saved));
-            Files.move(half, file, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the profit trackers", e);
-        }
+        Disk.write(file, GSON.toJson(saved));
     }
 
     static Saved load(Path file, long start) {

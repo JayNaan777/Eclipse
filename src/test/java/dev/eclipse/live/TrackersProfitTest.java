@@ -10,6 +10,7 @@ import dev.eclipse.live.Trackers.Kind;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -140,6 +141,18 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void countsKillsSinceADrop() {
+        trackers.killed(Kind.ZEALOTS, 1, 0);
+        trackers.pickedUp("Summoning Eye", 1, 100);
+        assertEquals(0, trackers.stats(Kind.ZEALOTS, true).since("summoning eye"));
+        trackers.killed(Kind.ZEALOTS, 7, 20_000);
+        assertEquals(7, trackers.stats(Kind.ZEALOTS, true).since("summoning eye"));
+        assertEquals(-1, trackers.stats(Kind.ZEALOTS, true).since("golden eye"));
+        // A file from before this was counted.
+        assertEquals(-1, Trackers.parse("{'start':1,'session':{},'total':{'ZEALOTS':{'kills':3,'drops':{'golden eye':1}}}}", 1).total().get(Kind.ZEALOTS).since("golden eye"));
+    }
+
+    @Test
     void aNewSessionKeepsAllTime(@TempDir Path folder) {
         Path file = folder.resolve("profit.json");
         trackers = new Trackers(file, List::of);
@@ -149,6 +162,7 @@ final class TrackersProfitTest {
         assertEquals(3, trackers.stats(Kind.ZEALOTS, true).kills);
         trackers.killed(Kind.ZEALOTS, 1, 10_000);
         trackers.resetSession(Kind.MINING);
+        CompletableFuture.runAsync(() -> { }, Disk.WRITER).join();
         // The same start of the game, as after a live update.
         assertEquals(1, new Trackers(file, List::of).stats(Kind.ZEALOTS, false).kills);
         assertEquals(4, Trackers.load(file, 1).total().get(Kind.ZEALOTS).kills);

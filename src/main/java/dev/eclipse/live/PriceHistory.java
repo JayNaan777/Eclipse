@@ -79,11 +79,7 @@ final class PriceHistory {
     }
 
     void save() {
-        try {
-            Files.writeString(file, GSON.toJson(items));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the price history", e);
-        }
+        Disk.write(file, GSON.toJson(items));
     }
 
     private Map<String, TreeMap<Long, Double>> load() {
