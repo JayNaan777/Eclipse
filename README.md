@@ -149,7 +149,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **AFK games** adds ten games beside the menu of `/afk`: Block Miner, Dungeon Run, Flappy Phantom, Slots, Blackjack, Poker, Roulette, Higher or Lower, Creeper Mines and Rocket. They are played for chips that exist only in Eclipse. Esc goes back to the list.
 
-**Command keys** give a key a command: type the command, click the button on its right and press the key or an extra mouse button. Escape keeps the old key. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `/pc {pos}`.
+**Command keys** give a key a command: type the command into the empty line, click **Set key** and press the key or an extra mouse button. The other way round works too. Escape keeps the old key. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `/pc {pos}`.
 
 **Drop scenes** plays a short film for the rarest drops. Each one has its own: ash becomes a phoenix and falls apart into ash again, a scythe blade breaks out of the Atoned Horror's axe while you fight, a Scatha runs into a lasso, end crystals bring a dragon back to life. The items and pets have their real textures: heads as on Hypixel and DragSim, and everything else as your resource packs draw it. The scythe blade and the Shard of the Shredded are seen through your own eyes. **Length** sets how many seconds a film may take, 4.5 at first. You can play every film from the menu at any time.
 
