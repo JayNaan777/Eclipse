@@ -18,14 +18,14 @@ import net.minecraft.sounds.SoundEvents;
 final class ScathaScene extends Film {
     private static final int TUNNELS = 6;
     /** When it comes into each tunnel. In the last one it is caught. */
-    private static final float[] PASSES = {0.2f, 1.15f};
-    private static final float SPEED = 110;
-    private static final float THROW = 1.95f;
-    private static final float CATCH = 2.45f;
-    private static final float PULL = 2.7f;
-    private static final float TITLE = 3.2f;
-    private static final float OUT = 4.3f;
-    private static final float END = 5.2f;
+    private static final float[] PASSES = {0.6f, 1.9f, 3.2f, 4.5f};
+    private static final float SPEED = 72;
+    private static final float THROW = 5.65f;
+    private static final float CATCH = 6.5f;
+    private static final float PULL = 7.05f;
+    private static final float TITLE = 8.05f;
+    private static final float OUT = 11.05f;
+    private static final float END = 12.75f;
     private static final int PURPLE = 0xFFB168FF;
     /** A head and nine pieces behind it, as in the game. */
     private static final int PARTS = 10;

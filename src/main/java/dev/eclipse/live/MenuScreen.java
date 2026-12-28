@@ -236,10 +236,10 @@ final class MenuScreen extends Screen {
                 new Option("From a worth of", "ground_loot.least", "k coins", "100", new Range(0, 10000, 10))),
             new Module(Category.DROPS, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
             new Module(Category.DROPS, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
-                Stream.concat(Stream.of(new Option("Length", "drop_scenes.seconds", " s", "" + DropScenes.SECONDS, new Range(2, 12, 0.5))), DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
+                DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
                     scenes.play(film, film.label());
                     return null;
-                }))).toArray(Option[]::new)),
+                })).toArray(Option[]::new)),
             new Module(Category.DROPS, "Kills per drop", "Chat tells how many a rare one took", "drop_kills", false),
             new Module(Category.DROPS, "Drop pop-up", "Shows rare drops like a totem", "drop_popup", false),
             new Module(Category.COMBAT, "Damage numbers", "Shorter hits, coloured crits", "damage_numbers", true,
