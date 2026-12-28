@@ -371,6 +371,7 @@ final class MenuScreen extends Screen {
             new Module(Group.RIFT, "Rift alert", "Use your Phoenix before it closes", "rift_alert", true,
                 new Option("Seconds left", "rift_alert.seconds", " s", "30", new Range(5, 600, 5)),
                 sound("rift_alert", "Pling")),
+            new Module(Group.END, "Dragon hitboxes", "Lines around the parts you can hit", "dragon_hitboxes", false),
             new Module(Group.END, "Dragon alert", "Says which dragon spawned", "dragon_alert", true,
                 sound("dragon_alert", "Pling")),
             new Module(Group.END, "Golden Dragon math", "Solves what it asks", "dragon_math", true,

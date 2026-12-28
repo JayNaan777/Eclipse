@@ -97,7 +97,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Hide server chatter** keeps who joins, leaves or dies, the advent calendar, quest lines, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Golden Dragon math** shows the answer to its question.
 
-**Nukekubi heads** and **Crypt zombies** draw boxes that walls hide.
+**Nukekubi heads** and **Crypt zombies** draw boxes that walls hide. **Dragon hitboxes** shows the parts of a dragon that you can hit, and nothing on other mobs.
 
 **Slayer spawn marker** shows where your boss will appear, about a second before it does. The Boss health tile has its health, and a banner tells its phase.
 
