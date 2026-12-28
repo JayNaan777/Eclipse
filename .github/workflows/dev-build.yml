@@ -1,7 +1,7 @@
 name: Dev build
 on:
   push:
-    branches: [E_step_F]
+    branches: [main]
 permissions:
   contents: write
 concurrency: dev-build

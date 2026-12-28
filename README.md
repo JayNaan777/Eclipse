@@ -229,15 +229,14 @@ If a module runs into an error, only that module stops, and a red chat message n
 If something never shows up on your server, open **Developer, Copy server text**. It copies how the server words its sidebar, tab list, boss bars, held item, chest titles, bazaar and recipe menus, and messages, so the pattern can be corrected. Player chat should be left out, but read it before you share it, because names or a stray message can be in it.
 
 ## Developer mode
-Every push to `E_step_F` builds the mod and replaces `eclipse.jar` in the `dev` release. With developer mode on, the game
+Every push to `main` builds the mod and replaces `eclipse.jar` in the `dev` release. With developer mode on, the game
 fetches that build and swaps it in without a restart.
 
-1. Install `eclipse.jar` from the [dev release](https://github.com/JayNaan777/eclipse-mod/releases/tag/dev).
-2. While this repository is private, its owner creates a fine-grained GitHub token for this repository only, with
-   **Contents: Read-only**. Anyone else needs a classic token with the `repo` scope, because fine-grained ones do not
-   reach repositories of another account. Copy it and click
-   **Developer, Paste GitHub token** in the menu. It is stored as plain text in `config/eclipse.properties`, so never share that file.
-3. Turn on **Developer mode** in the menu.
+1. Install `eclipse.jar` from the [dev release](https://github.com/JayNaan777/Eclipse/releases/tag/dev).
+2. Turn on **Developer mode** in the menu.
+
+It looks for a new build every 75 seconds. With a GitHub token it does every 10 seconds: copy one and click
+**Developer, Paste GitHub token** in the menu. It is stored as plain text in `config/eclipse.properties`, so never share that file.
 
 Only code in `dev.eclipse.live` is swapped live. Changes elsewhere (mixins, hooks, the updater) need the new jar
 and a restart; the game tells you when that happens.

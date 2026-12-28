@@ -16,7 +16,7 @@ import net.minecraft.client.Minecraft;
 
 /** Polls the repository's "dev" release and swaps new builds in without a restart. Off by default. */
 public final class DevMode {
-    private static final String RELEASE = "https://api.github.com/repos/JayNaan777/eclipse-mod/releases/tags/dev";
+    private static final String RELEASE = "https://api.github.com/repos/JayNaan777/Eclipse/releases/tags/dev";
 
     public static volatile String status = "Off";
     private static String etag = "";
@@ -69,7 +69,7 @@ public final class DevMode {
         if (answer.statusCode() != 200) {
             status = switch (answer.statusCode()) {
                 case 401 -> "GitHub rejected github_token";
-                case 404 -> token().isEmpty() ? "Private repo: set github_token" : "No dev build, or token lacks access";
+                case 404 -> "No dev build yet";
                 default -> "GitHub answered " + answer.statusCode();
             };
             return;
