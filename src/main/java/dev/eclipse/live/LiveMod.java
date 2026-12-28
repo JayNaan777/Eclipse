@@ -82,7 +82,6 @@ public final class LiveMod implements Live {
     /** The parts that held up the game, for "Copy server text". */
     static final Map<String, Slow> SLOW = new ConcurrentHashMap<>();
 
-    private final ScythePause scythePause = new ScythePause();
     private final ScytheBeam scytheBeam = new ScytheBeam();
     private final Looks looks = new Looks(mc);
     private final Supplies supplies = new Supplies(chatAlerts);
@@ -248,7 +247,6 @@ public final class LiveMod implements Live {
         guard("Sneak to swap armor", () -> ArmorSwap.beforeKeys(mc));
         guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
         // After those that make clicks or take them away.
-        guard("Scythe pause", () -> scythePause.beforeKeys(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.beforeKeys(mc));
     }
 
