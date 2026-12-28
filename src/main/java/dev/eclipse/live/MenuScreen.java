@@ -24,6 +24,7 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 
 /** Categories on the left, a card for each group of the chosen one on the right. */
 final class MenuScreen extends Screen {
@@ -161,7 +162,10 @@ final class MenuScreen extends Screen {
     private static Group open;
 
     private final Stage stage = new Stage();
-    private final List<Module> modules;
+    private final List<Module> fixed;
+    private final Swings swings;
+    /** With one for each item that swings in its own way. */
+    private List<Module> modules;
     /** Names of modules. */
     private final PhraseList favourites = new PhraseList("favourites");
     private final List<AbstractWidget> shown = new ArrayList<>();
@@ -181,7 +185,8 @@ final class MenuScreen extends Screen {
 
     MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, Swings swings, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
         super(Component.literal("Eclipse"));
-        modules = Stream.of(
+        this.swings = swings;
+        fixed = Stream.of(
             new Module(Group.SETUP, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
                 new Option("Background", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
@@ -223,6 +228,9 @@ final class MenuScreen extends Screen {
             tile(Group.ITEM_TILES, Widget.PICKUPS, "Items you just got"),
             tile(Group.ITEM_TILES, Widget.HELD, "Total of the item in your hand"),
             tile(Group.CHARACTER_TILES, Widget.PET, "The pet you have out"),
+            new Module(Group.CHARACTER_TILES, Widget.ARMOR.label, "What you wear", Widget.ARMOR.key, Widget.ARMOR.defaultOn,
+                new Option("Text", Widget.ARMOR.key + ".text", "", "On", List.of("On", "Off")),
+                new Option("Texture", Widget.ARMOR.key + ".texture", "", "On", List.of("On", "Off"))),
             tile(Group.CHARACTER_TILES, Widget.MAGIC_FIND, "From the text above the hotbar"),
             tile(Group.GAME_TILES, Widget.CPS, "Your clicks per second"),
             tile(Group.GAME_TILES, Widget.KEYS, "Keys and buttons you hold"),
@@ -482,10 +490,9 @@ final class MenuScreen extends Screen {
                 new Option("Turn", "viewmodel.turn", "°", "0", View.TURNS),
                 new Option("Roll", "viewmodel.roll", "°", "0", View.TURNS),
                 new Option("Size", "viewmodel.size", "%", "100", new Range(10, 300, 5))),
-            new Module(Group.VIEWMODEL, "Animation", "How fast and in which way you swing", "animation", false,
-                new Option("Speed", "animation.speed", "%", "100", Swings.SPEEDS),
-                new Option("Style", "animation.style", "", "Normal", Swings.STYLES),
-                new Option("Single items", () -> new PhraseScreen("Animation of single items", "Its name, speed and style: hyperion > 50% Spin", swings))),
+            new Module(Group.VIEWMODEL, "Animation", "How fast and where everything swings", Swings.ALL, false, swing(Swings.ALL,
+                new Option("The item you hold", null, "", "Add", List.of(), null, this::addHeld),
+                new Option("Items by name", () -> new PhraseScreen("Items with their own animation", "Part of a name, such as hyperion. Each gets a card under Viewmodel", swings.items)))),
             new Module(Group.VIEWMODEL, "No re-equip", "Items change at once when you swap", "no_reequip", false),
             new Module(Group.SKY, "No fog", "Clear view to the horizon", "no_fog", false,
                 new Option("In water and lava", "no_fog.fluids", "", "Off", List.of("Off", "On"))),
@@ -546,12 +553,51 @@ final class MenuScreen extends Screen {
             new Module(Group.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
             new Module(Group.DEVELOPER, "Paste GitHub token", "From your clipboard, for updates", () -> told("Paste GitHub token", pasteToken())),
             new Module(Group.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText))).map(this::withReset).toList();
+        addItems();
+    }
+
+    private void addItems() {
+        modules = Stream.concat(fixed.stream(), swings.items.phrases().stream().map(item -> withReset(new Module(Group.VIEWMODEL, "Animation: " + item, "Only for this item", Swings.key(item), true, swing(Swings.key(item),
+            new Option("This item", null, "", "Remove", List.of(), null, () -> {
+                swings.items.remove(item);
+                addItems();
+                return this;
+            })))))).toList();
+    }
+
+    private static Option[] swing(String key, Option... more) {
+        return Stream.concat(Stream.of(
+            new Option("Speed", key + ".speed", "%", "100", new Range(10, 300, 5)),
+            new Option("Swing left to right", key + ".x", " cm", "0", View.MOVES),
+            new Option("Swing down to up", key + ".y", " cm", "0", View.MOVES),
+            new Option("Swing near to far", key + ".z", " cm", "0", View.MOVES),
+            new Option("Tilt", key + ".tilt", "°", "0", View.TURNS),
+            new Option("Turn", key + ".turn", "°", "0", View.TURNS),
+            new Option("Roll", key + ".roll", "°", "0", View.TURNS),
+            new Option("On top of", key + ".style", "", "Normal", List.of("Normal", "Stab", "Spin", "Push", "None"))), Stream.of(more)).toArray(Option[]::new);
+    }
+
+    private Screen addHeld() {
+        String item = minecraft.player == null ? "" : Text.clean(minecraft.player.getMainHandItem().getHoverName().getString());
+        if (item.isEmpty() || minecraft.player.getMainHandItem().isEmpty()) return told("The item you hold", "Take an item in your hand first.");
+        swings.items.add(item);
+        addItems();
+        expanded = modules.stream().filter(module -> Swings.key(item).equals(module.key)).findFirst().orElse(null);
+        reveal(expanded, expanded.options.size());
+        return this;
+    }
+
+    /** Swings your hand while you change how it swings. Without the server, so nobody else sees it and nothing is hit. */
+    @Override
+    public void tick() {
+        if (expanded != null && expanded.key != null && expanded.key.startsWith(Swings.ALL) && minecraft.player != null && !minecraft.player.swinging) minecraft.player.swing(InteractionHand.MAIN_HAND, false);
     }
 
     /** One more button under the settings, for modules with a few of them. */
     private Module withReset(Module module) {
         List<String> keys = module.options.stream().map(Option::key).filter(Objects::nonNull).toList();
-        if (keys.size() < 2) return module;
+        // Its two switches are all there is to it.
+        if (keys.size() < 2 || Widget.ARMOR.key.equals(module.key)) return module;
         Option reset = new Option("Default settings", null, "", "Reset", List.of(), null, () -> {
             // A number box that is still open would save its number again.
             clearFocus();

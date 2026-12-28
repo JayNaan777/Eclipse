@@ -3,107 +3,84 @@ package dev.eclipse.live;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.eclipse.Eclipse;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwingAnimationType;
 
-/** How your hand swings, with entries such as "hyperion > 50% Spin" for single items. Only you see it: clicks and damage stay the same. */
-final class Swings implements TextList {
-    static final List<String> STYLES = List.of("Normal", "Stab", "Spin", "Push", "None");
-    static final Range SPEEDS = new Range(10, 200, 5);
+/** How your hand swings, for everything and for single items with their own settings. Only you see it: clicks and damage stay the same. */
+final class Swings {
+    static final String ALL = "animation";
+    private static final String ITEMS = "animation.items";
 
-    record Swing(double speed, String style) {
-        String shown() {
-            return Range.text(speed) + "% " + style;
-        }
+    /** Parts of names. */
+    final PhraseList items;
 
-        Swing next() {
-            return new Swing(speed, STYLES.get((STYLES.indexOf(style) + 1) % STYLES.size()));
+    Swings() {
+        List<String> names = new ArrayList<>();
+        for (String saved : Eclipse.CONFIG.get(ITEMS, "").lines().toList()) {
+            String[] old = old(saved);
+            names.add(old == null ? saved : old[0]);
+            if (old == null) continue;
+            Eclipse.CONFIG.set(key(old[0]) + ".speed", old[1]);
+            Eclipse.CONFIG.set(key(old[0]) + ".style", old[2]);
         }
-
-        int ticks(int normal) {
-            return Math.max(1, (int) Math.round(normal * 100 / speed));
-        }
+        if (!names.isEmpty()) Eclipse.CONFIG.set(ITEMS, String.join("\n", names));
+        items = new PhraseList(ITEMS);
     }
 
-    private final Swaps items = new Swaps(new PhraseList("animation.items"), (name, how) -> read(how) != null);
+    /** The name, speed and style of an entry from when they were saved as "hyperion > 50% Spin", or null. */
+    static String[] old(String saved) {
+        String[] pair = Swaps.parse(saved);
+        String[] how = pair == null ? new String[0] : pair[1].split("% ");
+        return how.length == 2 ? new String[] {pair[0], how[0], how[1]} : null;
+    }
 
-    /** A speed, a style or both. Null when there is anything else. */
-    static Swing read(String text) {
-        double speed = 100;
-        String style = STYLES.getFirst();
-        for (String word : text.strip().split("[\\s%]+")) {
-            double number = Range.read(word);
-            String named = STYLES.stream().filter(word::equalsIgnoreCase).findFirst().orElse(null);
-            if (named != null) style = named;
-            else if (number > 0) speed = Math.clamp(number, SPEEDS.least(), SPEEDS.most());
-            else return null;
+    /** What the settings of an item start with. */
+    static String key(String item) {
+        return "animation.item." + item;
+    }
+
+    /** What the settings for this one start with, or null when it swings as always. */
+    private String of(ItemStack stack) {
+        if (!items.phrases().isEmpty()) {
+            String fits = Looks.fits(stack.getHoverName().getString(), items.phrases().stream().filter(item -> Eclipse.CONFIG.on(key(item), true)).toList());
+            if (fits != null) return key(fits);
         }
-        return new Swing(speed, style);
-    }
-
-    private Swing of(ItemStack stack) {
-        String fits = items.pairs().isEmpty() ? null : Looks.fits(stack.getHoverName().getString(), items.pairs().keySet());
-        return fits == null ? new Swing(SPEEDS.fit(Settings.number("animation.speed", 100)), Eclipse.CONFIG.get("animation.style", "Normal")) : read(items.pairs().get(fits));
-    }
-
-    private static boolean on() {
-        return Eclipse.CONFIG.on("animation", false);
+        return Eclipse.CONFIG.on(ALL, false) ? ALL : null;
     }
 
     int ticks(ItemStack stack, int normal) {
-        return on() ? of(stack).ticks(normal) : normal;
+        String key = of(stack);
+        return key == null ? normal : ticks(normal, Settings.number(key + ".speed", 100));
     }
 
-    /** The game's own way to swing it, or none after moving it here. */
+    static int ticks(int normal, float speed) {
+        return Math.max(1, Math.round(normal * 100 / Math.max(1, speed)));
+    }
+
+    /** Moves the hand, and tells how the game swings it on top of that. */
     SwingAnimationType swing(ItemStack stack, PoseStack pose, boolean left, float progress, SwingAnimationType normal) {
-        if (!on()) return normal;
-        switch (of(stack).style) {
-            case "Stab" -> {
-                return SwingAnimationType.STAB;
-            }
-            case "Spin" -> {
-                // Around where the viewmodel puts it, not around where it would be without.
-                View.move(pose, left, 1);
-                pose.mulPose(Axis.XP.rotationDegrees(-360 * progress));
-                View.move(pose, left, -1);
-            }
-            case "Push" -> pose.translate(0, 0, -0.5 * Math.sin(Math.PI * progress));
-            case "None" -> {}
-            default -> {
-                return normal;
-            }
-        }
-        return SwingAnimationType.NONE;
-    }
-
-    /** Sorted, so that a row stays where it is while its button changes it. */
-    @Override
-    public List<String> phrases() {
-        return items.phrases().stream().sorted().toList();
-    }
-
-    @Override
-    public boolean add(String text) {
-        String[] pair = Swaps.parse(text.contains(">") ? text : text + "> 100");
-        Swing swing = pair == null ? null : read(pair[1]);
-        return swing != null && items.add(pair[0] + " > " + swing.shown());
-    }
-
-    @Override
-    public void remove(String phrase) {
-        items.remove(phrase);
-    }
-
-    @Override
-    public String action() {
-        return "Style";
-    }
-
-    @Override
-    public boolean use(String phrase) {
-        String[] pair = Swaps.parse(phrase);
-        Swing swing = pair == null ? null : read(pair[1]);
-        return swing != null && items.add(pair[0] + " > " + swing.next().shown());
+        String key = of(stack);
+        if (key == null) return normal;
+        int side = left ? -1 : 1;
+        // Out fast and back slowly, as the game does it.
+        float out = Mth.sin(Mth.sqrt(progress) * Mth.PI);
+        float cm = out / 100;
+        pose.translate(side * cm * Settings.number(key + ".x", 0), cm * Settings.number(key + ".y", 0), -cm * Settings.number(key + ".z", 0));
+        String style = Eclipse.CONFIG.get(key + ".style", "Normal");
+        // Around where the viewmodel puts it, not around where it would be without.
+        View.move(pose, left, 1);
+        pose.mulPose(Axis.XP.rotationDegrees(out * Settings.number(key + ".tilt", 0) - (style.equals("Spin") ? 360 * progress : 0)));
+        pose.mulPose(Axis.YP.rotationDegrees(side * out * Settings.number(key + ".turn", 0)));
+        pose.mulPose(Axis.ZP.rotationDegrees(side * out * Settings.number(key + ".roll", 0)));
+        View.move(pose, left, -1);
+        if (style.equals("Push")) pose.translate(0, 0, -out / 2);
+        return switch (style) {
+            case "Stab" -> SwingAnimationType.STAB;
+            case "Spin", "Push", "None" -> SwingAnimationType.NONE;
+            default -> normal;
+        };
     }
 }

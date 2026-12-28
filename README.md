@@ -7,7 +7,7 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines.
 
-The Profit, Speed, Session, Pickups, Held, CPS, Keys, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Magic Find and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
+The Profit, Speed, Session, Pickups, Held, CPS, Keys, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both.
 
 The Ping tile measures how long the server takes to answer, every two seconds.
 
@@ -198,7 +198,7 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 
 **Crosshair** draws your own one: its length, gap, thickness, dot and colour, and red on mobs. Minecraft's attack indicator is part of the old crosshair, so set that to Hotbar in the video settings to keep it. **Block outline** draws coloured lines around the block you point at. **Clear weather** and **Time of day** change only the sky you see.
 
-**Viewmodel** moves, turns and sizes the item in your hand. The line of **Scythe Beam** follows it. **Animation** makes your swing slower or faster and changes its style (Stab, Spin, Push or None), for everything or for single items, such as `hyperion > 50% Spin`. **No re-equip** changes the item at once when you swap. Only what you see changes, not your clicks or damage.
+**Viewmodel** moves, turns and sizes the item in your hand. The line of **Scythe Beam** follows it. **Animation** sets how fast you swing, how far your hand goes in each direction and how it turns, on top of the normal swing or in place of it. Click **Add** next to **The item you hold** to give an item its own settings. Your hand swings while you change them. **No re-equip** changes the item at once when you swap. Only what you see changes, not your clicks or damage.
 
 **Freelook**, **Camera**, **No fog**, **Hide explosions**, **Hide armor**, **Hide item name**, **Hide close players**, **Player size**, **Aura** (a halo, orbit or helix around you in third person), **Block looks** (such as `stone > glass`), **Hide particles** (such as `snowflake`) **Muted sounds** (such as `anvil`) and **Swapped sounds** (such as `anvil.place > note_block.bell`) only change what you see and hear.
 

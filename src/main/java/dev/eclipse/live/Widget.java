@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -23,6 +24,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffectUtil;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 /** One HUD tile. Text is refreshed per tick, so a frame only draws. */
 enum Widget {
@@ -39,6 +42,7 @@ enum Widget {
     TIMERS("Timers", 0.5f, 0.17f, true, Widget::timers),
     HELD("Held", 0.85f, 0.97f, false, Widget::held),
     PET("Pet", 1, 0.24f, false, mc -> Widget.pet()),
+    ARMOR("Active armor", 1, 0.31f, false, Widget::armor),
     MAGIC_FIND("Magic Find", 1, 0.38f, false, Widget::magicFind),
     CPS("CPS", 1, 0.9f, false, Widget::cps),
     TPS("TPS", 1, 0.83f, false, mc -> Widget.speedText()),
@@ -74,7 +78,7 @@ enum Widget {
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ORDERS, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, COOLDOWN, ACTIVE);
     private static final int HEIGHT = 15;
     private static final int LINE = 10;
     private static final int CHAT_LINES = 5;
@@ -90,6 +94,8 @@ enum Widget {
     private static long foundAt;
     private static final int MARGIN = 4;
     private static final int SLOT = 18;
+    private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static List<ItemStack> worn = List.of();
     private static final long PING_EVERY = 2000;
     private static long pinged;
     private static final long STARTED = ManagementFactory.getRuntimeMXBean().getStartTime();
@@ -200,6 +206,7 @@ enum Widget {
 
     /** Before scaling. */
     private int fullHeight() {
+        if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
         return this == INVENTORY ? 3 * SLOT + 4 : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
     }
 
@@ -207,16 +214,19 @@ enum Widget {
     private int fullWidth(Minecraft mc) {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (this == KEYS) return HudKeys.WIDTH;
+        if (this == ARMOR && !worn.isEmpty()) return (armor("texture") ? 24 : 7) + (armor("text") ? 5 + worn.stream().mapToInt(piece -> mc.font.width(piece.getHoverName())).max().getAsInt() : 0);
         if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
         return mc.font.width(label) + mc.font.width(value) + 16;
     }
 
     /** Saved as a share of the free space, so tiles stay on screen at any size. */
     int x(int screenWidth) {
-        return MARGIN + Math.round(Settings.number(key + ".x", defaultX) * (screenWidth - width - 2 * MARGIN));
+        return MARGIN + Math.round(Settings.number(key + ".x", this == ARMOR ? Settings.number(PET.key + ".x", PET.defaultX) : defaultX) * (screenWidth - width - 2 * MARGIN));
     }
 
     int y(int screenHeight) {
+        // Right under the pet, wherever that is, until you move it.
+        if (this == ARMOR && Eclipse.CONFIG.get(key + ".y", "").isEmpty()) return Math.max(MARGIN, Math.min(PET.y(screenHeight) + PET.height + 2, screenHeight - height - MARGIN));
         return MARGIN + Math.round(Settings.number(key + ".y", defaultY) * (screenHeight - height - 2 * MARGIN));
     }
 
@@ -226,8 +236,8 @@ enum Widget {
     }
 
     void resetPosition() {
-        Eclipse.CONFIG.set(key + ".x", defaultX);
-        Eclipse.CONFIG.set(key + ".y", defaultY);
+        Eclipse.CONFIG.set(key + ".x", this == ARMOR ? "" : defaultX);
+        Eclipse.CONFIG.set(key + ".y", this == ARMOR ? "" : defaultY);
     }
 
     void draw(GuiGraphicsExtractor g, Minecraft mc) {
@@ -252,6 +262,8 @@ enum Widget {
             drawInventory(g, mc);
         } else if (this == KEYS) {
             HudKeys.draw(g, mc, from);
+        } else if (this == ARMOR && !worn.isEmpty()) {
+            drawArmor(g, mc);
         } else if (!lines.isEmpty()) {
             g.text(mc.font, label, 7, 4, from);
             // Those below the screen cost as much time as the others.
@@ -262,6 +274,29 @@ enum Widget {
             g.text(mc.font, value, 11 + mc.font.width(label), 4, 0xFFFFFFFF);
         }
         g.pose().popMatrix();
+    }
+
+    /** Empty when nothing is worn, or when neither its text nor its texture is wanted. */
+    private static String armor(Minecraft mc) {
+        worn = mc.player == null || !armor("text") && !armor("texture") ? List.of() : Stream.of(WORN).map(mc.player::getItemBySlot).filter(piece -> !piece.isEmpty()).toList();
+        return worn.isEmpty() ? "" : "shown";
+    }
+
+    private static boolean armor(String part) {
+        return Eclipse.CONFIG.get(ARMOR.key + "." + part, "On").equals("On");
+    }
+
+    private static int armorRow() {
+        return armor("texture") ? SLOT : LINE;
+    }
+
+    private static void drawArmor(GuiGraphicsExtractor g, Minecraft mc) {
+        boolean texture = armor("texture");
+        for (int i = 0; i < worn.size(); i++) {
+            int y = (texture ? 2 : 4) + i * armorRow();
+            if (texture) g.item(worn.get(i), 5, y);
+            if (armor("text")) g.text(mc.font, worn.get(i).getHoverName(), texture ? 25 : 7, texture ? y + 4 : y, 0xFFFFFFFF);
+        }
     }
 
     /** The three rows above the hotbar. */
