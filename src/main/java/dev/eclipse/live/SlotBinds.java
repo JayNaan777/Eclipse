@@ -53,14 +53,14 @@ final class SlotBinds {
         var event = ScreenKeyboardEvents.allowKeyPress(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, key) -> {
+        event.register((current, key) -> LiveMod.ask("Slot binds", true, () -> {
             if (key.key() != Keys.code("slot_binds.key", "K") || !Eclipse.CONFIG.on("slot_binds", true) || screen.getFocused() instanceof EditBox) return true;
             int slot = own((Slot) ServerText.read(AbstractContainerScreen.class, "hoveredSlot", screen));
             if (slot == -1) return true;
             press(slot);
             return false;
-        });
-        ScreenEvents.afterExtract(screen).register((current, g, mouseX, mouseY, delta) -> lines(g, screen, mouseX, mouseY));
+        }));
+        ScreenEvents.afterExtract(screen).register((current, g, mouseX, mouseY, delta) -> LiveMod.guard("Slot binds", () -> lines(g, screen, mouseX, mouseY)));
     }
 
     private void lines(GuiGraphicsExtractor g, InventoryScreen screen, int mouseX, int mouseY) {

@@ -251,6 +251,20 @@ final class Trackers {
         return item.matches("porier'?s present") ? "crypt cache" : item;
     }
 
+    /** "1.7 expected in 340 kills at 0.5%", or empty when the chance is not known. Common drops come several at once, so they have none. */
+    // shortcut: takes the tier whose drop page you opened last for all kills, and leaves out magic find
+    static String expected(Kind kind, int kills, Map<String, String> chances) {
+        // Dragons and Wardens are several bosses with their own chances.
+        if (kills == 0 || kind == Kind.DRAGONS || kind == Kind.WARDENS) return "";
+        String boss = kind.label.toLowerCase(Locale.ROOT).replaceFirst("s$", "");
+        for (var drop : chances.entrySet()) {
+            double share = LearnedDrops.share(drop.getValue());
+            if (share <= 0 || share >= 0.1 || !drop.getKey().toLowerCase(Locale.ROOT).replaceFirst("^the ", "").startsWith(boss)) continue;
+            return "%.1f expected in %,d kills at %s".formatted(share * kills, kills, drop.getValue());
+        }
+        return "";
+    }
+
     /** What one is worth there. Most items are sold in only one of the two markets, so the other one fills the gap, and then the shops. */
     // shortcut: a pet's name does not say how rare it is, so it has the price of a legendary one until you set your own
     static double price(String item) {

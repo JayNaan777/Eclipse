@@ -24,11 +24,11 @@ final class SignKeys {
         var event = ScreenKeyboardEvents.allowKeyPress(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, key) -> {
+        event.register((current, key) -> LiveMod.ask("Sign Enter", true, () -> {
             // With shift it stays the key for the next line.
             if (!key.isConfirmation() || key.hasShiftDown() || !Eclipse.CONFIG.on("sign_enter", false)) return true;
             screen.onClose();
             return false;
-        });
+        }));
     }
 }

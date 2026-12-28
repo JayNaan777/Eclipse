@@ -39,10 +39,10 @@ final class AutoAfk {
             var event = ScreenKeyboardEvents.allowKeyPress(screen);
             if (event == attached) return;
             attached = event;
-            event.register((current, key) -> {
+            event.register((current, key) -> LiveMod.ask("Auto AFK", true, () -> {
                 if (key.isEscape() || mc.options.keyInventory.matches(key)) on = false;
                 return true;
-            });
+            }));
             return;
         }
         // Another menu, or the chat, is something you are doing.

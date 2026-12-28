@@ -107,8 +107,8 @@ public final class LiveMod implements Live {
     private final Swaps shortCommands = new Swaps(new PhraseList("short_commands"), (from, to) -> from.matches("/?\\w+"));
 
     /** Modules that failed. They stay off until the next start or live update. */
-    private final Set<String> stopped = new HashSet<>();
-    private final Retries retries = new Retries(stopped);
+    private static final Set<String> stopped = new HashSet<>();
+    private static final Retries retries = new Retries(stopped);
 
     {
         // The totals of the old list of profit per boss, which the profit trackers replaced.
@@ -469,7 +469,7 @@ public final class LiveMod implements Live {
         return view.crosshair(firstPerson);
     }
 
-    private <T> T ask(String module, T fallback, Supplier<T> question) {
+    static <T> T ask(String module, T fallback, Supplier<T> question) {
         // An array, because a lambda cannot set a variable.
         Object[] answer = {fallback};
         guard(module, () -> answer[0] = question.get());
@@ -479,7 +479,7 @@ public final class LiveMod implements Live {
     }
 
     /** One broken module must not take the others, or the game, down with it. */
-    private void guard(String module, Runnable work) {
+    static void guard(String module, Runnable work) {
         long start = System.nanoTime();
         if (!retries.works(module, start / 1_000_000)) return;
         try {
@@ -488,7 +488,7 @@ public final class LiveMod implements Live {
             if (took >= SLOW_FROM) SLOW.merge(module, new Slow(1, took), (a, b) -> new Slow(a.times + 1, Math.max(a.most, b.most)));
         } catch (RuntimeException | LinkageError e) {
             Eclipse.LOG.error("{} had an error", module, e);
-            if (retries.failed(module, start / 1_000_000)) mc.gui.getChat().addClientSystemMessage(Component.literal("Eclipse: " + module + " stopped after three errors. Restart the game to try again.").withStyle(ChatFormatting.RED));
+            if (retries.failed(module, start / 1_000_000)) Minecraft.getInstance().gui.getChat().addClientSystemMessage(Component.literal("Eclipse: " + module + " stopped after three errors. Restart the game to try again.").withStyle(ChatFormatting.RED));
         }
     }
 

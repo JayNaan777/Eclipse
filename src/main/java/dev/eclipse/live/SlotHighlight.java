@@ -42,7 +42,7 @@ final class SlotHighlight {
         var event = ScreenEvents.afterBackground(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, g, mouseX, mouseY, delta) -> draw(screen, g));
+        event.register((current, g, mouseX, mouseY, delta) -> LiveMod.guard("Slot colours", () -> draw(screen, g)));
     }
 
     /** A line under each hotbar item, because the HUD comes after the items and must not cover them. */

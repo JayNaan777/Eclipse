@@ -33,7 +33,7 @@ final class AuctionTotal {
         var event = ScreenEvents.afterExtract(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, g, mouseX, mouseY, delta) -> draw(mc, g, screen));
+        event.register((current, g, mouseX, mouseY, delta) -> LiveMod.guard("Auction total", () -> draw(mc, g, screen)));
     }
 
     private static String total(AbstractContainerScreen<?> screen, Storage storage) {

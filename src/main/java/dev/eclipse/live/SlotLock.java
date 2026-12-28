@@ -37,7 +37,7 @@ final class SlotLock {
         var event = ScreenKeyboardEvents.allowKeyPress(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, key) -> {
+        event.register((current, key) -> LiveMod.ask("Slot lock", true, () -> {
             if (key.key() != Keys.code("slot_lock.key", "L") || !Eclipse.CONFIG.on("slot_lock", true) || screen.getFocused() instanceof EditBox) return true;
             int slot = own((Slot) ServerText.read(AbstractContainerScreen.class, "hoveredSlot", screen));
             if (slot == -1) return true;
@@ -45,7 +45,7 @@ final class SlotLock {
             Eclipse.CONFIG.set("slot_lock.slots", locked.stream().map(String::valueOf).collect(Collectors.joining("\n")));
             Eclipse.CONFIG.save();
             return false;
-        });
+        }));
     }
 
     /** Its place in the player's inventory, or -1 for a slot of the chest or menu. */

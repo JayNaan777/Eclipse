@@ -25,6 +25,7 @@ final class LearnedDrops {
     /** "Bestiary ➜ Crypt Ghoul Drops". */
     private static final Pattern PAGE = Pattern.compile("(?:Bestiary[^A-Za-z]+)?(.+) Drops");
     private static final Pattern CHANCE = Pattern.compile("Drop Chance:? *(\\S.{0,30})");
+    private static final Pattern SHARE = Pattern.compile("([\\d,.]+) ?%|\\b1 ?(?:/|in) ?([\\d,]+)");
     private static final int EVERY = 5;
     private static final Gson GSON = new Gson();
 
@@ -63,6 +64,14 @@ final class LearnedDrops {
             if (found.find()) return found.group(1).strip();
         }
         return "";
+    }
+
+    /** "0.5%", "1/200" and "1 in 200" are all 0.005. Anything else is -1. */
+    static double share(String chance) {
+        Matcher found = SHARE.matcher(chance);
+        if (!found.find()) return -1;
+        double number = Text.amount(found.group(1) != null ? found.group(1) : found.group(2));
+        return number <= 0 ? -1 : found.group(1) != null ? number / 100 : 1 / number;
     }
 
     /** Mobs and their chances, or an empty map. */

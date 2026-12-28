@@ -16,6 +16,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -752,6 +753,12 @@ final class MenuScreen extends Screen {
         Card(Module module, int y) {
             super(left + SIDEBAR + 8, y, right - left - SIDEBAR - 16 - (module.options.isEmpty() ? 0 : 20), ROW - 2, label(module));
             this.module = module;
+            // Only when it is cut off.
+            if (font.width(about()) > getWidth() - 50) setTooltip(Tooltip.create(Component.literal(about())));
+        }
+
+        private String about() {
+            return search.isBlank() ? module.about : module.category.label + ": " + module.about;
         }
 
         private static Component label(Module module) {
@@ -785,7 +792,7 @@ final class MenuScreen extends Screen {
             g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
             write(g, module.name, getX() + 8, getY() + 3, scheme.text);
             if (favourites.phrases().contains(module.name)) write(g, "★", getX() + 12 + font.width(module.name), getY() + 3, accent);
-            write(g, font.plainSubstrByWidth(search.isBlank() ? module.about : module.category.label + ": " + module.about, getWidth() - 50), getX() + 8, getY() + 13, scheme.faint);
+            write(g, font.plainSubstrByWidth(about(), getWidth() - 50), getX() + 8, getY() + 13, scheme.faint);
             if (module.screen != null) {
                 write(g, "Open", getRight() - 8 - font.width("Open"), getY() + 8, accent);
                 return;
@@ -836,7 +843,7 @@ final class MenuScreen extends Screen {
         }
     }
 
-    /** One setting. Each click takes the next choice. */
+    /** One setting. Each click takes the next choice, and the right button the one before. */
     private final class Choice extends AbstractButton {
         private final Option option;
 
@@ -859,8 +866,21 @@ final class MenuScreen extends Screen {
                 waiting = waiting == this ? null : this;
                 return;
             }
+            step(1);
+        }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+            if (event.button() != 1 || !isMouseOver(event.x(), event.y()) || option.screen != null || option.choices == null) return super.mouseClicked(event, doubled);
+            playDownSound(minecraft.getSoundManager());
+            step(-1);
+            return true;
+        }
+
+        private void step(int by) {
             // A value typed into the file by hand is not found, so this starts at the first choice.
-            Eclipse.CONFIG.set(option.key, option.choices.get((option.choices.indexOf(option.value()) + 1) % option.choices.size()));
+            int at = Math.max(option.choices.indexOf(option.value()), by < 0 ? 0 : -1);
+            Eclipse.CONFIG.set(option.key, option.choices.get(Math.floorMod(at + by, option.choices.size())));
             Eclipse.CONFIG.save();
             setMessage(label(option));
         }
