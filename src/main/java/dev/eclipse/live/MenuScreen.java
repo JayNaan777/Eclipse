@@ -94,7 +94,7 @@ final class MenuScreen extends Screen {
     private static final int HEADER = 26;
     private static final int ROW = 26;
     /** Tiles that have nothing to do with SkyBlock. */
-    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.EFFECTS, Widget.ACTIVE);
+    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.THIRD_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.EFFECTS, Widget.ACTIVE);
     /** Kept while the game runs, so the menu opens where you left it. */
     private static Category category = Category.HUD;
 
@@ -189,6 +189,8 @@ final class MenuScreen extends Screen {
             tile(Widget.PROTECTOR, "What the tab list says about it"),
             tile(Widget.SECOND_CHAT, "One chat in a tile of its own",
                 new Option("Shows", "hud.second_chat.shows", "", "Party", List.of("Party", "Guild", "Instance", "Private"))),
+            tile(Widget.THIRD_CHAT, "Another chat in a tile",
+                new Option("Shows", "hud.third_chat.shows", "", "Guild", List.of("Party", "Guild", "Instance", "Private"))),
             tile(Widget.INVENTORY, "Your items without opening it"),
             tile(Widget.ORDERS, "Red when outbid, and how many are ahead"),
             tile(Widget.ACTIVE, "What is switched on"),
@@ -261,6 +263,7 @@ final class MenuScreen extends Screen {
                 new Option("Arrows left", "supplies.arrows", "", "64", new Range(1, 2000, 10)),
                 sound("supplies", "Bell")),
             new Module(Category.COMBAT, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
+            new Module(Category.COMBAT, "Slayer levels", "Tells how many bosses are left", "slayer_levels", true),
             new Module(Category.COMBAT, "Slayer alert", "When your boss spawns", "slayer_alert", true,
                 new Option("Hotbar slot for the boss (0: off)", "slayer_alert.boss_slot", "", "0", new Range(0, 9, 1)),
                 new Option("Hotbar slot afterwards (0: off)", "slayer_alert.quest_slot", "", "0", new Range(0, 9, 1)),
@@ -396,6 +399,21 @@ final class MenuScreen extends Screen {
                 new Option("Crosshair in third person", "camera.crosshair", "", "Off", List.of("Off", "On"))),
             new Module(Category.LOOKS, "No fog", "Clear view to the horizon", "no_fog", false,
                 new Option("In water and lava", "no_fog.fluids", "", "Off", List.of("Off", "On"))),
+            new Module(Category.LOOKS, "Crosshair", "Your own shape, size and colour", "crosshair", false,
+                new Option("Colour", "crosshair.colour", "", "White", Shade.AND_WHITE),
+                new Option("On mobs", "crosshair.mobs", "", "Red", List.of("Red", "Same")),
+                new Option("Length", "crosshair.length", " px", "8", new Range(0, 60, 1)),
+                new Option("Gap", "crosshair.gap", " px", "4", new Range(0, 40, 1)),
+                new Option("Thickness", "crosshair.thick", " px", "2", new Range(1, 20, 1)),
+                new Option("Dot", "crosshair.dot", " px", "2", new Range(0, 20, 1)),
+                new Option("Black edge", "crosshair.edge", "", "On", List.of("On", "Off"))),
+            new Module(Category.LOOKS, "Block outline", "Around the block you point at", "block_outline", false,
+                new Option("Colour", "block_outline.colour", "", "Amber", Shade.NAMES),
+                new Option("Width", "block_outline.width", " px", "3", new Range(1, 12, 0.5)),
+                new Option("Filled", "block_outline.fill", "%", "15", new Range(0, 100, 5))),
+            new Module(Category.LOOKS, "Clear weather", "No rain, snow or thunder", "no_weather", false),
+            new Module(Category.LOOKS, "Time of day", "The sky stays at your hour", "sky_time", false,
+                new Option("Hour", "sky_time.hour", " h", "12", new Range(0, 23.5, 0.5))),
             new Module(Category.LOOKS, "Hide explosions", "No explosion clouds", "no_explosions", false),
             new Module(Category.LOOKS, "Hide armor", "Shows players without armor", "hide_armor", false,
                 new Option("For", "hide_armor.who", "", "You", List.of("You", "Everyone"))),

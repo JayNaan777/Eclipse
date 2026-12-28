@@ -7,7 +7,7 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines.
 
-The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Magic Find and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
+The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Magic Find and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
 
 The Ping tile measures how long the server takes to answer, every two seconds.
 
@@ -123,7 +123,9 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 While the wardrobe is open, the hotbar keys (1 to 9) click the button of the armor set in that column.
 
-**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute. **Kill times** tells in chat how long a boss took and what your best is. `/eclipse help` lists the commands.
+**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on.
+
+**Kill times** tells in chat how long a boss took and what your best is. `/eclipse help` lists the commands.
 
 **Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it. Lines show what belongs together.
 
@@ -183,6 +185,8 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 **Networth by day** asks DragSim's site twice an hour what you have, by your player name, and keeps the last answer of each day. **Richest players** is DragSim's networth list. Profile opens the page of a player, and `/eclipse player` your own. A player with several profiles has a button to switch between them.
 
 ## World
+
+**Crosshair** draws your own one: its length, gap, thickness, dot and colour, and red on mobs. Minecraft's attack indicator is part of the old crosshair, so set that to Hotbar in the video settings to keep it. **Block outline** draws coloured lines around the block you point at. **Clear weather** and **Time of day** change only the sky you see.
 
 **Freelook**, **Camera**, **No fog**, **Hide explosions**, **Hide armor**, **Hide item name**, **Hide close players**, **Player size**, **Aura** (a halo, orbit or helix around you in third person), **Block looks** (such as `stone > glass`), **Hide particles** (such as `snowflake`) **Muted sounds** (such as `anvil`) and **Swapped sounds** (such as `anvil.place > note_block.bell`) only change what you see and hear.
 

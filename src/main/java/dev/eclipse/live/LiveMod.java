@@ -30,6 +30,7 @@ public final class LiveMod implements Live {
     private final Minecraft mc = Minecraft.getInstance();
     private final PhraseList spam = new PhraseList("spam_filter");
     private final PhraseList alerts = new PhraseList("chat_alerts");
+    private final Sky sky = new Sky();
     private final ChatTabs chatTabs = new ChatTabs(spam);
     private final Waypoints waypoints = new Waypoints();
     private final Storage storage = new Storage();
@@ -193,6 +194,7 @@ public final class LiveMod implements Live {
         guard("Borderless window", () -> borderless.tick(mc));
         guard("Quick join", () -> quickJoin.tick(mc));
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
+        guard("Sky", () -> sky.tick(mc));
     }
 
     @Override
@@ -200,6 +202,7 @@ public final class LiveMod implements Live {
         guard("CPS", () -> Widget.lookAtMouse(mc));
         if (mc.options.hideGui || mc.screen instanceof HudScreen) return;
         guard("Warnings", () -> warnings.draw(g));
+        guard("Crosshair", () -> Crosshair.draw(g, mc));
         guard("Slot colours", () -> highlight.drawHotbar(g, mc));
         guard("Waypoints", () -> waypoints.draw(g, mc));
         guard("Route", () -> routes.drawLabel(g, mc));
@@ -223,6 +226,7 @@ public final class LiveMod implements Live {
         guard("Mob boxes", () -> mobBoxes.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
         guard("Mining spread", () -> miningSpread.draw(mc));
+        guard("Block outline", () -> BlockOutline.draw(mc));
         guard("Etherwarp outline", () -> etherwarp.draw(mc));
     }
 

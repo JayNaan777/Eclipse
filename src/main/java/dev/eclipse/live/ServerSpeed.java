@@ -8,9 +8,11 @@ final class ServerSpeed {
     private record Sample(long real, long game) {}
 
     private static final long WINDOW = 15_000;
+    private static final int STEADY = 40;
 
     private final ArrayDeque<Sample> samples = new ArrayDeque<>();
     private long last = Long.MIN_VALUE;
+    private int steady;
 
     void tick(Minecraft mc) {
         if (mc.level == null) {
@@ -24,6 +26,12 @@ final class ServerSpeed {
     void tick(long game, long now) {
         // Our own clock adds one per tick, so any other step came from the server.
         boolean corrected = game != last + 1;
+        steady = corrected ? 0 : steady + 1;
+        // It tells the time once a second, so two seconds without a correction were at full speed.
+        if (steady == STEADY) {
+            steady = 0;
+            corrected = true;
+        }
         // A big jump is another world, not lag.
         if (Math.abs(game - last) > 1200) samples.clear();
         if (corrected || samples.isEmpty()) samples.add(new Sample(now, game));

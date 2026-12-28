@@ -5,9 +5,11 @@ import java.lang.management.ManagementFactory;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -45,7 +47,8 @@ enum Widget {
     LOOT("Loot", 0.76f, false, Widget::loot),
     WORTH("Worth", 0.83f, false, mc -> Widget.worth()),
     DRILL("Drill", 1, 0.69f, false, Widget::drill),
-    SECOND_CHAT("Second chat", 1, 0.62f, false, Widget::secondChat),
+    SECOND_CHAT("Second chat", 1, 0.62f, false, mc -> Widget.secondChat(mc)),
+    THIRD_CHAT("Third chat", 1, 0.5f, false, mc -> Widget.thirdChat(mc)),
     GOALS("Goals", 0.32f, 0.4f, true, mc -> Widget.goals()),
     DPS("DPS", 0.5f, 0.72f, false, mc -> Widget.dps()),
     CHECKLIST("Today", 0.32f, 0.66f, true, mc -> Widget.checklist()),
@@ -182,7 +185,7 @@ enum Widget {
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
-        lines = this == SECOND_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = this == SECOND_CHAT || this == THIRD_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = Math.clamp(Settings.number(key + ".size", 100) / 100, 0.5f, 2f);
         wide = fullWidth(mc);
@@ -352,21 +355,28 @@ enum Widget {
         return "%d:%02d h".formatted(minutes / 60, minutes % 60);
     }
 
-    private static GuiMessage chatLast;
-    private static ChatTabs.Tab chatTab;
+    private static String secondChat(Minecraft mc) {
+        return chat(mc, SECOND_CHAT, "Party");
+    }
+
+    private static String thirdChat(Minecraft mc) {
+        return chat(mc, THIRD_CHAT, "Guild");
+    }
+
+    private record ChatSeen(GuiMessage last, ChatTabs.Tab tab) {}
+
+    private static final Map<Widget, ChatSeen> CHATS = new EnumMap<>(Widget.class);
 
     /** The newest messages of one chat, so they do not get lost between the others. */
-    private static String secondChat(Minecraft mc) {
-        if (!SECOND_CHAT.shown()) {
-            chatTab = null;
+    private static String chat(Minecraft mc, Widget tile, String fallback) {
+        if (!tile.shown()) {
+            CHATS.remove(tile);
             return "";
         }
-        ChatTabs.Tab tab = ChatTabs.Tab.valueOf(Eclipse.CONFIG.get("hud.second_chat.shows", "Party").toUpperCase(Locale.ROOT));
+        ChatTabs.Tab tab = ChatTabs.Tab.valueOf(Eclipse.CONFIG.get(tile.key + ".shows", fallback).toUpperCase(Locale.ROOT));
         List<GuiMessage> history = ChatTabs.history(mc.gui.getChat());
-        GuiMessage last = history.isEmpty() ? null : history.getFirst();
-        if (last == chatLast && tab == chatTab) return SECOND_CHAT.value;
-        chatLast = last;
-        chatTab = tab;
+        ChatSeen now = new ChatSeen(history.isEmpty() ? null : history.getFirst(), tab);
+        if (now.equals(CHATS.put(tile, now))) return tile.value;
         List<String> newest = history.stream().map(message -> Text.uncoloured(message.content().getString())).filter(tab::shows)
             .limit(CHAT_LINES).map(text -> mc.font.plainSubstrByWidth(text.replace('\n', ' '), CHAT_WIDTH)).toList();
         return String.join("\n", newest.reversed());
