@@ -39,7 +39,7 @@ final class EyeGuard {
         return a.getX() == b.getX() && a.getZ() == b.getZ() && Math.abs(a.getY() - b.getY()) <= 1;
     }
 
-    private static boolean pressed(KeyMapping key) {
+    static boolean pressed(KeyMapping key) {
         return key.isDown() || (int) ServerText.read(KeyMapping.class, "clickCount", key) > 0;
     }
 

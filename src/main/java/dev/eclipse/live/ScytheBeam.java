@@ -17,7 +17,7 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** The trail of a Frozen or Glacial Scythe as one line. Its clouds and snowflakes are taken away, those of others stay. */
+/** The trail of a Frozen or Glacial Scythe as one line. Yours comes with each click, that of others with their clouds and snowflakes, which are taken away. */
 final class ScytheBeam {
     static final String KEY = "scythe_beam";
     static final Range SIZES = new Range(1, 100, 1);
@@ -53,8 +53,8 @@ final class ScytheBeam {
     private static final double CLOSE = 3;
     /** The trail comes after the server has heard of the click. */
     private static final long REMEMBER = 2000;
-    private static final long STAY = 100;
-    private static final long FADE = 150;
+    private static final long STAY = 200;
+    private static final long FADE = 100;
     /** About three degrees. */
     private static final double SAME = 0.9987;
 
@@ -66,6 +66,10 @@ final class ScytheBeam {
 
     private final List<Look> looks = new ArrayList<>();
     final List<Beam> beams = new ArrayList<>();
+    private int own = -1;
+    /** How far your trails have reached. The line needs one of them first. */
+    private double range;
+    private boolean clicked;
 
     private static Field field(String name) {
         try {
@@ -82,14 +86,20 @@ final class ScytheBeam {
         return name.contains("frozen scythe") || name.contains("glacial scythe");
     }
 
+    /** Before the game uses up the clicks. */
+    void beforeKeys(Minecraft mc) {
+        clicked = mc.screen == null && EyeGuard.pressed(mc.options.keyUse);
+    }
+
     void tick(Minecraft mc) {
         long now = System.nanoTime() / 1_000_000;
         looks.removeIf(look -> now - look.at > REMEMBER);
         beams.removeIf(beam -> now - beam.at > STAY + FADE);
-        if (mc.level == null || !Eclipse.CONFIG.on(KEY, true)) {
+        if (mc.level == null || mc.player == null || !Eclipse.CONFIG.on(KEY, true)) {
             looks.clear();
             return;
         }
+        own = mc.player.getId();
         for (var player : mc.level.players()) {
             if (!isScythe(player.getMainHandItem())) continue;
             Look look = new Look(player.getId(), player.getEyePosition(), player.getLookAngle(), now);
@@ -101,6 +111,19 @@ final class ScytheBeam {
         for (Object group : ((Map<?, ?>) ServerText.read(ParticleEngine.class, "particles", mc.particleEngine)).values()) {
             ((ParticleGroup<?>) group).getAll().removeIf(made -> (made instanceof SnowflakeParticle || made instanceof PlayerCloudParticle) && isTrail(made, now));
         }
+        if (!clicked || range == 0 || !isScythe(mc.player.getMainHandItem())) return;
+        Look look = new Look(own, mc.player.getEyePosition(), mc.player.getLookAngle(), now);
+        shoot(look, mc.player.pick(range, 1, false).getLocation().distanceTo(look.eye), now);
+    }
+
+    /** Your line. The server does not send snow for every shot, so it does not wait for that. */
+    void shoot(Look look, double far, long now) {
+        beams.removeIf(beam -> beam.look.player == look.player);
+        if (far < CLOSE) return;
+        Beam beam = new Beam(look);
+        beam.far = far;
+        beam.at = now;
+        beams.add(beam);
     }
 
     private boolean isTrail(Object made, long now) {
@@ -129,6 +152,10 @@ final class ScytheBeam {
         if (best == null) return false;
         Look look = best;
         double along = look.along(spot);
+        if (look.player == own) {
+            range = Math.max(range, along);
+            return true;
+        }
         Beam beam = beams.stream().filter(each -> each.look.player == look.player && each.look.way.dot(look.way) > SAME && each.look.eye.distanceToSqr(look.eye) < 1).findFirst().orElse(null);
         if (beam == null) {
             if (along < CLOSE) return true;

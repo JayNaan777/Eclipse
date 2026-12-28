@@ -247,6 +247,7 @@ public final class LiveMod implements Live {
         guard("Sneak to swap armor", () -> ArmorSwap.beforeKeys(mc));
         guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
         // After those that make clicks or take them away.
+        guard("Scythe Beam", () -> scytheBeam.beforeKeys(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.beforeKeys(mc));
     }
 

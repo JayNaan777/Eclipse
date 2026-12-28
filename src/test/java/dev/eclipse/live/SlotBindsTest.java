@@ -42,6 +42,11 @@ final class SlotBindsTest {
         beam.add(new ScytheBeam.Look(1, new Vec3(0, 60, 0), new Vec3(0, 0, 1), 0));
         assertTrue(beam.take(new Vec3(0, 60, 12), 40));
         assertEquals(2, beam.beams.size());
+        // Your own is one line that goes where you look.
+        beam.shoot(new ScytheBeam.Look(2, new Vec3(0, 60, 0), new Vec3(1, 0, 0), 0), 30, 0);
+        beam.shoot(new ScytheBeam.Look(2, new Vec3(0, 60, 0), new Vec3(0, 0, 1), 100), 20, 100);
+        assertEquals(3, beam.beams.size());
+        assertEquals(20, beam.beams.getLast().far);
     }
 
     @Test
