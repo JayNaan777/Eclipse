@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4fc;
 
@@ -80,6 +81,21 @@ public interface Live {
 
     /** Can move the item in your hand before it is drawn. */
     default void hand(PoseStack pose, boolean left) {}
+
+    /** How it swings. Can also move it in its own way, and then answer that it does not. The progress goes from 0 to 1. */
+    default SwingAnimationType swing(ItemStack stack, PoseStack pose, boolean left, float progress, SwingAnimationType type) {
+        return type;
+    }
+
+    /** How long your swing with it takes. */
+    default int swingTicks(ItemStack stack, int ticks) {
+        return ticks;
+    }
+
+    /** Whether your hand goes down and up again for another item. */
+    default boolean reequips() {
+        return true;
+    }
 
     /** An item in your hand is about to be drawn: how the view stood before the hands, and how the item stands. */
     default void held(ItemStack stack, boolean left, ItemStackRenderState item, Matrix4fc before, Matrix4fc pose) {}

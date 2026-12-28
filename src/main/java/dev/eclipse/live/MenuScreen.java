@@ -74,7 +74,8 @@ final class MenuScreen extends Screen {
         BAZAAR(Category.MARKET, "Bazaar orders", "Outbid, filled, best price"),
         AUCTIONS(Category.MARKET, "Auction house", "Alerts, sales, searches, guard"),
         NETWORTH(Category.MARKET, "Networth and players", "What you own, profiles, top list"),
-        CAMERA(Category.LOOKS, "Camera and zoom", "Zoom, freelook, viewmodel"),
+        CAMERA(Category.LOOKS, "Camera and zoom", "Zoom, freelook, third person"),
+        VIEWMODEL(Category.LOOKS, "Viewmodel", "Position, animation, re-equip"),
         SKY(Category.LOOKS, "Sky and light", "Fullbright, fog, weather, time"),
         AIM(Category.LOOKS, "Crosshair and blocks", "Crosshair, outline, block looks"),
         HIDE(Category.LOOKS, "Hide things", "Explosions, armor, players, particles"),
@@ -178,7 +179,7 @@ final class MenuScreen extends Screen {
     private int first;
     private int rows;
 
-    MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
+    MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, Swings swings, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
         super(Component.literal("Eclipse"));
         modules = Stream.of(
             new Module(Group.SETUP, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
@@ -474,7 +475,7 @@ final class MenuScreen extends Screen {
                 new Option("Through walls", "camera.walls", "", "Off", List.of("Off", "On")),
                 new Option("Shake when hit", "camera.shake", "", "On", List.of("On", "Off")),
                 new Option("Crosshair in third person", "camera.crosshair", "", "Off", List.of("Off", "On"))),
-            new Module(Group.CAMERA, "Viewmodel", "Move, turn and resize your item", "viewmodel", false,
+            new Module(Group.VIEWMODEL, "Viewmodel", "Move, turn and resize your item", "viewmodel", false,
                 new Option("Left to right", "viewmodel.x", " cm", "0", View.MOVES),
                 new Option("Down to up", "viewmodel.y", " cm", "0", View.MOVES),
                 new Option("Near to far", "viewmodel.z", " cm", "0", View.MOVES),
@@ -482,6 +483,11 @@ final class MenuScreen extends Screen {
                 new Option("Turn", "viewmodel.turn", "°", "0", View.TURNS),
                 new Option("Roll", "viewmodel.roll", "°", "0", View.TURNS),
                 new Option("Size", "viewmodel.size", "%", "100", new Range(10, 300, 5))),
+            new Module(Group.VIEWMODEL, "Animation", "How fast and in which way you swing", "animation", false,
+                new Option("Speed", "animation.speed", "%", "100", Swings.SPEEDS),
+                new Option("Style", "animation.style", "", "Normal", Swings.STYLES),
+                new Option("Single items", () -> new PhraseScreen("Animation of single items", "Its name, speed and style: hyperion > 50% Spin", swings))),
+            new Module(Group.VIEWMODEL, "No re-equip", "Items change at once when you swap", "no_reequip", false),
             new Module(Group.SKY, "No fog", "Clear view to the horizon", "no_fog", false,
                 new Option("In water and lava", "no_fog.fluids", "", "Off", List.of("Off", "On"))),
             new Module(Group.AIM, "Crosshair", "Your own shape, size and colour", "crosshair", false,

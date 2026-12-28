@@ -26,6 +26,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4fc;
 
@@ -87,6 +88,7 @@ public final class LiveMod implements Live {
 
     private final ScytheBeam scytheBeam = new ScytheBeam();
     private final Looks looks = new Looks(mc);
+    private final Swings swings = new Swings();
     private final Supplies supplies = new Supplies(chatAlerts);
     private final SlotBinds slotBinds = new SlotBinds();
     private final QuickForge quickForge = new QuickForge();
@@ -246,6 +248,21 @@ public final class LiveMod implements Live {
     @Override
     public void hand(PoseStack pose, boolean left) {
         guard("Viewmodel", () -> View.hand(pose, left));
+    }
+
+    @Override
+    public SwingAnimationType swing(ItemStack stack, PoseStack pose, boolean left, float progress, SwingAnimationType type) {
+        return ask("Animation", type, () -> swings.swing(stack, pose, left, progress, type));
+    }
+
+    @Override
+    public int swingTicks(ItemStack stack, int ticks) {
+        return ask("Animation", ticks, () -> swings.ticks(stack, ticks));
+    }
+
+    @Override
+    public boolean reequips() {
+        return !Eclipse.CONFIG.on("no_reequip", false);
     }
 
     @Override
@@ -513,6 +530,6 @@ public final class LiveMod implements Live {
     }
 
     private MenuScreen menu() {
-        return new MenuScreen(waypoints, storage, highlight, spam, alerts, commandKeys, serverText, looks, muted, hiddenParticles, shortCommands, petKeys.keys, profiles, routes, inventoryButtons.commands, chatAlerts.dropLog, markedMobs.names, chatAlerts.scenes);
+        return new MenuScreen(waypoints, storage, highlight, spam, alerts, commandKeys, serverText, looks, swings, muted, hiddenParticles, shortCommands, petKeys.keys, profiles, routes, inventoryButtons.commands, chatAlerts.dropLog, markedMobs.names, chatAlerts.scenes);
     }
 }

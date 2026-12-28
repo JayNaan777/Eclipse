@@ -20,7 +20,8 @@
     "ParticleMixin",
     "SlotClickMixin",
     "SlotDrawMixin",
-    "SoundMixin"
+    "SoundMixin",
+    "SwingMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

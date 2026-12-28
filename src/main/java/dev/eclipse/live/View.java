@@ -39,11 +39,17 @@ final class View {
         }
     }
 
-    /** The left hand is moved as in a mirror. */
+    /** To where the viewmodel is, or back with -1. The left hand is moved as in a mirror. */
+    static void move(PoseStack pose, boolean left, int way) {
+        if (!Eclipse.CONFIG.on("viewmodel", false)) return;
+        float cm = way / 100F;
+        pose.translate((left ? -cm : cm) * Settings.number("viewmodel.x", 0), cm * Settings.number("viewmodel.y", 0), -cm * Settings.number("viewmodel.z", 0));
+    }
+
     static void hand(PoseStack pose, boolean left) {
         if (!Eclipse.CONFIG.on("viewmodel", false)) return;
         int side = left ? -1 : 1;
-        pose.translate(side * Settings.number("viewmodel.x", 0) / 100, Settings.number("viewmodel.y", 0) / 100, -Settings.number("viewmodel.z", 0) / 100);
+        move(pose, left, 1);
         pose.mulPose(Axis.XP.rotationDegrees(Settings.number("viewmodel.tilt", 0)));
         pose.mulPose(Axis.YP.rotationDegrees(side * Settings.number("viewmodel.turn", 0)));
         pose.mulPose(Axis.ZP.rotationDegrees(side * Settings.number("viewmodel.roll", 0)));
