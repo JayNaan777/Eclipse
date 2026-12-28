@@ -230,7 +230,8 @@ final class MenuScreen extends Screen {
             tile(Group.CHARACTER_TILES, Widget.PET, "The pet you have out"),
             new Module(Group.CHARACTER_TILES, Widget.ARMOR.label, "What you wear", Widget.ARMOR.key, Widget.ARMOR.defaultOn,
                 new Option("Text", Widget.ARMOR.key + ".text", "", "On", List.of("On", "Off")),
-                new Option("Texture", Widget.ARMOR.key + ".texture", "", "On", List.of("On", "Off"))),
+                new Option("Texture", Widget.ARMOR.key + ".texture", "", "On", List.of("On", "Off")),
+                new Option("Direction", Widget.ARMOR.key + ".direction", "", "Vertical", List.of("Vertical", "Horizontal"))),
             tile(Group.CHARACTER_TILES, Widget.MAGIC_FIND, "From the text above the hotbar"),
             tile(Group.GAME_TILES, Widget.CPS, "Your clicks per second"),
             tile(Group.GAME_TILES, Widget.KEYS, "Keys and buttons you hold"),
@@ -596,7 +597,7 @@ final class MenuScreen extends Screen {
     /** One more button under the settings, for modules with a few of them. */
     private Module withReset(Module module) {
         List<String> keys = module.options.stream().map(Option::key).filter(Objects::nonNull).toList();
-        // Its two switches are all there is to it.
+        // The armor has only what was asked for.
         if (keys.size() < 2 || Widget.ARMOR.key.equals(module.key)) return module;
         Option reset = new Option("Default settings", null, "", "Reset", List.of(), null, () -> {
             // A number box that is still open would save its number again.

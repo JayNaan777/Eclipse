@@ -206,7 +206,7 @@ enum Widget {
 
     /** Before scaling. */
     private int fullHeight() {
-        if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
+        if (this == ARMOR && !worn.isEmpty()) return (sideways() ? 1 : worn.size()) * armorRow() + (armor("texture") ? 2 : 6);
         return this == INVENTORY ? 3 * SLOT + 4 : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
     }
 
@@ -214,7 +214,10 @@ enum Widget {
     private int fullWidth(Minecraft mc) {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (this == KEYS) return HudKeys.WIDTH;
-        if (this == ARMOR && !worn.isEmpty()) return (armor("texture") ? 24 : 7) + (armor("text") ? 5 + worn.stream().mapToInt(piece -> mc.font.width(piece.getHoverName())).max().getAsInt() : 0);
+        if (this == ARMOR && !worn.isEmpty()) {
+            var pieces = worn.stream().mapToInt(piece -> armorWidth(mc, piece));
+            return (armor("texture") ? 9 : 11) + (sideways() ? pieces.sum() + (worn.size() - 1) * armorGap() : pieces.max().getAsInt());
+        }
         if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
         return mc.font.width(label) + mc.font.width(value) + 16;
     }
@@ -290,12 +293,28 @@ enum Widget {
         return armor("texture") ? SLOT : LINE;
     }
 
+    private static boolean sideways() {
+        return Eclipse.CONFIG.get(ARMOR.key + ".direction", "Vertical").equals("Horizontal");
+    }
+
+    private static int armorWidth(Minecraft mc, ItemStack piece) {
+        return (armor("texture") ? 16 : 0) + (armor("text") ? mc.font.width(piece.getHoverName()) + (armor("texture") ? 4 : 0) : 0);
+    }
+
+    /** Between two pieces side by side. Names need more of it. */
+    private static int armorGap() {
+        return armor("text") ? 8 : 2;
+    }
+
     private static void drawArmor(GuiGraphicsExtractor g, Minecraft mc) {
         boolean texture = armor("texture");
-        for (int i = 0; i < worn.size(); i++) {
-            int y = (texture ? 2 : 4) + i * armorRow();
-            if (texture) g.item(worn.get(i), 5, y);
-            if (armor("text")) g.text(mc.font, worn.get(i).getHoverName(), texture ? 25 : 7, texture ? y + 4 : y, 0xFFFFFFFF);
+        int x = texture ? 5 : 7;
+        int y = texture ? 2 : 4;
+        for (ItemStack piece : worn) {
+            if (texture) g.item(piece, x, y);
+            if (armor("text")) g.text(mc.font, piece.getHoverName(), texture ? x + 20 : x, texture ? y + 4 : y, 0xFFFFFFFF);
+            if (sideways()) x += armorWidth(mc, piece) + armorGap();
+            else y += armorRow();
         }
     }
 
