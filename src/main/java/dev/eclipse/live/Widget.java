@@ -65,6 +65,9 @@ enum Widget {
     ORDERS("Orders", 1, 0.95f, false, mc -> Widget.orders()),
     CASINO("Huff N' Puff", 1, 0.55f, true, Widget::casino),
     TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
+    KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
+    COMPASS("Compass", 0.5f, 0, false, mc -> "shown"),
+    SAVING("Saving up", 0, 0, false, Widget::saving),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
@@ -72,7 +75,7 @@ enum Widget {
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, ORDERS, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, COMPASS, ORDERS, COOLDOWN, ACTIVE);
     private static final int HEIGHT = 15;
     private static final int LINE = 10;
     private static final int CHAT_LINES = 5;
@@ -97,6 +100,7 @@ enum Widget {
     private static final Clicks LEFT = new Clicks();
     private static final Clicks RIGHT = new Clicks();
     private static final Profit COINS = new Profit();
+    private static final Profit SAVED = new Profit();
     private static final SkillXp SKILLS = new SkillXp();
     static final DragonInfo DRAGONS = new DragonInfo();
     static final RiftTime RIFT_TIME = new RiftTime();
@@ -195,12 +199,14 @@ enum Widget {
 
     /** Before scaling. */
     private int fullHeight() {
-        return this == INVENTORY ? 3 * SLOT + 4 : HEIGHT + lines.size() * LINE;
+        return this == INVENTORY ? 3 * SLOT + 4 : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
     }
 
     /** Before scaling. */
     private int fullWidth(Minecraft mc) {
         if (this == INVENTORY) return 9 * SLOT + 6;
+        if (this == KEYS) return HudKeys.WIDTH;
+        if (this == COMPASS) return HudKeys.COMPASS;
         if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
         return mc.font.width(label) + mc.font.width(value) + 16;
     }
@@ -244,6 +250,10 @@ enum Widget {
         }
         if (this == INVENTORY) {
             drawInventory(g, mc);
+        } else if (this == KEYS) {
+            HudKeys.draw(g, mc, from);
+        } else if (this == COMPASS) {
+            HudKeys.drawCompass(g, mc, from);
         } else if (!lines.isEmpty()) {
             g.text(mc.font, label, 7, 4, from);
             for (int i = 0; i < lines.size(); i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
@@ -313,6 +323,13 @@ enum Widget {
     private static String profit(Minecraft mc) {
         if (!PROFIT.shown()) COINS.restart();
         return COINS.update(INFO.purse(), System.nanoTime() / 1_000_000);
+    }
+
+    private static String saving(Minecraft mc) {
+        if (!SAVING.shown()) SAVED.restart();
+        long now = System.nanoTime() / 1_000_000;
+        SAVED.update(INFO.purse(), now);
+        return SAVED.towards(Settings.number("saving.goal", 100) * 1e6, now);
     }
 
     private static String pickups(Minecraft mc) {

@@ -94,7 +94,7 @@ final class MenuScreen extends Screen {
     private static final int HEADER = 26;
     private static final int ROW = 26;
     /** Tiles that have nothing to do with SkyBlock. */
-    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.THIRD_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.EFFECTS, Widget.ACTIVE);
+    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.KEYS, Widget.COMPASS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.THIRD_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.EFFECTS, Widget.ACTIVE);
     /** Kept while the game runs, so the menu opens where you left it. */
     private static Category category = Category.HUD;
 
@@ -140,6 +140,8 @@ final class MenuScreen extends Screen {
                 new Option("More boss names", () -> new PhraseScreen("More boss names", "Words in the boss bar of other bosses", Widget.BOSSES)),
                 new Option("Best kill times", () -> new PhraseScreen("Best kill times", "Win a boss fight and its time shows up here", Widget.KILLS))),
             tile(Widget.PROFIT, "Coins won, off and on to restart"),
+            tile(Widget.SAVING, "How far your purse is from a goal",
+                new Option("Goal", "saving.goal", "M coins", "100", new Range(1, 10000, 1))),
             tile(Widget.TRACKER, "Bosses, Zealots, caches, mining",
                 new Option("All trackers and reset", TrackerScreen::new),
                 new Option("Show", Trackers.TIME, "", Trackers.TIMES.getFirst(), Trackers.TIMES),
@@ -161,6 +163,8 @@ final class MenuScreen extends Screen {
             tile(Widget.PET, "The pet you have out"),
             tile(Widget.MAGIC_FIND, "From the text above the hotbar"),
             tile(Widget.CPS, "Your clicks per second"),
+            tile(Widget.KEYS, "Keys and buttons you hold"),
+            tile(Widget.COMPASS, "Which way you look"),
             tile(Widget.SKILL, "Progress, XP per hour, time to level"),
             tile(Widget.DRAGON, "Eyes placed, and which dragon came",
                 new Option("Who placed the eyes", "hud.dragon.who", "", "On", List.of("On", "Off"))),
@@ -264,7 +268,11 @@ final class MenuScreen extends Screen {
                 sound("inventory_full", "Bell")),
             new Module(Category.ALERTS, "Supplies", "Low arrows, carrot buff and booster", "supplies", true,
                 new Option("Arrows left", "supplies.arrows", "", "64", new Range(1, 2000, 10)),
+                new Option("Potion effects", "supplies.effects", "", "Off", List.of("On", "Off")),
                 sound("supplies", "Bell")),
+            new Module(Category.ALERTS, "Break reminder", "A banner after you played for a while", "break_reminder", false,
+                new Option("Every", "break_reminder.every", " min", "60", new Range(5, 300, 5)),
+                sound("break_reminder", "Bell")),
             new Module(Category.COMBAT, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
             new Module(Category.COMBAT, "Slayer levels", "Tells how many bosses are left", "slayer_levels", true),
             new Module(Category.COMBAT, "Slayer alert", "When your boss spawns", "slayer_alert", true,

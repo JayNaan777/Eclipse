@@ -7,7 +7,7 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines.
 
-The Profit, Speed, Session, Pickups, Held, CPS, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Magic Find and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
+The Profit, Speed, Session, Pickups, Held, CPS, Keys, Compass, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Magic Find and Active modules tiles are off until you switch them on. Profit counts the coins in your purse from that moment.
 
 The Ping tile measures how long the server takes to answer, every two seconds.
 
@@ -125,7 +125,7 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 While the wardrobe is open, the hotbar keys (1 to 9) click the button of the armor set in that column.
 
-**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on.
+**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute, and your potion effects too if you want. **Break reminder** speaks up after an hour of play, or whatever you set. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on.
 
 **Kill times** tells in chat how long a boss took and what your best is. `/eclipse help` lists the commands.
 
