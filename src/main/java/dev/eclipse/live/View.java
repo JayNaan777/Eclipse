@@ -41,7 +41,7 @@ final class View {
         this.mc = mc;
     }
 
-    private static boolean camera(String option, String fallback) {
+    static boolean camera(String option, String fallback) {
         return Eclipse.CONFIG.on("camera", false) && Eclipse.CONFIG.get("camera." + option, fallback).equals("On");
     }
 
@@ -64,7 +64,7 @@ final class View {
     }
 
     boolean crosshair(boolean firstPerson) {
-        return firstPerson || camera("crosshair", "Off");
+        return !Crosshair.on() && (firstPerson || camera("crosshair", "Off"));
     }
 
     void fog(FogData fog, Camera camera) {

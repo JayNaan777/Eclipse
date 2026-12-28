@@ -60,6 +60,7 @@ final class ChatAlerts {
             Widget.CASINO_GAME.chat(plain, Text.amount(Widget.INFO.purse()), now);
             Widget.COOLDOWNS.chat(plain, now);
             Widget.petChat(plain);
+            SlayerLevels.chat(mc, plain);
             Widget.TRACKERS.chat(text, mc.getUser().getName(), SlayerTimer.name(Widget.INFO.sidebar()), Math.round(Settings.number("tracker.discount", 0)), now);
             Widget.DISTURBED_FORMS.chat(plain, now);
             ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) ? ChatTimers.of(plain) : null;

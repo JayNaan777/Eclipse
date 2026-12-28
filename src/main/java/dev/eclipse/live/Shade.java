@@ -9,6 +9,8 @@ enum Shade {
     /** As the menu shows and saves them. */
     static final List<String> NAMES = List.of("Amber", "Red", "Pink", "Blue", "Green");
 
+    static final List<String> AND_WHITE = List.of("White", "Amber", "Red", "Pink", "Blue", "Green");
+
     final int from;
     final int to;
 
