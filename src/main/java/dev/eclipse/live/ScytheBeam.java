@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
@@ -12,10 +13,16 @@ import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.ParticleGroup;
 import net.minecraft.client.particle.PlayerCloudParticle;
 import net.minecraft.client.particle.SnowflakeParticle;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 /** The trail of a Frozen or Glacial Scythe as one line. Yours comes with each click, that of others with their clouds and snowflakes, which are taken away. */
 final class ScytheBeam {
@@ -70,6 +77,8 @@ final class ScytheBeam {
     /** How far your trails have reached. The line needs one of them first. */
     private double range;
     private boolean clicked;
+    /** The head of your scythe as last drawn, seen from the camera. Null when your hand is not on the screen. */
+    private Vector3f head;
 
     private static Field field(String name) {
         try {
@@ -167,7 +176,46 @@ final class ScytheBeam {
         return true;
     }
 
+    void held(Minecraft mc, ItemStack stack, boolean left, ItemStackRenderState item, Matrix4fc before, Matrix4fc pose) {
+        if (beams.isEmpty() || left != (mc.player.getMainArm() == HumanoidArm.LEFT) || !isScythe(stack)) return;
+        List<Vector3fc> model = new ArrayList<>();
+        Object[] layers = (Object[]) ServerText.read(ItemStackRenderState.class, "layers", item);
+        for (int i = 0; i < (int) ServerText.read(ItemStackRenderState.class, "activeLayerCount", item); i++) {
+            model.addAll(List.of((Vector3fc[]) ((Supplier<?>) ServerText.read(ItemStackRenderState.LayerRenderState.class, "extents", layers[i])).get()));
+        }
+        List<Vector3fc> drawn = new ArrayList<>();
+        item.visitExtents(corner -> drawn.add(new Vector3f(corner)));
+        if (drawn.isEmpty()) return;
+        var camera = mc.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
+        // The hand has its own field of view.
+        float zoom = (float) (1 / (camera.projectionMatrix.m11() * Math.tan(Math.toRadians(camera.hudFov) / 2)));
+        head = inWorld(top(model, drawn).mulPosition(pose), camera.viewRotationMatrix, before, zoom);
+    }
+
+    /** The middle of the upper part of a model, where that was drawn. */
+    static Vector3f top(List<Vector3fc> model, List<Vector3fc> drawn) {
+        double low = model.stream().mapToDouble(Vector3fc::y).min().orElseThrow();
+        double high = model.stream().mapToDouble(Vector3fc::y).max().orElseThrow();
+        Vector3f sum = new Vector3f();
+        int count = 0;
+        for (int i = 0; i < model.size(); i++) {
+            if (model.get(i).y() < low + (high - low) * 0.7) continue;
+            sum.add(drawn.get(i));
+            count++;
+        }
+        return sum.div(count);
+    }
+
+    /** Where something in the world has to be, seen from the camera, to show at the same place as this part of the hand. */
+    static Vector3f inWorld(Vector3f hand, Matrix4fc view, Matrix4fc before, float zoom) {
+        // The world bobs as well, but only after the zoom.
+        return hand.mulPosition(view).mul(zoom, zoom, 1).mulPosition(new Matrix4f(view).mul(before).invert());
+    }
+
     void draw(Minecraft mc) {
+        // Set again with every hand that is drawn.
+        Vector3f hand = head;
+        head = null;
         if (beams.isEmpty()) return;
         long now = System.nanoTime() / 1_000_000;
         double width = Settings.number("scythe_beam.width", 5) / 200;
@@ -178,13 +226,16 @@ final class ScytheBeam {
             for (Beam beam : beams) {
                 int alpha = (int) (255 * Math.clamp(1 - (now - beam.at - STAY) / (double) FADE, 0, 1));
                 if (alpha < 8) continue;
-                Vec3 way = beam.look.way;
+                Vec3 to = beam.look.eye.add(beam.look.way.scale(beam.far));
+                var camera = mc.gameRenderer.getMainCamera();
+                Vec3 from = hand == null || beam.look.player != own ? null : camera.position().add(new Vec3(new Vector3f(hand).rotate(camera.rotation())));
+                Vec3 way = from == null ? beam.look.way : to.subtract(from).normalize();
                 // Straight up and down there is no side, so any will do.
                 Vec3 side = Math.abs(way.y) > 0.999 ? new Vec3(1, 0, 0) : way.cross(new Vec3(0, 1, 0)).normalize();
                 Vec3 up = side.cross(way).normalize();
                 // From the hand, because from the eye you would only see its end.
-                Vec3 from = beam.look.eye.add(way.scale(1.6)).add(side.scale(0.5)).add(up.scale(-0.4));
-                bar(from, beam.look.eye.add(way.scale(beam.far)), side.scale(width), up.scale(height), GizmoStyle.fill(alpha << 24 | colour));
+                if (from == null) from = beam.look.eye.add(way.scale(1.6)).add(side.scale(0.5)).add(up.scale(-0.4));
+                bar(from, to, side.scale(width), up.scale(height), GizmoStyle.fill(alpha << 24 | colour));
             }
         }
     }

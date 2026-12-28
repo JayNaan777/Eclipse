@@ -5,6 +5,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Matrix4fc;
 
 /**
  * Everything developer mode can replace while the game runs. Implemented in dev.eclipse.live.
@@ -74,6 +76,9 @@ public interface Live {
     default ItemStack look(ItemStack stack) {
         return stack;
     }
+
+    /** An item in your hand is about to be drawn: how the view stood before the hands, and how the item stands. */
+    default void held(ItemStack stack, boolean left, ItemStackRenderState item, Matrix4fc before, Matrix4fc pose) {}
 
     /** The block to draw in its place. Called from several threads, and often. */
     default BlockState look(BlockState state) {

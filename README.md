@@ -117,7 +117,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Item looks** draws an item as another one: click it in your inventory, then click what it should look like. **Dye** has every dye of SkyBlock and DragSim for armour, the animated ones too, and mixes your own from up to eight colours. **Skin** has every helmet skin of SkyBlock, animated ones and other colours too, and every other head there is in SkyBlock, and takes any other head by the text under "Value" on its page, for example on minecraft-heads.com. The list of skins is from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT) and Hypixel. Dyes and skins show on you as well. Only you see it.
 
-**Scythe Beam** draws a line where a Frozen or Glacial Scythe shoots, in place of its clouds and snowflakes. Set how wide and high it is, and its colour.
+**Scythe Beam** draws a line where a Frozen or Glacial Scythe shoots, in place of its clouds and snowflakes. Yours starts at the head of the scythe, wherever a texture pack or another mod puts it. Set how wide and high it is, and its colour.
 
 Slots are coloured by the rarity in the item description.
 

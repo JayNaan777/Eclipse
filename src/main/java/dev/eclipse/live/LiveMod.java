@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -25,6 +26,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Matrix4fc;
 
 public final class LiveMod implements Live {
     private final Minecraft mc = Minecraft.getInstance();
@@ -238,6 +240,11 @@ public final class LiveMod implements Live {
         guard("Ground loot", () -> groundLoot.draw(mc));
         guard("Block outline", () -> BlockOutline.draw(mc));
         guard("Etherwarp outline", () -> etherwarp.draw(mc));
+    }
+
+    @Override
+    public void held(ItemStack stack, boolean left, ItemStackRenderState item, Matrix4fc before, Matrix4fc pose) {
+        guard("Scythe Beam", () -> scytheBeam.held(mc, stack, left, item, before, pose));
     }
 
     @Override

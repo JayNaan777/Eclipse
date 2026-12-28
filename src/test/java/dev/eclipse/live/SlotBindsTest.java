@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.junit.jupiter.api.Test;
 
 final class SlotBindsTest {
@@ -47,6 +50,23 @@ final class SlotBindsTest {
         beam.shoot(new ScytheBeam.Look(2, new Vec3(0, 60, 0), new Vec3(0, 0, 1), 100), 20, 100);
         assertEquals(3, beam.beams.size());
         assertEquals(20, beam.beams.getLast().far);
+    }
+
+    @Test
+    void findsTheHeadOfAScythe() {
+        List<Vector3fc> model = List.of(new Vector3f(0, 0, 0), new Vector3f(0.4f, 0.9f, 0), new Vector3f(0.8f, 1, 0));
+        List<Vector3fc> drawn = List.of(new Vector3f(9, 9, 9), new Vector3f(1, 2, -1), new Vector3f(3, 4, -1));
+        assertTrue(ScytheBeam.top(model, drawn).equals(new Vector3f(2, 3, -1), 1e-5f));
+        // On the screen it is at the same place, whatever the camera, the bobbing and the two fields of view.
+        Matrix4f view = new Matrix4f().rotateXYZ(0.3f, 2, 0);
+        Matrix4f bob = new Matrix4f().translate(0.05f, -0.1f, 0).rotateZ(0.05f);
+        Matrix4f before = new Matrix4f(view).invert().mul(bob);
+        Vector3f hand = new Vector3f(0.5f, -0.3f, -0.9f).mulPosition(before);
+        Vector3f shown = new Vector3f(hand).mulPosition(view).mulProject(new Matrix4f().perspective(1.2f, 1.6f, 0.05f, 100));
+        Vector3f world = ScytheBeam.inWorld(hand, view, before, (float) (Math.tan(0.9) / Math.tan(0.6)));
+        world.mulPosition(bob).mulProject(new Matrix4f().perspective(1.8f, 1.6f, 0.05f, 100));
+        assertEquals(shown.x, world.x, 1e-4);
+        assertEquals(shown.y, world.y, 1e-4);
     }
 
     @Test
