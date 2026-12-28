@@ -44,6 +44,30 @@ final class TrackerScreen extends Screen {
         }
         button("Copy", left() + 4 * 81, 42, 77, asked -> minecraft.keyboardHandler.setClipboard(copied()));
         addRenderableWidget(Button.builder(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", Trackers.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {
+            @Override
+            public List<String> phrases() {
+                return Widget.TRACKERS.compared(Trackers.isTotal(), Trackers::price);
+            }
+
+            @Override
+            public boolean canAdd() {
+                return false;
+            }
+
+            @Override
+            public boolean canRemove() {
+                return false;
+            }
+
+            @Override
+            public boolean add(String text) {
+                return false;
+            }
+
+            @Override
+            public void remove(String line) {}
+        }))).bounds(left() + 101, height - 20, 98, 18).build());
         int x = left();
         button("Show: " + (Trackers.isTotal() ? "All time" : "Session"), x, 64, 98, asked -> next(Trackers.TIME, Trackers.TIMES));
         button("Prices: " + Eclipse.CONFIG.get(Trackers.PRICES, Trackers.MARKETS.getFirst()), x + 101, 64, 98, asked -> next(Trackers.PRICES, Trackers.MARKETS));
@@ -146,7 +170,7 @@ final class TrackerScreen extends Screen {
             right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
             right(g, out ? "not counted" : each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, out ? GREY : GOLD);
         }
-        g.text(font, "Click a drop to leave it out. Your own prices count first", x + 106, height - 15, GREY);
+        right(g, "Click a drop to leave it out", x + 401, height - 15, GREY);
     }
 
     /** "12 eyes, 5M fees", what the costs are made of. */

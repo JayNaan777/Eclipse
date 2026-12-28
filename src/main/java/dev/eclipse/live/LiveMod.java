@@ -31,6 +31,8 @@ public final class LiveMod implements Live {
     private final PhraseList spam = new PhraseList("spam_filter");
     private final PhraseList alerts = new PhraseList("chat_alerts");
     private final Sky sky = new Sky();
+    private final KeepChat keepChat = new KeepChat();
+    private final GroundLoot groundLoot = new GroundLoot();
     private final ChatTabs chatTabs = new ChatTabs(spam);
     private final Waypoints waypoints = new Waypoints();
     private final Storage storage = new Storage();
@@ -106,6 +108,7 @@ public final class LiveMod implements Live {
 
     /** Modules that failed. They stay off until the next start or live update. */
     private final Set<String> stopped = new HashSet<>();
+    private final Retries retries = new Retries(stopped);
 
     {
         // The totals of the old list of profit per boss, which the profit trackers replaced.
@@ -114,6 +117,7 @@ public final class LiveMod implements Live {
 
     @Override
     public void tick() {
+        guard("Keep chat", () -> keepChat.tick(mc));
         guard("Chat tabs", () -> chatTabs.tick(mc));
         guard("Last death", () -> lastDeath.tick(mc));
         guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
@@ -195,6 +199,7 @@ public final class LiveMod implements Live {
         guard("Quick join", () -> quickJoin.tick(mc));
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
         guard("Sky", () -> sky.tick(mc));
+        guard("Ground loot", () -> groundLoot.tick(mc));
     }
 
     @Override
@@ -206,6 +211,7 @@ public final class LiveMod implements Live {
         guard("Slot colours", () -> highlight.drawHotbar(g, mc));
         guard("Waypoints", () -> waypoints.draw(g, mc));
         guard("Route", () -> routes.drawLabel(g, mc));
+        guard("Ground loot", () -> groundLoot.drawLabels(g, mc));
         guard("Chat alerts", () -> chatAlerts.draw(g, mc));
         // The F3 text is in the same corner.
         if (!mc.getDebugOverlay().showDebugScreen() && Eclipse.CONFIG.on("hud.tiles", true)) {
@@ -226,6 +232,7 @@ public final class LiveMod implements Live {
         guard("Mob boxes", () -> mobBoxes.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
         guard("Mining spread", () -> miningSpread.draw(mc));
+        guard("Ground loot", () -> groundLoot.draw(mc));
         guard("Block outline", () -> BlockOutline.draw(mc));
         guard("Etherwarp outline", () -> etherwarp.draw(mc));
     }
@@ -471,16 +478,15 @@ public final class LiveMod implements Live {
 
     /** One broken module must not take the others, or the game, down with it. */
     private void guard(String module, Runnable work) {
-        if (stopped.contains(module)) return;
         long start = System.nanoTime();
+        if (!retries.works(module, start / 1_000_000)) return;
         try {
             work.run();
             long took = (System.nanoTime() - start) / 1_000_000;
             if (took >= SLOW_FROM) SLOW.merge(module, new Slow(1, took), (a, b) -> new Slow(a.times + 1, Math.max(a.most, b.most)));
         } catch (RuntimeException | LinkageError e) {
-            stopped.add(module);
-            Eclipse.LOG.error("{} stopped after an error", module, e);
-            mc.gui.getChat().addClientSystemMessage(Component.literal("Eclipse: " + module + " stopped after an error. Restart the game to try again.").withStyle(ChatFormatting.RED));
+            Eclipse.LOG.error("{} had an error", module, e);
+            if (retries.failed(module, start / 1_000_000)) mc.gui.getChat().addClientSystemMessage(Component.literal("Eclipse: " + module + " stopped after three errors. Restart the game to try again.").withStyle(ChatFormatting.RED));
         }
     }
 
