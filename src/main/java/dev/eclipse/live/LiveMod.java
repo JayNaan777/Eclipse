@@ -170,7 +170,7 @@ public final class LiveMod implements Live {
         guard("Command keys", () -> commandKeys.tick(mc));
         guard("Pet keys", () -> petKeys.tick(mc));
         guard("Slayer boss", () -> slayerBoss.tick(mc));
-        Widget.bossHealth = slayerBoss.health(mc);
+        guard("Slayer boss", () -> Widget.bossHealth = slayerBoss.health(mc));
         guard("Slayer spawn", () -> slayerSpawn.tick(mc));
         guard("Rift time", () -> Widget.RIFT_TIME.tick(mc, chatAlerts));
         guard("Slayer alert", () -> slayerSwap.tick(mc));
@@ -209,6 +209,7 @@ public final class LiveMod implements Live {
         guard("Warnings", () -> warnings.draw(g));
         guard("Crosshair", () -> Crosshair.draw(g, mc));
         guard("Slot colours", () -> highlight.drawHotbar(g, mc));
+        guard("Hotbar cooldowns", () -> Widget.COOLDOWNS.drawHotbar(g, mc));
         guard("Waypoints", () -> waypoints.draw(g, mc));
         guard("Route", () -> routes.drawLabel(g, mc));
         guard("Ground loot", () -> groundLoot.drawLabels(g, mc));
