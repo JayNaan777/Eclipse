@@ -23,6 +23,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cp build/libs/eclipse-*.jar eclipse.jar
+          named=$(basename build/libs/eclipse-*.jar)
+          version=${named#eclipse-}
+          cp "build/libs/$named" eclipse.jar
           gh release view dev || gh release create dev --prerelease --title "Dev build" --notes "Latest build for Eclipse developer mode."
-          gh release upload dev eclipse.jar --clobber
+          # Developer mode looks for eclipse.jar, the one with the version is for people.
+          gh release upload dev eclipse.jar "build/libs/$named" --clobber
+          gh release edit dev --title "Eclipse ${version%.jar}"
+          for old in $(gh release view dev --json assets --jq '.assets[].name'); do
+            case "$old" in eclipse.jar|"$named") ;; eclipse-*.jar) gh release delete-asset dev "$old" --yes ;; esac
+          done

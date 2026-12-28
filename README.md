@@ -231,10 +231,10 @@ If a module runs into an error, only that module stops, and a red chat message n
 If something never shows up on your server, open **Developer, Copy server text**. It copies how the server words its sidebar, tab list, boss bars, held item, chest titles, bazaar and recipe menus, and messages, so the pattern can be corrected. Player chat should be left out, but read it before you share it, because names or a stray message can be in it.
 
 ## Developer mode
-Every push to `main` builds the mod and replaces `eclipse.jar` in the `dev` release. With developer mode on, the game
+Every push to `main` builds the mod and replaces the jars in the `dev` release. Each build has the next version: `1.0.8` comes after `1.0.7`. With developer mode on, the game
 fetches that build and swaps it in without a restart.
 
-1. Install `eclipse.jar` from the [dev release](https://github.com/JayNaan777/Eclipse/releases/tag/dev).
+1. Install the jar with the version in its name, such as `eclipse-1.0.8.jar`, from the [dev release](https://github.com/JayNaan777/Eclipse/releases/tag/dev).
 2. Turn on **Developer mode** in the menu.
 
 It looks for a new build every 75 seconds. With a GitHub token it does every 10 seconds: copy one and click
