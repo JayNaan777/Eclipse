@@ -284,11 +284,7 @@ final class Recipes implements TextList {
 
     private void save() {
         refresh();
-        try {
-            Files.writeString(file, GSON.toJson(known));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the recipes", e);
-        }
+        Disk.write(file, GSON.toJson(known));
     }
 
     private Map<String, Recipe> load() {

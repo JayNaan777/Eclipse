@@ -159,11 +159,7 @@ final class Storage {
     }
 
     private void save() {
-        try {
-            Files.writeString(file, GSON.toJson(worlds));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the storage search", e);
-        }
+        Disk.write(file, GSON.toJson(worlds));
     }
 
     /** What to call this storage, or null when it is just a menu. */

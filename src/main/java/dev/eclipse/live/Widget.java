@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
@@ -33,6 +34,8 @@ enum Widget {
     PICKUPS("Pickups", 0.5f, 0.66f, false, Widget::pickups),
     TIMERS("Timers", 0.5f, 0.17f, true, Widget::timers),
     HELD("Held", 0.85f, 0.97f, false, Widget::held),
+    PET("Pet", 1, 0.24f, false, mc -> Widget.pet()),
+    MAGIC_FIND("Magic Find", 1, 0.38f, false, Widget::magicFind),
     CPS("CPS", 1, 0.9f, false, Widget::cps),
     TPS("TPS", 1, 0.83f, false, mc -> Widget.speedText()),
     SKILL("Skill", 1, 0.76f, false, Widget::skill),
@@ -70,6 +73,12 @@ enum Widget {
     /** Names of the modules that are on, one per line. */
     static String active = "";
     static String bossHealth = "";
+    private static final String ACTIVE_PET = "active_pet";
+    private static final Pattern FIND = Pattern.compile("([\\d,.]+)\\s*[✯✮★⭐]?\\s*Magic Find");
+    /** Other messages take the place above the hotbar now and then. */
+    private static final long FIND_LASTS = 8000;
+    private static String find = "";
+    private static long foundAt;
     private static final int MARGIN = 4;
     private static final int SLOT = 18;
     private static final long PING_EVERY = 2000;
@@ -431,6 +440,30 @@ enum Widget {
         var lore = mc.player == null || !DRILL.shown() ? null : mc.player.getMainHandItem().get(DataComponents.LORE);
         if (lore == null) return "";
         return Drill.fuel(mc.player.getMainHandItem(), lore);
+    }
+
+    /** What the sidebar says, and without it what chat said last. */
+    private static String pet() {
+        String pet = INFO.pet().isEmpty() ? Eclipse.CONFIG.get(ACTIVE_PET, "") : INFO.pet();
+        return pet.equalsIgnoreCase("none") ? "" : pet;
+    }
+
+    static void petChat(String line) {
+        String before = Eclipse.CONFIG.get(ACTIVE_PET, "");
+        String now = ActivePet.after(line, before);
+        if (now.equals(before)) return;
+        Eclipse.CONFIG.set(ACTIVE_PET, now);
+        Eclipse.CONFIG.save();
+    }
+
+    private static String magicFind(Minecraft mc) {
+        Matcher found = FIND.matcher(SkillXp.actionBar(mc));
+        long now = System.nanoTime() / 1_000_000;
+        if (found.find()) {
+            find = found.group(1);
+            foundAt = now;
+        }
+        return now - foundAt > FIND_LASTS ? "" : find;
     }
 
     private static String skill(Minecraft mc) {

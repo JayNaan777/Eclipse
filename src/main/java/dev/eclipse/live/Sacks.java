@@ -121,11 +121,7 @@ final class Sacks implements TextList {
     }
 
     private void save() {
-        try {
-            Files.writeString(file, GSON.toJson(stored));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the sacks", e);
-        }
+        Disk.write(file, GSON.toJson(stored));
     }
 
     private Map<String, Long> load() {

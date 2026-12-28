@@ -15,12 +15,15 @@ final class Zealots {
     private static final int EVERY = 4;
     private static final double NEAR = 16;
     private static final long IDLE = 300_000;
+    private static final long SAVE_EVERY = 10_000;
 
     /** Living ones near you, and whether they are special. */
     private final Map<LivingEntity, Boolean> alive = new HashMap<>();
     private int kills;
     private int since = Math.round(Settings.number(SINCE, 0));
     private long last;
+    private boolean unsaved;
+    private long saved;
     private int ticks;
 
     String update(Minecraft mc, long now) {
@@ -48,6 +51,12 @@ final class Zealots {
         if (kills > before) {
             Widget.TRACKERS.killed(Trackers.Kind.ZEALOTS, kills - before, now);
             Eclipse.CONFIG.set(SINCE, since);
+            unsaved = true;
+        }
+        // Not at every kill, because the game waits for the disk.
+        if (unsaved && now - saved > SAVE_EVERY) {
+            unsaved = false;
+            saved = now;
             Eclipse.CONFIG.save();
         }
         for (Entity tag : mc.level.entitiesForRendering()) {

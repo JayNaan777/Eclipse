@@ -71,11 +71,7 @@ final class LearnedDrops {
     }
 
     private void save() {
-        try {
-            Files.writeString(file, GSON.toJson(drops));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the drops", e);
-        }
+        Disk.write(file, GSON.toJson(drops));
     }
 
     private Map<String, Map<String, String>> load() {

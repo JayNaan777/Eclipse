@@ -230,6 +230,7 @@ public final class LiveMod implements Live {
     public void beforeKeys() {
         guard("Slot lock", slotLock::beforeKeys);
         guard("Auto clicker", () -> autoClicker.beforeKeys(mc));
+        guard("Sneak to swap armor", () -> ArmorSwap.beforeKeys(mc));
         guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
         // After those that make clicks or take them away.
         guard("Scythe pause", () -> scythePause.beforeKeys(mc));

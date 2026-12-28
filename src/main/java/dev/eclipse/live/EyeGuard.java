@@ -44,7 +44,7 @@ final class EyeGuard {
     }
 
     /** Whether there was a click to ignore. */
-    private static boolean ignore(KeyMapping key) {
+    static boolean ignore(KeyMapping key) {
         boolean pressed = pressed(key);
         while (key.consumeClick()) {}
         // Holding the button clicks again and again.

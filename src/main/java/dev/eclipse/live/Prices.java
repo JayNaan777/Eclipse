@@ -204,11 +204,7 @@ final class Prices {
     }
 
     private void save() {
-        try {
-            Files.writeString(file, GSON.toJson(seen));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the prices", e);
-        }
+        Disk.write(file, GSON.toJson(seen));
     }
 
     private Map<String, Seen> load() {

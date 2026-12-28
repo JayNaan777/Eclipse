@@ -36,11 +36,7 @@ final class Sales implements TextList {
         if (all.size() == sales.size()) return;
         sales = all.subList(0, Math.min(MOST, all.size()));
         lines = lines(sales, ZoneId.systemDefault());
-        try {
-            Files.writeString(file, sales.stream().map(sale -> sale.time + " " + sale.id + " " + Math.round(sale.price) + " " + sale.item).collect(Collectors.joining("\n")));
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save your sales", e);
-        }
+        Disk.write(file, sales.stream().map(sale -> sale.time + " " + sale.id + " " + Math.round(sale.price) + " " + sale.item).collect(Collectors.joining("\n")));
     }
 
     /** The newest first, each only once. */
