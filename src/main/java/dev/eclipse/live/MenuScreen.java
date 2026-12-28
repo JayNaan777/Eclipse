@@ -439,7 +439,7 @@ final class MenuScreen extends Screen {
             new Module(Group.MINING, "Forge timers", "Sets timers when you open the forge", "forge_timers", true),
             new Module(Group.EVENTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
             new Module(Group.WEAPONS, "Hotbar cooldowns", "Shows on the item when it is ready", "hotbar_cooldowns", false),
-            new Module(Group.WEAPONS, "Scythe pause", "Frozen and Glacial Scythe shoot only when they can", "scythe_pause", true,
+            new Module(Group.WEAPONS, "Scythe pause", "Frozen and Glacial Scythe shoot only when they can", "scythe_pause", false,
                 new Option("Time between shots", "scythe_pause.seconds", " s", "0.1", ScythePause.STEPS)),
             new Module(Group.WEAPONS, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
                 new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, 20, 1)),

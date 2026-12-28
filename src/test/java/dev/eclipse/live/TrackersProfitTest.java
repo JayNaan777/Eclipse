@@ -226,5 +226,7 @@ final class TrackersProfitTest {
         assertTrue(trackers.stats(Kind.ZEALOTS, true).isEmpty());
         assertThrows(JsonParseException.class, () -> Trackers.parse("{half", 1, 50));
         assertThrows(JsonParseException.class, () -> Trackers.parse("{}", 1, 50));
+        // The folder is deleted next, and nothing may write into it then.
+        CompletableFuture.runAsync(() -> { }, Disk.WRITER).join();
     }
 }
