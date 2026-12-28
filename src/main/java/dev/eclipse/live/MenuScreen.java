@@ -3,11 +3,11 @@ package dev.eclipse.live;
 import dev.eclipse.DevMode;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -25,10 +25,10 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Categories on the left, a card for each module of the chosen one on the right. */
+/** Categories on the left, a card for each group of the chosen one on the right. */
 final class MenuScreen extends Screen {
-    private enum Category {
-        FAVOURITES("Favourites"), HUD("HUD"), SKYBLOCK_HUD("SkyBlock HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), DROPS("Drops"), INVENTORY("Inventory"), SHORTCUTS("Shortcuts"), PRICES("Prices"), BAZAAR("Bazaar"), AUCTIONS("Auctions"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
+    enum Category {
+        FAVOURITES("Favourites"), HUD("HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), ITEMS("Items"), MARKET("Market"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
 
         final String label;
 
@@ -37,8 +37,68 @@ final class MenuScreen extends Screen {
         }
     }
 
+    /** What stands in the list: a group, a module of it, or a setting of that. */
+    sealed interface Line {}
+
+    /** Modules that belong together share one card, which opens to show them. */
+    enum Group implements Line {
+        SETUP(Category.HUD, "HUD setup", "All tiles, colours and the grid"),
+        GAME_TILES(Category.HUD, "Game tiles", "FPS, ping, position, keys, clock"),
+        CHARACTER_TILES(Category.HUD, "Character tiles", "Pet, skill, cooldowns, effects, DPS"),
+        ITEM_TILES(Category.HUD, "Item tiles", "Held, inventory, pickups, drill"),
+        BOSS_TILES(Category.HUD, "Boss and mob tiles", "Slayer, dragon, Zealots, kills, Rift"),
+        COIN_TILES(Category.HUD, "Coin tiles", "Profit, loot, worth, orders, casino"),
+        PLAN_TILES(Category.HUD, "Planner tiles", "Goals, today, notes, timers"),
+        TEXT_TILES(Category.HUD, "Text tiles", "More chats and lines of the tab list"),
+        CHAT_WINDOW(Category.CHAT, "Chat window", "Tabs, stacking, copy, times"),
+        CHAT_FILTER(Category.CHAT, "Chat filter", "Hides what you do not want to read"),
+        TYPING(Category.CHAT, "Typing and commands", "Sums, emojis, short commands, guard"),
+        MESSAGES(Category.ALERTS, "Message alerts", "Private messages, your name, trades"),
+        WARNINGS(Category.ALERTS, "Warnings", "Health, inventory, supplies, breaks"),
+        EVENTS(Category.ALERTS, "Events and timers", "Fireballs, fishing, Dragon Egg"),
+        SLAYER(Category.COMBAT, "Slayer", "Alert, outline, spawn, times, levels"),
+        SERAPH(Category.COMBAT, "Voidgloom Seraph", "Glyphs, beams and heads"),
+        MOBS(Category.COMBAT, "Mobs", "Marked mobs, Crypts, souls"),
+        WEAPONS(Category.COMBAT, "Weapons", "Damage, cooldowns, scythes, clicks"),
+        SPOTS(Category.WORLD, "Waypoints and routes", "Saved spots, routes, last death"),
+        END(Category.WORLD, "The End", "Protector, nodes, eyes, dragons"),
+        RIFT(Category.WORLD, "Rift", "Names, mob size, closing alert"),
+        MINING(Category.WORLD, "Mining and forge", "Spread, corpses, Wormhole, forge"),
+        GUARDS(Category.ITEMS, "Item guards", "Lock slots, armor and offhand"),
+        INVENTORY(Category.ITEMS, "Inventory tools", "Binds, search, buttons, item list"),
+        DESCRIPTIONS(Category.ITEMS, "Item descriptions", "Rarity, notes, compare, sources"),
+        STORAGE(Category.ITEMS, "Storage and sacks", "Search, overview, preview, worth"),
+        DROPS(Category.ITEMS, "Drops", "Alerts, log, films, ground loot"),
+        PRICES(Category.MARKET, "Item prices", "Worth, crafting cost, history, paid"),
+        OFFERS(Category.MARKET, "Good offers", "Price alerts, flips, deals, movers"),
+        BAZAAR(Category.MARKET, "Bazaar orders", "Outbid, filled, best price"),
+        AUCTIONS(Category.MARKET, "Auction house", "Alerts, sales, searches, guard"),
+        NETWORTH(Category.MARKET, "Networth and players", "What you own, profiles, top list"),
+        CAMERA(Category.LOOKS, "Camera and zoom", "Zoom, freelook, third person"),
+        SKY(Category.LOOKS, "Sky and light", "Fullbright, fog, weather, time"),
+        AIM(Category.LOOKS, "Crosshair and blocks", "Crosshair, outline, block looks"),
+        HIDE(Category.LOOKS, "Hide things", "Explosions, armor, players, particles"),
+        PLAYER(Category.LOOKS, "You and your items", "Item looks, dyes, size, aura"),
+        KEYS(Category.GAME, "Keys and shortcuts", "Commands, pets, wardrobe, sprint"),
+        AFK(Category.GAME, "AFK and reconnect", "Auto AFK, games, joining again"),
+        WINDOW(Category.GAME, "Window and screenshots", "Borderless, pause menu, pop-ups"),
+        SOUNDS(Category.GAME, "Sounds", "Mute them or swap them"),
+        PROFILES(Category.GAME, "Profiles", "Save all settings under a name"),
+        DEVELOPER(Category.DEVELOPER, "Developer", "Live updates and server text");
+
+        final Category category;
+        final String label;
+        final String about;
+
+        Group(Category category, String label, String about) {
+            this.category = category;
+            this.label = label;
+            this.about = about;
+        }
+    }
+
     /** A setting that steps through its choices, is a number in a range, or opens a screen of its own. */
-    private record Option(String name, String key, String unit, String fallback, List<String> choices, Range range, Supplier<Screen> screen) {
+    record Option(String name, String key, String unit, String fallback, List<String> choices, Range range, Supplier<Screen> screen) implements Line {
         Option(String name, String key, String unit, String fallback, List<String> choices) {
             this(name, key, unit, fallback, choices, null, null);
         }
@@ -71,17 +131,17 @@ final class MenuScreen extends Screen {
     }
 
     /** Either a switch saved under a key, or a screen of its own. */
-    private record Module(Category category, String name, String about, String key, boolean fallback, Supplier<Screen> screen, List<Option> options) {
-        Module(Category category, String name, String about, String key, boolean fallback, Option... options) {
-            this(category, name, about, key, fallback, null, List.of(options));
+    record Module(Group group, String name, String about, String key, boolean fallback, Supplier<Screen> screen, List<Option> options) implements Line {
+        Module(Group group, String name, String about, String key, boolean fallback, Option... options) {
+            this(group, name, about, key, fallback, null, List.of(options));
         }
 
-        Module(Category category, String name, String about, Supplier<Screen> screen, Option... options) {
-            this(category, name, about, null, false, screen, List.of(options));
+        Module(Group group, String name, String about, Supplier<Screen> screen, Option... options) {
+            this(group, name, about, null, false, screen, List.of(options));
         }
 
         boolean found(String search) {
-            StringBuilder text = new StringBuilder(name).append(' ').append(about).append(' ').append(category.label);
+            StringBuilder text = new StringBuilder(name).append(' ').append(about).append(' ').append(group.category.label).append(' ').append(group.label);
             for (Option option : options) text.append(' ').append(option.name);
             return Text.hasWords(text.toString(), search);
         }
@@ -94,10 +154,10 @@ final class MenuScreen extends Screen {
     private static final int SIDEBAR = 88;
     private static final int HEADER = 26;
     private static final int ROW = 26;
-    /** Tiles that have nothing to do with SkyBlock. */
-    private static final Set<Widget> EVERYWHERE = EnumSet.of(Widget.FPS, Widget.PING, Widget.TPS, Widget.POSITION, Widget.TIME, Widget.SPEED, Widget.SESSION, Widget.CPS, Widget.KEYS, Widget.COMPASS, Widget.HELD, Widget.INVENTORY, Widget.SECOND_CHAT, Widget.THIRD_CHAT, Widget.NOTES, Widget.TIMERS, Widget.TAB_LINES, Widget.EFFECTS, Widget.ACTIVE);
     /** Kept while the game runs, so the menu opens where you left it. */
     private static Category category = Category.HUD;
+    /** The group that shows its modules, or null. */
+    private static Group open;
 
     private final Stage stage = new Stage();
     private final List<Module> modules;
@@ -110,7 +170,7 @@ final class MenuScreen extends Screen {
     private Module expanded;
     /** The setting that takes the next key. */
     private Choice waiting;
-    private List<IntFunction<AbstractWidget>> lines = List.of();
+    private List<Line> lines = List.of();
     private int left;
     private int top;
     private int right;
@@ -121,29 +181,29 @@ final class MenuScreen extends Screen {
     MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
         super(Component.literal("Eclipse"));
         modules = Stream.of(
-            new Module(Category.HUD, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
+            new Module(Group.SETUP, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
                 new Option("Background", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
-            new Module(Category.HUD, "Colour scheme", "The whole menu in other colours", Scheme.KEY, false,
+            new Module(Group.SETUP, "Colour scheme", "The whole menu in other colours", Scheme.KEY, false,
                 new Option("Scheme", "menu.scheme.name", "", "Light", Scheme.NAMES),
                 new Option("Colour when off", "menu.colour", "", "Amber", Shade.NAMES)),
-            new Module(Category.HUD, "Grid", "Lines in Move HUD to line up tiles", HudScreen.GRID, false,
+            new Module(Group.SETUP, "Grid", "Lines in Move HUD to line up tiles", HudScreen.GRID, false,
                 new Option("Size", "hud.grid.size", "", "20", HudScreen.SIZES),
                 new Option("Tiles snap to it", "hud.grid.snap", "", "On", List.of("On", "Off"))),
-            tile(Widget.COOLDOWN, "Until a right-click ability is ready",
+            tile(Group.CHARACTER_TILES, Widget.COOLDOWN, "Until a right-click ability is ready",
                 new Option("Sound when an ability is ready", "cooldowns.sound", "", "Off", ChatAlerts.SOUNDS)),
-            tile(Widget.FPS, "Frames per second"),
-            tile(Widget.PING, "Delay to the server"),
-            tile(Widget.POSITION, "Coordinates and facing"),
-            tile(Widget.TIME, "Your computer's clock"),
-            tile(Widget.SLAYER, "Times your slayer quest"),
-            tile(Widget.BOSS, "Times the boss fight",
+            tile(Group.GAME_TILES, Widget.FPS, "Frames per second"),
+            tile(Group.GAME_TILES, Widget.PING, "Delay to the server"),
+            tile(Group.GAME_TILES, Widget.POSITION, "Coordinates and facing"),
+            tile(Group.GAME_TILES, Widget.TIME, "Your computer's clock"),
+            tile(Group.BOSS_TILES, Widget.SLAYER, "Times your slayer quest"),
+            tile(Group.BOSS_TILES, Widget.BOSS, "Times the boss fight",
                 new Option("More boss names", () -> new PhraseScreen("More boss names", "Words in the boss bar of other bosses", Widget.BOSSES)),
                 new Option("Best kill times", () -> new PhraseScreen("Best kill times", "Win a boss fight and its time shows up here", Widget.KILLS))),
-            tile(Widget.PROFIT, "Coins won, off and on to restart"),
-            tile(Widget.SAVING, "How far your purse is from a goal",
+            tile(Group.COIN_TILES, Widget.PROFIT, "Coins won, off and on to restart"),
+            tile(Group.COIN_TILES, Widget.SAVING, "How far your purse is from a goal",
                 new Option("Goal", "saving.goal", "M coins", "100", new Range(1, 10000, 1))),
-            tile(Widget.TRACKER, "Bosses, Zealots, caches, mining",
+            tile(Group.COIN_TILES, Widget.TRACKER, "Bosses, Zealots, caches, mining",
                 new Option("All trackers and reset", TrackerScreen::new),
                 new Option("Show", Trackers.TIME, "", Trackers.TIMES.getFirst(), Trackers.TIMES),
                 new Option("Prices from", Trackers.PRICES, "", Trackers.MARKETS.getFirst(), Trackers.MARKETS),
@@ -154,270 +214,270 @@ final class MenuScreen extends Screen {
                 new Option("Past sessions", () -> new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past)),
                 new Option("Drops not counted", () -> new PhraseScreen("Drops not counted", "Items you keep. Clicking one in the tracker puts it here too", Widget.LEFT_OUT)),
                 new Option("More mining items", () -> new PhraseScreen("More mining items", "The whole name of an item that counts as mined", Widget.MINED))),
-            tile(Widget.CASINO, "Coins won and lost at it since /casino",
+            tile(Group.COIN_TILES, Widget.CASINO, "Coins won and lost at it since /casino",
                 new Option("Start over with each /casino", "casino.restart", "", "On", List.of("On", "Off")),
                 new Option("Clicks this close are one spin", "casino.pause", " s", "0.5", new Range(0, 10, 0.5f))),
-            tile(Widget.SPEED, "How fast you move"),
-            tile(Widget.SESSION, "Time since you started the game"),
-            tile(Widget.PICKUPS, "Items you just got"),
-            tile(Widget.HELD, "Total of the item in your hand"),
-            tile(Widget.PET, "The pet you have out"),
-            tile(Widget.MAGIC_FIND, "From the text above the hotbar"),
-            tile(Widget.CPS, "Your clicks per second"),
-            tile(Widget.KEYS, "Keys and buttons you hold"),
-            tile(Widget.COMPASS, "Which way you look"),
-            tile(Widget.SKILL, "Progress, XP per hour, time to level"),
-            tile(Widget.DRAGON, "Eyes placed, and which dragon came",
+            tile(Group.GAME_TILES, Widget.SPEED, "How fast you move"),
+            tile(Group.GAME_TILES, Widget.SESSION, "Time since you started the game"),
+            tile(Group.ITEM_TILES, Widget.PICKUPS, "Items you just got"),
+            tile(Group.ITEM_TILES, Widget.HELD, "Total of the item in your hand"),
+            tile(Group.CHARACTER_TILES, Widget.PET, "The pet you have out"),
+            tile(Group.CHARACTER_TILES, Widget.MAGIC_FIND, "From the text above the hotbar"),
+            tile(Group.GAME_TILES, Widget.CPS, "Your clicks per second"),
+            tile(Group.GAME_TILES, Widget.KEYS, "Keys and buttons you hold"),
+            tile(Group.GAME_TILES, Widget.COMPASS, "Which way you look"),
+            tile(Group.CHARACTER_TILES, Widget.SKILL, "Progress, XP per hour, time to level"),
+            tile(Group.BOSS_TILES, Widget.DRAGON, "Eyes placed, and which dragon came",
                 new Option("Who placed the eyes", "hud.dragon.who", "", "On", List.of("On", "Off"))),
-            tile(Widget.LOOT, "What you picked up and its worth",
+            tile(Group.COIN_TILES, Widget.LOOT, "What you picked up and its worth",
                 new Option("See all", () -> new PhraseScreen("Loot", "Nothing yet. Switch the tile off and on to start over.", Widget.LOOTED))),
-            tile(Widget.WORTH, "What you carry is worth"),
-            tile(Widget.DRILL, "Fuel of the drill in your hand"),
-            tile(Widget.DPS, "Damage numbers near you per second",
+            tile(Group.COIN_TILES, Widget.WORTH, "What you carry is worth"),
+            tile(Group.ITEM_TILES, Widget.DRILL, "Fuel of the drill in your hand"),
+            tile(Group.CHARACTER_TILES, Widget.DPS, "Damage numbers near you per second",
                 new Option("Within", "hud.dps.range", " blocks", "10", new Range(1, 100, 1))),
-            tile(Widget.KILLS_PER_HOUR, "What you kill, and how many per hour",
+            tile(Group.BOSS_TILES, Widget.KILLS_PER_HOUR, "What you kill, and how many per hour",
                 new Option("See all", () -> new PhraseScreen("Kills", "Nothing yet. Switch the tile off and on to start over.", Widget.KILLED))),
-            tile(Widget.GOALS, "Items you collect, with missing parts",
+            tile(Group.PLAN_TILES, Widget.GOALS, "Items you collect, with missing parts",
                 new Option("Set goals", () -> new PhraseScreen("Goals", "An item and how many, such as null ovoid > 500", Widget.GOAL_LIST.wanted)),
                 sound("goals", "Level up")),
-            tile(Widget.CHECKLIST, "What you do every day, until it is done",
+            tile(Group.PLAN_TILES, Widget.CHECKLIST, "What you do every day, until it is done",
                 new Option("Set tasks", () -> new PhraseScreen("Today", "Things you do every day, open again at midnight", Widget.TASKS))),
-            tile(Widget.NOTES, "Your own text on the screen",
+            tile(Group.PLAN_TILES, Widget.NOTES, "Your own text on the screen",
                 new Option("Write notes", () -> new PhraseScreen("Notes", "Each entry is one line on the screen", Widget.NOTED))),
-            tile(Widget.TAB_LINES, "Lines you pick from the tab list",
+            tile(Group.TEXT_TILES, Widget.TAB_LINES, "Lines you pick from the tab list",
                 new Option("Pick lines", () -> new PhraseScreen("Tab lines", "A word from the line, such as Gems or Next expiry", Widget.TAB_WANTED))),
-            tile(Widget.EFFECTS, "Your potion effects and their time"),
-            tile(Widget.RIFT, "Time left in the Rift"),
-            tile(Widget.DISTURBED, "Its next form, and when to place goop"),
-            tile(Widget.BOSS_HEALTH, "And distance of your slayer boss"),
-            tile(Widget.ZEALOTS, "Kills, and how many since a special one"),
-            tile(Widget.PROTECTOR, "What the tab list says about it"),
-            tile(Widget.SECOND_CHAT, "One chat in a tile of its own",
+            tile(Group.CHARACTER_TILES, Widget.EFFECTS, "Your potion effects and their time"),
+            tile(Group.BOSS_TILES, Widget.RIFT, "Time left in the Rift"),
+            tile(Group.BOSS_TILES, Widget.DISTURBED, "Its next form, and when to place goop"),
+            tile(Group.BOSS_TILES, Widget.BOSS_HEALTH, "And distance of your slayer boss"),
+            tile(Group.BOSS_TILES, Widget.ZEALOTS, "Kills, and how many since a special one"),
+            tile(Group.BOSS_TILES, Widget.PROTECTOR, "What the tab list says about it"),
+            tile(Group.TEXT_TILES, Widget.SECOND_CHAT, "One chat in a tile of its own",
                 new Option("Shows", "hud.second_chat.shows", "", "Party", List.of("Party", "Guild", "Instance", "Private"))),
-            tile(Widget.THIRD_CHAT, "Another chat in a tile",
+            tile(Group.TEXT_TILES, Widget.THIRD_CHAT, "Another chat in a tile",
                 new Option("Shows", "hud.third_chat.shows", "", "Guild", List.of("Party", "Guild", "Instance", "Private"))),
-            tile(Widget.INVENTORY, "Your items without opening it"),
-            tile(Widget.ORDERS, "Red when outbid, and how many are ahead"),
-            tile(Widget.ACTIVE, "What is switched on"),
-            tile(Widget.TPS, "How fast the server runs, 20 is full speed"),
-            tile(Widget.TIMERS, "Your own countdowns",
+            tile(Group.ITEM_TILES, Widget.INVENTORY, "Your items without opening it"),
+            tile(Group.COIN_TILES, Widget.ORDERS, "Red when outbid, and how many are ahead"),
+            tile(Group.GAME_TILES, Widget.ACTIVE, "What is switched on"),
+            tile(Group.GAME_TILES, Widget.TPS, "How fast the server runs, 20 is full speed"),
+            tile(Group.PLAN_TILES, Widget.TIMERS, "Your own countdowns",
                 new Option("Set timers", () -> new PhraseScreen("Timers", "A time and a name, such as 20m Forge or every 30m Potion", Widget.TIMES)),
                 sound("timers", "Bell")),
-            new Module(Category.CHAT, "Chat tabs", "Party, guild, private and search", "chat_tabs", true),
-            new Module(Category.CHAT, "Chat stacking", "Repeats become one line", "chat_stacking", true,
+            new Module(Group.CHAT_WINDOW, "Chat tabs", "Party, guild, private and search", "chat_tabs", true),
+            new Module(Group.CHAT_WINDOW, "Chat stacking", "Repeats become one line", "chat_stacking", true,
                 new Option("Merge within", "chat_stacking.seconds", " s", "60", new Range(5, 600, 5))),
-            new Module(Category.CHAT, "Chat calculator", "Type a sum, such as =1.5m*3", "chat_calculator", true),
-            new Module(Category.CHAT, "Emoji codes", "Codes such as :heart: and :star:", "emojis", true,
+            new Module(Group.TYPING, "Chat calculator", "Type a sum, such as =1.5m*3", "chat_calculator", true),
+            new Module(Group.TYPING, "Emoji codes", "Codes such as :heart: and :star:", "emojis", true,
                 new Option("All codes", () -> new AlertScreen(() -> minecraft.setScreen(this), Component.literal("Emoji codes"), Component.literal(Emojis.all())))),
-            new Module(Category.CHAT, "Chat commands", "Answers !ping !tps !time !holding !cf", "chat_commands", false,
+            new Module(Group.TYPING, "Chat commands", "Answers !ping !tps !time !holding !cf", "chat_commands", false,
                 new Option("Answer in", "chat_commands.chats", "", "Party", List.of("Party", "Party and guild", "All"))),
-            new Module(Category.SHORTCUTS, "Short commands", "Your own names, such as /w for /warp", () -> new PhraseScreen("Short commands", "Type the short one and the full one, such as w > warp", shortCommands)),
-            new Module(Category.CHAT, "Hidden commands", "Keeps the server's commands out of the suggestions", () -> new PhraseScreen("Hidden commands", "One you remove here comes back when you change worlds", CommandOwner.HIDDEN)),
-            new Module(Category.CHAT, "Public chat guard", "Asks before you write to everyone", "chat_guard", false),
-            new Module(Category.CHAT, "Keep chat", "Old messages stay after you rejoin", "keep_chat", false),
-            new Module(Category.CHAT, "Copy chat", "Right-click a message to copy it", "copy_chat", true),
-            new Module(Category.CHAT, "Chat times", "Point at a message to see when it came", "chat_times", true),
-            new Module(Category.ALERTS, "Message alerts", "Banner and sound for private messages", "message_alerts", true,
+            new Module(Group.TYPING, "Short commands", "Your own names, such as /w for /warp", () -> new PhraseScreen("Short commands", "Type the short one and the full one, such as w > warp", shortCommands)),
+            new Module(Group.TYPING, "Hidden commands", "Keeps the server's commands out of the suggestions", () -> new PhraseScreen("Hidden commands", "One you remove here comes back when you change worlds", CommandOwner.HIDDEN)),
+            new Module(Group.TYPING, "Public chat guard", "Asks before you write to everyone", "chat_guard", false),
+            new Module(Group.CHAT_WINDOW, "Keep chat", "Old messages stay after you rejoin", "keep_chat", false),
+            new Module(Group.CHAT_WINDOW, "Copy chat", "Right-click a message to copy it", "copy_chat", true),
+            new Module(Group.CHAT_WINDOW, "Chat times", "Point at a message to see when it came", "chat_times", true),
+            new Module(Group.MESSAGES, "Message alerts", "Banner and sound for private messages", "message_alerts", true,
                 sound("message_alerts", "Bell")),
-            new Module(Category.ALERTS, "Name pings", "A sound when someone says your name", "name_pings", true,
+            new Module(Group.MESSAGES, "Name pings", "A sound when someone says your name", "name_pings", true,
                 sound("name_pings", "Orb")),
-            new Module(Category.CHAT, "Spam filter", "Hide messages with your phrases", () -> new PhraseScreen("Spam filter", "Chat messages with these words will be hidden", spam)),
-            new Module(Category.DROPS, "Hidden drops", "Rare drops you do not care about", () -> new PhraseScreen("Hidden drops", "The name of an item, such as Null Ovoid", Widget.HIDDEN_DROPS)),
-            new Module(Category.CHAT, "Hide server chatter", "Joins, deaths, quests, mana, rolls", "hide_chatter", false,
+            new Module(Group.CHAT_FILTER, "Spam filter", "Hide messages with your phrases", () -> new PhraseScreen("Spam filter", "Chat messages with these words will be hidden", spam)),
+            new Module(Group.DROPS, "Hidden drops", "Rare drops you do not care about", () -> new PhraseScreen("Hidden drops", "The name of an item, such as Null Ovoid", Widget.HIDDEN_DROPS)),
+            new Module(Group.CHAT_FILTER, "Hide server chatter", "Joins, deaths, quests, mana, rolls", "hide_chatter", false,
                 chatter("Who joins and leaves", ServerChatter.JOINS), chatter("Deaths of others", ServerChatter.DEATHS), chatter("Advent calendar", ServerChatter.CALENDAR), chatter("Slayer quests", ServerChatter.SLAYER), chatter("Warden and Disturbed", ServerChatter.BOSSES), chatter("Mana and abilities", ServerChatter.ABILITIES), new Option("Loot rolls", ServerChatter.ROLLS.key, "", "Hidden", List.of("Hidden", "Close ones", "Shown")),
                 new Option("Close means missed by", "hide_chatter.close", "", "3", new Range(1, 100, 1))),
-            new Module(Category.ALERTS, "Own alerts", "Banner and sound for your phrases", () -> new PhraseScreen("Own alerts", "Chat messages with these words show a banner", alerts),
+            new Module(Group.MESSAGES, "Own alerts", "Banner and sound for your phrases", () -> new PhraseScreen("Own alerts", "Chat messages with these words show a banner", alerts),
                 sound("chat_alerts", "Level up")),
-            new Module(Category.DROPS, "Loot alerts", "Banner and sound for rare drops", "loot_alerts", true,
+            new Module(Group.DROPS, "Loot alerts", "Banner and sound for rare drops", "loot_alerts", true,
                 new Option("Only from a worth of", "loot_alerts.least", "M coins", "0", new Range(0, 1000, 0.5)),
                 new Option("Banner time", "loot_alerts.seconds", " s", "3", new Range(1, 30, 0.5)),
                 sound("loot_alerts", "Level up")),
-            new Module(Category.DROPS, "Ground loot", "Marks valuable items that lie around", "ground_loot", false,
+            new Module(Group.DROPS, "Ground loot", "Marks valuable items that lie around", "ground_loot", false,
                 new Option("From a worth of", "ground_loot.least", "k coins", "100", new Range(0, 10000, 10))),
-            new Module(Category.DROPS, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
-            new Module(Category.DROPS, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
+            new Module(Group.DROPS, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
+            new Module(Group.DROPS, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
                 DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
                     scenes.play(film, film.label());
                     return null;
                 })).toArray(Option[]::new)),
-            new Module(Category.DROPS, "Kills per drop", "Chat tells how many a rare one took", "drop_kills", false),
-            new Module(Category.DROPS, "Drop pop-up", "Shows rare drops like a totem", "drop_popup", false),
-            new Module(Category.COMBAT, "Damage numbers", "Shorter hits, coloured crits", "damage_numbers", true,
+            new Module(Group.DROPS, "Kills per drop", "Chat tells how many a rare one took", "drop_kills", false),
+            new Module(Group.DROPS, "Drop pop-up", "Shows rare drops like a totem", "drop_popup", false),
+            new Module(Group.WEAPONS, "Damage numbers", "Shorter hits, coloured crits", "damage_numbers", true,
                 new Option("Crit colour", "damage_numbers.crit", "", "Amber", Shade.NAMES)),
-            new Module(Category.INVENTORY, "Item rarity", "Colours slots by rarity", "rarity", true),
-            new Module(Category.INVENTORY, "Slot lock", "Point at a slot and press L", "slot_lock", true,
+            new Module(Group.DESCRIPTIONS, "Item rarity", "Colours slots by rarity", "rarity", true),
+            new Module(Group.GUARDS, "Slot lock", "Point at a slot and press L", "slot_lock", true,
                 new Option("Key", "slot_lock.key", "L")),
-            new Module(Category.INVENTORY, "Slot binds", "Lines show what swaps on shift-click", "slot_binds", true,
+            new Module(Group.INVENTORY, "Slot binds", "Lines show what swaps on shift-click", "slot_binds", true,
                 new Option("Key, over one slot and then the other", "slot_binds.key", "K"),
                 new Option("Lines", SlotBinds.LINES, "", "All", List.of("All", "Where I point", "Off"))),
-            new Module(Category.INVENTORY, "Armor guard", "Locks the armor you wear", "armor_guard", false),
-            new Module(Category.INVENTORY, "Sneak to swap armor", "Stops accidental right-clicks", "armor_swap", false),
-            new Module(Category.INVENTORY, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
-            new Module(Category.COMBAT, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
-            new Module(Category.LOOKS, "Item looks", "Another item, a dye or a head skin", () -> new LookScreen(looks),
+            new Module(Group.GUARDS, "Armor guard", "Locks the armor you wear", "armor_guard", false),
+            new Module(Group.GUARDS, "Sneak to swap armor", "Stops accidental right-clicks", "armor_swap", false),
+            new Module(Group.GUARDS, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
+            new Module(Group.WEAPONS, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
+            new Module(Group.PLAYER, "Item looks", "Another item, a dye or a head skin", () -> new LookScreen(looks),
                 new Option("As a list", () -> new PhraseScreen("Item looks", "Its name and an item, dye or skin: hyperion > iron_sword", looks.items))),
-            new Module(Category.LOOKS, "Scythe Beam", "A line in place of its trail", ScytheBeam.KEY, true,
+            new Module(Group.WEAPONS, "Scythe Beam", "A line in place of its trail", ScytheBeam.KEY, true,
                 new Option("Width", "scythe_beam.width", " cm", "5", ScytheBeam.SIZES),
                 new Option("Height", "scythe_beam.height", " cm", "5", ScytheBeam.SIZES),
                 new Option("Colour", "scythe_beam.colour", "", "Blue", ScytheBeam.COLOURS),
                 new Option("Own red", "scythe_beam.red", "", "255", ScytheBeam.PARTS),
                 new Option("Own green", "scythe_beam.green", "", "255", ScytheBeam.PARTS),
                 new Option("Own blue", "scythe_beam.blue", "", "255", ScytheBeam.PARTS)),
-            new Module(Category.ALERTS, "Low health", "Red screen edges and a sound", "low_health", true,
+            new Module(Group.WARNINGS, "Low health", "Red screen edges and a sound", "low_health", true,
                 new Option("Below", "low_health.below", "%", "25", new Range(1, 99, 1)),
                 sound("low_health", "Pling")),
-            new Module(Category.ALERTS, "Inventory full", "A banner when no slot is free", "inventory_full", true,
+            new Module(Group.WARNINGS, "Inventory full", "A banner when no slot is free", "inventory_full", true,
                 sound("inventory_full", "Bell")),
-            new Module(Category.ALERTS, "Supplies", "Low arrows, carrot buff and booster", "supplies", true,
+            new Module(Group.WARNINGS, "Supplies", "Low arrows, carrot buff and booster", "supplies", true,
                 new Option("Arrows left", "supplies.arrows", "", "64", new Range(1, 2000, 10)),
                 new Option("Potion effects", "supplies.effects", "", "Off", List.of("On", "Off")),
                 sound("supplies", "Bell")),
-            new Module(Category.ALERTS, "Break reminder", "A banner after you played for a while", "break_reminder", false,
+            new Module(Group.WARNINGS, "Break reminder", "A banner after you played for a while", "break_reminder", false,
                 new Option("Every", "break_reminder.every", " min", "60", new Range(5, 300, 5)),
                 sound("break_reminder", "Bell")),
-            new Module(Category.COMBAT, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
-            new Module(Category.COMBAT, "Slayer levels", "Tells how many bosses are left", "slayer_levels", true),
-            new Module(Category.COMBAT, "Slayer alert", "When your boss spawns", "slayer_alert", true,
+            new Module(Group.SLAYER, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
+            new Module(Group.SLAYER, "Slayer levels", "Tells how many bosses are left", "slayer_levels", true),
+            new Module(Group.SLAYER, "Slayer alert", "When your boss spawns", "slayer_alert", true,
                 new Option("Hotbar slot for the boss (0: off)", "slayer_alert.boss_slot", "", "0", new Range(0, 9, 1)),
                 new Option("Hotbar slot afterwards (0: off)", "slayer_alert.quest_slot", "", "0", new Range(0, 9, 1)),
                 sound("slayer_alert", "Pling")),
-            new Module(Category.COMBAT, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
-            new Module(Category.COMBAT, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
+            new Module(Group.SLAYER, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
+            new Module(Group.SLAYER, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
                 new Option("Line to it", "slayer_outline.line", "", "Off", List.of("Off", "On"))),
-            new Module(Category.COMBAT, "Marked mobs", "Outlines the mobs you name", () -> new PhraseScreen("Marked mobs", "Type part of a name, such as Special Zealot", markedMobs)),
-            new Module(Category.COMBAT, "Slayer spawn marker", "Shows where your boss will appear", "slayer_spawn", true),
-            new Module(Category.COMBAT, "Yang Glyphs", "Marks the beacons of a Seraph", "slayer_beacons", true,
+            new Module(Group.MOBS, "Marked mobs", "Outlines the mobs you name", () -> new PhraseScreen("Marked mobs", "Type part of a name, such as Special Zealot", markedMobs)),
+            new Module(Group.SLAYER, "Slayer spawn marker", "Shows where your boss will appear", "slayer_spawn", true),
+            new Module(Group.SERAPH, "Yang Glyphs", "Marks the beacons of a Seraph", "slayer_beacons", true,
                 sound("slayer_beacons", "Bell")),
-            new Module(Category.COMBAT, "Radiation beams", "Marks them and how far you can go", "slayer_beams", true),
-            new Module(Category.COMBAT, "Nukekubi heads", "Boxes around the heads of a Seraph", "nukekubi", true),
-            new Module(Category.COMBAT, "Crypt zombies", "Boxes around zombies in the Crypts", "crypt_zombies", false,
+            new Module(Group.SERAPH, "Radiation beams", "Marks them and how far you can go", "slayer_beams", true),
+            new Module(Group.SERAPH, "Nukekubi heads", "Boxes around the heads of a Seraph", "nukekubi", true),
+            new Module(Group.MOBS, "Crypt zombies", "Boxes around zombies in the Crypts", "crypt_zombies", false,
                 new Option("Up to", "crypt_zombies.range", " blocks", "30", new Range(1, 100, 1))),
-            new Module(Category.ALERTS, "Trade alert", "When someone wants to trade with you", "trade_alert", true,
+            new Module(Group.MESSAGES, "Trade alert", "When someone wants to trade with you", "trade_alert", true,
                 sound("trade_alert", "Pling")),
-            new Module(Category.ALERTS, "Broadcasts", "Banner for giveaways and other news", "broadcast_alert", false,
+            new Module(Group.MESSAGES, "Broadcasts", "Banner for giveaways and other news", "broadcast_alert", false,
                 sound("broadcast_alert", "Bell")),
-            new Module(Category.ALERTS, "Event alerts", "Fireball, Protector, radiation, ...", "event_alerts", true,
+            new Module(Group.EVENTS, "Event alerts", "Fireball, Protector, radiation, ...", "event_alerts", true,
                 new Option("Open the menu at a fire sale", "event_alerts.firesale", "", "Off", List.of("Off", "On")),
                 sound("event_alerts", "Bell")),
-            new Module(Category.WORLD, "Corpse waypoints", "Marks those you saw until searched", "corpses", true),
-            new Module(Category.WORLD, "Protector waypoint", "Marks it while it is up", "protector_waypoint", true),
-            new Module(Category.WORLD, "End nodes", "Boxes around the shiny ones", "end_nodes", true),
-            new Module(Category.WORLD, "Mining spread", "Outlines what breaks along", "mining_spread", true),
-            new Module(Category.WORLD, "Rift names", "Turns backwards names around", "rift_names", true),
-            new Module(Category.WORLD, "Rift mob size", "Mobs keep their normal size there", "rift_mob_size", true),
-            new Module(Category.WORLD, "Wormhole Core", "Marks it once you have seen it", "wormhole_core", true,
+            new Module(Group.MINING, "Corpse waypoints", "Marks those you saw until searched", "corpses", true),
+            new Module(Group.END, "Protector waypoint", "Marks it while it is up", "protector_waypoint", true),
+            new Module(Group.END, "End nodes", "Boxes around the shiny ones", "end_nodes", true),
+            new Module(Group.MINING, "Mining spread", "Outlines what breaks along", "mining_spread", true),
+            new Module(Group.RIFT, "Rift names", "Turns backwards names around", "rift_names", true),
+            new Module(Group.RIFT, "Rift mob size", "Mobs keep their normal size there", "rift_mob_size", true),
+            new Module(Group.MINING, "Wormhole Core", "Marks it once you have seen it", "wormhole_core", true,
                 sound("wormhole_core", "Pling")),
-            new Module(Category.COMBAT, "Faded souls", "Raised souls look like ghosts", "faded_souls", false),
-            new Module(Category.WORLD, "Rift alert", "Use your Phoenix before it closes", "rift_alert", true,
+            new Module(Group.MOBS, "Faded souls", "Raised souls look like ghosts", "faded_souls", false),
+            new Module(Group.RIFT, "Rift alert", "Use your Phoenix before it closes", "rift_alert", true,
                 new Option("Seconds left", "rift_alert.seconds", " s", "30", new Range(5, 600, 5)),
                 sound("rift_alert", "Pling")),
-            new Module(Category.WORLD, "Dragon alert", "Says which dragon spawned", "dragon_alert", true,
+            new Module(Group.END, "Dragon alert", "Says which dragon spawned", "dragon_alert", true,
                 sound("dragon_alert", "Pling")),
-            new Module(Category.WORLD, "Golden Dragon math", "Solves what it asks", "dragon_math", true,
+            new Module(Group.END, "Golden Dragon math", "Solves what it asks", "dragon_math", true,
                 new Option("Copy the answer", "dragon_math.copy", "", "Off", List.of("Off", "On"))),
-            new Module(Category.PRICES, "Prices", "Shows what items are worth", "prices", true,
+            new Module(Group.PRICES, "Prices", "Shows what items are worth", "prices", true,
                 new Option("Own prices", () -> new PhraseScreen("Own prices", "An item and its price, such as summoning eye > 1.2m", Widget.PRICES.own))),
-            new Module(Category.PRICES, "What you paid", "In the description, and what it is now", "paid", true,
+            new Module(Group.PRICES, "What you paid", "In the description, and what it is now", "paid", true,
                 new Option("Your purchases", () -> new PhraseScreen("Your purchases", "Nothing yet. What you buy from now on shows up here", Widget.PAID.bought))),
-            new Module(Category.PRICES, "Price history", "Hold Shift over an item", "price_history", true),
-            new Module(Category.AUCTIONS, "Cheap offers", "Green frame in the auction house", "bargains", true,
+            new Module(Group.PRICES, "Price history", "Hold Shift over an item", "price_history", true),
+            new Module(Group.OFFERS, "Cheap offers", "Green frame in the auction house", "bargains", true,
                 new Option("Cheaper by", "bargains.percent", "%", "30", new Range(1, 95, 1))),
-            new Module(Category.AUCTIONS, "Overprice guard", "Asks before you pay far too much", "overprice", false,
+            new Module(Group.AUCTIONS, "Overprice guard", "Asks before you pay far too much", "overprice", false,
                 new Option("Dearer than usual by", "overprice.percent", "%", "100", new Range(10, 1000, 10))),
-            new Module(Category.PRICES, "Crafting cost", "What the parts of an item cost", "recipes", true,
+            new Module(Group.PRICES, "Crafting cost", "What the parts of an item cost", "recipes", true,
                 new Option("Learned recipes", () -> new PhraseScreen("Learned recipes", "Eclipse knows most. Others you open in /recipe show up here", Widget.RECIPES)),
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting", "Items that sell for more than their parts cost, before fees", Widget.RECIPES.paying)),
                 new Option("From what you own", () -> new PhraseScreen("You can craft", "Open your storages and sacks once. What earns the most is first", new Finds(() -> PriceCheck.craftable(minecraft, storage), "Open")))),
-            new Module(Category.INVENTORY, "Sacks", "Shows how much of an item is in them", "sacks", true,
+            new Module(Group.STORAGE, "Sacks", "Shows how much of an item is in them", "sacks", true,
                 new Option("What is in them", () -> new PhraseScreen("Sacks", "Open a sack and its items show up here", Widget.SACKS))),
-            new Module(Category.INVENTORY, "Item notes", "Your own text in a description", () -> new PhraseScreen("Item notes", "An item and your text, such as null ovoid > keep ten", Widget.ITEM_NOTES)),
-            new Module(Category.INVENTORY, "Also stored in", "Where you have more of an item", "stored_in", true),
-            new Module(Category.DROPS, "Drop sources", "Tells who drops an item", "drop_sources", true),
-            new Module(Category.AUCTIONS, "Auction total", "What your auctions make", "auction_total", true),
-            new Module(Category.WORLD, "Eye guard", "A second click leaves a placed eye in", "eye_guard", true),
-            new Module(Category.AUCTIONS, "Recent searches", "Your last ones on the auction sign", "recent_searches", true),
-            new Module(Category.AUCTIONS, "Sell price", "Types an auction price on the sign", "sell_price", true,
+            new Module(Group.DESCRIPTIONS, "Item notes", "Your own text in a description", () -> new PhraseScreen("Item notes", "An item and your text, such as null ovoid > keep ten", Widget.ITEM_NOTES)),
+            new Module(Group.DESCRIPTIONS, "Also stored in", "Where you have more of an item", "stored_in", true),
+            new Module(Group.DESCRIPTIONS, "Drop sources", "Tells who drops an item", "drop_sources", true),
+            new Module(Group.AUCTIONS, "Auction total", "What your auctions make", "auction_total", true),
+            new Module(Group.END, "Eye guard", "A second click leaves a placed eye in", "eye_guard", true),
+            new Module(Group.AUCTIONS, "Recent searches", "Your last ones on the auction sign", "recent_searches", true),
+            new Module(Group.AUCTIONS, "Sell price", "Types an auction price on the sign", "sell_price", true,
                 new Option("Less than the lowest", "sell_price.less", "", "1", new Range(1, 10_000_000, 0))),
-            new Module(Category.BAZAAR, "Outbid alert", "When someone beats your order", "bazaar.alert", true,
+            new Module(Group.BAZAAR, "Outbid alert", "When someone beats your order", "bazaar.alert", true,
                 new Option("Asks every", "bazaar.every", " s", "60", new Range(30, 600, 5)),
                 sound("bazaar", "Bell"),
                 new Option("Watched orders", () -> new PhraseScreen("Watched orders", "Open your orders in the bazaar once, then they are here", Widget.BAZAAR.watched))),
-            new Module(Category.BAZAAR, "Cancel when outbid", "Opens your orders and cancels it", "bazaar.cancel", false),
-            new Module(Category.BAZAAR, "Open a new order", "When outbid, you type it in yourself", "bazaar.renew", false),
-            new Module(Category.BAZAAR, "Filled alert", "When an order is complete", "bazaar.filled", true,
+            new Module(Group.BAZAAR, "Cancel when outbid", "Opens your orders and cancels it", "bazaar.cancel", false),
+            new Module(Group.BAZAAR, "Open a new order", "When outbid, you type it in yourself", "bazaar.renew", false),
+            new Module(Group.BAZAAR, "Filled alert", "When an order is complete", "bazaar.filled", true,
                 sound("bazaar.filled", "Orb")),
-            new Module(Category.BAZAAR, "Best price", "Types it on the sign of an order", "bazaar.sign", true),
-            new Module(Category.PRICES, "DragSim prices", "Asks its market what items are worth", "market_prices", true),
-            new Module(Category.PRICES, "Stack price", "When buyers want less than a stack", "stack_price", true),
-            new Module(Category.PRICES, "Ironman prices", "Items are worth what shops pay", "ironman", false),
-            new Module(Category.PRICES, "Price alerts", "Tells you when a price is reached", () -> new PhraseScreen("Price alerts", "Such as null ovoid < 300k to buy, or null ovoid > 2m to sell", Widget.MARKET.wishes),
+            new Module(Group.BAZAAR, "Best price", "Types it on the sign of an order", "bazaar.sign", true),
+            new Module(Group.PRICES, "DragSim prices", "Asks its market what items are worth", "market_prices", true),
+            new Module(Group.PRICES, "Stack price", "When buyers want less than a stack", "stack_price", true),
+            new Module(Group.PRICES, "Ironman prices", "Items are worth what shops pay", "ironman", false),
+            new Module(Group.OFFERS, "Price alerts", "Tells you when a price is reached", () -> new PhraseScreen("Price alerts", "Such as null ovoid < 300k to buy, or null ovoid > 2m to sell", Widget.MARKET.wishes),
                 sound("price_watch", "Bell")),
-            new Module(Category.PRICES, "Upgrade worth", "What was put into an item", "upgrade_worth", true),
-            new Module(Category.PRICES, "Shop price", "Green when a shop pays more", "shop_price", true),
-            new Module(Category.BAZAAR, "Flips", "What pays between order and offer", () -> new PhraseScreen("Flips, before fees", "Nothing yet, it comes a moment after you join DragSim", Widget.MARKET.flips)),
-            new Module(Category.AUCTIONS, "Auction alerts", "Undercut, sold, bid on or not sold", "auction_alerts", true,
+            new Module(Group.PRICES, "Upgrade worth", "What was put into an item", "upgrade_worth", true),
+            new Module(Group.PRICES, "Shop price", "Green when a shop pays more", "shop_price", true),
+            new Module(Group.OFFERS, "Flips", "What pays between order and offer", () -> new PhraseScreen("Flips, before fees", "Nothing yet, it comes a moment after you join DragSim", Widget.MARKET.flips)),
+            new Module(Group.AUCTIONS, "Auction alerts", "Undercut, sold, bid on or not sold", "auction_alerts", true,
                 sound("auction_alerts", "Bell"),
                 new Option("Your auctions", () -> new PhraseScreen("Your auctions", "None that DragSim's market knows", Widget.AUCTIONS.yours))),
-            new Module(Category.PRICES, "Price movers", "What rose or fell since the last day", () -> new PhraseScreen("Price movers", "Nothing yet. Eclipse has to see the prices of two days first", new Finds(Widget.PRICES::movers, "Open"))),
-            new Module(Category.PRICES, "Networth by day", "Asks DragSim's site for yours", "networth_days", true,
+            new Module(Group.OFFERS, "Price movers", "What rose or fell since the last day", () -> new PhraseScreen("Price movers", "Nothing yet. Eclipse has to see the prices of two days first", new Finds(Widget.PRICES::movers, "Open"))),
+            new Module(Group.NETWORTH, "Networth by day", "Asks DragSim's site for yours", "networth_days", true,
                 new Option("Show the days", () -> new PhraseScreen("Networth by day", "Nothing yet, it comes a moment after you join DragSim", new Finds(() -> NetworthDays.lines(NetworthDays.saved(minecraft)), null)))),
-            new Module(Category.PRICES, "Your player page", "Your skills, items and pets on DragSim", () -> new ProfilePage(minecraft.getUser().getName())),
-            new Module(Category.PRICES, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
-            new Module(Category.PRICES, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
-            new Module(Category.AUCTIONS, "Your sales", "What you sold, and how much each day", () -> new PhraseScreen("Your sales", "Nothing yet. What you sell to players shows up here", Widget.SALES)),
-            new Module(Category.AUCTIONS, "Deal alert", "When a cheap one is listed", "deal_alert", false,
+            new Module(Group.NETWORTH, "Your player page", "Your skills, items and pets on DragSim", () -> new ProfilePage(minecraft.getUser().getName())),
+            new Module(Group.NETWORTH, "Richest players", "DragSim's top list, open their profiles", () -> new PhraseScreen("Richest players", "Loading. If nothing comes, DragSim's site does not answer", new Richest())),
+            new Module(Group.NETWORTH, "What you own", "Your items, the most valuable first", () -> new PhraseScreen("What you own", "Open your storages and sacks once", new Finds(() -> PriceCheck.owned(minecraft, storage), "Open"))),
+            new Module(Group.AUCTIONS, "Your sales", "What you sold, and how much each day", () -> new PhraseScreen("Your sales", "Nothing yet. What you sell to players shows up here", Widget.SALES)),
+            new Module(Group.OFFERS, "Deal alert", "When a cheap one is listed", "deal_alert", false,
                 new Option("Saves at least", "deal_alert.least", "", "10000000", new Range(1000, 1_000_000_000, 0)),
                 sound("deal_alert", "Pling")),
-            new Module(Category.AUCTIONS, "Auction deals", "Listed for less than it sells for", () -> new PhraseScreen("Auction deals", "Nothing much cheaper than usual right now", Widget.MARKET.deals)),
-            new Module(Category.SHORTCUTS, "Market key", "Point at an item to look it up", "market_key", true,
+            new Module(Group.OFFERS, "Auction deals", "Listed for less than it sells for", () -> new PhraseScreen("Auction deals", "Nothing much cheaper than usual right now", Widget.MARKET.deals)),
+            new Module(Group.KEYS, "Market key", "Point at an item to look it up", "market_key", true,
                 new Option("Key", "market_key.key", "O"),
                 new Option("Opens", "market_key.opens", "", "Auction house", List.of("Auction house", "Bazaar", "Price graph", "Item page"))),
-            new Module(Category.INVENTORY, "Item list", "All items beside your inventory", "item_list", true,
+            new Module(Group.INVENTORY, "Item list", "All items beside your inventory", "item_list", true,
                 new Option("Beside", "item_list.beside", "", "Inventory", List.of("Inventory", "Every menu")),
                 new Option("Side", "item_list.side", "", "Right", List.of("Right", "Left"))),
-            new Module(Category.SHORTCUTS, "Quick forge", "Your last picks beside the forge menu", "quick_forge", true),
-            new Module(Category.SHORTCUTS, "Forge timers", "Sets timers when you open the forge", "forge_timers", true),
-            new Module(Category.ALERTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
-            new Module(Category.COMBAT, "Hotbar cooldowns", "Shows on the item when it is ready", "hotbar_cooldowns", false),
-            new Module(Category.COMBAT, "Scythe pause", "Frozen and Glacial Scythe shoot only when they can", "scythe_pause", true,
+            new Module(Group.MINING, "Quick forge", "Your last picks beside the forge menu", "quick_forge", true),
+            new Module(Group.MINING, "Forge timers", "Sets timers when you open the forge", "forge_timers", true),
+            new Module(Group.EVENTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
+            new Module(Group.WEAPONS, "Hotbar cooldowns", "Shows on the item when it is ready", "hotbar_cooldowns", false),
+            new Module(Group.WEAPONS, "Scythe pause", "Frozen and Glacial Scythe shoot only when they can", "scythe_pause", true,
                 new Option("Time between shots", "scythe_pause.seconds", " s", "0.1", ScythePause.STEPS)),
-            new Module(Category.COMBAT, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
+            new Module(Group.WEAPONS, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
                 new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, 20, 1)),
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
-            new Module(Category.SHORTCUTS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
-            new Module(Category.SHORTCUTS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
-            new Module(Category.SHORTCUTS, "Auto AFK", "Joins again, goes to /hub, opens /afk", AutoAfk.KEY, true),
-            new Module(Category.GAME, "AFK games", "Ten games beside the /afk menu", Arcade.KEY, true,
+            new Module(Group.KEYS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
+            new Module(Group.KEYS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
+            new Module(Group.AFK, "Auto AFK", "Joins again, goes to /hub, opens /afk", AutoAfk.KEY, true),
+            new Module(Group.AFK, "AFK games", "Ten games beside the /afk menu", Arcade.KEY, true,
                 new Option("Side", Arcade.SIDE, "", "Left", List.of("Left", "Right"))),
-            new Module(Category.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
-            new Module(Category.SHORTCUTS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "/warp hub or /eclipse toggle zoom", commandKeys, " ")),
-            new Module(Category.INVENTORY, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
+            new Module(Group.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
+            new Module(Group.KEYS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "/warp hub or /eclipse toggle zoom", commandKeys, " ")),
+            new Module(Group.STORAGE, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
-            new Module(Category.INVENTORY, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
-            new Module(Category.INVENTORY, "Trade total", "What each of you gives in a trade", "trade_total", true),
-            new Module(Category.INVENTORY, "Storage total", "What an open storage is worth", "storage_total", true),
-            new Module(Category.INVENTORY, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
-            new Module(Category.INVENTORY, "Slot search", "Ctrl+F in a chest or menu", "slot_search", true),
-            new Module(Category.INVENTORY, "Compare", "Hold Shift to compare with what you use", "compare", true),
-            new Module(Category.ALERTS, "Fishing alert", "Banner and sound for a bite", "fishing_alert", true,
+            new Module(Group.STORAGE, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
+            new Module(Group.INVENTORY, "Trade total", "What each of you gives in a trade", "trade_total", true),
+            new Module(Group.STORAGE, "Storage total", "What an open storage is worth", "storage_total", true),
+            new Module(Group.STORAGE, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
+            new Module(Group.INVENTORY, "Slot search", "Ctrl+F in a chest or menu", "slot_search", true),
+            new Module(Group.DESCRIPTIONS, "Compare", "Hold Shift to compare with what you use", "compare", true),
+            new Module(Group.EVENTS, "Fishing alert", "Banner and sound for a bite", "fishing_alert", true,
                 sound("fishing_alert", "Pling")),
-            new Module(Category.INVENTORY, "Tooltip scroll", "Mouse wheel for long descriptions", "tooltip_scroll", true),
-            new Module(Category.SHORTCUTS, "Sign Enter", "Enter finishes a sign", "sign_enter", false),
-            new Module(Category.LOOKS, "Fullbright", "See in the dark", "fullbright", false),
-            new Module(Category.LOOKS, "Zoom", "Hold a key to look closer", "zoom", false,
+            new Module(Group.DESCRIPTIONS, "Tooltip scroll", "Mouse wheel for long descriptions", "tooltip_scroll", true),
+            new Module(Group.KEYS, "Sign Enter", "Enter finishes a sign", "sign_enter", false),
+            new Module(Group.SKY, "Fullbright", "See in the dark", "fullbright", false),
+            new Module(Group.CAMERA, "Zoom", "Hold a key to look closer", "zoom", false,
                 new Option("Key", "zoom.key", "C"),
                 new Option("Times", "zoom.times", "x", "4", new Range(1, 20, 0.5))),
-            new Module(Category.LOOKS, "Freelook", "Hold a key to look around", "freelook", false,
+            new Module(Group.CAMERA, "Freelook", "Hold a key to look around", "freelook", false,
                 new Option("Key", "freelook.key", "Left Alt")),
-            new Module(Category.LOOKS, "Camera", "Third person and hit shake", "camera", false,
+            new Module(Group.CAMERA, "Camera", "Third person and hit shake", "camera", false,
                 new Option("Distance", "camera.distance", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Skip the front view", "camera.no_front", "", "Off", List.of("Off", "On")),
                 new Option("Through walls", "camera.walls", "", "Off", List.of("Off", "On")),
                 new Option("Shake when hit", "camera.shake", "", "On", List.of("On", "Off")),
                 new Option("Crosshair in third person", "camera.crosshair", "", "Off", List.of("Off", "On"))),
-            new Module(Category.LOOKS, "No fog", "Clear view to the horizon", "no_fog", false,
+            new Module(Group.SKY, "No fog", "Clear view to the horizon", "no_fog", false,
                 new Option("In water and lava", "no_fog.fluids", "", "Off", List.of("Off", "On"))),
-            new Module(Category.LOOKS, "Crosshair", "Your own shape, size and colour", "crosshair", false,
+            new Module(Group.AIM, "Crosshair", "Your own shape, size and colour", "crosshair", false,
                 new Option("Colour", "crosshair.colour", "", "White", Shade.AND_WHITE),
                 new Option("On mobs", "crosshair.mobs", "", "Red", List.of("Red", "Same")),
                 new Option("Length", "crosshair.length", " px", "8", new Range(0, 60, 1)),
@@ -425,55 +485,55 @@ final class MenuScreen extends Screen {
                 new Option("Thickness", "crosshair.thick", " px", "2", new Range(1, 20, 1)),
                 new Option("Dot", "crosshair.dot", " px", "2", new Range(0, 20, 1)),
                 new Option("Black edge", "crosshair.edge", "", "On", List.of("On", "Off"))),
-            new Module(Category.LOOKS, "Block outline", "Around the block you point at", "block_outline", false,
+            new Module(Group.AIM, "Block outline", "Around the block you point at", "block_outline", false,
                 new Option("Colour", "block_outline.colour", "", "Amber", Shade.NAMES),
                 new Option("Width", "block_outline.width", " px", "3", new Range(1, 12, 0.5)),
                 new Option("Filled", "block_outline.fill", "%", "15", new Range(0, 100, 5))),
-            new Module(Category.LOOKS, "Clear weather", "No rain, snow or thunder", "no_weather", false),
-            new Module(Category.LOOKS, "Time of day", "The sky stays at your hour", "sky_time", false,
+            new Module(Group.SKY, "Clear weather", "No rain, snow or thunder", "no_weather", false),
+            new Module(Group.SKY, "Time of day", "The sky stays at your hour", "sky_time", false,
                 new Option("Hour", "sky_time.hour", " h", "12", new Range(0, 23.5, 0.5))),
-            new Module(Category.LOOKS, "Hide explosions", "No explosion clouds", "no_explosions", false),
-            new Module(Category.LOOKS, "Hide armor", "Shows players without armor", "hide_armor", false,
+            new Module(Group.HIDE, "Hide explosions", "No explosion clouds", "no_explosions", false),
+            new Module(Group.HIDE, "Hide armor", "Shows players without armor", "hide_armor", false,
                 new Option("For", "hide_armor.who", "", "You", List.of("You", "Everyone"))),
-            new Module(Category.LOOKS, "Hide close players", "When they stand in your view", "hide_players", false,
+            new Module(Group.HIDE, "Hide close players", "When they stand in your view", "hide_players", false,
                 new Option("Closer than", "hide_players.range", " blocks", "2", new Range(0.5, 50, 0.5))),
-            new Module(Category.LOOKS, "Hide item name", "No name above the hotbar", "hide_item_name", false),
-            new Module(Category.LOOKS, "Player size", "Draws players smaller or bigger", "player_size", false,
+            new Module(Group.HIDE, "Hide item name", "No name above the hotbar", "hide_item_name", false),
+            new Module(Group.PLAYER, "Player size", "Draws players smaller or bigger", "player_size", false,
                 new Option("Size", "player_size.size", "%", "75", new Range(10, 300, 5)),
                 new Option("For", "player_size.who", "", "You", List.of("You", "Everyone"))),
-            new Module(Category.LOOKS, "Aura", "Lights around you in third person", "aura", false,
+            new Module(Group.PLAYER, "Aura", "Lights around you in third person", "aura", false,
                 new Option("Shape", "aura.shape", "", "Halo", List.of("Halo", "Orbit", "Helix")),
                 new Option("Colour", "aura.colour", "", "Amber", Shade.NAMES)),
-            new Module(Category.LOOKS, "Block looks", "Draw a block as another one", () -> new PhraseScreen("Block looks", "Two blocks, such as stone > glass", looks.blocks)),
-            new Module(Category.GAME, "Swapped sounds", "Plays another sound instead of one", () -> new PhraseScreen("Swapped sounds", "Two sounds, such as anvil.place > note_block.bell", SoundSwaps.SWAPS)),
-            new Module(Category.GAME, "Muted sounds", "Sounds you never want to hear", () -> new PhraseScreen("Muted sounds", "Part of a sound name, such as anvil", muted)),
-            new Module(Category.LOOKS, "Hide particles", "Particles you never want to see", () -> new PhraseScreen("Hide particles", "Part of a particle name, such as snowflake for scythe trails", hiddenParticles)),
-            new Module(Category.GAME, "Borderless window", "Fills the screen without a frame", "borderless", false),
-            new Module(Category.GAME, "Pause menu buttons", "Eclipse and Quit game", "pause_buttons", true),
-            new Module(Category.GAME, "Quick join", "Your last server on the title screen", "quick_join", true),
-            new Module(Category.GAME, "Screenshot preview", "Shows it for a moment after F2", "screenshot_preview", true),
-            new Module(Category.GAME, "Screenshots", "Look through your pictures", () -> new Gallery(minecraft.gameDirectory.toPath())),
-            new Module(Category.GAME, "Auto sprint", "You sprint without holding the key", "auto_sprint", true),
-            new Module(Category.GAME, "Auto reconnect", "Joins again after a lost connection", "reconnect", false),
-            new Module(Category.WORLD, "Waypoints", "Save spots and see them in the world", () -> new WaypointScreen(waypoints),
+            new Module(Group.AIM, "Block looks", "Draw a block as another one", () -> new PhraseScreen("Block looks", "Two blocks, such as stone > glass", looks.blocks)),
+            new Module(Group.SOUNDS, "Swapped sounds", "Plays another sound instead of one", () -> new PhraseScreen("Swapped sounds", "Two sounds, such as anvil.place > note_block.bell", SoundSwaps.SWAPS)),
+            new Module(Group.SOUNDS, "Muted sounds", "Sounds you never want to hear", () -> new PhraseScreen("Muted sounds", "Part of a sound name, such as anvil", muted)),
+            new Module(Group.HIDE, "Hide particles", "Particles you never want to see", () -> new PhraseScreen("Hide particles", "Part of a particle name, such as snowflake for scythe trails", hiddenParticles)),
+            new Module(Group.WINDOW, "Borderless window", "Fills the screen without a frame", "borderless", false),
+            new Module(Group.WINDOW, "Pause menu buttons", "Eclipse and Quit game", "pause_buttons", true),
+            new Module(Group.WINDOW, "Quick join", "Your last server on the title screen", "quick_join", true),
+            new Module(Group.WINDOW, "Screenshot preview", "Shows it for a moment after F2", "screenshot_preview", true),
+            new Module(Group.WINDOW, "Screenshots", "Look through your pictures", () -> new Gallery(minecraft.gameDirectory.toPath())),
+            new Module(Group.KEYS, "Auto sprint", "You sprint without holding the key", "auto_sprint", true),
+            new Module(Group.AFK, "Auto reconnect", "Joins again after a lost connection", "reconnect", false),
+            new Module(Group.SPOTS, "Waypoints", "Save spots and see them in the world", () -> new WaypointScreen(waypoints),
                 new Option("Markers", "waypoints.show", "", "Shown", List.of("Shown", "Hidden")),
                 new Option("Beams", "waypoints.beams", "", "On", List.of("On", "Off")),
                 new Option("Lines", "waypoints.lines", "", "Off", List.of("Off", "On")),
                 new Option("From chat", "waypoints.chat", "", "On", List.of("On", "Off"))),
-            new Module(Category.WORLD, "Last death", "Marks where you died for two minutes", "last_death", true),
-            new Module(Category.WORLD, "Route", "Spots in order, such as veins to mine", "route", false,
+            new Module(Group.SPOTS, "Last death", "Marks where you died for two minutes", "last_death", true),
+            new Module(Group.SPOTS, "Route", "Spots in order, such as veins to mine", "route", false,
                 new Option("Your routes", () -> new PhraseScreen("Routes", "Type a name for a new route, then add spots with the key", routes)),
                 new Option("Key to add a spot", "route.key", "N"),
                 new Option("Next one within", "route.within", " blocks", "4", new Range(1, 50, 0.5)),
                 new Option("Paste a route", () -> told("Paste a route", routes.paste(minecraft))),
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
-            new Module(Category.GAME, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
-            new Module(Category.GAME, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
+            new Module(Group.WINDOW, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
+            new Module(Group.PROFILES, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
                 new Option("Copy your settings", () -> told("Copy your settings", profiles.copy(minecraft))),
                 new Option("Paste settings", () -> told("Paste settings", profiles.paste(minecraft)))),
-            new Module(Category.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
-            new Module(Category.DEVELOPER, "Paste GitHub token", "From your clipboard, for updates", () -> told("Paste GitHub token", pasteToken())),
-            new Module(Category.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText))).map(this::withReset).toList();
+            new Module(Group.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
+            new Module(Group.DEVELOPER, "Paste GitHub token", "From your clipboard, for updates", () -> told("Paste GitHub token", pasteToken())),
+            new Module(Group.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText))).map(this::withReset).toList();
     }
 
     /** One more button under the settings, for modules with a few of them. */
@@ -487,7 +547,7 @@ final class MenuScreen extends Screen {
             Settings.save();
             return this;
         });
-        return new Module(module.category, module.name, module.about, module.key, module.fallback, module.screen, Stream.concat(module.options.stream(), Stream.of(reset)).toList());
+        return new Module(module.group, module.name, module.about, module.key, module.fallback, module.screen, Stream.concat(module.options.stream(), Stream.of(reset)).toList());
     }
 
     List<String> switches() {
@@ -509,14 +569,14 @@ final class MenuScreen extends Screen {
 
     /** Every setting in this menu and the places of the tiles, but not developer mode, so a profile cannot stop updates. */
     Set<String> keys() {
-        Stream<String> settings = modules.stream().filter(module -> module.category != Category.DEVELOPER).flatMap(module -> Stream.concat(Stream.of(module), module.options.stream()).map(entry -> entry instanceof Module whole ? whole.key : ((Option) entry).key));
+        Stream<String> settings = modules.stream().filter(module -> module.group.category != Category.DEVELOPER).flatMap(module -> Stream.concat(Stream.of(module), module.options.stream()).map(entry -> entry instanceof Module whole ? whole.key : ((Option) entry).key));
         Stream<String> places = Stream.of(Widget.values()).flatMap(widget -> Stream.of(widget.key + ".x", widget.key + ".y"));
         return Stream.concat(settings, places).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     /** Names of what is switched on, without the tiles, which you can see anyway. */
     String active() {
-        return modules.stream().filter(module -> module.category != Category.HUD && module.category != Category.SKYBLOCK_HUD && module.on()).map(Module::name).sorted().collect(Collectors.joining("\n"));
+        return modules.stream().filter(module -> module.group.category != Category.HUD && module.on()).map(Module::name).sorted().collect(Collectors.joining("\n"));
     }
 
     private Screen told(String title, String text) {
@@ -549,12 +609,12 @@ final class MenuScreen extends Screen {
         return new Option(name, kind.key, "", "Hidden", List.of("Hidden", "Shown"));
     }
 
-    private static Module tile(Widget widget, String about, Option... more) {
+    private static Module tile(Group group, Widget widget, String about, Option... more) {
         List<Option> options = new ArrayList<>(List.of(more));
         options.add(new Option("Only in some areas", () -> new PhraseScreen(widget.label + " only in", "Part of an area's name, such as Crypts" + (Widget.INFO.area().isEmpty() ? "" : ". You are in " + Widget.INFO.area()), new PhraseList(widget.areas))));
         options.addFirst(new Option("Colour", widget.key + ".colour", "", "Amber", Shade.NAMES));
         options.addFirst(new Option("Size", widget.key + ".size", "%", "100", new Range(50, 200, 5)));
-        return new Module(EVERYWHERE.contains(widget) ? Category.HUD : Category.SKYBLOCK_HUD, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
+        return new Module(group, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
     }
 
     @Override
@@ -570,6 +630,7 @@ final class MenuScreen extends Screen {
         for (Category each : Category.values()) {
             addRenderableWidget(new Tab(each.label, top + HEADER + each.ordinal() * step, step - 1, each, () -> {
                 category = each;
+                open = null;
                 search = "";
                 expanded = null;
                 first = 0;
@@ -592,9 +653,46 @@ final class MenuScreen extends Screen {
         list();
     }
 
-    /** The chosen category, or what the search finds anywhere. */
-    private List<Module> modules() {
-        return modules.stream().filter(module -> !search.isBlank() ? module.found(search) : category == Category.FAVOURITES ? favourites.phrases().contains(module.name) : module.category == category).toList();
+    /** Only below the card of its group. */
+    private int indent(Module module) {
+        return search.isBlank() && category != Category.FAVOURITES && module.group == open ? 8 : 0;
+    }
+
+    /** What the search finds anywhere, the favourites, or the groups of the chosen category. */
+    private List<Line> lines() {
+        if (!search.isBlank()) return lines(modules.stream().filter(module -> module.found(search)).toList(), expanded);
+        if (category == Category.FAVOURITES) return lines(modules.stream().filter(module -> favourites.phrases().contains(module.name)).toList(), expanded);
+        return lines(modules, category, open, expanded);
+    }
+
+    /** A group with nothing beside it needs no card of its own, so its modules show right away. */
+    static List<Line> lines(List<Module> modules, Category category, Group open, Module expanded) {
+        Map<Group, List<Module>> groups = modules.stream().filter(module -> module.group.category == category).collect(Collectors.groupingBy(Module::group, () -> new EnumMap<>(Group.class), Collectors.toList()));
+        List<Line> lines = new ArrayList<>();
+        groups.forEach((group, members) -> {
+            boolean alone = groups.size() == 1 || members.size() == 1;
+            if (!alone) lines.add(group);
+            if (alone || group == open) lines.addAll(lines(members, expanded));
+        });
+        return lines;
+    }
+
+    private static List<Line> lines(List<Module> modules, Module expanded) {
+        return modules.stream().flatMap(module -> Stream.concat(Stream.of(module), module == expanded ? module.options.stream() : Stream.empty())).map(Line.class::cast).toList();
+    }
+
+    /** Scrolls so that as much as possible of what just opened under this line can be seen. */
+    private void reveal(Line head, int under) {
+        int at = lines().indexOf(head);
+        first = Math.max(Math.min(first, at), Math.min(at, at + under - rows + 1));
+    }
+
+    private AbstractWidget widget(Line line, int y) {
+        return switch (line) {
+            case Group group -> new GroupCard(group, y);
+            case Module module -> new Card(module, y);
+            case Option option -> option.range == null ? new Choice(option, y) : new Slider(option, y);
+        };
     }
 
     /** Replaces only the cards, so the search box keeps its cursor while you type. */
@@ -602,18 +700,14 @@ final class MenuScreen extends Screen {
         shown.forEach(this::removeWidget);
         shown.clear();
         waiting = null;
-        lines = new ArrayList<>();
-        for (Module module : modules()) {
-            lines.add(y -> new Card(module, y));
-            if (module == expanded) for (Option option : module.options) lines.add(y -> option.range == null ? new Choice(option, y) : new Slider(option, y));
-        }
+        lines = lines();
         rows = Math.max(1, (bottom - top - HEADER - 4) / ROW);
         first = Math.clamp(first, 0, Math.max(0, lines.size() - rows));
         for (int i = first; i < Math.min(lines.size(), first + rows); i++) {
             int y = top + HEADER + (i - first) * ROW;
-            AbstractWidget line = addRenderableWidget(lines.get(i).apply(y));
+            AbstractWidget line = addRenderableWidget(widget(lines.get(i), y));
             shown.add(line);
-            if (line instanceof Card card && !card.module.options.isEmpty()) shown.add(addRenderableWidget(new Expand(card.module, i, y)));
+            if (line instanceof Card card && !card.module.options.isEmpty()) shown.add(addRenderableWidget(new Expand(card.module, y)));
             if (line instanceof Slider slider) shown.add(addRenderableWidget(slider.box));
         }
     }
@@ -753,18 +847,64 @@ final class MenuScreen extends Screen {
         }
     }
 
+    /** Stands for all modules of a group, and shows or hides them. */
+    private final class GroupCard extends AbstractButton {
+        private final Group group;
+        private final List<Module> members;
+
+        GroupCard(Group group, int y) {
+            super(left + SIDEBAR + 8, y, right - left - SIDEBAR - 16, ROW - 2, Component.literal(group.label));
+            this.group = group;
+            members = modules.stream().filter(module -> module.group == group).toList();
+            if (font.width(group.about) > space()) setTooltip(Tooltip.create(Component.literal(group.about)));
+        }
+
+        private int space() {
+            return getWidth() - 36 - font.width(count());
+        }
+
+        /** Asked in every frame, because the switches below change it. */
+        private String count() {
+            List<Module> switches = members.stream().filter(module -> module.key != null).toList();
+            return switches.isEmpty() ? "" : switches.stream().filter(Module::on).count() + "/" + switches.size() + " on";
+        }
+
+        @Override
+        public void onPress(InputWithModifiers input) {
+            open = open == group ? null : group;
+            expanded = null;
+            if (open != null) reveal(group, members.size());
+            list();
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
+            if (group == open) g.fill(getX(), getY(), getX() + 2, getBottom(), accent);
+            write(g, group.label, getX() + 8, getY() + 3, scheme.text);
+            write(g, font.plainSubstrByWidth(group.about, space()), getX() + 8, getY() + 13, scheme.faint);
+            write(g, count(), getRight() - 20 - font.width(count()), getY() + 8, scheme.faint);
+            write(g, group == open ? "-" : "+", getRight() - 12, getY() + 8, accent);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
     private final class Card extends AbstractButton {
         private final Module module;
 
         Card(Module module, int y) {
-            super(left + SIDEBAR + 8, y, right - left - SIDEBAR - 16 - (module.options.isEmpty() ? 0 : 20), ROW - 2, label(module));
+            super(left + SIDEBAR + 8 + indent(module), y, right - left - SIDEBAR - 16 - indent(module) - (module.options.isEmpty() ? 0 : 20), ROW - 2, label(module));
             this.module = module;
             // Only when it is cut off.
             if (font.width(about()) > getWidth() - 50) setTooltip(Tooltip.create(Component.literal(about())));
         }
 
         private String about() {
-            return search.isBlank() ? module.about : module.category.label + ": " + module.about;
+            return search.isBlank() ? module.about : module.group.category.label + ", " + module.group.label + ": " + module.about;
         }
 
         private static Component label(Module module) {
@@ -819,21 +959,16 @@ final class MenuScreen extends Screen {
     /** Shows or hides the settings under a card. */
     private final class Expand extends AbstractButton {
         private final Module module;
-        private final int line;
 
-        Expand(Module module, int line, int y) {
+        Expand(Module module, int y) {
             super(right - 26, y, 18, ROW - 2, Component.literal(module.name + " settings"));
             this.module = module;
-            this.line = line;
         }
 
         @Override
         public void onPress(InputWithModifiers input) {
-            int above = expanded == null ? -1 : modules().indexOf(expanded);
-            // An open module further up closes, which moves this one up.
-            int at = above >= 0 && above < line ? line - expanded.options.size() : line;
             expanded = expanded == module ? null : module;
-            if (expanded != null) first = Math.max(Math.min(first, at), Math.min(at, at + module.options.size() - rows + 1));
+            if (expanded != null) reveal(module, module.options.size());
             list();
         }
 
