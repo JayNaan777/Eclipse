@@ -391,6 +391,7 @@ final class MenuScreen extends Screen {
             new Module(Category.INVENTORY, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
             new Module(Category.INVENTORY, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
+            new Module(Category.INVENTORY, "Trade total", "What each of you gives in a trade", "trade_total", true),
             new Module(Category.INVENTORY, "Storage total", "What an open storage is worth", "storage_total", true),
             new Module(Category.INVENTORY, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
             new Module(Category.INVENTORY, "Slot search", "Ctrl+F in a chest or menu", "slot_search", true),

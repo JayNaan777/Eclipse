@@ -95,7 +95,8 @@ final class Sales implements TextList {
         try {
             if (Files.exists(file)) return parse(Files.readString(file));
         } catch (IOException e) {
-            Eclipse.LOG.error("Could not read your sales", e);
+            Eclipse.LOG.error("Could not read {}, the old file is kept as .broken", file, e);
+            Disk.putAside(file);
         }
         return List.of();
     }

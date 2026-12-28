@@ -3,6 +3,8 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
@@ -13,8 +15,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Above your auctions, what they make, and above a storage, what is in it. */
+/** Above your auctions, what they make, above a storage, what is in it, and above a trade, what each of you gives. */
 final class AuctionTotal {
+    // shortcut: the usual SkyBlock trade menu with your side on the left, adjust if DragSim has another
+    private static final Pattern TRADE = Pattern.compile("You\\s+\\w{1,16}");
+    private static final Pattern COINS = Pattern.compile("(?i)([\\d,.]+[kmb]?) coins?");
+    private static final int MIDDLE = 4;
+
     private Event<?> attached;
     private String text = "";
 
@@ -35,8 +42,38 @@ final class AuctionTotal {
             double worth = Eclipse.CONFIG.on("storage_total", true) ? items.stream().mapToDouble(item -> Math.max(0, Widget.PRICES.of(item))).sum() : 0;
             return worth > 0 ? "Worth " + Market.coins(worth) : "";
         }
+        if (Eclipse.CONFIG.on("trade_total", true) && TRADE.matcher(Text.plain(screen.getTitle().getString()).strip()).matches()) {
+            double give = 0;
+            double get = 0;
+            int unknown = 0;
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack item = items.get(i);
+                double worth = Math.max(0, worth(item));
+                // The buttons are in the last row.
+                if (worth == 0 && i % 9 != MIDDLE && i < items.size() - 9 && !item.isEmpty() && !item.getHoverName().getString().isBlank()) unknown++;
+                if (i % 9 < MIDDLE) give += worth;
+                else if (i % 9 > MIDDLE) get += worth;
+            }
+            return trade(give, get, unknown);
+        }
         if (!Eclipse.CONFIG.on("auction_total", true) || !Text.clean(screen.getTitle().getString()).startsWith("manage auctions")) return "";
         return text(items.stream().map(item -> item.get(DataComponents.LORE)).filter(Objects::nonNull).map(lore -> lore.lines().stream().map(line -> Text.plain(line.getString())).toList()).toList());
+    }
+
+    private static double worth(ItemStack item) {
+        double coins = coins(Text.plain(item.getHoverName().getString()));
+        return coins >= 0 ? coins : Widget.PRICES.of(item);
+    }
+
+    /** Coins in a trade are an item with a name such as "1.5M coins". Anything else is -1. */
+    static double coins(String name) {
+        Matcher found = COINS.matcher(name.strip());
+        return found.matches() ? Text.amount(found.group(1)) : -1;
+    }
+
+    static String trade(double give, double get, int unknown) {
+        if (give + get + unknown == 0) return "";
+        return "You give " + Market.coins(give) + ", you get " + (get < give ? "§c" : "§a") + Market.coins(get) + (unknown == 0 ? "" : "§7, " + unknown + " without a price");
     }
 
     private void draw(Minecraft mc, GuiGraphicsExtractor g, AbstractContainerScreen<?> screen) {

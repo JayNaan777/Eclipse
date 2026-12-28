@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -624,11 +623,7 @@ final class Trackers {
             if (file != null && Files.exists(file)) return parse(Files.readString(file), start, Files.getLastModifiedTime(file).toMillis());
         } catch (IOException | JsonParseException e) {
             Eclipse.LOG.error("Could not read the profit trackers, the old file is kept as .broken", e);
-            try {
-                Files.move(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException again) {
-                Eclipse.LOG.error("Could not keep it", again);
-            }
+            Disk.putAside(file);
         }
         return new Saved(start, new HashMap<>(), new HashMap<>(), new ArrayList<>());
     }
