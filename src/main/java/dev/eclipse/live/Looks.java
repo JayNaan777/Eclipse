@@ -71,7 +71,7 @@ final class Looks {
     private static final Look OWN = new Look(ItemStack.EMPTY, null);
 
     final Swaps blocks = new Swaps(new PhraseList("block_looks"), (from, to) -> find(BuiltInRegistries.BLOCK, from).isPresent() && find(BuiltInRegistries.BLOCK, to).isPresent());
-    final Swaps items = new Swaps(new PhraseList("item_looks"), (from, to) -> look(to) != null);
+    final Swaps items = new Swaps(new PhraseList("item_looks"), (from, to) -> exists(to));
 
     /** Read by the threads that build the world, so it is only ever replaced. */
     private volatile Map<Block, BlockState> blockLooks = Map.of();
@@ -148,6 +148,13 @@ final class Looks {
         };
         if (!leather.isEmpty() && stack.has(DataComponents.TRIM)) leather.set(DataComponents.TRIM, stack.get(DataComponents.TRIM));
         return leather;
+    }
+
+    /** Asked while the game starts, when it cannot make items yet. */
+    static boolean exists(String text) {
+        if (text.startsWith(DYE)) return Dyes.read(text.substring(DYE.length())) != null;
+        if (text.startsWith(SKIN)) return Skins.read(text.substring(SKIN.length())) != null;
+        return find(BuiltInRegistries.ITEM, text).isPresent();
     }
 
     /** An item's id, or a dye or a skin after its word. Null when there is no such thing. A dye has no item, because that depends on what is dyed. */
