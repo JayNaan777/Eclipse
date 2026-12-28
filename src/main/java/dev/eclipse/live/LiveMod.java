@@ -335,6 +335,7 @@ public final class LiveMod implements Live {
     public boolean allowSlotClick(int slot, int button, ContainerInput input) {
         if (!ask("Slot lock", true, () -> slotLock.allowClick(slot, button, input))) return false;
         if (!ask("Slot binds", true, () -> slotBinds.allowClick(mc, slot, input))) return false;
+        if (!ask("Overprice guard", true, () -> OverpriceGuard.allow(mc, slot))) return false;
         guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
@@ -363,6 +364,7 @@ public final class LiveMod implements Live {
             String note = stack.isEmpty() ? null : Widget.ITEM_NOTES.pairs().get(Prices.name(stack));
             if (note != null) lines.add(Component.literal("✎ " + note).withColor(0xFFC46B));
         });
+        guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));
         guard("Recipes", () -> Widget.RECIPES.tooltip(mc, stack, lines));
         guard("Sacks", () -> Widget.SACKS.tooltip(stack, lines));

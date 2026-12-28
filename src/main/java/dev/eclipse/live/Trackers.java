@@ -8,6 +8,9 @@ import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -97,7 +100,7 @@ final class Trackers {
         Map<String, Long> costs = new HashMap<>();
 
         double earned(ToDoubleFunction<String> price) {
-            return worth(drops, price);
+            return worth(drops, item -> leftOut.contains(item) ? 0 : price.applyAsDouble(item));
         }
 
         double spent(ToDoubleFunction<String> price) {
@@ -114,7 +117,7 @@ final class Trackers {
 
         /** The most valuable first. */
         List<Map.Entry<String, Long>> best(ToDoubleFunction<String> price) {
-            Map<String, Double> worth = drops.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, item -> price.applyAsDouble(item.getKey()) * item.getValue()));
+            Map<String, Double> worth = drops.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, item -> leftOut.contains(item.getKey()) ? -Double.MAX_VALUE : price.applyAsDouble(item.getKey()) * item.getValue()));
             return drops.entrySet().stream().sorted(Comparator.comparingDouble((Map.Entry<String, Long> item) -> -worth.get(item.getKey())).thenComparing(Map.Entry.comparingByKey())).toList();
         }
 
@@ -133,8 +136,11 @@ final class Trackers {
         }
     }
 
+    /** A session that is over. */
+    record Past(long ended, Kind kind, Stats stats) {}
+
     /** The session belongs to one start of the game, and a live update must not end it. */
-    record Saved(long start, Map<Kind, Stats> session, Map<Kind, Stats> total) {}
+    record Saved(long start, Map<Kind, Stats> session, Map<Kind, Stats> total, List<Past> past) {}
 
     /** The same drop can be announced, be in a list of rewards and land in your inventory. */
     enum Source { ANNOUNCED, LISTED, INVENTORY }
@@ -194,6 +200,12 @@ final class Trackers {
     private static final long SAVE_EVERY = 5_000;
     private static final int LOG = 120;
     private static final Gson GSON = new Gson();
+
+    /** Sessions that are kept, of all kinds together. */
+    private static final int KEPT = 200;
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH);
+    /** Items that are not in the profit. */
+    static Set<String> leftOut = Set.of();
 
     private final Path file;
     /** Items you added yourself, for what DragSim brings later. */
@@ -272,7 +284,7 @@ final class Trackers {
 
     /** All time stays as it is. */
     void resetSession(Kind kind) {
-        saved.session.remove(kind);
+        end(saved.past, kind, saved.session.remove(kind), System.currentTimeMillis());
         changed = true;
         ticks = 0;
         save();
@@ -281,6 +293,48 @@ final class Trackers {
     void resetAll(Kind kind) {
         saved.total.remove(kind);
         resetSession(kind);
+        saved.past.removeIf(session -> session.kind == kind);
+        save();
+    }
+
+    private static void end(List<Past> past, Kind kind, Stats stats, long now) {
+        if (stats == null || stats.isEmpty()) return;
+        past.addFirst(new Past(now, kind, stats));
+        if (past.size() > KEPT) past.removeLast();
+    }
+
+    /** The newest first, with what the loot is worth today. */
+    final TextList past = new TextList() {
+        @Override
+        public List<String> phrases() {
+            return saved.past.stream().map(session -> line(session, Trackers::price)).toList();
+        }
+
+        @Override
+        public boolean canAdd() {
+            return false;
+        }
+
+        @Override
+        public boolean add(String text) {
+            return false;
+        }
+
+        @Override
+        public void remove(String line) {
+            int at = phrases().indexOf(line);
+            // A price changed in between, and then it is not clear which one was meant.
+            if (at < 0) return;
+            saved.past.remove(at);
+            save();
+        }
+    };
+
+    static String line(Past session, ToDoubleFunction<String> price) {
+        Stats stats = session.stats;
+        double profit = stats.profit(price);
+        String hourly = stats.hourly(profit);
+        return DAY.format(Instant.ofEpochMilli(session.ended).atZone(ZoneId.systemDefault())) + "  " + session.kind.label + " " + signed(profit) + (session.kind == Kind.MINING || stats.kills == 0 ? "" : ", " + "%,d".formatted(stats.kills) + (session.kind == Kind.CACHES ? " opened" : stats.kills == 1 ? " kill" : " kills")) + (hourly.isEmpty() ? "" : ", " + SkillXp.time(stats.active / 3_600_000.0) + ", " + hourly);
     }
 
     List<String> log() {
@@ -516,6 +570,7 @@ final class Trackers {
 
     String update(Minecraft mc, long now) {
         if (ticks++ % 10 != 0) return text;
+        leftOut = Widget.LEFT_OUT.phrases().stream().map(Trackers::item).collect(Collectors.toSet());
         String boss = SlayerTimer.name(Widget.INFO.sidebar());
         quest = boss.isEmpty() ? null : Kind.slayer(boss);
         // Blocks can go straight into sacks, and then only this says that you mine.
@@ -540,7 +595,7 @@ final class Trackers {
         lines.add((profit < 0 ? "§c" : "§a") + signed(profit) + (hourly.isEmpty() ? "" : " §7" + hourly));
         if (kind != Kind.MINING) lines.add("%,d".formatted(stats.kills) + (kind == Kind.CACHES ? " opened" : stats.kills == 1 ? " kill" : " kills") + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
         if (spent > 0) lines.add("Costs §c" + signed(-spent));
-        stats.best(price).stream().limit(drops).forEach(item -> {
+        stats.best(price).stream().filter(item -> !leftOut.contains(item.getKey())).limit(drops).forEach(item -> {
             double each = price.applyAsDouble(item.getKey());
             lines.add("%,dx ".formatted(item.getValue()) + Widget.CATALOG.title(item.getKey()) + " §6" + (each < 0 ? "?" : Market.coins(each * item.getValue())));
         });
@@ -562,7 +617,7 @@ final class Trackers {
 
     static Saved load(Path file, long start) {
         try {
-            if (file != null && Files.exists(file)) return parse(Files.readString(file), start);
+            if (file != null && Files.exists(file)) return parse(Files.readString(file), start, Files.getLastModifiedTime(file).toMillis());
         } catch (IOException | JsonParseException e) {
             Eclipse.LOG.error("Could not read the profit trackers, the old file is kept as .broken", e);
             try {
@@ -571,12 +626,15 @@ final class Trackers {
                 Eclipse.LOG.error("Could not keep it", again);
             }
         }
-        return new Saved(start, new HashMap<>(), new HashMap<>());
+        return new Saved(start, new HashMap<>(), new HashMap<>(), new ArrayList<>());
     }
 
-    static Saved parse(String json, long start) {
+    static Saved parse(String json, long start, long written) {
         Saved before = GSON.fromJson(json, Saved.class);
         if (before == null || before.total == null || before.session == null || before.total.containsKey(null) || before.total.containsValue(null) || before.session.containsValue(null)) throw new JsonParseException("incomplete");
-        return new Saved(start, before.start == start ? new HashMap<>(before.session) : new HashMap<>(), new HashMap<>(before.total));
+        // Files from before sessions were kept have no list of them.
+        List<Past> past = before.past == null ? new ArrayList<>() : before.past.stream().filter(session -> session != null && session.kind != null && session.stats != null).collect(Collectors.toCollection(ArrayList::new));
+        if (before.start != start) before.session.forEach((kind, stats) -> end(past, kind, stats, written));
+        return new Saved(start, before.start == start ? new HashMap<>(before.session) : new HashMap<>(), new HashMap<>(before.total), past);
     }
 }

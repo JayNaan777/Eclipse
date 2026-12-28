@@ -5,8 +5,10 @@ import java.lang.management.ManagementFactory;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -66,6 +68,8 @@ enum Widget {
     static final ServerInfo INFO = new ServerInfo();
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
+    /** These count nothing while they are off. */
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, ORDERS, COOLDOWN, ACTIVE);
     private static final int HEIGHT = 15;
     private static final int LINE = 10;
     private static final int CHAT_LINES = 5;
@@ -118,6 +122,8 @@ enum Widget {
     static final Bazaar BAZAAR = new Bazaar();
     static final Casino CASINO_GAME = new Casino();
     static final PhraseList MINED = new PhraseList("tracker.mining");
+    /** Drops you keep, so they are not in the profit. */
+    static final PhraseList LEFT_OUT = new PhraseList("tracker.left_out");
     static final Trackers TRACKERS = new Trackers(Trackers.file(), MINED::phrases);
     static final Timers TIMES = new Timers();
     static final PhraseList BOSSES = new PhraseList("hud.boss.names");
@@ -170,6 +176,7 @@ enum Widget {
     }
 
     void tick(Minecraft mc) {
+        if (!shown() && ONLY_TEXT.contains(this)) return;
         value = source.apply(mc);
         if (!shown()) return;
         String wanted = Eclipse.CONFIG.get(areas, "");

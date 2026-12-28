@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** What to do on the left, and on the right a button that takes the next key you press. Saved when you leave. */
@@ -107,6 +108,13 @@ final class KeyScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (waiting == null || Keys.name(event).isEmpty()) return super.mouseClicked(event, doubled);
+        take(Keys.name(event));
+        return true;
+    }
+
+    @Override
     public void removed() {
         List<String> wanted = binds.stream().map(bind -> join(bind.key, bind.text, between)).filter(entry -> !entry.isEmpty()).toList();
         if (wanted.equals(list.phrases())) return;
@@ -119,7 +127,7 @@ final class KeyScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.centeredText(font, title, width / 2, 14, Scheme.title());
         boolean open = binds.stream().anyMatch(bind -> bind.key.isEmpty() != bind.text.isBlank());
-        g.centeredText(font, open ? "An entry needs both a key and a text, or it is not saved" : "Click the button on the right, then press the key", width / 2, 30, open ? 0xFFFF7777 : 0xFF9A9AAE);
+        g.centeredText(font, open ? "An entry needs both a key and a text, or it is not saved" : "Click the button on the right, then press a key or an extra mouse button", width / 2, 30, open ? 0xFFFF7777 : 0xFF9A9AAE);
     }
 
     @Override

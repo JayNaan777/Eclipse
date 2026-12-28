@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Everything a profit tracker counted, one page for each boss. */
@@ -42,6 +43,7 @@ final class TrackerScreen extends Screen {
             }).active = each != kind;
         }
         button("Copy", left() + 4 * 81, 42, 77, asked -> minecraft.keyboardHandler.setClipboard(copied()));
+        addRenderableWidget(Button.builder(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
         int x = left();
         button("Show: " + (Trackers.isTotal() ? "All time" : "Session"), x, 64, 98, asked -> next(Trackers.TIME, Trackers.TIMES));
         button("Prices: " + Eclipse.CONFIG.get(Trackers.PRICES, Trackers.MARKETS.getFirst()), x + 101, 64, 98, asked -> next(Trackers.PRICES, Trackers.MARKETS));
@@ -77,7 +79,27 @@ final class TrackerScreen extends Screen {
     }
 
     private int rows() {
-        return Math.max(1, (height - TABLE - 20) / ROW);
+        return Math.max(1, (height - TABLE - 22) / ROW);
+    }
+
+    /** The drop in that place, or null. */
+    private String at(double x, double y) {
+        int row = Math.floorDiv((int) y - TABLE, ROW);
+        var drops = Widget.TRACKERS.stats(kind, Trackers.isTotal()).best(Trackers::price);
+        return x < left() || x >= left() + 401 || row < 0 || row >= rows() || first + row >= drops.size() ? null : drops.get(first + row).getKey();
+    }
+
+    /** Leaves a drop out of the profit, or takes it in again. */
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (super.mouseClicked(event, doubled)) return true;
+        String item = at(event.x(), event.y());
+        if (item == null) return false;
+        String saved = Widget.LEFT_OUT.phrases().stream().filter(name -> Trackers.item(name).equals(item)).findFirst().orElse(null);
+        if (saved == null) Widget.LEFT_OUT.add(item);
+        else Widget.LEFT_OUT.remove(saved);
+        Trackers.leftOut = Widget.LEFT_OUT.phrases().stream().map(Trackers::item).collect(java.util.stream.Collectors.toSet());
+        return true;
     }
 
     @Override
@@ -108,21 +130,23 @@ final class TrackerScreen extends Screen {
         List<Map.Entry<String, Long>> drops = stats.best(Trackers::price);
         if (drops.isEmpty()) g.centeredText(font, "Nothing yet. What it drops shows up here", width / 2, TABLE + 12, GREY);
         first = Math.clamp(first, 0, Math.max(0, drops.size() - rows()));
+        String pointed = at(mouseX, mouseY);
         for (int i = first; i < Math.min(drops.size(), first + rows()); i++) {
             String item = drops.get(i).getKey();
             long count = drops.get(i).getValue();
             double each = Trackers.price(item);
             int y = TABLE + (i - first) * ROW;
-            g.fill(x, y, x + 401, y + ROW - 1, 0x80101018);
+            boolean out = Trackers.leftOut.contains(item);
+            g.fill(x, y, x + 401, y + ROW - 1, item.equals(pointed) ? 0xB0303040 : 0x80101018);
             g.item(Widget.CATALOG.stack(item), x + 2, y);
             int since = kind == Trackers.Kind.MINING ? -1 : stats.since(item);
             String ago = since < 1 ? "" : "%,d".formatted(since) + (kind == Trackers.Kind.CACHES ? since == 1 ? " cache ago" : " caches ago" : since == 1 ? " kill ago" : " kills ago");
             right(g, ago, x + 245, y + 5, GREY);
-            g.text(font, font.plainSubstrByWidth("%,dx ".formatted(count) + Widget.CATALOG.title(item), 215 - font.width(ago)), x + 24, y + 5, -1);
+            g.text(font, font.plainSubstrByWidth("%,dx ".formatted(count) + Widget.CATALOG.title(item), 215 - font.width(ago)), x + 24, y + 5, out ? GREY : -1);
             right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
-            right(g, each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, GOLD);
+            right(g, out ? "not counted" : each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, out ? GREY : GOLD);
         }
-        g.centeredText(font, "Your own prices, under Prices, count before the bazaar and the auctions", width / 2, height - 12, GREY);
+        g.text(font, "Click a drop to leave it out. Your own prices count first", x + 106, height - 15, GREY);
     }
 
     /** "12 eyes, 5M fees", what the costs are made of. */

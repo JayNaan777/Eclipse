@@ -149,7 +149,36 @@ final class TrackersProfitTest {
         assertEquals(7, trackers.stats(Kind.ZEALOTS, true).since("summoning eye"));
         assertEquals(-1, trackers.stats(Kind.ZEALOTS, true).since("golden eye"));
         // A file from before this was counted.
-        assertEquals(-1, Trackers.parse("{'start':1,'session':{},'total':{'ZEALOTS':{'kills':3,'drops':{'golden eye':1}}}}", 1).total().get(Kind.ZEALOTS).since("golden eye"));
+        assertEquals(-1, Trackers.parse("{'start':1,'session':{},'total':{'ZEALOTS':{'kills':3,'drops':{'golden eye':1}}}}", 1, 50).total().get(Kind.ZEALOTS).since("golden eye"));
+    }
+
+    @Test
+    void keepsPastSessions() {
+        var saved = Trackers.parse("{'start':1,'session':{'ZEALOTS':{'kills':3,'active':3600000,'drops':{'null ovoid':2}},'MINING':{'kills':0}},'total':{}}", 2, 50);
+        assertEquals(1, saved.past().size());
+        assertEquals(50, saved.past().getFirst().ended());
+        assertTrue(Trackers.line(saved.past().getFirst(), item -> 1_000_000).endsWith("  Zealots +2M, 3 kills, 1h 0m, +2M/h"), Trackers.line(saved.past().getFirst(), item -> 1_000_000));
+        // The same start of the game is still the same session.
+        assertEquals(0, Trackers.parse("{'start':1,'session':{'ZEALOTS':{'kills':3}},'total':{}}", 1, 50).past().size());
+        trackers.killed(Kind.ZEALOTS, 4, 0);
+        trackers.resetSession(Kind.ZEALOTS);
+        trackers.resetSession(Kind.ZEALOTS);
+        assertEquals(4, trackers.stats(Kind.ZEALOTS, true).kills);
+    }
+
+    @Test
+    void leavesDropsOut() {
+        trackers.killed(Kind.ZEALOTS, 1, 0);
+        trackers.pickedUp("Null Ovoid", 3, 100);
+        trackers.pickedUp("Summoning Eye", 1, 100);
+        try {
+            Trackers.leftOut = java.util.Set.of("null ovoid");
+            assertEquals(10, trackers.stats(Kind.ZEALOTS, true).profit(item -> 10));
+            assertEquals("null ovoid", trackers.stats(Kind.ZEALOTS, true).best(item -> 10).getLast().getKey());
+        } finally {
+            Trackers.leftOut = java.util.Set.of();
+        }
+        assertEquals(40, trackers.stats(Kind.ZEALOTS, true).profit(item -> 10));
     }
 
     @Test
@@ -169,7 +198,7 @@ final class TrackersProfitTest {
         assertTrue(Trackers.load(file, 1).session().isEmpty());
         trackers.resetAll(Kind.ZEALOTS);
         assertTrue(trackers.stats(Kind.ZEALOTS, true).isEmpty());
-        assertThrows(JsonParseException.class, () -> Trackers.parse("{half", 1));
-        assertThrows(JsonParseException.class, () -> Trackers.parse("{}", 1));
+        assertThrows(JsonParseException.class, () -> Trackers.parse("{half", 1, 50));
+        assertThrows(JsonParseException.class, () -> Trackers.parse("{}", 1, 50));
     }
 }
