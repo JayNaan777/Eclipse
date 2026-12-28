@@ -16,6 +16,8 @@ final class Supplies {
 
     private final ChatAlerts alerts;
     private final Set<String> told = new HashSet<>();
+    private final Set<String> lasting = new HashSet<>();
+    private long played = -1;
     private int before;
     private int ticks;
 
@@ -24,7 +26,9 @@ final class Supplies {
     }
 
     void tick(Minecraft mc) {
-        if (ticks++ % EVERY != 0 || !Eclipse.CONFIG.on("supplies", true)) return;
+        if (ticks++ % EVERY != 0) return;
+        remind(mc, System.nanoTime() / 1_000_000);
+        if (!Eclipse.CONFIG.on("supplies", true)) return;
         int arrows = Widget.INFO.arrows();
         int few = (int) Settings.number("supplies.arrows", 64);
         // Only on the way down, so a bow you just started to use says nothing.
@@ -32,6 +36,27 @@ final class Supplies {
         before = arrows;
         ending(mc, "Carrot buff", Widget.INFO.carrot());
         ending(mc, "Booster", Widget.INFO.booster());
+        if (mc.player == null || !Eclipse.CONFIG.get("supplies.effects", "").equals("On")) return;
+        for (var effect : mc.player.getActiveEffects()) {
+            String name = Component.translatable(effect.getDescriptionId()).getString();
+            if (ends(name, effect.isInfiniteDuration() ? Long.MAX_VALUE : effect.getDuration() * 50L)) warn(mc, name + " ends in a minute");
+        }
+    }
+
+    /** Only once, and not for effects that are short from the start. */
+    boolean ends(String effect, long left) {
+        if (left <= SOON) return lasting.remove(effect);
+        lasting.add(effect);
+        return false;
+    }
+
+    private void remind(Minecraft mc, long now) {
+        if (played < 0 || !Eclipse.CONFIG.on("break_reminder", false)) played = now;
+        long every = (long) (Settings.number("break_reminder.every", 60) * 60_000);
+        if (now - played < every || mc.player == null) return;
+        played = now;
+        alerts.show(Component.literal("You played for " + SkillXp.time(every / 3_600_000.0) + ", take a break").withColor(0x55FFFF));
+        ChatAlerts.play(mc, "break_reminder.sound", "Bell");
     }
 
     private void ending(Minecraft mc, String what, String shown) {
