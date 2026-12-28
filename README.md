@@ -23,6 +23,8 @@ Chat tabs above the chat box show only party, guild or private messages. The cho
 
 Type a sum such as `=1.5m*3` in the chat box to see the result. Enter puts the result in the box instead of sending the sum.
 
+**Keep chat** brings the old messages back when you join again.
+
 A message that repeats within a minute (adjustable) becomes one line with a counter.
 
 **Spam filter** hides chat messages that contain a phrase you add. They come back when you delete the phrase. `[BOSS]` hides what bosses say, and `blocks in the way` the ability warnings.
@@ -129,7 +131,9 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it. Lines show what belongs together.
 
-**Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Crypt Caches, Zealots and mining bring you, minus quest fees, eyes, goop and what the caches would have sold for. It shows the session or all time, at bazaar, auction or NPC prices. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. Click a drop to leave it out of the profit, for what you keep. **Past sessions** keeps the last 200, each ends when you reset it or close the game. Loot that goes into a sack without a message is counted when you open the sack before and after.
+**Ground loot** puts a box, the name and the worth on valuable items that lie around. Items without a known price count when they are epic or better.
+
+**Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Crypt Caches, Zealots and mining bring you, minus quest fees, eyes, goop and what the caches would have sold for. It shows the session or all time, at bazaar, auction or NPC prices. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. Click a drop to leave it out of the profit, for what you keep. **Past sessions** keeps the last 200, each ends when you reset it or close the game. **What pays most** compares everything you did by coins per hour. Loot that goes into a sack without a message is counted when you open the sack before and after.
 
 **Huff N' Puff** is a tile that starts with `/casino`: it keeps your purse from then, takes off the price on the spin button for each spin and adds what chat says you won. **Hidden commands** keeps commands of the server out of the suggestions. **Auto sprint** holds the sprint key for you. **Scythe pause** holds back clicks with a Frozen or Glacial Scythe that come before it can shoot again.
 

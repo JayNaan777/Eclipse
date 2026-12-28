@@ -167,6 +167,19 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void comparesWhatPays() {
+        for (Kind kind : new Kind[] {Kind.ZEALOTS, Kind.MINING}) for (int i = 0; i <= 60; i++) trackers.touch(kind, i * 60_000);
+        trackers.pickedUp("Null Ovoid", 1, 60 * 60_000 + 1);
+        trackers.killed(Kind.ZEALOTS, 1, 60 * 60_000 + 1);
+        trackers.pickedUp("Null Ovoid", 2, 60 * 60_000 + 2);
+        trackers.touch(Kind.DRAGONS, 0);
+        var lines = trackers.compared(true, item -> 1_000_000);
+        assertEquals(2, lines.size());
+        assertTrue(lines.getFirst().startsWith("Zealots  +"), lines.toString());
+        assertEquals("Mining  +0/h, +0 in 1h 0m", lines.getLast());
+    }
+
+    @Test
     void leavesDropsOut() {
         trackers.killed(Kind.ZEALOTS, 1, 0);
         trackers.pickedUp("Null Ovoid", 3, 100);

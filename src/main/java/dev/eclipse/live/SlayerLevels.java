@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 /** How many bosses are left until the next slayer level. */
 final class SlayerLevels {
     // shortcut: the words after the level are Hypixel's, adjust if DragSim says it differently
-    private static final Pattern LEVEL = Pattern.compile("\\W*(\\w+) Slayer LVL (\\d+) - Next LVL in ([\\d,]+) XP.*");
+    private static final Pattern LEVEL = Pattern.compile("\\W*(\\w+) Slayer LVL (\\d{1,3}) - Next LVL in ([\\d,]{1,15}) XP.*");
 
     /** Where you are, as it is saved. */
     record State(String slayer, int level, long left, long each) {}

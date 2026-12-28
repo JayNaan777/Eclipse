@@ -209,6 +209,7 @@ final class MenuScreen extends Screen {
             new Module(Category.SHORTCUTS, "Short commands", "Your own names, such as /w for /warp", () -> new PhraseScreen("Short commands", "Type the short one and the full one, such as w > warp", shortCommands)),
             new Module(Category.CHAT, "Hidden commands", "Keeps the server's commands out of the suggestions", () -> new PhraseScreen("Hidden commands", "One you remove here comes back when you change worlds", CommandOwner.HIDDEN)),
             new Module(Category.CHAT, "Public chat guard", "Asks before you write to everyone", "chat_guard", false),
+            new Module(Category.CHAT, "Keep chat", "Old messages stay after you rejoin", "keep_chat", false),
             new Module(Category.CHAT, "Copy chat", "Right-click a message to copy it", "copy_chat", true),
             new Module(Category.CHAT, "Chat times", "Point at a message to see when it came", "chat_times", true),
             new Module(Category.ALERTS, "Message alerts", "Banner and sound for private messages", "message_alerts", true,
@@ -226,6 +227,8 @@ final class MenuScreen extends Screen {
                 new Option("Only from a worth of", "loot_alerts.least", "M coins", "0", new Range(0, 1000, 0.5)),
                 new Option("Banner time", "loot_alerts.seconds", " s", "3", new Range(1, 30, 0.5)),
                 sound("loot_alerts", "Level up")),
+            new Module(Category.DROPS, "Ground loot", "Marks valuable items that lie around", "ground_loot", false,
+                new Option("From a worth of", "ground_loot.least", "k coins", "100", new Range(0, 10000, 10))),
             new Module(Category.DROPS, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
             new Module(Category.DROPS, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
                 DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {

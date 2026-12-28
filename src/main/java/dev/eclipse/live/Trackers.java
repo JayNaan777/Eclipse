@@ -330,6 +330,14 @@ final class Trackers {
         }
     };
 
+    /** What pays most per hour comes first. */
+    List<String> compared(boolean total, ToDoubleFunction<String> price) {
+        Map<Kind, Stats> all = total ? saved.total : saved.session;
+        return all.entrySet().stream().filter(kind -> kind.getValue().active >= 60_000)
+            .sorted(Comparator.comparingDouble(kind -> -kind.getValue().profit(price) / kind.getValue().active))
+            .map(kind -> kind.getKey().label + "  " + kind.getValue().hourly(kind.getValue().profit(price)) + ", " + signed(kind.getValue().profit(price)) + " in " + SkillXp.time(kind.getValue().active / 3_600_000.0)).toList();
+    }
+
     static String line(Past session, ToDoubleFunction<String> price) {
         Stats stats = session.stats;
         double profit = stats.profit(price);
