@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Base64;
+import java.util.function.IntBinaryOperator;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -66,7 +67,13 @@ final class Textures {
 
     /** A head with so many cubes along each pixel. Its face looks to you, and the middle is at 0. */
     static Voxels head(String skin, int per) {
-        BufferedImage picture = picture(skin);
+        return head(picture(skin), per);
+    }
+
+    /** The same from the skin of a player or a mob, in any size. */
+    static Voxels head(BufferedImage skin, int per) {
+        int size = Math.max(1, skin.getWidth() / 64);
+        IntBinaryOperator picture = (column, row) -> skin.getRGB(column * size, row * size);
         Voxels head = new Voxels();
         for (int layer = 0; layer < 2; layer++) {
             // What it wears stands out by one cube.
@@ -76,15 +83,15 @@ final class Textures {
             for (int a = least; a <= most; a++) for (int b = least; b <= most; b++) {
                 int right = Math.clamp(Math.floorDiv(a, per) + 4, 0, 7);
                 int up = Math.clamp(Math.floorDiv(b, per) + 4, 0, 7);
-                put(head, a, least, b, picture.getRGB(from + 16 + right, up));
-                put(head, a, most, b, picture.getRGB(from + 8 + right, up));
-                put(head, a, b, least, picture.getRGB(from + 31 - right, 15 - up));
-                put(head, least, b, a, picture.getRGB(from + right, 15 - up));
-                put(head, most, b, a, picture.getRGB(from + 23 - right, 15 - up));
+                put(head, a, least, b, picture.applyAsInt(from + 16 + right, up));
+                put(head, a, most, b, picture.applyAsInt(from + 8 + right, up));
+                put(head, a, b, least, picture.applyAsInt(from + 31 - right, 15 - up));
+                put(head, least, b, a, picture.applyAsInt(from + right, 15 - up));
+                put(head, most, b, a, picture.applyAsInt(from + 23 - right, 15 - up));
             }
             // The face last, so that its edge is whole.
             for (int a = least; a <= most; a++) for (int b = least; b <= most; b++) {
-                put(head, a, b, most, picture.getRGB(from + 8 + Math.clamp(Math.floorDiv(a, per) + 4, 0, 7), 15 - Math.clamp(Math.floorDiv(b, per) + 4, 0, 7)));
+                put(head, a, b, most, picture.applyAsInt(from + 8 + Math.clamp(Math.floorDiv(a, per) + 4, 0, 7), 15 - Math.clamp(Math.floorDiv(b, per) + 4, 0, 7)));
             }
         }
         return head.done();
