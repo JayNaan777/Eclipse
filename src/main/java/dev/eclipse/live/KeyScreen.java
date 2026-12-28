@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -27,7 +28,12 @@ final class KeyScreen extends Screen {
     private final String between;
     private final List<Bind> binds = new ArrayList<>();
     private Bind waiting;
-    private int first;
+    /** Its box is the one you type in next. */
+    private Bind typing;
+    /** The key you just picked is still down, and its letter does not belong into the box. */
+    private boolean held;
+    /** Clamped, so the empty one at the end is in view. */
+    private int first = Integer.MAX_VALUE;
     private int rows;
     private int half;
 
@@ -43,7 +49,7 @@ final class KeyScreen extends Screen {
             bind.text = parts[1];
             binds.add(bind);
         }
-        if (binds.isEmpty()) binds.add(new Bind());
+        binds.add(typing = new Bind());
     }
 
     /** The key and the rest. */
@@ -71,13 +77,15 @@ final class KeyScreen extends Screen {
             int y = LIST_TOP + (i - first) * ROW;
             EditBox box = new EditBox(font, left, y, 2 * half - KEY - 30, 20, Component.literal("Entry " + (i + 1)));
             box.setMaxLength(200);
-            box.setHint(Component.literal(hint));
+            box.setHint(Component.literal("Type here: " + hint));
             box.setValue(bind.text);
             box.setResponder(text -> bind.text = text);
             addRenderableWidget(box);
+            if (bind == typing) setInitialFocus(box);
             String key = bind == waiting ? "> Press a key <" : bind.key.isEmpty() ? "Set key" : Keys.shown(bind.key);
             addRenderableWidget(Button.builder(Component.literal(key), button -> {
                 waiting = bind;
+                typing = null;
                 rebuildWidgets();
             }).bounds(right - KEY - 25, y, KEY, 20).build());
             addRenderableWidget(Button.builder(Component.literal("X"), button -> {
@@ -86,8 +94,8 @@ final class KeyScreen extends Screen {
             }).bounds(right - 20, y, 20, 20).build());
         }
         addRenderableWidget(Button.builder(Component.literal("Add another"), button -> {
-            binds.add(new Bind());
-            first = Integer.MAX_VALUE; // clamped above, so the new one is in view
+            binds.add(typing = new Bind());
+            first = Integer.MAX_VALUE;
             rebuildWidgets();
         }).bounds(width / 2 - 50, height - 28, 100, 20).build());
     }
@@ -96,6 +104,7 @@ final class KeyScreen extends Screen {
         // One key does one thing.
         for (Bind other : binds) if (!key.isEmpty() && Keys.code(other.key) == Keys.code(key)) other.key = "";
         if (!key.isEmpty()) waiting.key = key;
+        typing = waiting;
         waiting = null;
         rebuildWidgets();
     }
@@ -103,13 +112,32 @@ final class KeyScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (waiting == null) return super.keyPressed(event);
+        held = true;
         take(event.isEscape() ? "" : Keys.name(event));
         return true;
     }
 
     @Override
+    public boolean keyReleased(KeyEvent event) {
+        held = false;
+        return super.keyReleased(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        return held || super.charTyped(event);
+    }
+
+    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (waiting == null || Keys.name(event).isEmpty()) return super.mouseClicked(event, doubled);
+        if (waiting == null) return super.mouseClicked(event, doubled);
+        if (Keys.name(event).isEmpty()) {
+            // You clicked something else, so what you press now is for that.
+            waiting = null;
+            typing = null;
+            rebuildWidgets();
+            return super.mouseClicked(event, doubled);
+        }
         take(Keys.name(event));
         return true;
     }
@@ -126,8 +154,10 @@ final class KeyScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.centeredText(font, title, width / 2, 14, Scheme.title());
-        boolean open = binds.stream().anyMatch(bind -> bind.key.isEmpty() != bind.text.isBlank());
-        g.centeredText(font, open ? "An entry needs both a key and a text, or it is not saved" : "Click the button on the right, then press a key or an extra mouse button", width / 2, 30, open ? 0xFFFF7777 : 0xFF9A9AAE);
+        boolean keyless = binds.stream().anyMatch(bind -> bind.key.isEmpty() && !bind.text.isBlank());
+        boolean textless = binds.stream().anyMatch(bind -> !bind.key.isEmpty() && bind.text.isBlank());
+        String next = waiting != null ? "Press a key or an extra mouse button, or Escape to stop" : keyless ? "Not saved yet: click Set key and press a key" : textless ? "Not saved yet: type something on the left of the key" : "Type on the left, then click Set key and press a key";
+        g.centeredText(font, next, width / 2, 30, waiting == null && (keyless || textless) ? 0xFFFF7777 : 0xFF9A9AAE);
     }
 
     @Override
