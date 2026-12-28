@@ -41,11 +41,23 @@ final class PriceCheck {
 
     /** Everything in your inventory, storages and sacks, what is worth the most first. */
     static List<String> owned(Minecraft mc, Storage storage) {
+        return owned(counts(mc, storage), Widget.PRICES::of);
+    }
+
+    /** What you have in storages, sacks and your inventory. */
+    private static Map<String, Long> counts(Minecraft mc, Storage storage) {
         Map<String, Long> all = new HashMap<>();
         storage.counts(mc).forEach((item, count) -> all.merge(item, (long) count, Long::sum));
         Widget.SACKS.all().forEach((item, count) -> all.merge(item, count, Long::sum));
         if (mc.player != null) for (var stack : mc.player.getInventory()) if (!stack.isEmpty()) all.merge(Prices.name(stack), (long) stack.getCount(), Long::sum);
-        return owned(all, Widget.PRICES::of);
+        return all;
+    }
+
+    /** What you can craft without buying anything, what earns the most first. */
+    static List<String> craftable(Minecraft mc, Storage storage) {
+        Map<String, Long> all = counts(mc, storage);
+        all.put("coins", (long) Text.amount(Widget.INFO.purse()));
+        return Recipes.craftable(Widget.RECIPES.items().stream().collect(Collectors.toMap(item -> item, Widget.RECIPES::of)), all, item -> item.equals("coins") ? 1 : Widget.PRICES.of(item));
     }
 
     static List<String> owned(Map<String, Long> all, ToDoubleFunction<String> price) {

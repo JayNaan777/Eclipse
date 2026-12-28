@@ -195,6 +195,23 @@ final class Recipes implements TextList {
         return price < 0 || cost <= 0 ? 0 : price - cost;
     }
 
+    // shortcut: only from parts you have as they are, not from parts you would have to craft first
+    /** "null sphere: 3 of them, +1.2M over the parts". One with an unknown price comes last. */
+    static List<String> craftable(Map<String, Recipe> known, Map<String, Long> owned, ToDoubleFunction<String> worth) {
+        Map<String, Double> earns = new HashMap<>();
+        Map<String, Long> makes = new HashMap<>();
+        known.forEach((item, recipe) -> {
+            long times = recipe.from.entrySet().stream().mapToLong(part -> owned.getOrDefault(part.getKey(), 0L) / Math.max(1, part.getValue())).min().orElse(0);
+            if (times < 1) return;
+            boolean priced = worth.applyAsDouble(item) >= 0 && recipe.from.keySet().stream().allMatch(part -> worth.applyAsDouble(part) >= 0);
+            double parts = recipe.from.entrySet().stream().mapToDouble(part -> part.getValue() * worth.applyAsDouble(part.getKey())).sum();
+            makes.put(item, times * recipe.makes);
+            earns.put(item, priced ? times * (recipe.makes * worth.applyAsDouble(item) - parts) : Double.NEGATIVE_INFINITY);
+        });
+        return earns.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+            .map(item -> item.getKey() + ": " + "%,d".formatted(makes.get(item.getKey())) + " of them" + (item.getValue().isInfinite() ? "" : ", " + Trackers.signed(item.getValue()) + (item.getValue() < 0 ? " under" : " over") + " the parts")).toList();
+    }
+
     /** Or null when unknown. */
     Recipe of(String item) {
         return all.get(item);
