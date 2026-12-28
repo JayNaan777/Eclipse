@@ -30,7 +30,7 @@ final class ScythePause {
     /** Once per tick, just before Minecraft handles the clicks. */
     void beforeKeys(Minecraft mc) {
         if (wait > 0) wait--;
-        if (mc.player == null || mc.screen != null || !Eclipse.CONFIG.on("scythe_pause", true) || !ScytheBeam.isScythe(mc.player.getMainHandItem())) {
+        if (mc.player == null || mc.screen != null || !Eclipse.CONFIG.on("scythe_pause", false) || !ScytheBeam.isScythe(mc.player.getMainHandItem())) {
             queued = false;
             return;
         }
