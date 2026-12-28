@@ -104,6 +104,7 @@ public final class LiveMod implements Live {
     private final PhraseList muted = new PhraseList("muted_sounds");
     private final PhraseList hiddenParticles = new PhraseList("hidden_particles");
     private final SlayerSpawn slayerSpawn = new SlayerSpawn();
+    private final Suggestions suggestions = new Suggestions();
     private final Swaps shortCommands = new Swaps(new PhraseList("short_commands"), (from, to) -> from.matches("/?\\w+"));
 
     /** Modules that failed. They stay off until the next start or live update. */
@@ -123,6 +124,7 @@ public final class LiveMod implements Live {
         guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
         guard("Server info", () -> Widget.INFO.tick(mc));
         guard("Hidden commands", () -> CommandOwner.hide(mc));
+        guard("Suggestions", () -> suggestions.tick(mc, shortCommands, () -> menu().switches(), profiles::phrases));
         guard("TPS", () -> Widget.SERVER.tick(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.tick(mc));
         // Once a second is enough for switches people click.

@@ -63,6 +63,8 @@ final class ChatAlerts {
             Widget.petChat(plain);
             SlayerLevels.chat(mc, plain);
             Widget.TRACKERS.chat(text, mc.getUser().getName(), SlayerTimer.name(Widget.INFO.sidebar()), Math.round(Settings.number("tracker.discount", 0)), now);
+            String waited = Widget.TRACKERS.waited();
+            if (!waited.isEmpty() && Eclipse.CONFIG.on("drop_kills", false)) mc.schedule(() -> PriceCheck.say(mc, waited));
             Widget.DISTURBED_FORMS.chat(plain, now);
             ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) ? ChatTimers.of(plain) : null;
             if (timer != null) Widget.TIMES.replace(timer.name(), System.currentTimeMillis() + timer.millis());

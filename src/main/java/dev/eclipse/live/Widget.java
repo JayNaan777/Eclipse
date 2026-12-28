@@ -258,7 +258,9 @@ enum Widget {
             HudKeys.drawCompass(g, mc, from);
         } else if (!lines.isEmpty()) {
             g.text(mc.font, label, 7, 4, from);
-            for (int i = 0; i < lines.size(); i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
+            // Those below the screen cost as much time as the others.
+            int seen = Math.min(lines.size(), (int) ((g.guiHeight() - y(g.guiHeight())) / scale) / LINE);
+            for (int i = 0; i < seen; i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
         } else {
             g.text(mc.font, label, 7, 4, 0xFF9A9AAE);
             g.text(mc.font, value, 11 + mc.font.width(label), 4, 0xFFFFFFFF);
