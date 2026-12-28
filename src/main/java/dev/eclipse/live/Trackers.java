@@ -378,9 +378,9 @@ final class Trackers {
         } else if ((found = SURE.matcher(line)).matches()) {
             count(found.group(1), null, Source.LISTED, now);
         } else if ((found = QUEST.matcher(line)).matches()) {
-            quest(found.group(2).equals("Zombies") ? Kind.REVENANT : Kind.VOIDGLOOM, tier(number(found.group(1)), 300, 2_600, 8_000, 12_000, 22_000), discount, now);
+            quest(found.group(2).equals("Zombies") ? Kind.REVENANT : Kind.VOIDGLOOM, tier(Text.whole(found.group(1)), 300, 2_600, 8_000, 12_000, 22_000), discount, now);
         } else if ((found = VOIDBOUND_QUEST.matcher(line)).matches()) {
-            quest(Kind.VOIDBOUND, tier(number(found.group(1)), 1_000, 2_250, 4_500, 7_500, -1), discount, now);
+            quest(Kind.VOIDBOUND, tier(Text.whole(found.group(1)), 1_000, 2_250, 4_500, 7_500, -1), discount, now);
         } else if (SPAWNING.matcher(line).matches()) {
             touch(boss.isEmpty() ? slayer : Kind.slayer(boss), now);
         } else if (SLAIN.matcher(line).matches()) {
@@ -410,9 +410,9 @@ final class Trackers {
             paid(Kind.CACHES, "crypt cache", now);
         } else if ((found = TOP_THREE.matcher(line)).matches()) {
             // On top of what it dropped, so the same item twice is no repeat.
-            add(Kind.DISTURBED, "crypt cache", number(found.group(1)));
-            add(Kind.DISTURBED, "rift goo", number(found.group(2)));
-            add(Kind.DISTURBED, "gelatinous membrane", number(found.group(3)));
+            add(Kind.DISTURBED, "crypt cache", Text.whole(found.group(1)));
+            add(Kind.DISTURBED, "rift goo", Text.whole(found.group(2)));
+            add(Kind.DISTURBED, "gelatinous membrane", Text.whole(found.group(3)));
             log(now, "top three: " + line);
         } else if (isGolden(now) && line.equals(GOLDEN_LOOT)) {
             reading = Kind.DRAGONS;
@@ -427,10 +427,6 @@ final class Trackers {
 
     private static int tier(long xp, long first, long second, long third, long fourth, long alsoFourth) {
         return xp <= first ? 1 : xp <= second ? 2 : xp <= third ? 3 : xp <= fourth || xp == alsoFourth ? 4 : 5;
-    }
-
-    private static long number(String text) {
-        return Long.parseLong(text.replace(",", ""));
     }
 
     private void quest(Kind kind, int tier, int discount, long now) {
@@ -488,7 +484,7 @@ final class Trackers {
         if (!parts.matches() || text.startsWith("RNG METER")) return;
         String count = parts.group(1) == null ? parts.group(3) : parts.group(1);
         String item = item(parts.group(2));
-        if (!item.isEmpty()) gained(item, count == null ? 1 : (int) number(count), kind, source, now);
+        if (!item.isEmpty()) gained(item, count == null ? 1 : (int) Text.whole(count), kind, source, now);
     }
 
     void pickedUp(String name, int count, long now) {

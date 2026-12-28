@@ -60,7 +60,7 @@ final class Sacks implements TextList {
     static long count(List<String> lore) {
         for (String line : lore) {
             Matcher found = STORED.matcher(line.strip());
-            if (found.lookingAt()) return Long.parseLong(found.group(1).replace(",", ""));
+            if (found.lookingAt()) return Text.whole(found.group(1));
         }
         return -1;
     }

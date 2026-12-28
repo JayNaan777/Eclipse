@@ -45,7 +45,7 @@ final class SkillXp {
                 since = now;
             } else {
                 // The first gain only starts the clock.
-                gained += Double.parseDouble(found.group(1).replace(",", ""));
+                gained += Math.max(0, Text.amount(found.group(1)));
             }
             last = now;
             progress = progress(found.group(3));

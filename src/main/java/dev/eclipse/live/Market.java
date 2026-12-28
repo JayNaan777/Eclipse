@@ -2,7 +2,9 @@ package dev.eclipse.live;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import dev.eclipse.Eclipse;
 import dev.eclipse.live.Bazaar.Order;
 import java.io.ByteArrayInputStream;
@@ -27,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -241,6 +244,7 @@ final class Market {
 
     static String why(Throwable error) {
         Throwable cause = error.getCause() == null ? error : error.getCause();
+        if (cause instanceof JsonParseException) return "its answer was broken";
         return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
     }
 
@@ -294,10 +298,8 @@ final class Market {
     static Data parse(String json) {
         JsonObject all = JsonParser.parseString(json).getAsJsonObject();
         Map<String, Best> bazaar = new HashMap<>();
-        for (JsonElement product : all.getAsJsonArray("products")) {
-            JsonObject each = product.getAsJsonObject();
-            bazaar.put(each.get("id").getAsString(), new Best(number(each, "best_bid"), number(each, "best_ask"), prices(each, "buys"), prices(each, "sells"), (long) number(each, "traded"), levels(each, "buys", "amount"), levels(each, "sells", "amount")));
-        }
+        each(all.getAsJsonArray("products"), product -> bazaar.put(product.get("id").getAsString(), new Best(number(product, "best_bid"), number(product, "best_ask"), prices(product, "buys"), prices(product, "sells"),
+            (long) number(product, "traded"), levels(product, "buys", "amount"), levels(product, "sells", "amount"))));
         List<Auction> auctions = auctions(all, "auctions");
         List<Auction> sales = auctions(all, "sales");
         Map<String, Double> lowest = new HashMap<>();
@@ -309,18 +311,32 @@ final class Market {
         return new Data(bazaar, lowest, usual, auctions, sales, all.has("coverage") ? (long) number(all.getAsJsonObject("coverage"), "last_observed") : 0);
     }
 
+    /** One odd entry must not cost all the others. When every one is odd, the site has changed. */
+    static void each(Iterable<JsonElement> entries, Consumer<JsonObject> read) {
+        RuntimeException odd = null;
+        boolean any = false;
+        for (JsonElement entry : entries) {
+            try {
+                read.accept(entry.getAsJsonObject());
+                any = true;
+            } catch (RuntimeException e) {
+                odd = e;
+            }
+        }
+        if (odd != null && !any) throw odd;
+    }
+
     private static List<Auction> auctions(JsonObject all, String list) {
         List<Auction> auctions = new ArrayList<>();
         if (!all.has(list)) return auctions;
-        for (JsonElement entry : all.getAsJsonArray(list)) {
-            JsonObject auction = entry.getAsJsonObject();
+        each(all.getAsJsonArray(list), auction -> {
             JsonObject item = auction.getAsJsonObject("item");
             JsonObject about = item.getAsJsonObject("item_data");
-            if (about == null || !about.has("item_name") || number(auction, "unit_price") <= 0) continue;
+            if (about == null || !about.has("item_name") || number(auction, "unit_price") <= 0) return;
             String name = Text.plain(about.get("item_name").getAsString());
             auctions.add(new Auction(text(auction, "id"), text(item, "entry"), name, Prices.name(name), (int) number(item, "count"), text(auction, "seller"), number(auction, "price"), number(auction, "unit_price"),
                 auction.get("bin").getAsBoolean(), (int) number(auction, "bids"), (long) number(auction, "end_at"), !isChanged(item, about) && !Prices.name(name).contains("[lvl ")));
-        }
+        });
         return auctions;
     }
 
@@ -333,8 +349,7 @@ final class Market {
     }
 
     static String text(JsonObject from, String key) {
-        JsonElement value = from.get(key);
-        return value == null || value.isJsonNull() ? "" : value.getAsString();
+        return from.get(key) instanceof JsonPrimitive value ? value.getAsString() : "";
     }
 
     private static boolean isChanged(JsonObject item, JsonObject about) {
@@ -375,9 +390,13 @@ final class Market {
         return from.getAsJsonArray(key).asList().stream().map(level -> number(level.getAsJsonObject(), what)).toList();
     }
 
+    /** 0 when it is missing or something else. */
     static double number(JsonObject from, String key) {
-        JsonElement value = from.get(key);
-        return value == null || value.isJsonNull() ? 0 : value.getAsDouble();
+        try {
+            return from.get(key) instanceof JsonPrimitive value ? value.getAsDouble() : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** "Enchanted Diamond" is "enchanted_diamond". */
