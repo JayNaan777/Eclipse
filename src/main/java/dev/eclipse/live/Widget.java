@@ -1,0 +1,537 @@
+package dev.eclipse.live;
+
+import dev.eclipse.Eclipse;
+import java.lang.management.ManagementFactory;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
+import net.minecraft.util.Util;
+import net.minecraft.world.effect.MobEffectUtil;
+
+/** One HUD tile. Text is refreshed per tick, so a frame only draws. */
+enum Widget {
+    FPS("FPS", 0.2f, mc -> String.valueOf(mc.getFps())),
+    PING("Ping", 0.27f, Widget::ping),
+    POSITION("Position", 0.34f, Widget::position),
+    TIME("Time", 0.41f, Widget::time),
+    SLAYER("Slayer", 0.48f, Widget::slayer),
+    BOSS("Boss", 0.55f, Widget::boss),
+    PROFIT("Profit", 0.62f, false, Widget::profit),
+    SPEED("Speed", 0.06f, false, Widget::speed),
+    SESSION("Session", 0.13f, false, Widget::session),
+    PICKUPS("Pickups", 0.5f, 0.66f, false, Widget::pickups),
+    TIMERS("Timers", 0.5f, 0.17f, true, Widget::timers),
+    HELD("Held", 0.85f, 0.97f, false, Widget::held),
+    PET("Pet", 1, 0.24f, false, mc -> Widget.pet()),
+    MAGIC_FIND("Magic Find", 1, 0.38f, false, Widget::magicFind),
+    CPS("CPS", 1, 0.9f, false, Widget::cps),
+    TPS("TPS", 1, 0.83f, false, mc -> Widget.speedText()),
+    SKILL("Skill", 1, 0.76f, false, Widget::skill),
+    DRAGON("Dragon", 0.69f, false, mc -> Widget.dragon()),
+    LOOT("Loot", 0.76f, false, Widget::loot),
+    WORTH("Worth", 0.83f, false, mc -> Widget.worth()),
+    DRILL("Drill", 1, 0.69f, false, Widget::drill),
+    SECOND_CHAT("Second chat", 1, 0.62f, false, mc -> Widget.secondChat(mc)),
+    THIRD_CHAT("Third chat", 1, 0.5f, false, mc -> Widget.thirdChat(mc)),
+    GOALS("Goals", 0.32f, 0.4f, true, mc -> Widget.goals()),
+    DPS("DPS", 0.5f, 0.72f, false, mc -> Widget.dps()),
+    CHECKLIST("Today", 0.32f, 0.66f, true, mc -> Widget.checklist()),
+    NOTES("Notes", 1, 0.17f, true, mc -> Widget.notes()),
+    EFFECTS("Effects", 1, 0.45f, false, Widget::effects),
+    TAB_LINES("Tab lines", 1, 0.3f, true, mc -> Widget.tabLines()),
+    KILLS_PER_HOUR("Kills", 0.5f, 0.8f, false, Widget::kills),
+    RIFT("Rift", 0.5f, 0.36f, true, mc -> Widget.rift()),
+    DISTURBED("Disturbed", 0.5f, 0.43f, true, mc -> Widget.disturbed()),
+    BOSS_HEALTH("Boss health", 0.5f, 0.58f, true, mc -> Widget.bossHealth()),
+    ZEALOTS("Zealots", 1, 0.07f, true, Widget::zealots),
+    PROTECTOR("Protector", 0.9f, false, mc -> Widget.protector()),
+    INVENTORY("Inventory", 1, 0.75f, false, mc -> mc.player == null ? "" : "shown"),
+    ORDERS("Orders", 1, 0.95f, false, mc -> Widget.orders()),
+    CASINO("Huff N' Puff", 1, 0.55f, true, Widget::casino),
+    TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
+    KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
+    COMPASS("Compass", 0.5f, 0, false, mc -> "shown"),
+    SAVING("Saving up", 0, 0, false, Widget::saving),
+    COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
+    ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
+
+    static final ServerInfo INFO = new ServerInfo();
+    static final ServerSpeed SERVER = new ServerSpeed();
+    static final Cooldowns COOLDOWNS = new Cooldowns();
+    /** These count nothing while they are off. */
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, COMPASS, ORDERS, COOLDOWN, ACTIVE);
+    private static final int HEIGHT = 15;
+    private static final int LINE = 10;
+    private static final int CHAT_LINES = 5;
+    private static final int CHAT_WIDTH = 180;
+    /** Names of the modules that are on, one per line. */
+    static String active = "";
+    static String bossHealth = "";
+    private static final String ACTIVE_PET = "active_pet";
+    private static final Pattern FIND = Pattern.compile("([\\d,.]+)\\s*[✯✮★⭐]?\\s*Magic Find");
+    /** Other messages take the place above the hotbar now and then. */
+    private static final long FIND_LASTS = 8000;
+    private static String find = "";
+    private static long foundAt;
+    private static final int MARGIN = 4;
+    private static final int SLOT = 18;
+    private static final long PING_EVERY = 2000;
+    private static long pinged;
+    private static final long STARTED = ManagementFactory.getRuntimeMXBean().getStartTime();
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
+    static final Prices PRICES = new Prices();
+    static final Loot LOOTED = new Loot(item -> PRICES.of(Prices.name(item)));
+    private static final Pickups ITEMS = new Pickups(Widget::pickedUp);
+    private static final Clicks LEFT = new Clicks();
+    private static final Clicks RIGHT = new Clicks();
+    private static final Profit COINS = new Profit();
+    private static final Profit SAVED = new Profit();
+    private static final SkillXp SKILLS = new SkillXp();
+    static final DragonInfo DRAGONS = new DragonInfo();
+    static final RiftTime RIFT_TIME = new RiftTime();
+    static final Disturbed DISTURBED_FORMS = new Disturbed();
+    private static final Zealots ZEALOT_KILLS = new Zealots();
+    static final Checklist TASKS = new Checklist();
+    static final PhraseList NOTED = new PhraseList("notes");
+    static final PhraseList TAB_WANTED = new PhraseList("hud.tab_lines.wanted");
+    private static final int MOST_TAB_LINES = 8;
+    private static final int MOST_EFFECTS = 10;
+    static final LearnedDrops DROPS = new LearnedDrops();
+    static final Kills KILLED = new Kills();
+    static final Dps FIGHT = new Dps();
+    static final Goals GOAL_LIST = new Goals();
+    static final Sacks SACKS = new Sacks();
+    static final Recipes RECIPES = new Recipes(PRICES::cost, PRICES::of);
+    static final KillTimes KILLS = new KillTimes();
+    static final SlayerTimer SLAYER_TIMER = new SlayerTimer();
+    static final Catalog CATALOG = new Catalog();
+    static final Market MARKET = new Market();
+    /** Items whose drops stay out of chat. The drop log has them all the same. */
+    static final PhraseList HIDDEN_DROPS = new PhraseList("hidden_drops");
+    static final Paid PAID = new Paid();
+    static final Sales SALES = new Sales("eclipse-sales.txt", "sales", PAID::won);
+    static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
+    static final Auctions AUCTIONS = new Auctions();
+    static final Bazaar BAZAAR = new Bazaar();
+    static final Casino CASINO_GAME = new Casino();
+    static final PhraseList MINED = new PhraseList("tracker.mining");
+    /** Drops you keep, so they are not in the profit. */
+    static final PhraseList LEFT_OUT = new PhraseList("tracker.left_out");
+    static final Trackers TRACKERS = new Trackers(Trackers.file(), MINED::phrases);
+    static final Timers TIMES = new Timers();
+    static final PhraseList BOSSES = new PhraseList("hud.boss.names");
+    private static final BossTimer BOSS_TIMER = new BossTimer(BOSSES, Widget::timed);
+
+    final String label;
+    final String key = "hud." + name().toLowerCase(Locale.ROOT);
+    /** The setting with the areas it is for. None means everywhere. */
+    final String areas = key + ".areas";
+    /** Later tiles start switched off, so an update does not fill the screen. */
+    final boolean defaultOn;
+    private final float defaultX;
+    private final float defaultY;
+    private final Function<Minecraft, String> source;
+    private String value = "";
+    private float scale = 1;
+    private Shade shade = Shade.AMBER;
+    private int background;
+    private boolean here = true;
+    /** For tiles with more than one line, which go under the label. */
+    private List<String> lines = List.of();
+    /** Before scaling. Measured once per tick, not in every frame. */
+    private int wide;
+    int width = 1;
+    int height = HEIGHT;
+
+    Widget(String label, float defaultY, Function<Minecraft, String> source) {
+        this(label, 0, defaultY, true, source);
+    }
+
+    Widget(String label, float defaultY, boolean defaultOn, Function<Minecraft, String> source) {
+        this(label, 0, defaultY, defaultOn, source);
+    }
+
+    Widget(String label, float defaultX, float defaultY, boolean defaultOn, Function<Minecraft, String> source) {
+        this.label = label;
+        this.defaultOn = defaultOn;
+        this.defaultX = defaultX;
+        this.defaultY = defaultY;
+        this.source = source;
+    }
+
+    boolean shown() {
+        return Eclipse.CONFIG.on(key, defaultOn);
+    }
+
+    /** Some tiles can have nothing to show, or not here; Move HUD still draws them so they can be moved. */
+    boolean empty() {
+        return value.isEmpty() || !here;
+    }
+
+    void tick(Minecraft mc) {
+        if (!shown() && ONLY_TEXT.contains(this)) return;
+        value = source.apply(mc);
+        if (!shown()) return;
+        String wanted = Eclipse.CONFIG.get(areas, "");
+        here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
+        shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
+        lines = this == SECOND_CHAT || this == THIRD_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
+        scale = Math.clamp(Settings.number(key + ".size", 100) / 100, 0.5f, 2f);
+        wide = fullWidth(mc);
+        width = Math.round(wide * scale);
+        height = Math.round(fullHeight() * scale);
+    }
+
+    /** Before scaling. */
+    private int fullHeight() {
+        return this == INVENTORY ? 3 * SLOT + 4 : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
+    }
+
+    /** Before scaling. */
+    private int fullWidth(Minecraft mc) {
+        if (this == INVENTORY) return 9 * SLOT + 6;
+        if (this == KEYS) return HudKeys.WIDTH;
+        if (this == COMPASS) return HudKeys.COMPASS;
+        if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
+        return mc.font.width(label) + mc.font.width(value) + 16;
+    }
+
+    /** Saved as a share of the free space, so tiles stay on screen at any size. */
+    int x(int screenWidth) {
+        return MARGIN + Math.round(Settings.number(key + ".x", defaultX) * (screenWidth - width - 2 * MARGIN));
+    }
+
+    int y(int screenHeight) {
+        return MARGIN + Math.round(Settings.number(key + ".y", defaultY) * (screenHeight - height - 2 * MARGIN));
+    }
+
+    void moveTo(double x, double y, int screenWidth, int screenHeight) {
+        Eclipse.CONFIG.set(key + ".x", (float) Math.clamp((x - MARGIN) / Math.max(1, screenWidth - width - 2 * MARGIN), 0, 1));
+        Eclipse.CONFIG.set(key + ".y", (float) Math.clamp((y - MARGIN) / Math.max(1, screenHeight - height - 2 * MARGIN), 0, 1));
+    }
+
+    void resetPosition() {
+        Eclipse.CONFIG.set(key + ".x", defaultX);
+        Eclipse.CONFIG.set(key + ".y", defaultY);
+    }
+
+    void draw(GuiGraphicsExtractor g, Minecraft mc) {
+        g.pose().pushMatrix();
+        g.pose().translate(x(g.guiWidth()), y(g.guiHeight()));
+        g.pose().scale(scale);
+        int width = wide;
+        int height = fullHeight();
+        int from = 0xFF000000 | shade.from;
+        int to = 0xFF000000 | shade.to;
+        String style = Eclipse.CONFIG.get("hud.tiles.style", "Tile");
+        if (!style.equals("Plain")) {
+            g.fill(0, 0, width, height, background);
+            g.fillGradient(0, 0, style.equals("Outline") ? 1 : 2, height, from, to);
+        }
+        if (style.equals("Outline")) {
+            g.fill(0, 0, width, 1, from);
+            g.fill(0, height - 1, width, height, to);
+            g.fillGradient(width - 1, 0, width, height, from, to);
+        }
+        if (this == INVENTORY) {
+            drawInventory(g, mc);
+        } else if (this == KEYS) {
+            HudKeys.draw(g, mc, from);
+        } else if (this == COMPASS) {
+            HudKeys.drawCompass(g, mc, from);
+        } else if (!lines.isEmpty()) {
+            g.text(mc.font, label, 7, 4, from);
+            // Those below the screen cost as much time as the others.
+            int seen = Math.min(lines.size(), (int) ((g.guiHeight() - y(g.guiHeight())) / scale) / LINE);
+            for (int i = 0; i < seen; i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
+        } else {
+            g.text(mc.font, label, 7, 4, 0xFF9A9AAE);
+            g.text(mc.font, value, 11 + mc.font.width(label), 4, 0xFFFFFFFF);
+        }
+        g.pose().popMatrix();
+    }
+
+    /** The three rows above the hotbar. */
+    private static void drawInventory(GuiGraphicsExtractor g, Minecraft mc) {
+        if (mc.player == null) return;
+        for (int i = 0; i < 27; i++) {
+            var stack = mc.player.getInventory().getItem(9 + i);
+            int x = 4 + i % 9 * SLOT;
+            int y = 3 + i / 9 * SLOT;
+            g.fill(x, y, x + SLOT - 2, y + SLOT - 2, 0x20FFFFFF);
+            if (stack.isEmpty()) continue;
+            g.item(stack, x, y);
+            g.itemDecorations(mc.font, stack, x, y);
+        }
+    }
+
+    private static void pickedUp(String item, int count) {
+        LOOTED.add(item, count);
+        TRACKERS.pickedUp(item, count, System.nanoTime() / 1_000_000);
+    }
+
+    /** Gives back the word about your best time. */
+    private static String timed(String boss, long took) {
+        if (took < KillTimes.LEAST) return "";
+        String record = KILLS.add(boss, took);
+        if (Eclipse.CONFIG.on("kill_messages", true)) PriceCheck.say(Minecraft.getInstance(), boss + " took " + SlayerTimer.time(took) + (record.isEmpty() ? "" : ", " + record));
+        return record;
+    }
+
+    private static String time(Minecraft mc) {
+        return LocalTime.now().format(CLOCK);
+    }
+
+    private static String slayer(Minecraft mc) {
+        long now = System.nanoTime() / 1_000_000;
+        String text = SLAYER_TIMER.update(INFO.sidebar(), now);
+        String slain = SLAYER_TIMER.takeKill();
+        if (!slain.isEmpty()) timed(slain, SLAYER_TIMER.took());
+        return text;
+    }
+
+    private static String boss(Minecraft mc) {
+        return BOSS_TIMER.update(mc);
+    }
+
+    private static String casino(Minecraft mc) {
+        if (!CASINO.shown()) CASINO_GAME.restart();
+        return CASINO_GAME.text(Text.amount(INFO.purse()), System.nanoTime() / 1_000_000);
+    }
+
+    private static String tracker(Minecraft mc) {
+        return TRACKERS.update(mc, System.nanoTime() / 1_000_000);
+    }
+
+    private static String cooldowns() {
+        return COOLDOWNS.text();
+    }
+
+    private static String profit(Minecraft mc) {
+        if (!PROFIT.shown()) COINS.restart();
+        return COINS.update(INFO.purse(), System.nanoTime() / 1_000_000);
+    }
+
+    private static String saving(Minecraft mc) {
+        if (!SAVING.shown()) SAVED.restart();
+        long now = System.nanoTime() / 1_000_000;
+        SAVED.update(INFO.purse(), now);
+        return SAVED.towards(Settings.number("saving.goal", 100) * 1e6, now);
+    }
+
+    private static String pickups(Minecraft mc) {
+        return ITEMS.update(mc);
+    }
+
+    private static String timers(Minecraft mc) {
+        return TIMES.text();
+    }
+
+    private static String held(Minecraft mc) {
+        if (mc.player == null || !HELD.shown() || mc.player.getMainHandItem().isEmpty()) return "";
+        // By name, because the server can give two equal items different hidden data.
+        String name = mc.player.getMainHandItem().getHoverName().getString();
+        int count = 0;
+        for (var stack : mc.player.getInventory()) if (!stack.isEmpty() && stack.getHoverName().getString().equals(name)) count += stack.getCount();
+        return String.valueOf(count);
+    }
+
+    /** Every frame. Clicks in menus do not count. */
+    static void lookAtMouse(Minecraft mc) {
+        long now = System.nanoTime() / 1_000_000;
+        LEFT.look(mc.screen == null && mc.mouseHandler.isLeftPressed(), now);
+        RIGHT.look(mc.screen == null && mc.mouseHandler.isRightPressed(), now);
+    }
+
+    private static String cps(Minecraft mc) {
+        long now = System.nanoTime() / 1_000_000;
+        return LEFT.count(now) + " left, " + RIGHT.count(now) + " right";
+    }
+
+    private static String speed(Minecraft mc) {
+        if (mc.player == null) return "-";
+        double moved = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo);
+        return "%.1f blocks/s".formatted(moved * 20);
+    }
+
+    private static String session(Minecraft mc) {
+        long minutes = (System.currentTimeMillis() - STARTED) / 60_000;
+        return "%d:%02d h".formatted(minutes / 60, minutes % 60);
+    }
+
+    private static String secondChat(Minecraft mc) {
+        return chat(mc, SECOND_CHAT, "Party");
+    }
+
+    private static String thirdChat(Minecraft mc) {
+        return chat(mc, THIRD_CHAT, "Guild");
+    }
+
+    private record ChatSeen(GuiMessage last, ChatTabs.Tab tab) {}
+
+    private static final Map<Widget, ChatSeen> CHATS = new EnumMap<>(Widget.class);
+
+    /** The newest messages of one chat, so they do not get lost between the others. */
+    private static String chat(Minecraft mc, Widget tile, String fallback) {
+        if (!tile.shown()) {
+            CHATS.remove(tile);
+            return "";
+        }
+        ChatTabs.Tab tab = ChatTabs.Tab.named(Eclipse.CONFIG.get(tile.key + ".shows", fallback));
+        List<GuiMessage> history = ChatTabs.history(mc.gui.getChat());
+        ChatSeen now = new ChatSeen(history.isEmpty() ? null : history.getFirst(), tab);
+        if (now.equals(CHATS.put(tile, now))) return tile.value;
+        List<String> newest = history.stream().map(message -> Text.uncoloured(message.content().getString())).filter(tab::shows)
+            .limit(CHAT_LINES).map(text -> mc.font.plainSubstrByWidth(text.replace('\n', ' '), CHAT_WIDTH)).toList();
+        return String.join("\n", newest.reversed());
+    }
+
+    private static String rift() {
+        return RIFT_TIME.text(System.nanoTime() / 1_000_000);
+    }
+
+    private static String disturbed() {
+        return DISTURBED_FORMS.text(System.nanoTime() / 1_000_000);
+    }
+
+    private static String zealots(Minecraft mc) {
+        return ZEALOT_KILLS.update(mc, System.nanoTime() / 1_000_000);
+    }
+
+    private static String orders() {
+        return BAZAAR.tile();
+    }
+
+    private static String bossHealth() {
+        return bossHealth;
+    }
+
+    private static String dps() {
+        return FIGHT.text(System.nanoTime() / 1_000_000);
+    }
+
+    private static String checklist() {
+        return TASKS.text();
+    }
+
+    private static String notes() {
+        return String.join("\n", NOTED.phrases());
+    }
+
+    /** "Speed 2 3:04", what ends first on top. */
+    private static String effects(Minecraft mc) {
+        if (mc.player == null) return "";
+        return mc.player.getActiveEffects().stream().sorted(Comparator.comparingInt(effect -> effect.isInfiniteDuration() ? Integer.MAX_VALUE : effect.getDuration())).limit(MOST_EFFECTS)
+            .map(effect -> Component.translatable(effect.getDescriptionId()).getString() + (effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "") + " §7" + MobEffectUtil.formatDuration(effect, 1, 20).getString()).collect(Collectors.joining("\n"));
+    }
+
+    private static String tabLines() {
+        return INFO.listed().stream().filter(TAB_WANTED::in).limit(MOST_TAB_LINES).collect(Collectors.joining("\n"));
+    }
+
+    private static String kills(Minecraft mc) {
+        long now = System.nanoTime() / 1_000_000;
+        if (KILLS_PER_HOUR.shown()) KILLED.tick(mc, now);
+        else KILLED.restart();
+        return KILLED.text(now);
+    }
+
+    private static String goals() {
+        return GOAL_LIST.text();
+    }
+
+    private static String protector() {
+        return INFO.protector();
+    }
+
+    private static String active() {
+        return active;
+    }
+
+    private static String loot(Minecraft mc) {
+        if (!LOOT.shown()) LOOTED.restart();
+        return LOOTED.text(System.nanoTime() / 1_000_000);
+    }
+
+    private static String worth() {
+        return PRICES.worth() == 0 ? "" : DamageNumbers.compact(Math.round(PRICES.worth()));
+    }
+
+    private static String drill(Minecraft mc) {
+        var lore = mc.player == null || !DRILL.shown() ? null : mc.player.getMainHandItem().get(DataComponents.LORE);
+        if (lore == null) return "";
+        return Drill.fuel(mc.player.getMainHandItem(), lore);
+    }
+
+    /** What the sidebar says, and without it what chat said last. */
+    private static String pet() {
+        String pet = INFO.pet().isEmpty() ? Eclipse.CONFIG.get(ACTIVE_PET, "") : INFO.pet();
+        return pet.equalsIgnoreCase("none") ? "" : pet;
+    }
+
+    static void petChat(String line) {
+        String before = Eclipse.CONFIG.get(ACTIVE_PET, "");
+        String now = ActivePet.after(line, before);
+        if (now.equals(before)) return;
+        Eclipse.CONFIG.set(ACTIVE_PET, now);
+        Settings.save();
+    }
+
+    private static String magicFind(Minecraft mc) {
+        Matcher found = FIND.matcher(SkillXp.actionBar(mc));
+        long now = System.nanoTime() / 1_000_000;
+        if (found.find()) {
+            find = found.group(1);
+            foundAt = now;
+        }
+        return now - foundAt > FIND_LASTS ? "" : find;
+    }
+
+    private static String skill(Minecraft mc) {
+        return SKILLS.update(mc);
+    }
+
+    private static String dragon() {
+        long now = System.nanoTime() / 1_000_000;
+        return Eclipse.CONFIG.get("hud.dragon.who", "On").equals("On") ? DRAGONS.list(now) : DRAGONS.text(now);
+    }
+
+    private static String speedText() {
+        return "%.1f".formatted(SERVER.tps());
+    }
+
+    /** Asks as the F3 chart does, because DragSim's tab list says 0 for everyone. */
+    static String ping(Minecraft mc) {
+        if (mc.getConnection() == null || mc.player == null) return "-";
+        long now = Util.getMillis();
+        if (now - pinged >= PING_EVERY) {
+            pinged = now;
+            mc.getConnection().send(new ServerboundPingRequestPacket(now));
+        }
+        var answers = mc.getDebugOverlay().getPingLogger();
+        return answers.size() == 0 ? "-" : answers.get(answers.size() - 1) + " ms";
+    }
+
+    private static String position(Minecraft mc) {
+        if (mc.player == null) return "-";
+        var pos = mc.player.blockPosition();
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + mc.player.getDirection().getName().substring(0, 1).toUpperCase(Locale.ROOT);
+    }
+}

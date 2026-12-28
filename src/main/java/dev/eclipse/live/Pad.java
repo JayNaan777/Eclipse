@@ -1,0 +1,131 @@
+package dev.eclipse.live;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/** What the games draw on. It remembers the buttons of the last picture, for the next click. */
+final class Pad {
+    static final int WIDTH = 200;
+    static final int HEIGHT = 160;
+    static final int GOOD = 0xFF4FBF5B;
+    static final int BAD = 0xFFE05050;
+
+    private record Spot(int x, int y, int width, int height, Runnable action) {}
+
+    private final Minecraft mc;
+    private final Font font;
+    private final List<Spot> spots = new ArrayList<>();
+    private GuiGraphicsExtractor g;
+    private int mouseX;
+    private int mouseY;
+    Scheme scheme;
+
+    Pad(Minecraft mc) {
+        this.mc = mc;
+        font = mc.font;
+    }
+
+    /** Before a picture. The mouse is where the pad thinks it is. */
+    void begin(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        this.g = g;
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
+        scheme = Scheme.now();
+        spots.clear();
+    }
+
+    boolean over(int x, int y, int width, int height) {
+        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    }
+
+    /** A place that can be clicked. */
+    void spot(int x, int y, int width, int height, Runnable action) {
+        spots.add(new Spot(x, y, width, height, action));
+    }
+
+    void button(String label, int x, int y, int width, boolean active, Runnable action) {
+        fill(x, y, width, 14, active && over(x, y, width, 14) ? scheme.over : scheme.card);
+        middle(label, x + width / 2, y + 3, active ? scheme.accent() : scheme.track);
+        if (active) spot(x, y, width, 14, () -> {
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 0.25f, 1);
+            action.run();
+        });
+    }
+
+    /** The one drawn last is on top. */
+    void click(double x, double y) {
+        for (Spot spot : spots.reversed()) {
+            if (x < spot.x || x >= spot.x + spot.width || y < spot.y || y >= spot.y + spot.height) continue;
+            spot.action.run();
+            return;
+        }
+    }
+
+    void play(SoundEvent sound, float volume, float pitch) {
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+    }
+
+    void fill(int x, int y, int width, int height, int argb) {
+        g.fill(x, y, x + width, y + height, argb);
+    }
+
+    void text(String text, int x, int y, int argb) {
+        g.text(font, text, x, y, argb, scheme.shadow());
+    }
+
+    void middle(String text, int x, int y, int argb) {
+        text(text, x - font.width(text) / 2, y, argb);
+    }
+
+    void right(String text, int x, int y, int argb) {
+        text(text, x - font.width(text), y, argb);
+    }
+
+    void big(String text, int x, int y, float size, int argb) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y).scale(size);
+        middle(text, 0, 0, argb);
+        g.pose().popMatrix();
+    }
+
+    void item(Item item, float x, float y, float size) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y).scale(size / 16);
+        g.item(new ItemStack(item), 0, 0);
+        g.pose().popMatrix();
+    }
+
+    /** Things on top of items. */
+    void above() {
+        g.nextStratum();
+    }
+
+    void bar(int x, int y, int width, double share, int argb) {
+        fill(x, y, width, 5, scheme.track);
+        fill(x, y, (int) Math.round(width * Math.clamp(share, 0, 1)), 5, argb);
+    }
+
+    /** A card from 0 to 51, or its back for -1. */
+    void card(int card, int x, int y) {
+        fill(x - 1, y - 1, 26, 36, 0xFF20202A);
+        fill(x, y, 24, 34, card < 0 ? 0xFF7A2FD0 : 0xFFF6F2E8);
+        if (card < 0) {
+            fill(x + 3, y + 3, 18, 28, 0xFF4A1A8A);
+            return;
+        }
+        int argb = Cards.isRed(card) ? 0xFFC02020 : 0xFF181820;
+        g.text(font, Cards.rank(card), x + 3, y + 3, argb, false);
+        g.pose().pushMatrix();
+        g.pose().translate(x + 9, y + 14).scale(1.75f);
+        g.text(font, Cards.suit(card), 0, 0, argb, false);
+        g.pose().popMatrix();
+    }
+}

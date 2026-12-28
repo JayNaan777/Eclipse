@@ -1,0 +1,191 @@
+package dev.eclipse.live;
+
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SkullBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Draws blocks and items as others. Only you see it, and nothing about them changes. */
+final class Looks {
+    static final String DYE = "dye:";
+    static final String SKIN = "skin:";
+    private static final EquipmentSlot[] ARMOUR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    /** The dye is null when its colour stays, and there are no faces when its head does. */
+    private static final class Look {
+        private final ItemStack stack;
+        private final Dyes.Dye dye;
+        private final List<ResolvableProfile> faces;
+        private final int ticks;
+        private long moved = -1;
+
+        Look(ItemStack stack, Dyes.Dye dye, List<ResolvableProfile> faces, int ticks) {
+            this.stack = stack;
+            this.dye = dye;
+            this.faces = faces;
+            this.ticks = ticks;
+        }
+
+        Look(ItemStack stack, Dyes.Dye dye) {
+            this(stack, dye, List.of(), 1);
+        }
+
+        void move(long tick) {
+            // Asked for in every frame and for every slot.
+            if (tick == moved) return;
+            moved = tick;
+            if (dye != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(dye.colour(tick) & 0xFFFFFF));
+            if (faces.isEmpty()) return;
+            ResolvableProfile face = faces.get((int) (tick / ticks % faces.size()));
+            // Until its picture is there, the one before stays.
+            if (Minecraft.getInstance().playerSkinRenderCache().lookup(face).getNow(Optional.empty()).isPresent()) stack.set(DataComponents.PROFILE, face);
+        }
+    }
+
+    private static final Look OWN = new Look(ItemStack.EMPTY, null);
+
+    final Swaps blocks = new Swaps(new PhraseList("block_looks"), (from, to) -> find(BuiltInRegistries.BLOCK, from).isPresent() && find(BuiltInRegistries.BLOCK, to).isPresent());
+    final Swaps items = new Swaps(new PhraseList("item_looks"), (from, to) -> look(to) != null);
+
+    /** Read by the threads that build the world, so it is only ever replaced. */
+    private volatile Map<Block, BlockState> blockLooks = Map.of();
+    private final Map<ItemStack, Look> itemLooks = new WeakHashMap<>();
+
+    Looks(Minecraft mc) {
+        blocks.onChange(() -> {
+            Map<Block, BlockState> next = new HashMap<>();
+            blocks.pairs().forEach((from, to) -> next.put(find(BuiltInRegistries.BLOCK, from).get(), find(BuiltInRegistries.BLOCK, to).get().defaultBlockState()));
+            boolean same = next.equals(blockLooks);
+            blockLooks = next;
+            // A live update is created on another thread, and the world already looks like this then.
+            if (!same && mc.level != null && mc.isSameThread()) mc.levelRenderer.allChanged();
+        });
+        items.onChange(itemLooks::clear);
+    }
+
+    BlockState look(BlockState state) {
+        return blockLooks.isEmpty() ? state : blockLooks.getOrDefault(state.getBlock(), state);
+    }
+
+    ItemStack look(ItemStack stack) {
+        if (items.pairs().isEmpty() || stack.isEmpty()) return stack;
+        Look look = itemLooks.computeIfAbsent(stack, this::make);
+        if (look.stack.isEmpty()) return stack;
+        look.move(Dyes.now());
+        return look.stack;
+    }
+
+    /** Puts the looks of what you wear on you, too. */
+    void wear(Entity entity, EntityRenderState drawn) {
+        if (items.pairs().isEmpty() || !(entity instanceof LocalPlayer player) || !(drawn instanceof HumanoidRenderState state)) return;
+        for (EquipmentSlot slot : ARMOUR) {
+            ItemStack stack = player.getItemBySlot(slot);
+            ItemStack look = look(stack);
+            // Anything can be on your head, but a sword is no pair of boots.
+            if (look == stack || slot != EquipmentSlot.HEAD && slot(look) != slot) continue;
+            switch (slot) {
+                case CHEST -> state.chestEquipment = look;
+                case LEGS -> state.legsEquipment = look;
+                case FEET -> state.feetEquipment = look;
+                default -> hat(player, state, look);
+            }
+        }
+    }
+
+    private static void hat(LocalPlayer player, HumanoidRenderState state, ItemStack look) {
+        state.headEquipment = look;
+        state.headItem.clear();
+        SkullBlock.Type skull = look.getItem() instanceof BlockItem item && item.getBlock() instanceof AbstractSkullBlock block ? block.getType() : null;
+        state.wornHeadType = skull;
+        state.wornHeadProfile = skull == null ? null : look.get(DataComponents.PROFILE);
+        if (skull == null && !HumanoidArmorLayer.shouldRender(look, EquipmentSlot.HEAD)) Minecraft.getInstance().getItemModelResolver().updateForLiving(state.headItem, look, ItemDisplayContext.HEAD, player);
+    }
+
+    /** Where it is worn, or null. */
+    private static EquipmentSlot slot(ItemStack stack) {
+        Equippable worn = stack.get(DataComponents.EQUIPPABLE);
+        return worn == null ? null : worn.slot();
+    }
+
+    static boolean isHelmet(ItemStack stack) {
+        return slot(stack) == EquipmentSlot.HEAD;
+    }
+
+    /** What it looks like when it is dyed, still without a colour: leather, as on Hypixel. Empty when it is no armour. */
+    static ItemStack leather(ItemStack stack) {
+        ItemStack leather = switch (slot(stack)) {
+            case HEAD -> new ItemStack(Items.LEATHER_HELMET);
+            case CHEST -> new ItemStack(Items.LEATHER_CHESTPLATE);
+            case LEGS -> new ItemStack(Items.LEATHER_LEGGINGS);
+            case FEET -> new ItemStack(Items.LEATHER_BOOTS);
+            case null, default -> ItemStack.EMPTY;
+        };
+        if (!leather.isEmpty() && stack.has(DataComponents.TRIM)) leather.set(DataComponents.TRIM, stack.get(DataComponents.TRIM));
+        return leather;
+    }
+
+    /** An item's id, or a dye or a skin after its word. Null when there is no such thing. A dye has no item, because that depends on what is dyed. */
+    private static Look look(String text) {
+        if (text.startsWith(DYE)) {
+            Dyes.Dye dye = Dyes.read(text.substring(DYE.length()));
+            return dye == null ? null : new Look(ItemStack.EMPTY, dye);
+        }
+        if (text.startsWith(SKIN)) {
+            Skins.Skin skin = Skins.read(text.substring(SKIN.length()));
+            if (skin == null) return null;
+            List<ResolvableProfile> faces = skin.pictures().stream().map(picture -> Skins.profile(Skins.value(picture))).toList();
+            return new Look(Skins.head(faces.getFirst()), null, faces.size() > 1 ? faces : List.of(), skin.ticks());
+        }
+        return find(BuiltInRegistries.ITEM, text).map(item -> new Look(new ItemStack(item), null)).orElse(null);
+    }
+
+    private Look make(ItemStack stack) {
+        String fits = fits(stack.getHoverName().getString(), items.pairs().keySet());
+        if (fits == null) return OWN;
+        String text = items.pairs().get(fits);
+        Look look = look(text);
+        if (look.dye != null) look = new Look(leather(stack), look.dye);
+        // The words can fit more than your helmet.
+        if (look.stack.isEmpty() || text.startsWith(SKIN) && !isHelmet(stack)) return OWN;
+        look.stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, stack.hasFoil());
+        return look;
+    }
+
+    /** The words that say the most about an item, or null when none fit. */
+    static String fits(String item, Collection<String> words) {
+        String name = Text.uncoloured(item);
+        return words.stream().filter(each -> Text.hasWords(name, each)).max(Comparator.comparingInt(String::length)).orElse(null);
+    }
+
+    /** By its id, where spaces work too: "Diamond Sword" is diamond_sword. */
+    static <T> Optional<T> find(Registry<T> all, String name) {
+        Identifier id = Identifier.tryParse(name.toLowerCase(Locale.ROOT).replace(' ', '_'));
+        return id == null ? Optional.empty() : all.getOptional(id);
+    }
+}

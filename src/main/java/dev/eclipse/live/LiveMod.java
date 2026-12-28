@@ -1,0 +1,506 @@
+package dev.eclipse.live;
+
+import dev.eclipse.Eclipse;
+import dev.eclipse.Live;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+
+public final class LiveMod implements Live {
+    private final Minecraft mc = Minecraft.getInstance();
+    private final PhraseList spam = new PhraseList("spam_filter");
+    private final PhraseList alerts = new PhraseList("chat_alerts");
+    private final Sky sky = new Sky();
+    private final KeepChat keepChat = new KeepChat();
+    private final GroundLoot groundLoot = new GroundLoot();
+    private final ChatTabs chatTabs = new ChatTabs(spam);
+    private final Waypoints waypoints = new Waypoints();
+    private final Storage storage = new Storage();
+    private final SlotHighlight highlight = new SlotHighlight();
+    private final WardrobeKeys wardrobeKeys = new WardrobeKeys();
+    private final ChatAlerts chatAlerts = new ChatAlerts(spam, alerts, waypoints, new ChatReplies(Widget.SERVER));
+    private final CopyChat copyChat = new CopyChat();
+    private final Reconnect reconnect = new Reconnect();
+    private final Emojis emojis = new Emojis();
+    private final Calculator calculator = new Calculator();
+    private final CommandKeys commandKeys = new CommandKeys(new PhraseList("command_keys"));
+    private final AutoSprint autoSprint = new AutoSprint();
+    private final ServerText serverText = new ServerText();
+    private final Warnings warnings = new Warnings(chatAlerts);
+    private final DamageNumbers damageNumbers = new DamageNumbers();
+    private final View view = new View(mc);
+    private final ForgeTimers forgeTimers = new ForgeTimers();
+    private final AutoClicker autoClicker = new AutoClicker();
+    private final PetKeys petKeys = new PetKeys();
+    private final SlayerSwap slayerSwap = new SlayerSwap(chatAlerts);
+    private final SlayerBoss slayerBoss = new SlayerBoss(chatAlerts);
+    private final MarketKey marketKey = new MarketKey();
+    private final ItemPanel itemPanel = new ItemPanel();
+    private final Sightings sightings = new Sightings(waypoints, chatAlerts);
+    private final StoragePreview storagePreview = new StoragePreview(storage);
+    private final EndNodes endNodes = new EndNodes();
+    private final MiningSpread miningSpread = new MiningSpread();
+    private final Souls souls = new Souls();
+    private final RecentSearches recentSearches = new RecentSearches();
+    private final MarkedMobs markedMobs = new MarkedMobs();
+    private final SellPrice sellPrice = new SellPrice();
+    private final AuctionTotal auctionTotal = new AuctionTotal();
+    private final NetworthDays networthDays = new NetworthDays();
+    private final EyeGuard eyeGuard = new EyeGuard();
+    private final MobBoxes mobBoxes = new MobBoxes();
+    private final SignKeys signKeys = new SignKeys();
+    private final PauseButtons pauseButtons = new PauseButtons();
+    private final Borderless borderless = new Borderless();
+    private int ticks;
+    private final QuickJoin quickJoin = new QuickJoin();
+    private final Freelook freelook = new Freelook();
+    /** Milliseconds. A whole frame has 16 of them at 60 FPS. */
+    private static final long SLOW_FROM = 3;
+
+    record Slow(int times, long most) {}
+
+    /** The parts that held up the game, for "Copy server text". */
+    static final Map<String, Slow> SLOW = new ConcurrentHashMap<>();
+
+    private final ScythePause scythePause = new ScythePause();
+    private final ScytheBeam scytheBeam = new ScytheBeam();
+    private final Looks looks = new Looks(mc);
+    private final Supplies supplies = new Supplies(chatAlerts);
+    private final SlotBinds slotBinds = new SlotBinds();
+    private final QuickForge quickForge = new QuickForge();
+    private final SlotLock slotLock = new SlotLock(mc);
+    private final Etherwarp etherwarp = new Etherwarp();
+    private final LastDeath lastDeath = new LastDeath(waypoints);
+    private final FishingAlert fishingAlert = new FishingAlert(chatAlerts);
+    private final Routes routes = new Routes();
+    private final AutoAfk autoAfk = new AutoAfk();
+    private final Arcade arcade = new Arcade();
+    private final InventoryButtons inventoryButtons = new InventoryButtons();
+    private final Zoom zoom = new Zoom();
+    private final ChatTimes chatTimes = new ChatTimes();
+    private final Profiles profiles = new Profiles(() -> menu().keys());
+    private final SlotSearch slotSearch = new SlotSearch();
+    private final TooltipScroll tooltipScroll = new TooltipScroll();
+    private final PhraseList muted = new PhraseList("muted_sounds");
+    private final PhraseList hiddenParticles = new PhraseList("hidden_particles");
+    private final SlayerSpawn slayerSpawn = new SlayerSpawn();
+    private final Suggestions suggestions = new Suggestions();
+    private final Swaps shortCommands = new Swaps(new PhraseList("short_commands"), (from, to) -> from.matches("/?\\w+"));
+
+    /** Modules that failed. They stay off until the next start or live update. */
+    private static final Set<String> stopped = new HashSet<>();
+    private static final Retries retries = new Retries(stopped);
+
+    {
+        // The totals of the old list of profit per boss, which the profit trackers replaced.
+        if (Profiles.values().remove("boss_profit") != null) Settings.save();
+    }
+
+    @Override
+    public void tick() {
+        guard("Keep chat", () -> keepChat.tick(mc));
+        guard("Chat tabs", () -> chatTabs.tick(mc));
+        guard("Last death", () -> lastDeath.tick(mc));
+        guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
+        guard("Server info", () -> Widget.INFO.tick(mc));
+        guard("Hidden commands", () -> CommandOwner.hide(mc));
+        guard("Suggestions", () -> suggestions.tick(mc, shortCommands, () -> menu().switches(), profiles::phrases));
+        guard("TPS", () -> Widget.SERVER.tick(mc));
+        guard("Cooldowns", () -> Widget.COOLDOWNS.tick(mc));
+        // Once a second is enough for switches people click.
+        if (ticks++ % 20 == 0 && Widget.ACTIVE.shown()) guard("Active modules", () -> Widget.active = menu().active());
+        guard("Prices", () -> Widget.PRICES.tick(mc));
+        guard("Recipes", () -> Widget.RECIPES.tick(mc));
+        guard("Bazaar", () -> Widget.BAZAAR.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
+        guard("Best price", () -> Widget.BAZAAR.sign(mc));
+        guard("Sacks", () -> Widget.SACKS.tick(mc));
+        guard("Storage preview", () -> storagePreview.tick(mc));
+        guard("Forge timers", () -> forgeTimers.tick(mc));
+        for (Widget widget : Widget.values()) guard(widget.label, () -> widget.tick(mc));
+        guard("Waypoints", () -> waypoints.tick(mc));
+        guard("Damage numbers", () -> damageNumbers.tick(mc));
+        guard("Warnings", () -> warnings.tick(mc));
+        guard("Timers", () -> Widget.TIMES.tick(mc, chatAlerts));
+        guard("Server text", () -> serverText.tick(mc));
+        guard("Storage search", () -> storage.tick(mc));
+        guard("Goals", () -> Widget.GOAL_LIST.tick(mc, storage, chatAlerts));
+        guard("Tooltip scroll", () -> tooltipScroll.tick(mc));
+        guard("Slot search", () -> slotSearch.tick(mc));
+        guard("Route", () -> routes.tick(mc));
+        // First, because Esc in a game must not end the AFK.
+        guard("AFK games", () -> arcade.tick(mc));
+        guard("Auto AFK", () -> autoAfk.tick(mc));
+        guard("Scythe Beam", () -> scytheBeam.tick(mc));
+        guard("Auto sprint", () -> autoSprint.tick(mc));
+        guard("Inventory buttons", () -> inventoryButtons.tick(mc));
+        guard("Drop sources", () -> Widget.DROPS.tick(mc));
+        guard("Zoom", () -> zoom.tick(mc));
+        guard("Chat times", () -> chatTimes.tick(mc));
+        guard("Fishing alert", () -> fishingAlert.tick(mc));
+        guard("Slot colours", () -> highlight.tick(mc));
+        guard("Freelook", () -> freelook.tick(mc));
+        guard("Slot lock", slotLock::tick);
+        guard("Slot binds", () -> slotBinds.tick(mc));
+        guard("Supplies", () -> supplies.tick(mc));
+        guard("Camera", view::skipFront);
+        guard("Quick forge", () -> quickForge.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Quest swap", () -> chatAlerts.questSwap.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Copy chat", () -> copyChat.tick(mc));
+        guard("Auto reconnect", () -> reconnect.tick(mc, autoAfk.on()));
+        guard("Emoji codes", () -> emojis.tick(mc));
+        guard("Chat calculator", () -> calculator.tick(mc));
+        guard("Command keys", () -> commandKeys.tick(mc));
+        guard("Pet keys", () -> petKeys.tick(mc));
+        guard("Slayer boss", () -> slayerBoss.tick(mc));
+        guard("Slayer boss", () -> Widget.bossHealth = slayerBoss.health(mc));
+        guard("Slayer spawn", () -> slayerSpawn.tick(mc));
+        guard("Rift time", () -> Widget.RIFT_TIME.tick(mc, chatAlerts));
+        guard("Slayer alert", () -> slayerSwap.tick(mc));
+        guard("Market key", () -> marketKey.tick(mc));
+        guard("Item list", () -> {
+            Widget.CATALOG.tick(mc, System.nanoTime() / 1_000_000);
+            itemPanel.tick(mc);
+        });
+        guard("Corpses and Protector", () -> sightings.tick(mc));
+        guard("Hide item name", view::hideItemName);
+        guard("Mob boxes", () -> mobBoxes.tick(mc));
+        guard("End nodes", () -> endNodes.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Mining spread", () -> miningSpread.tick(mc));
+        guard("Rift names", () -> RiftNames.tick(mc));
+        guard("Faded souls", () -> souls.tick(mc));
+        guard("Drop pop-up", () -> chatAlerts.popup.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Drop scenes", () -> chatAlerts.scenes.tick(mc));
+        guard("Recent searches", () -> recentSearches.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Marked mobs", () -> markedMobs.tick(mc));
+        guard("Sell price", () -> sellPrice.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Auction total", () -> auctionTotal.tick(mc, storage));
+        guard("Networth by day", () -> networthDays.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Sign Enter", () -> signKeys.tick(mc));
+        guard("Pause menu buttons", () -> pauseButtons.tick(mc, this::openMenu));
+        guard("Borderless window", () -> borderless.tick(mc));
+        guard("Quick join", () -> quickJoin.tick(mc));
+        guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
+        guard("Sky", () -> sky.tick(mc));
+        guard("Ground loot", () -> groundLoot.tick(mc));
+    }
+
+    @Override
+    public void render(GuiGraphicsExtractor g) {
+        guard("CPS", () -> Widget.lookAtMouse(mc));
+        if (mc.options.hideGui || mc.screen instanceof HudScreen) return;
+        guard("Warnings", () -> warnings.draw(g));
+        guard("Crosshair", () -> Crosshair.draw(g, mc));
+        guard("Slot colours", () -> highlight.drawHotbar(g, mc));
+        guard("Hotbar cooldowns", () -> Widget.COOLDOWNS.drawHotbar(g, mc));
+        guard("Waypoints", () -> waypoints.draw(g, mc));
+        guard("Route", () -> routes.drawLabel(g, mc));
+        guard("Ground loot", () -> groundLoot.drawLabels(g, mc));
+        // The F3 text is in the same corner.
+        if (!mc.getDebugOverlay().showDebugScreen() && Eclipse.CONFIG.on("hud.tiles", true)) {
+            for (Widget widget : Widget.values()) if (widget.shown() && !widget.empty()) guard(widget.label, () -> widget.draw(g, mc));
+        }
+        // Over the tiles, because it is gone in a moment.
+        guard("Chat alerts", () -> chatAlerts.draw(g, mc));
+        guard("Drop scenes", () -> chatAlerts.scenes.draw(g));
+    }
+
+    @Override
+    public void renderWorld() {
+        guard("Waypoints", () -> waypoints.drawBeams(mc));
+        guard("Slayer boss", () -> slayerBoss.draw(mc));
+        guard("Slayer spawn", () -> slayerSpawn.draw(mc));
+        guard("Hide pop-ups", () -> PopUps.hide(mc));
+        guard("Route", () -> routes.draw(mc));
+        guard("Aura", () -> Aura.draw(mc));
+        guard("Scythe Beam", () -> scytheBeam.draw(mc));
+        guard("Mob boxes", () -> mobBoxes.draw(mc));
+        guard("End nodes", () -> endNodes.draw(mc));
+        guard("Mining spread", () -> miningSpread.draw(mc));
+        guard("Ground loot", () -> groundLoot.draw(mc));
+        guard("Block outline", () -> BlockOutline.draw(mc));
+        guard("Etherwarp outline", () -> etherwarp.draw(mc));
+    }
+
+    @Override
+    public void beforeKeys() {
+        guard("Slot lock", slotLock::beforeKeys);
+        guard("Auto clicker", () -> autoClicker.beforeKeys(mc));
+        guard("Sneak to swap armor", () -> ArmorSwap.beforeKeys(mc));
+        guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
+        // After those that make clicks or take them away.
+        guard("Scythe pause", () -> scythePause.beforeKeys(mc));
+        guard("Cooldowns", () -> Widget.COOLDOWNS.beforeKeys(mc));
+    }
+
+    @Override
+    public String command(String command) {
+        guard("Quest swap", () -> chatAlerts.questSwap.typed(command, System.nanoTime() / 1_000_000));
+        if (command.strip().equalsIgnoreCase("eclipse")) {
+            // Later, because the chat closes after sending and would take the menu with it.
+            mc.schedule(this::openMenu);
+            return null;
+        }
+        if (command.strip().toLowerCase(Locale.ROOT).startsWith("eclipse ")) {
+            String profile = command.strip().substring(8).strip();
+            if (profile.toLowerCase(Locale.ROOT).startsWith("price ")) {
+                PriceCheck.tell(mc, profile.substring(6).strip());
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).matches("timer( .*)?")) {
+                boolean set = Widget.TIMES.add(profile.substring(5));
+                PriceCheck.say(mc, set ? "Timer set: " + Widget.TIMES.text() : "Type a time and a name, such as /eclipse timer 20m Forge");
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).matches("toggle( .*)?")) {
+                chatAlerts.show(Component.literal(menu().toggle(profile.substring(6).strip())).withColor(0xFFC46B));
+                return null;
+            }
+            if (profile.equalsIgnoreCase("profit")) {
+                mc.schedule(() -> mc.setScreen(new TrackerScreen()));
+                return null;
+            }
+            if (profile.equalsIgnoreCase("profit reset")) {
+                for (Trackers.Kind kind : Trackers.Kind.values()) Widget.TRACKERS.resetSession(kind);
+                PriceCheck.say(mc, "All profit trackers start a new session. All time is kept.");
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).startsWith("who ")) {
+                CommandOwner.tell(mc, profile.substring(4));
+                return null;
+            }
+            if (profile.equalsIgnoreCase("help")) {
+                PriceCheck.help(mc);
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).startsWith("item ")) {
+                String item = profile.substring(5).strip();
+                mc.schedule(() -> mc.setScreen(new ItemPage(item, null)));
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).matches("(player|profile)( .*)?")) {
+                String player = profile.replaceFirst("^\\S+", "").strip();
+                mc.schedule(() -> mc.setScreen(new ProfilePage(player.isEmpty() ? mc.getUser().getName() : player)));
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).startsWith("graph ")) {
+                String item = profile.substring(6).strip();
+                mc.schedule(() -> mc.setScreen(new PriceGraph(item)));
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).startsWith("networth")) {
+                String player = profile.substring(8).strip();
+                Market.tellNetworth(mc, player.isEmpty() ? mc.getUser().getName() : player);
+                return null;
+            }
+            if (profile.equalsIgnoreCase("worth")) {
+                PriceCheck.worth(mc, storage);
+                return null;
+            }
+            boolean used = profiles.use(profile);
+            // Any other word can be a player.
+            if (!used && profile.matches("\\w{3,16}")) mc.schedule(() -> mc.setScreen(new ProfilePage(profile)));
+            else chatAlerts.show(Component.literal(used ? "Using your settings " + profile : "Eclipse has no command or settings called " + profile).withColor(0xFFC46B));
+            return null;
+        }
+        String full = ask("Short commands", command, () -> lengthen(command, shortCommands.pairs()));
+        guard("Casino", () -> Widget.CASINO_GAME.typed(full, Text.amount(Widget.INFO.purse()), !Eclipse.CONFIG.get("casino.restart", "On").equals("Off"), System.nanoTime() / 1_000_000));
+        return place(ask("Auto AFK", full, () -> autoAfk.typed(mc, full)), mc.player == null ? null : mc.player.blockPosition());
+    }
+
+    /** Puts your coordinates where it says {pos}, the way the waypoints read them from chat. */
+    static String place(String command, BlockPos at) {
+        return at == null ? command : command.replace("{pos}", "x: " + at.getX() + ", y: " + at.getY() + ", z: " + at.getZ());
+    }
+
+    /** "w hub" is "warp hub" when w stands for warp. */
+    static String lengthen(String command, Map<String, String> pairs) {
+        String[] parts = command.split(" ", 2);
+        String word = parts[0].toLowerCase(Locale.ROOT);
+        String full = pairs.getOrDefault(word, pairs.get("/" + word));
+        if (full == null) return command;
+        return (full.startsWith("/") ? full.substring(1) : full) + (parts.length == 2 ? " " + parts[1] : "");
+    }
+
+    @Override
+    public boolean allowChat(String message) {
+        return ask("Public chat guard", true, () -> ChatGuard.allow(mc, message));
+    }
+
+    @Override
+    public boolean allowSlotClick(int slot, int button, ContainerInput input) {
+        if (!ask("Slot lock", true, () -> slotLock.allowClick(slot, button, input))) return false;
+        if (!ask("Slot binds", true, () -> slotBinds.allowClick(mc, slot, input))) return false;
+        if (!ask("Overprice guard", true, () -> OverpriceGuard.allow(mc, slot))) return false;
+        guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
+        guard("Quick forge", () -> quickForge.clicked(mc, slot));
+        guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
+        guard("Casino", () -> Widget.CASINO_GAME.clicked(mc, slot, System.nanoTime() / 1_000_000));
+        guard("Quest swap", () -> chatAlerts.questSwap.clicked(mc, slot, System.nanoTime() / 1_000_000));
+        return true;
+    }
+
+    @Override
+    public boolean allowDrop() {
+        return ask("Slot lock", true, slotLock::allowDrop);
+    }
+
+    @Override
+    public void slot(GuiGraphicsExtractor g, Slot slot) {
+        guard("Slot lock", () -> slotLock.draw(g, slot));
+        guard("Slot binds", () -> slotBinds.draw(mc, g, slot));
+        guard("Cheap offers", () -> Widget.PRICES.draw(g, slot));
+        guard("Slot search", () -> slotSearch.draw(g, slot));
+    }
+
+    @Override
+    public void tooltip(ItemStack stack, List<Component> lines) {
+        guard("Slot lock", () -> slotLock.tooltip(stack, lines));
+        guard("Item notes", () -> {
+            String note = stack.isEmpty() ? null : Widget.ITEM_NOTES.pairs().get(Prices.name(stack));
+            if (note != null) lines.add(Component.literal("✎ " + note).withColor(0xFFC46B));
+        });
+        guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
+        guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));
+        guard("What you paid", () -> Widget.PAID.tooltip(stack, lines));
+        guard("Recipes", () -> Widget.RECIPES.tooltip(mc, stack, lines));
+        guard("Sacks", () -> Widget.SACKS.tooltip(stack, lines));
+        guard("Also stored in", () -> storage.tooltip(mc, stack, lines));
+        guard("Drop sources", () -> DropSources.tooltip(stack, lines));
+        guard("Compare", () -> Compare.tooltip(mc, stack, lines));
+        guard("Tooltip scroll", () -> tooltipScroll.tooltip(mc, stack, lines));
+    }
+
+    @Override
+    public boolean allowSound(SoundInstance sound) {
+        return ask("Muted sounds", true, () -> !muted.in(sound.getIdentifier().toString())) && ask("Swapped sounds", true, () -> SoundSwaps.allow(mc, sound));
+    }
+
+    @Override
+    public boolean allowParticle(ParticleOptions particle) {
+        return ask("Hide particles", true, () -> !hiddenParticles.in(BuiltInRegistries.PARTICLE_TYPE.getKey(particle.getType()).getPath())) && ask("Hide explosions", true, () -> view.allows(particle));
+    }
+
+    @Override
+    public boolean shows(Entity entity) {
+        return ask("Hide close players", true, () -> view.shows(entity));
+    }
+
+    @Override
+    public void look(Entity entity, EntityRenderState state) {
+        // Before Hide armour takes it all off.
+        guard("Item looks", () -> looks.wear(entity, state));
+        guard("Player looks", () -> view.look(entity, state));
+        // First, so the outline of your boss stays the one it is.
+        guard("Marked mobs", () -> markedMobs.look(entity, state));
+        guard("Slayer boss", () -> slayerBoss.look(entity, state));
+        guard("Faded souls", () -> souls.look(entity, state));
+    }
+
+    @Override
+    public ItemStack look(ItemStack stack) {
+        return ask("Item looks", stack, () -> looks.look(stack));
+    }
+
+    /** Without a guard, because it runs on other threads and cannot fail. */
+    @Override
+    public BlockState look(BlockState state) {
+        return looks.look(state);
+    }
+
+    @Override
+    public boolean turn(double x, double y) {
+        return ask("Freelook", true, () -> freelook.turn(x, y)) && ask("Zoom", true, () -> zoom.turn(mc, x, y));
+    }
+
+    @Override
+    public float fov(float fov) {
+        return ask("Zoom", fov, () -> zoom.fov(fov));
+    }
+
+    @Override
+    public float yaw(float yaw) {
+        return freelook.yaw(yaw);
+    }
+
+    @Override
+    public float pitch(float pitch) {
+        return freelook.pitch(pitch);
+    }
+
+    @Override
+    public float cameraDistance(float distance) {
+        return view.distance(distance);
+    }
+
+    @Override
+    public boolean cameraStopsAtWalls() {
+        return view.stopsAtWalls();
+    }
+
+    @Override
+    public void fog(FogData fog, Camera camera) {
+        guard("No fog", () -> view.fog(fog, camera));
+    }
+
+    @Override
+    public boolean shakes() {
+        return view.shakes();
+    }
+
+    @Override
+    public boolean crosshair(boolean firstPerson) {
+        return view.crosshair(firstPerson);
+    }
+
+    static <T> T ask(String module, T fallback, Supplier<T> question) {
+        // An array, because a lambda cannot set a variable.
+        Object[] answer = {fallback};
+        guard(module, () -> answer[0] = question.get());
+        @SuppressWarnings("unchecked")
+        T result = (T) answer[0];
+        return result;
+    }
+
+    /** One broken module must not take the others, or the game, down with it. */
+    static void guard(String module, Runnable work) {
+        long start = System.nanoTime();
+        if (!retries.works(module, start / 1_000_000)) return;
+        try {
+            work.run();
+            long took = (System.nanoTime() - start) / 1_000_000;
+            if (took >= SLOW_FROM) SLOW.merge(module, new Slow(1, took), (a, b) -> new Slow(a.times + 1, Math.max(a.most, b.most)));
+        } catch (RuntimeException | LinkageError e) {
+            Eclipse.LOG.error("{} had an error", module, e);
+            if (retries.failed(module, start / 1_000_000)) Minecraft.getInstance().gui.getChat().addClientSystemMessage(Component.literal("Eclipse: " + module + " stopped after three errors. Restart the game to try again.").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    @Override
+    public void openMenu() {
+        mc.setScreen(menu());
+    }
+
+    private MenuScreen menu() {
+        return new MenuScreen(waypoints, storage, highlight, spam, alerts, commandKeys, serverText, looks, muted, hiddenParticles, shortCommands, petKeys.keys, profiles, routes, inventoryButtons.commands, chatAlerts.dropLog, markedMobs.names, chatAlerts.scenes);
+    }
+}

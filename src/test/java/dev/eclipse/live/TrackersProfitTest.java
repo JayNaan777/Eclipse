@@ -1,0 +1,230 @@
+package dev.eclipse.live;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParseException;
+import dev.eclipse.live.Trackers.Kind;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+final class TrackersProfitTest {
+    private Trackers trackers;
+
+    @BeforeEach
+    void start() {
+        trackers = new Trackers(null, List::of);
+    }
+
+    private void chat(long now, String... lines) {
+        for (String line : lines) trackers.chat(line, "Alex", "", 0, now);
+    }
+
+    private Map<String, Long> drops(Kind kind) {
+        return trackers.stats(kind, false).drops;
+    }
+
+    @Test
+    void countsASlayerWithItsFeeAndEachDropOnce() {
+        chat(1_000, "» Slay 2,400 Combat XP worth of Zombies.");
+        assertEquals(125_000, trackers.stats(Kind.REVENANT, true).fees);
+        chat(59_000, "§5§lVERY RARE DROP! §7(§fBeheaded Horror§7) §b(+120% Magic Find)");
+        chat(60_000, "  NICE! SLAYER BOSS SLAIN!", "41.2 → Revenant Viscera (✯ 349.3 | 1/1)", "RARE DROP! (2x Undead Catalyst) (✯ 20%)");
+        trackers.pickedUp("Revenant Viscera", 1, 61_000);
+        trackers.pickedUp("Undead Catalyst", 2, 61_000);
+        trackers.pickedUp("Oak Log", 64, 61_000);
+        assertEquals(Map.of("beheaded horror", 1L, "revenant viscera", 1L, "undead catalyst", 2L), drops(Kind.REVENANT));
+        // Too late for this boss.
+        trackers.pickedUp("Undead Catalyst", 1, 90_000);
+        assertEquals(2, drops(Kind.REVENANT).get("undead catalyst"));
+        assertEquals(1, trackers.stats(Kind.REVENANT, false).kills);
+        assertEquals(60_000, trackers.stats(Kind.REVENANT, false).active);
+        assertEquals(4 * 100_000 - 125_000, trackers.stats(Kind.REVENANT, false).profit(item -> 100_000));
+    }
+
+    @Test
+    void tellsHowLongADropTook() {
+        trackers.killed(Kind.ZEALOTS, 3, 1_000);
+        chat(1_100, "RARE DROP! (Null Ovoid) (+20% ✯ Magic Find)");
+        assertEquals("Null Ovoid, your first, after 3 kills", trackers.waited());
+        assertEquals("", trackers.waited());
+        trackers.killed(Kind.ZEALOTS, 1, 60_000);
+        trackers.pickedUp("Summoning Eye", 1, 60_050);
+        assertEquals("", trackers.waited());
+        chat(60_100, "RARE DROP! (Null Ovoid) (+20% ✯ Magic Find)");
+        assertEquals("Null Ovoid after 1 kill", trackers.waited());
+    }
+
+    @Test
+    void knowsTheTierAndTheDiscount() {
+        trackers.chat("» Slay 22,000 Combat XP worth of Endermen.", "Alex", "", 25, 0);
+        assertEquals(3_750_000, trackers.stats(Kind.VOIDGLOOM, false).fees);
+        chat(0, "» Earn 9,000 Quest XP by defeating mobs");
+        assertEquals(5_000_000, trackers.stats(Kind.VOIDBOUND, false).fees);
+    }
+
+    @Test
+    void aDragonNeedsYourDamageAndCostsItsEyes() {
+        chat(0, "☬ You placed a Summoning Eye! (1/8)", "☬ You placed a Summoning Eye! (2/8)", "☬ Sam placed a Summoning Eye! (3/8)");
+        chat(1_000, "  OLD DRAGON DOWN!", "  Your Damage: 0 (Position #9)");
+        assertEquals(0, trackers.stats(Kind.DRAGONS, false).kills);
+        chat(9_000, "WISE DRAGON DOWN!\n Sam dealt the final blow.\n Your Damage: 1,200,000 (Position #1)");
+        trackers.pickedUp("Wise Dragon Helmet", 1, 10_000);
+        trackers.pickedUp("[Lvl 1] Sheep", 1, 10_000);
+        assertEquals(1, trackers.stats(Kind.DRAGONS, false).kills);
+        assertEquals(Map.of("wise dragon helmet", 1L, "sheep", 1L), drops(Kind.DRAGONS));
+        assertEquals(Map.of("summoning eye", 2L), trackers.stats(Kind.DRAGONS, false).costs);
+    }
+
+    @Test
+    void theGoldenDragonGivesALateListForEyesAlone() {
+        chat(0, "You placed a Golden Eye!", "GOLDEN DRAGON DOWN!", "Your Damage: 0");
+        chat(1_000, "LEGENDARY DROP! (Golden Droplet)");
+        chat(30_000, "Here is your loot from the last dragon:", "- 3x Golden Droplet", "- Midas Jewel", "Sam: - Frozen Core");
+        assertEquals(Map.of("golden droplet", 3L, "midas jewel", 1L), drops(Kind.DRAGONS));
+    }
+
+    @Test
+    void wardensAndTheDisturbedReadTheirOwnLines() {
+        chat(0, "THE WARDEN DOWN!", "Your Damage: 5", "LEGENDARY DROP! (Lament)");
+        chat(1_000, "ENDSTONE PROTECTOR DOWN!", "Your Damage: 5");
+        assertEquals(2, trackers.stats(Kind.WARDENS, false).kills);
+        assertEquals(Map.of("lament", 1L), drops(Kind.WARDENS));
+
+        chat(20_000, "✦ [MVP+] Alex squeezes the goop into the altar.", "[VIP] Sam squeezes the goop into the altar.");
+        chat(80_000, "THE DISTURBED DROPPED (x2)", "   13x Rift Goo", "   Porier's Present", "   OOPS! You do not have enough mana!");
+        chat(80_000, "+1 Crypt Cache, 3 Rift Goo and 2 Gelatinous Membranes (top three)", "Your Damage: 900 (12%)");
+        assertEquals(Map.of("rift goo", 16L, "crypt cache", 2L, "gelatinous membrane", 2L), drops(Kind.DISTURBED));
+        assertEquals(Map.of("goop", 1L), trackers.stats(Kind.DISTURBED, false).costs);
+        assertEquals(1, trackers.stats(Kind.DISTURBED, false).kills);
+    }
+
+    @Test
+    void zealotsAndMiningDoNotTakeWhatABossDropped() {
+        trackers.killed(Kind.ZEALOTS, 2, 0);
+        chat(500, "RARE DROP! (Summoning Eye)");
+        chat(1_000, "SLAYER BOSS SLAIN!");
+        trackers.chat("SLAYER BOSS SLAIN!", "Alex", "Voidgloom Seraph IV", 0, 20_000);
+        trackers.killed(Kind.ZEALOTS, 1, 20_100);
+        chat(20_200, "RARE DROP! (Summoning Eye)");
+        trackers.pickedUp("End Stone", 4, 21_000);
+        trackers.pickedUp("End Stone", 8, 21_500);
+        assertEquals(Map.of("summoning eye", 1L), drops(Kind.ZEALOTS));
+        assertEquals(Map.of("summoning eye", 1L), drops(Kind.VOIDGLOOM));
+        assertEquals(Map.of("end stone", 12L), drops(Kind.MINING));
+        assertEquals(Kind.MINING, trackers.current(null, 22_000, 60_000));
+        assertEquals(Kind.VOIDGLOOM, trackers.current(Kind.VOIDGLOOM, 22_000, 60_000));
+        assertNull(trackers.current(null, 500_000, 60_000));
+    }
+
+    @Test
+    void aCacheCostsWhatItWouldHaveSoldFor() {
+        trackers.killed(Kind.ZEALOTS, 1, 0);
+        chat(1_000, "✦ Crypt Cache", "   3x Summoning Eye", "   Porier's Present (x2)", "✦ Porier's Present (x2)", "   Jolly Pink Rock", "[VIP] Sam: hi", "   Null Ovoid");
+        // All of it lands in the inventory too, and is not the Zealot's or mined.
+        trackers.pickedUp("Summoning Eye", 3, 1_500);
+        trackers.pickedUp("Jolly Pink Rock", 1, 1_500);
+        chat(9_000, "[VIP] Sam: ✦ Crypt Cache", "- Crypt Cache");
+        Trackers.Stats caches = trackers.stats(Kind.CACHES, false);
+        assertEquals(Map.of("summoning eye", 3L, "crypt cache", 1L, "jolly pink rock", 1L), caches.drops);
+        assertEquals(2, caches.kills);
+        assertEquals(5 - 2, caches.profit(item -> 1));
+        assertTrue(drops(Kind.ZEALOTS).isEmpty());
+        assertTrue(drops(Kind.MINING).isEmpty());
+    }
+
+    @Test
+    void whatRoseInASackIsLootUnlessYouPutItThere() {
+        trackers.sack("Revenant Viscera", 100, 0);
+        chat(10_000, "SLAYER BOSS SLAIN!", "41.2 → Revenant Viscera (✯ 349.3 | 1/1)");
+        trackers.sack("Revenant Viscera", 105, 20_000);
+        // Put in while it is open.
+        trackers.sack("Revenant Viscera", 169, 20_250);
+        assertEquals(5, drops(Kind.REVENANT).get("revenant viscera"));
+        chat(30_000, "SLAYER BOSS SLAIN!", "Deposited 64 items");
+        trackers.sack("Revenant Viscera", 300, 40_000);
+        assertEquals(5, drops(Kind.REVENANT).get("revenant viscera"));
+    }
+
+    @Test
+    void countsKillsSinceADrop() {
+        trackers.killed(Kind.ZEALOTS, 1, 0);
+        trackers.pickedUp("Summoning Eye", 1, 100);
+        assertEquals(0, trackers.stats(Kind.ZEALOTS, true).since("summoning eye"));
+        trackers.killed(Kind.ZEALOTS, 7, 20_000);
+        assertEquals(7, trackers.stats(Kind.ZEALOTS, true).since("summoning eye"));
+        assertEquals(-1, trackers.stats(Kind.ZEALOTS, true).since("golden eye"));
+        // A file from before this was counted.
+        assertEquals(-1, Trackers.parse("{'start':1,'session':{},'total':{'ZEALOTS':{'kills':3,'drops':{'golden eye':1}}}}", 1, 50).total().get(Kind.ZEALOTS).since("golden eye"));
+    }
+
+    @Test
+    void keepsPastSessions() {
+        var saved = Trackers.parse("{'start':1,'session':{'ZEALOTS':{'kills':3,'active':3600000,'drops':{'null ovoid':2}},'MINING':{'kills':0}},'total':{}}", 2, 50);
+        assertEquals(1, saved.past().size());
+        assertEquals(50, saved.past().getFirst().ended());
+        assertTrue(Trackers.line(saved.past().getFirst(), item -> 1_000_000).endsWith("  Zealots +2M, 3 kills, 1h 0m, +2M/h"), Trackers.line(saved.past().getFirst(), item -> 1_000_000));
+        // The same start of the game is still the same session.
+        assertEquals(0, Trackers.parse("{'start':1,'session':{'ZEALOTS':{'kills':3}},'total':{}}", 1, 50).past().size());
+        trackers.killed(Kind.ZEALOTS, 4, 0);
+        trackers.resetSession(Kind.ZEALOTS);
+        trackers.resetSession(Kind.ZEALOTS);
+        assertEquals(4, trackers.stats(Kind.ZEALOTS, true).kills);
+    }
+
+    @Test
+    void comparesWhatPays() {
+        for (Kind kind : new Kind[] {Kind.ZEALOTS, Kind.MINING}) for (int i = 0; i <= 60; i++) trackers.touch(kind, i * 60_000);
+        trackers.pickedUp("Null Ovoid", 1, 60 * 60_000 + 1);
+        trackers.killed(Kind.ZEALOTS, 1, 60 * 60_000 + 1);
+        trackers.pickedUp("Null Ovoid", 2, 60 * 60_000 + 2);
+        trackers.touch(Kind.DRAGONS, 0);
+        var lines = trackers.compared(true, item -> 1_000_000);
+        assertEquals(2, lines.size());
+        assertTrue(lines.getFirst().startsWith("Zealots  +"), lines.toString());
+        assertEquals("Mining  +0/h, +0 in 1h 0m", lines.getLast());
+    }
+
+    @Test
+    void leavesDropsOut() {
+        trackers.killed(Kind.ZEALOTS, 1, 0);
+        trackers.pickedUp("Null Ovoid", 3, 100);
+        trackers.pickedUp("Summoning Eye", 1, 100);
+        try {
+            Trackers.leftOut = java.util.Set.of("null ovoid");
+            assertEquals(10, trackers.stats(Kind.ZEALOTS, true).profit(item -> 10));
+            assertEquals("null ovoid", trackers.stats(Kind.ZEALOTS, true).best(item -> 10).getLast().getKey());
+        } finally {
+            Trackers.leftOut = java.util.Set.of();
+        }
+        assertEquals(40, trackers.stats(Kind.ZEALOTS, true).profit(item -> 10));
+    }
+
+    @Test
+    void aNewSessionKeepsAllTime(@TempDir Path folder) {
+        Path file = folder.resolve("profit.json");
+        trackers = new Trackers(file, List::of);
+        trackers.killed(Kind.ZEALOTS, 3, 0);
+        trackers.resetSession(Kind.ZEALOTS);
+        assertTrue(trackers.stats(Kind.ZEALOTS, false).isEmpty());
+        assertEquals(3, trackers.stats(Kind.ZEALOTS, true).kills);
+        trackers.killed(Kind.ZEALOTS, 1, 10_000);
+        trackers.resetSession(Kind.MINING);
+        CompletableFuture.runAsync(() -> { }, Disk.WRITER).join();
+        // The same start of the game, as after a live update.
+        assertEquals(1, new Trackers(file, List::of).stats(Kind.ZEALOTS, false).kills);
+        assertEquals(4, Trackers.load(file, 1).total().get(Kind.ZEALOTS).kills);
+        assertTrue(Trackers.load(file, 1).session().isEmpty());
+        trackers.resetAll(Kind.ZEALOTS);
+        assertTrue(trackers.stats(Kind.ZEALOTS, true).isEmpty());
+        assertThrows(JsonParseException.class, () -> Trackers.parse("{half", 1, 50));
+        assertThrows(JsonParseException.class, () -> Trackers.parse("{}", 1, 50));
+    }
+}
