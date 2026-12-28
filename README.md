@@ -232,7 +232,7 @@ If something never shows up on your server, open **Developer, Copy server text**
 Every push to `E_step_F` builds the mod and replaces `eclipse.jar` in the `dev` release. With developer mode on, the game
 fetches that build and swaps it in without a restart.
 
-1. Install `eclipse.jar` from the [dev release](https://github.com/JavaBasti0711er/Eclipse/releases/tag/dev).
+1. Install `eclipse.jar` from the [dev release](https://github.com/JayNaan777/eclipse-mod/releases/tag/dev).
 2. While this repository is private, its owner creates a fine-grained GitHub token for this repository only, with
    **Contents: Read-only**. Anyone else needs a classic token with the `repo` scope, because fine-grained ones do not
    reach repositories of another account. Copy it and click

@@ -16,7 +16,7 @@ import net.minecraft.client.Minecraft;
 
 /** Polls the repository's "dev" release and swaps new builds in without a restart. Off by default. */
 public final class DevMode {
-    private static final String RELEASE = "https://api.github.com/repos/JavaBasti0711er/Eclipse/releases/tags/dev";
+    private static final String RELEASE = "https://api.github.com/repos/JayNaan777/eclipse-mod/releases/tags/dev";
 
     public static volatile String status = "Off";
     private static String etag = "";
