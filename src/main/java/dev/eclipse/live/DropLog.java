@@ -83,7 +83,8 @@ final class DropLog implements TextList {
         try {
             if (Files.exists(file)) return parse(Files.readString(file));
         } catch (IOException e) {
-            Eclipse.LOG.error("Could not read the rare drops", e);
+            Eclipse.LOG.error("Could not read the rare drops, the old file is kept as .broken", e);
+            Disk.putAside(file);
         }
         return new ArrayList<>();
     }

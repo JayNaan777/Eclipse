@@ -26,6 +26,15 @@ final class Disk {
         });
     }
 
+    /** For what cannot be found out again: the next save must not write over a file that could not be read. */
+    static void putAside(Path file) {
+        try {
+            Files.move(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            Eclipse.LOG.error("Could not put {} aside", file, e);
+        }
+    }
+
     /** In one go, so a crash cannot leave half a file. */
     static void now(Path file, String text) throws IOException {
         Path half = file.resolveSibling(file.getFileName() + ".new");

@@ -75,6 +75,8 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Storage preview:** point at a page in the Storage menu to see what was in it when you last closed it.
 
+**Trade total** shows above a trade what you give and what you get, and how many items have no known price.
+
 **Drop sources** tells in an item's description who drops it. Open the drop pages in `/bestiary` or `/slayer` and it also knows the chances. **Auction total** shows above your auctions what they make, and **Storage total** above an open storage what is in it. **Item notes** puts your own text into an item's description. **Also stored in** tells in an item's description which storages have more of it. **Eye guard** ignores more clicks on an altar for a moment after you put an eye in.
 
 **Recent searches:** the search sign of the auction house has buttons for your last eight searches. `/eclipse price ovoid` tells you what Eclipse knows about an item without a menu, and `/eclipse worth` what everything you have is worth.
