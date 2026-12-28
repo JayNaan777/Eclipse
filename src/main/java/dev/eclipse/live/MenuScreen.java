@@ -315,6 +315,8 @@ final class MenuScreen extends Screen {
                 new Option("Copy the answer", "dragon_math.copy", "", "Off", List.of("Off", "On"))),
             new Module(Category.PRICES, "Prices", "Shows what items are worth", "prices", true,
                 new Option("Own prices", () -> new PhraseScreen("Own prices", "An item and its price, such as summoning eye > 1.2m", Widget.PRICES.own))),
+            new Module(Category.PRICES, "What you paid", "In the description, and what it is now", "paid", true,
+                new Option("Your purchases", () -> new PhraseScreen("Your purchases", "Nothing yet. What you buy from now on shows up here", Widget.PAID.bought))),
             new Module(Category.PRICES, "Price history", "Hold Shift over an item", "price_history", true),
             new Module(Category.AUCTIONS, "Cheap offers", "Green frame in the auction house", "bargains", true,
                 new Option("Cheaper by", "bargains.percent", "%", "30", new Range(1, 95, 1))),

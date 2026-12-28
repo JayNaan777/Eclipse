@@ -56,6 +56,7 @@ final class ChatAlerts {
             long now = System.nanoTime() / 1_000_000;
             Widget.SLAYER_TIMER.chat(plain, now);
             questSwap.chat(plain, now);
+            Widget.PAID.chat(plain, System.currentTimeMillis());
             Widget.BAZAAR.chat(mc, plain, this);
             Widget.CASINO_GAME.chat(plain, Text.amount(Widget.INFO.purse()), now);
             Widget.COOLDOWNS.chat(plain, now);

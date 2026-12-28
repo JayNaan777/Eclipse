@@ -78,7 +78,7 @@ class AuctionsTest {
         Auction late = new Auction("a-2", "goop", "Goop", "goop", 1, "Alex", 5e8, 5e8, true, 1, 20_000 * day + 7_200_000, true);
         Auction before = new Auction("a-3", "goop", "Goop", "goop", 1, "Alex", 1000, 1000, true, 1, 19_999 * day, true);
         List<Sales.Sale> sales = Sales.merge(Sales.merge(List.of(), List.of(gun, before)), List.of(gun, late));
-        assertEquals(List.of("§6Fri 4 Oct: 503M from 2 sales", "  02:00  Goop, 500M", "  01:00  2x Golden Gun, 3M", "§6Thu 3 Oct: 1k", "  00:00  Goop, 1k"), Sales.lines(sales, java.time.ZoneOffset.UTC));
+        assertEquals(List.of("§6Fri 4 Oct: 503M from 2 sales", "  02:00  Goop, 500M", "  01:00  2x Golden Gun, 3M", "§6Thu 3 Oct: 1k", "  00:00  Goop, 1k"), Sales.lines(sales, java.time.ZoneOffset.UTC, "sales"));
         assertEquals(List.of(new Sales.Sale(5, "a-1", 30, "2x Golden Gun")), Sales.parse("5 a-1 30 2x Golden Gun\nbroken"));
     }
 }
