@@ -40,7 +40,10 @@ final class ScytheBeam {
     static final class Beam {
         final Look look;
         double far;
+        /** When it was last shot or got longer. */
         long at;
+        /** When something of its trail last came, which can go on for long after the shot. */
+        private long seen;
 
         private Beam(Look look) {
             this.look = look;
@@ -51,10 +54,12 @@ final class ScytheBeam {
     private static final double WIDE = 2;
     /** Closer to the player it is not clear yet which way it goes. */
     private static final double CLOSE = 3;
+    /** A trail that is this close again is a new shot. */
+    private static final double NEW = 6;
     /** The trail comes after the server has heard of the click. */
     private static final long REMEMBER = 2000;
-    private static final long STAY = 250;
-    private static final long FADE = 200;
+    private static final long STAY = 100;
+    private static final long FADE = 150;
     /** About three degrees. */
     private static final double SAME = 0.9987;
 
@@ -85,7 +90,7 @@ final class ScytheBeam {
     void tick(Minecraft mc) {
         long now = System.nanoTime() / 1_000_000;
         looks.removeIf(look -> now - look.at > REMEMBER);
-        beams.removeIf(beam -> now - beam.at > STAY + FADE);
+        beams.removeIf(beam -> now - beam.seen > STAY + FADE);
         if (mc.level == null || !Eclipse.CONFIG.on(KEY, true)) {
             looks.clear();
             return;
@@ -135,8 +140,10 @@ final class ScytheBeam {
             beam = new Beam(look);
             beams.add(beam);
         }
+        beam.seen = now;
+        // Snow that comes later along the way must not keep the line on the screen.
+        if (along < NEW || along > beam.far) beam.at = now;
         beam.far = Math.max(beam.far, along);
-        beam.at = now;
         return true;
     }
 
