@@ -34,11 +34,11 @@ final class SlotBindsTest {
         for (int x = 5; x < 30; x += 5) assertTrue(beam.take(new Vec3(x, 60.5, 0), x));
         assertEquals(1, beam.beams.size());
         assertEquals(25, beam.beams.getFirst().far, 1e-9);
-        // Late snow does not keep the line, the next shot shows it again.
-        assertTrue(beam.take(new Vec3(12, 60, 0), 2000));
-        assertEquals(25, beam.beams.getFirst().at);
-        assertTrue(beam.take(new Vec3(4, 60, 0), 2100));
-        assertEquals(2100, beam.beams.getFirst().at);
+        // Ten shots a second whose trail starts further away keep the line, however long you shoot.
+        for (int now = 100; now < 6000; now += 100) {
+            for (int x = 8; x < 25; x += 4) assertTrue(beam.take(new Vec3(x, 60, 0), now));
+            assertEquals(now, beam.beams.getFirst().at);
+        }
         beam.add(new ScytheBeam.Look(1, new Vec3(0, 60, 0), new Vec3(0, 0, 1), 0));
         assertTrue(beam.take(new Vec3(0, 60, 12), 40));
         assertEquals(2, beam.beams.size());
