@@ -107,7 +107,7 @@ final class Timers implements TextList {
     private void use(List<Timer> wanted) {
         timers = sorted(wanted);
         Eclipse.CONFIG.set(KEY, timers.stream().map(timer -> timer.ends + " " + timer.name).collect(Collectors.joining("\n")));
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     private static String label(Timer timer) {

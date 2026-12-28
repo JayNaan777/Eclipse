@@ -27,7 +27,7 @@ final class NetworthDays {
             if (error != null) Eclipse.LOG.warn("Could not ask for your networth: {}", Market.why(error));
             else if (total > 0) {
                 Eclipse.CONFIG.set(key(mc), add(saved(mc), LocalDate.now().toEpochDay(), total));
-                Eclipse.CONFIG.save();
+                Settings.save();
             }
         }));
     }

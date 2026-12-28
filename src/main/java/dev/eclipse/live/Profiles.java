@@ -130,6 +130,6 @@ final class Profiles implements TextList {
 
     private void save() {
         Eclipse.CONFIG.set(KEY, GSON.toJson(saved));
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 }

@@ -25,7 +25,7 @@ final class QuickJoin {
             if (server == null || server.ip.equals(Eclipse.CONFIG.get("quick_join.address", ""))) return;
             Eclipse.CONFIG.set("quick_join.address", server.ip);
             Eclipse.CONFIG.set("quick_join.name", server.name);
-            Eclipse.CONFIG.save();
+            Settings.save();
         } else if (mc.screen instanceof TitleScreen screen && Eclipse.CONFIG.on("quick_join", true)) {
             String address = Eclipse.CONFIG.get("quick_join.address", "");
             pinger.tick();

@@ -28,6 +28,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -229,11 +231,12 @@ final class Market {
 
     static CompletableFuture<String> get(String what) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url).resolve(what)).timeout(Duration.ofSeconds(20)).header("User-Agent", "Eclipse").header("Accept", "application/json").header("Accept-Encoding", "gzip").build();
+        // The limit of the request ends with the first bytes, and one that hangs after them would never be asked again.
         return HTTP.sendAsync(request, BodyHandlers.ofByteArray()).thenApply(answer -> {
             String body = text(answer.body(), answer.headers().firstValue("Content-Encoding").orElse(""));
             if (answer.statusCode() != 200) throw new IllegalStateException(refusal(answer.statusCode(), body));
             return body;
-        });
+        }).orTimeout(40, TimeUnit.SECONDS);
     }
 
     /** The site says why, such as "No DragSim player found by that name." */
@@ -245,6 +248,7 @@ final class Market {
     static String why(Throwable error) {
         Throwable cause = error.getCause() == null ? error : error.getCause();
         if (cause instanceof JsonParseException) return "its answer was broken";
+        if (cause instanceof TimeoutException) return "it did not answer in time";
         return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
     }
 

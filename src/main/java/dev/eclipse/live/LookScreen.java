@@ -218,7 +218,7 @@ final class LookScreen extends Screen {
 
     private void saveOwn() {
         Eclipse.CONFIG.set(OWN_DYE, own().text());
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     /** Any head there is, by what its page says under "Value". */

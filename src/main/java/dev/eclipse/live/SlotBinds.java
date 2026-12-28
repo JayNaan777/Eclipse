@@ -101,7 +101,7 @@ final class SlotBinds {
             return;
         }
         Eclipse.CONFIG.set("slot_binds.slots", binds.entrySet().stream().map(bind -> bind.getKey() + ">" + bind.getValue()).collect(Collectors.joining("\n")));
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     private static int own(Slot slot) {

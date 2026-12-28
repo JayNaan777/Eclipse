@@ -47,7 +47,7 @@ final class KillTimes implements TextList {
 
     private void save() {
         Eclipse.CONFIG.set(KEY, best.entrySet().stream().map(entry -> entry.getValue() + " " + entry.getKey()).collect(Collectors.joining("\n")));
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     /** One boss per line. Lines someone broke by hand are left out. */

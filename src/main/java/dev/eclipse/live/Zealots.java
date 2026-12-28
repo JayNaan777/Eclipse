@@ -57,7 +57,7 @@ final class Zealots {
         if (unsaved && now - saved > SAVE_EVERY) {
             unsaved = false;
             saved = now;
-            Eclipse.CONFIG.save();
+            Settings.save();
         }
         for (Entity tag : mc.level.entitiesForRendering()) {
             if (tag.distanceToSqr(mc.player) > 4 * NEAR * NEAR) continue;

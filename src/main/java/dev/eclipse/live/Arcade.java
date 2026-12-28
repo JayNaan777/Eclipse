@@ -136,10 +136,6 @@ final class Arcade {
         for (MiniGame game : games) game.save(next);
         if (next.equals(saved)) return;
         saved = next;
-        try (var out = Files.newBufferedWriter(file)) {
-            next.store(out, null);
-        } catch (IOException e) {
-            Eclipse.LOG.error("Could not save the games", e);
-        }
+        Disk.write(file, next, null);
     }
 }

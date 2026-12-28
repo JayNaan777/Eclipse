@@ -30,11 +30,11 @@ final class HudScreen extends Screen {
         // At the bottom, because many tiles start out in the middle.
         addRenderableWidget(Button.builder(Component.literal("Reset positions"), button -> {
             for (Widget widget : Widget.values()) widget.resetPosition();
-            Eclipse.CONFIG.save();
+            Settings.save();
         }).bounds(width / 2 - 102, height - 24, 100, 20).build());
         grid = addRenderableWidget(Button.builder(gridLabel(), button -> {
             Eclipse.CONFIG.set(GRID, !hasGrid());
-            Eclipse.CONFIG.save();
+            Settings.save();
             button.setMessage(gridLabel());
         }).bounds(width / 2 + 2, height - 24, 100, 20).build());
     }
@@ -75,7 +75,7 @@ final class HudScreen extends Screen {
     /** The size of the grid is saved only here, not at every turn of the wheel. */
     @Override
     public void removed() {
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     @Override
@@ -136,7 +136,7 @@ final class HudScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (held == null) return super.mouseReleased(event);
         held = null;
-        Eclipse.CONFIG.save();
+        Settings.save();
         return true;
     }
 
