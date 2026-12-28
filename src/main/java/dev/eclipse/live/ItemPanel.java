@@ -41,13 +41,13 @@ final class ItemPanel {
         if (event != attached) {
             attached = event;
             open(mc, screen);
-            event.register((current, key) -> {
+            event.register((current, key) -> LiveMod.ask("Item list", true, () -> {
                 if (screen.getFocused() != box) return true;
                 if (key.isEscape()) screen.setFocused(null);
                 else box.keyPressed(key);
                 // Otherwise the inventory key would close the menu while you type.
                 return false;
-            });
+            }));
         }
         // The recipe book moves the inventory.
         place(mc, screen);

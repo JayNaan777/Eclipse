@@ -67,20 +67,20 @@ final class Arcade {
             pad = new Pad(mc);
             list = new Pad(mc);
         }
-        event.register((current, g, mouseX, mouseY, delta) -> draw(g, screen, mouseX, mouseY));
-        ScreenKeyboardEvents.allowKeyPress(screen).register((current, key) -> {
+        event.register((current, g, mouseX, mouseY, delta) -> LiveMod.guard("AFK games", () -> draw(g, screen, mouseX, mouseY)));
+        ScreenKeyboardEvents.allowKeyPress(screen).register((current, key) -> LiveMod.ask("AFK games", true, () -> {
             if (playing == null) return true;
             // Esc goes back to the list first.
             if (key.isEscape()) playing = null;
             else playing.key(key.key());
             return false;
-        });
-        ScreenMouseEvents.allowMouseClick(screen).register((current, click) -> {
+        }));
+        ScreenMouseEvents.allowMouseClick(screen).register((current, click) -> LiveMod.ask("AFK games", true, () -> {
             boolean inGame = playing != null && click.x() >= x && click.x() < x + Pad.WIDTH && click.y() >= y - HEADER && click.y() < y + Pad.HEIGHT;
             if (inGame) pad.click(click.x() - x, click.y() - y);
             else list.click(click.x(), click.y());
             return !inGame;
-        });
+        }));
     }
 
     private void draw(GuiGraphicsExtractor g, AbstractContainerScreen<?> screen, int mouseX, int mouseY) {

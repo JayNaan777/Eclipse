@@ -29,7 +29,7 @@ final class WardrobeKeys {
         var event = ScreenKeyboardEvents.allowKeyPress(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, key) -> screen.getFocused() instanceof EditBox || !click(mc, screen.getMenu(), key));
+        event.register((current, key) -> LiveMod.ask("Wardrobe keys", true, () -> screen.getFocused() instanceof EditBox || !click(mc, screen.getMenu(), key)));
     }
 
     static boolean isWardrobe(String title) {

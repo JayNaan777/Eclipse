@@ -28,11 +28,11 @@ final class TooltipScroll {
         var event = ScreenMouseEvents.allowMouseScroll(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, x, y, sideways, up) -> {
+        event.register((current, x, y, sideways, up) -> LiveMod.ask("Tooltip scroll", true, () -> {
             if (most == 0 || slot == null || slot != hovered(screen)) return true;
             first = Math.clamp(first - (int) Math.signum(up) * 2, 0, most);
             return false;
-        });
+        }));
     }
 
     private static Slot hovered(AbstractContainerScreen<?> screen) {

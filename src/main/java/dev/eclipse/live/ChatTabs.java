@@ -171,7 +171,7 @@ final class ChatTabs {
         });
         widgets.add(box);
         // Enter would otherwise send what is still in the chat box.
-        ScreenKeyboardEvents.allowKeyPress(screen).register((current, key) -> screen.getFocused() != box || !key.isConfirmation());
+        ScreenKeyboardEvents.allowKeyPress(screen).register((current, key) -> LiveMod.ask("Chat tabs", true, () -> screen.getFocused() != box || !key.isConfirmation()));
     }
 
     private final class TabButton extends AbstractWidget {

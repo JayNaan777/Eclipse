@@ -25,11 +25,11 @@ final class Calculator {
         var event = ScreenKeyboardEvents.allowKeyPress(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, key) -> {
+        event.register((current, key) -> LiveMod.ask("Chat calculator", true, () -> {
             BigDecimal answer = key.isConfirmation() && screen.getFocused() == box && Eclipse.CONFIG.on("chat_calculator", true) ? result(box.getValue()) : null;
             if (answer != null) screen.insertText(answer.toPlainString(), true);
             return answer == null;
-        });
+        }));
     }
 
     /** The chat box itself comes first, the search box is added after it. */

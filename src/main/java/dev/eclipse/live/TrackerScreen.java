@@ -170,7 +170,8 @@ final class TrackerScreen extends Screen {
             right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
             right(g, out ? "not counted" : each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, out ? GREY : GOLD);
         }
-        right(g, "Click a drop to leave it out", x + 401, height - 15, GREY);
+        String expected = pointed == null ? "" : Trackers.expected(kind, stats.kills, Widget.DROPS.of(pointed));
+        right(g, expected.isEmpty() ? "Click a drop to leave it out" : expected, x + 401, height - 15, GREY);
     }
 
     /** "12 eyes, 5M fees", what the costs are made of. */

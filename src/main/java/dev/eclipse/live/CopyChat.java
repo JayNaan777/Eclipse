@@ -24,7 +24,7 @@ final class CopyChat {
         var event = ScreenMouseEvents.allowMouseClick(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, click) -> click.button() != 1 || !copy(mc, click.x(), click.y()));
+        event.register((current, click) -> LiveMod.ask("Copy chat", true, () -> click.button() != 1 || !copy(mc, click.x(), click.y())));
     }
 
     private static boolean copy(Minecraft mc, double x, double y) {

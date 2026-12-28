@@ -23,7 +23,7 @@ final class ChatTimes {
         var event = ScreenEvents.afterExtract(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, g, mouseX, mouseY, delta) -> draw(g, mc, mouseX, mouseY));
+        event.register((current, g, mouseX, mouseY, delta) -> LiveMod.guard("Chat times", () -> draw(g, mc, mouseX, mouseY)));
     }
 
     private static void draw(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {

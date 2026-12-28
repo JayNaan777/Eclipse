@@ -19,7 +19,7 @@ final class MarketKey {
         var event = ScreenKeyboardEvents.allowKeyPress(screen);
         if (event == attached) return;
         attached = event;
-        event.register((current, key) -> {
+        event.register((current, key) -> LiveMod.ask("Market key", true, () -> {
             if (key.key() != Keys.code("market_key.key", "O") || !Eclipse.CONFIG.on("market_key", true) || screen.getFocused() instanceof EditBox) return true;
             Slot slot = (Slot) ServerText.read(AbstractContainerScreen.class, "hoveredSlot", screen);
             if (slot == null || !slot.hasItem()) return true;
@@ -32,7 +32,7 @@ final class MarketKey {
                 mc.player.connection.sendCommand(command(name(slot.getItem()), opens));
             }
             return false;
-        });
+        }));
     }
 
     private static String name(ItemStack stack) {

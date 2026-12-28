@@ -37,7 +37,7 @@ final class SlotSearch {
         attached = event;
         box = null;
         if (!text.isEmpty() && Eclipse.CONFIG.on("slot_search", true)) open(mc, screen);
-        event.register((current, key) -> {
+        event.register((current, key) -> LiveMod.ask("Slot search", true, () -> {
             boolean typing = box != null && screen.getFocused() == box;
             if (key.key() == InputConstants.KEY_F && mc.hasControlDown() && Eclipse.CONFIG.on("slot_search", true)) {
                 if (box == null) open(mc, screen);
@@ -55,7 +55,7 @@ final class SlotSearch {
             }
             // Otherwise the inventory key would close the menu while you type.
             return false;
-        });
+        }));
     }
 
     private void open(Minecraft mc, AbstractContainerScreen<?> screen) {
