@@ -15,9 +15,9 @@ import net.minecraft.sounds.SoundEvents;
 
 /** What the films with the Atoned Horror share: him, two axes, and a battle that you see through your own eyes. */
 abstract class HorrorFilm extends Film {
-    protected static final float[] CLASHES = {0.75f, 1.2f, 1.65f};
+    protected static final float CLASH = 0.9f;
     /** The third time their axes stay locked, until his gives in. */
-    protected static final float BREAK = 2.15f;
+    protected static final float BREAK = 1.9f;
     private static final int EYE = 0xFFB9F6F6;
 
     /** Somebody with a head, a body, two arms and two legs. The angles are how far each is turned. */
@@ -142,8 +142,8 @@ abstract class HorrorFilm extends Film {
     private float eyeYaw;
     private static final float DOWN = 0.13f;
     /** Your axe's head while you do not strike: to the right, up, and how far away. */
-    private static final float[] RIGHT = {0, 11, 0.5f, 12, 0.85f, 7, 1.02f, -9, 1.35f, 9, 1.5f, 12, BREAK, 3, BREAK + 0.2f, -7, BREAK + 0.7f, 15};
-    private static final float[] UP = {0, -6, 0.5f, 9, 0.85f, -2, 1.02f, 6, 1.35f, 2, 1.5f, 10, BREAK, 3, BREAK + 0.2f, -8, BREAK + 0.7f, -15};
+    private static final float[] RIGHT = {0, 11, 0.6f, 12, BREAK, 3, BREAK + 0.2f, -7, BREAK + 0.7f, 15};
+    private static final float[] UP = {0, -6, 0.6f, 10, BREAK, 3, BREAK + 0.2f, -8, BREAK + 0.7f, -15};
 
     /** Your view, and how much of the scene is there yet. */
     protected float look(Stage stage, float t, float shake) {
@@ -161,13 +161,13 @@ abstract class HorrorFilm extends Film {
 
     /** Puts him where he is at that moment of the fight. */
     protected void pose(float t) {
-        float lock = smooth(t, CLASHES[2], CLASHES[2] + 0.1f) * (1 - smooth(t, BREAK, BREAK + 0.05f));
+        float lock = smooth(t, CLASH, CLASH + 0.1f) * (1 - smooth(t, BREAK, BREAK + 0.05f));
         float back = smooth(t, BREAK + 0.05f, BREAK + 0.8f);
         horror.x = lock * (1.2f * sin(t * 9) + 0.25f * sin(t * 60));
-        horror.z = along(t, 0, -60, 0.5f, -17, 0.75f, -9, 0.95f, -18, 1.2f, -9, 1.42f, -17, 1.65f, -7, BREAK, -4, BREAK + 0.8f, -30);
+        horror.z = along(t, 0, -60, 0.6f, -17, CLASH, -7, BREAK, -4, BREAK + 0.8f, -30);
         horror.y = 1.6f * Math.abs(sin(horror.z * 0.3f)) * (1 - lock) * (1 - back);
-        horror.strong = along(t, 0, -2.4f, 0.5f, -3, 0.75f, -1.2f, 0.9f, -0.8f, 1.05f, -2.9f, 1.2f, -1.25f, 1.33f, -1, 1.5f, -3, 1.65f, -1.25f, BREAK, -1.2f, BREAK + 0.2f, -2.2f, BREAK + 0.8f, -1);
-        horror.across = along(t, 0.5f, 0.2f, 0.75f, 0.6f, 1.05f, -0.2f, 1.2f, 0.45f, 1.5f, 0.3f, 1.65f, 0.6f, BREAK, 0.6f, BREAK + 0.5f, 0.2f);
+        horror.strong = along(t, 0, -2.4f, 0.6f, -3, CLASH, -1.25f, BREAK, -1.2f, BREAK + 0.2f, -2.2f, BREAK + 0.8f, -1);
+        horror.across = along(t, 0.6f, 0.2f, CLASH, 0.6f, BREAK, 0.6f, BREAK + 0.5f, 0.2f);
         horror.weak = -0.9f + 0.5f * sin(t * 7) * (1 - lock) * (1 - back) + 0.5f * back;
         horror.lean = 0.1f + 0.12f * lock - 0.25f * kick(t, BREAK, 4);
         horror.nod = -0.1f;
@@ -185,18 +185,14 @@ abstract class HorrorFilm extends Film {
         stage.join(0, 0, 0, 0, turned, 0, 1);
     }
 
-    /** Your arm and your axe, which hits his each time. */
+    /** Your arm and your axe, which hits his. */
     protected void yours(Stage stage, float t, float shown) {
         float[] head = seen(stage, along(t, RIGHT), along(t, UP), 27);
-        for (int i = 0; i < CLASHES.length; i++) {
-            float until = i < 2 ? CLASHES[i] : BREAK;
-            float strike = slow(t, CLASHES[i] - 0.16f, CLASHES[i]) * (1 - smooth(t, until, until + 0.14f));
-            if (strike <= 0) continue;
-            float[] at = meet(stage, Math.clamp(t, CLASHES[i], until));
-            // Your blade is in front of his.
-            float[] off = {3, -1.5f, 5};
-            for (int axis = 0; axis < 3; axis++) head[axis] = mix(head[axis], at[axis] + off[axis], strike);
-        }
+        float strike = slow(t, CLASH - 0.2f, CLASH) * (1 - smooth(t, BREAK, BREAK + 0.14f));
+        float[] at = meet(stage, Math.clamp(t, CLASH, BREAK));
+        // Your blade is in front of his.
+        float[] off = {3, -1.5f, 5};
+        for (int axis = 0; axis < 3; axis++) head[axis] = mix(head[axis], at[axis] + off[axis], strike);
         pose(t);
         float[] shoulder = seen(stage, 17, -21, 15);
         float size = 0.62f;
@@ -210,20 +206,12 @@ abstract class HorrorFilm extends Film {
     }
 
     /** Sparks and light where the axes meet. */
-    protected void clashes(Stage stage, float t) {
-        for (int i = 0; i < CLASHES.length; i++) {
-            float at = CLASHES[i];
-            float since = t - at;
-            if (since < 0 || since > 1) continue;
-            float[] here = meet(stage, at);
-            burst(stage, here[0], here[1], here[2], since, 0.9f, 110, 130, 34, 0.6f, 0xFFFFFFFF, 0xFFFF9A2A, 40 + i);
-            stage.glow(stage.light, here[0], here[1], here[2] + 4, 34, alpha(0xFFFFE8C0, kick(t, at, 8)));
-            roar(stage, here[0], here[1], here[2], t, at, at + 0.1f, 34, 0xFFFFE4B0);
-        }
-        if (t < CLASHES[2] || t > BREAK) return;
-        float[] here = meet(stage, t);
-        for (float at = CLASHES[2] + 0.12f; at < BREAK; at += 0.09f) burst(stage, here[0], here[1], here[2], t - at, 0.45f, 16, 90, 40, 0.5f, 0xFFFFFFFF, 0xFFFF9A2A, (int) (at * 100));
-        stage.glow(stage.light, here[0], here[1], here[2] + 4, 15 + 3 * sin(t * 50), alpha(0xFFFFD890, 0.5f + 0.4f * smooth(t, CLASHES[2], BREAK)));
+    protected void clash(Stage stage, float t) {
+        if (t < CLASH || t > CLASH + 1) return;
+        float[] here = meet(stage, CLASH);
+        burst(stage, here[0], here[1], here[2], t - CLASH, 0.9f, 40, 130, 34, 0.6f, 0xFFFFFFFF, 0xFFFF9A2A, 40);
+        here = meet(stage, Math.min(t, BREAK));
+        for (float at = CLASH + 0.15f; at < BREAK; at += 0.15f) burst(stage, here[0], here[1], here[2], t - at, 0.45f, 6, 90, 40, 0.5f, 0xFFFFFFFF, 0xFFFF9A2A, (int) (at * 100));
     }
 
     /** The edge of his axe at that moment. */
@@ -235,14 +223,19 @@ abstract class HorrorFilm extends Film {
         return at;
     }
 
-    /** Dead ground with some graves behind the two. */
-    protected void graves(Stage stage, float t, float shown) {
+    /** Dead ground. */
+    protected void soil(Stage stage, float t, float shown) {
         ground(stage, 58 * quick(t, 0, 0.7f), 3, 0, far -> {
             int gx = Math.round(x);
             int gz = Math.round(z);
             y = 1.4f * noise(gx * 0.08f + 20, 3, gz * 0.08f + 20) - 1.1f;
             colour = alpha(bright(hash(gx, 2, gz) < 0.3f ? 0xFF4B5340 : 0xFF3A3630, 0.6f + 0.45f * hash(gx, 3, gz)), shown * clamp((58 - far) * 0.09f));
         });
+    }
+
+    /** The same with some graves on it. */
+    protected void graves(Stage stage, float t, float shown) {
+        soil(stage, t, shown);
         for (int i = 0; i < 7; i++) {
             float px = (i - 3) * 17 + 6 * hash(i, 1, 44);
             float up = pop(t, 0.1f + 0.05f * i, 0.6f + 0.05f * i);
@@ -257,12 +250,7 @@ abstract class HorrorFilm extends Film {
     }
 
     protected static List<Cue> battle() {
-        List<Cue> cues = new ArrayList<>(List.of(cue(0.15, SoundEvents.ZOMBIE_AMBIENT, 1, 0.6), cue(CLASHES[2] + 0.1, SoundEvents.GRINDSTONE_USE, 0.7, 1.4), cue(CLASHES[2] + 0.3, SoundEvents.ZOMBIE_AMBIENT, 0.8, 0.8)));
-        for (float at : CLASHES) {
-            cues.add(cue(at - 0.2, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.7));
-            cues.add(cue(at, SoundEvents.ANVIL_LAND, 0.5, 1.5));
-            cues.add(cue(at, SoundEvents.SHIELD_BLOCK, 1, 1.2));
-        }
-        return cues;
+        return new ArrayList<>(List.of(cue(0.15, SoundEvents.ZOMBIE_AMBIENT, 1, 0.6), cue(CLASH - 0.2, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.7), cue(CLASH, SoundEvents.ANVIL_LAND, 0.5, 1.5), cue(CLASH, SoundEvents.SHIELD_BLOCK, 1, 1.2),
+            cue(CLASH + 0.2, SoundEvents.GRINDSTONE_USE, 0.7, 1.4)));
     }
 }

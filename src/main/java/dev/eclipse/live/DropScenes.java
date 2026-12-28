@@ -54,8 +54,6 @@ final class DropScenes {
     /** Uncommon, rare and epic. */
     private static final Set<Integer> LOWER = Set.of(0x55FF55, 0x5555FF, 0xAA00AA);
 
-    static final float SECONDS = 4.5f;
-
     private final Stage stage = new Stage();
     private final Queue<Showing> waiting = new ArrayDeque<>();
     private Film film;
@@ -145,13 +143,8 @@ final class DropScenes {
         heard = -1;
     }
 
-    /** Where the film is. A long one goes faster, so that it ends after so many seconds. */
     private float time() {
-        return at((System.nanoTime() - start) / 1e9f, scene.length(), Settings.number("drop_scenes.seconds", SECONDS));
-    }
-
-    static float at(float since, float length, float seconds) {
-        return since * Math.max(1, length / seconds);
+        return (System.nanoTime() - start) / 1e9f;
     }
 
     void tick(Minecraft mc) {

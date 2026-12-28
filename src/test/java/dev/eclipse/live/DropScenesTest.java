@@ -84,14 +84,6 @@ class DropScenesTest {
     }
 
     @Test
-    void longFilmsGoFaster() {
-        assertEquals(12, DropScenes.at(4, 12, 4), 0.001f);
-        assertEquals(1.5f, DropScenes.at(1, 6, 4), 0.001f);
-        // A short one is not slowed down.
-        assertEquals(1, DropScenes.at(1, 3, 4), 0.001f);
-    }
-
-    @Test
     void headsHaveTheFaceInFront() {
         Voxels head = Textures.head(Textures.JUDGEMENT_CORE, 1);
         int red = 0;

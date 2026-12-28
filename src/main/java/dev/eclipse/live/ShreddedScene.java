@@ -13,11 +13,11 @@ import net.minecraft.sounds.SoundEvents;
 
 /** The same battle, but the whole axe of the Atoned Horror bursts. He is left with a stick, and its pieces become the shard in front of you. */
 final class ShreddedScene extends HorrorFilm {
-    private static final float JOIN = 2.6f;
-    private static final float WHOLE = 3.1f;
-    private static final float TITLE = 3.1f;
+    private static final float JOIN = 2.4f;
+    private static final float WHOLE = 3;
+    private static final float TITLE = 3;
     private static final float OUT = 4.4f;
-    private static final float END = 5.4f;
+    private static final float END = 5.2f;
     private static final int TEAL = 0xFF2CE0D6;
 
     private final Voxels shard = Textures.head(Textures.SHREDDED, 2);
@@ -29,16 +29,13 @@ final class ShreddedScene extends HorrorFilm {
 
     @Override
     public void draw(Stage stage, String label, float t) {
-        float shake = 0.05f * kick(t, BREAK, 4) + 0.014f * kick(t, WHOLE, 6) + 0.004f * smooth(t, CLASHES[2], BREAK) * (1 - smooth(t, BREAK, BREAK + 0.1f));
-        for (float clash : CLASHES) shake += 0.02f * kick(t, clash, 9);
-        for (int i = 0; i < 3; i++) shake += 0.014f * kick(t, OUT + i * 0.12f, 9);
+        float shake = 0.05f * kick(t, BREAK, 4) + 0.014f * kick(t, WHOLE, 6) + 0.02f * kick(t, CLASH, 9) + 0.014f * kick(t, OUT, 9);
         float shown = look(stage, t, shake);
-        graves(stage, t, shown);
-        clashes(stage, t);
+        soil(stage, t, shown);
+        clash(stage, t);
         float whole = smooth(t, WHOLE - 0.1f, WHOLE + 0.2f) * (1 - smooth(t, OUT + 0.2f, OUT + 0.6f));
         float[] behind = seen(stage, 0, 3, 38);
         stage.glow(stage.lightBehind, behind[0], behind[1], behind[2], 28, alpha(0xFF109A98, (0.1f + 0.45f * whole) * shown));
-        stage.rays(behind[0], behind[1], behind[2], 32 * whole, t * 0.3f, alpha(TEAL, 0.22f));
 
         pose(t);
         // He looks at the stick and shakes it.
@@ -65,16 +62,15 @@ final class ShreddedScene extends HorrorFilm {
         float[] at = seen(stage, 0, 3.4f, 27);
         if (t > BREAK) pieces(stage, t, at);
         shard(stage, t, at);
-        burst(stage, at[0], at[1], at[2], t - WHOLE, 0.8f, 130, 60, 10, 0.4f, 0xFFF0FFFF, 0xFF10A8A8, 2);
-        stage.flash(alpha(0xFFE0FFFA, 0.85f * kick(t, BREAK, 8) + 0.4f * kick(t, WHOLE, 9)));
-        title(stage, label, "SHARD OF THE SHREDDED", t, TITLE, OUT + 0.24f, 0xFFE8FFFC, 0xFF14A8A4, Leave.CUT);
-        for (int i = 0; i < 3; i++) claws(stage, t - OUT - i * 0.12f, i % 2 == 1, 0.18f + 0.14f * i);
+        stage.flash(alpha(0xFFE0FFFA, 0.35f * kick(t, BREAK, 8) + 0.25f * kick(t, WHOLE, 9)));
+        title(stage, label, "SHARD OF THE SHREDDED", t, TITLE, OUT + 0.05f, 0xFFE8FFFC, 0xFF14A8A4, Leave.CUT);
+        claws(stage, t - OUT);
     }
 
-    /** With each clash there is more light in the cracks of his axe. */
+    /** The longer the axes are locked, the wider the cracks in his. */
     private void crack(int i, float t) {
         float line = Math.abs(noise(hisAxe.x[i] * 0.45f + 7, hisAxe.y[i] * 0.45f + 7, 3) - 0.5f);
-        float wide = 0.05f * smooth(t, CLASHES[0], CLASHES[0] + 0.05f) + 0.05f * smooth(t, CLASHES[1], CLASHES[1] + 0.05f) + 0.2f * slow(t, CLASHES[2], BREAK);
+        float wide = 0.05f * smooth(t, CLASH, CLASH + 0.05f) + 0.2f * slow(t, CLASH, BREAK);
         if (line > wide) return;
         colour = blend(0xFFFFFFFF, 0xFFFFD890, hash(i, 1, 1));
         glow = 1;
@@ -88,8 +84,7 @@ final class ShreddedScene extends HorrorFilm {
         float[][] at = new float[hisAxe.size][];
         for (int i = 0; i < hisAxe.size; i++) if (blade(hisAxe, i)) at[i] = stage.world(hisAxe.x[i], hisAxe.y[i], hisAxe.z[i]);
         stage.still();
-        burst(stage, from[0], from[1], from[2], t - BREAK, 1.2f, 260, 230, 6, 0.8f, 0xFFFFFFFF, 0xFF18B8B0, 3);
-        roar(stage, from[0], from[1], from[2], t, BREAK, BREAK + 0.3f, 60, 0xFFC0FFF8);
+        burst(stage, from[0], from[1], from[2], t - BREAK, 1.2f, 40, 230, 6, 0.8f, 0xFFFFFFFF, 0xFF18B8B0, 3);
         if (t > WHOLE + 0.1f) return;
         float since = t - BREAK;
         float out = 1 - (float) Math.exp(-since * 6);
@@ -120,19 +115,15 @@ final class ShreddedScene extends HorrorFilm {
     }
 
     /** Four cuts beside each other, from one upper corner down. */
-    private static void claws(Stage stage, float since, boolean left, float from) {
+    private static void claws(Stage stage, float since) {
         if (since < 0 || since > 0.5f) return;
         float drawn = quick(since, 0, 0.09f);
         float fade = 1 - smooth(since, 0.1f, 0.5f);
         for (int claw = 0; claw < 4; claw++) {
-            float x0 = from + claw * 0.075f;
+            float x0 = 0.7f - claw * 0.075f;
             float y0 = 0.04f + 0.03f * claw;
-            float x1 = x0 + 0.26f;
+            float x1 = x0 - 0.26f;
             float y1 = 0.8f + 0.03f * claw;
-            if (!left) {
-                x0 = 1 - x0;
-                x1 = 1 - x1;
-            }
             float tx = mix(x0, x1, drawn);
             float ty = mix(y0, y1, drawn);
             stage.slash(stage.text, x0, y0, tx, ty, 0.011f * fade, alpha(0xFF00141A, fade));
@@ -150,7 +141,7 @@ final class ShreddedScene extends HorrorFilm {
             float run = clamp(1 - Math.abs(shard.y[i] + shard.x[i] - ((t - WHOLE) * 50 % 70 - 25)) / 3);
             colour = blend(colour, 0xFFFFFFFF, run * 0.6f + 0.1f * beat);
             glow = 0.35f + 0.2f * beat;
-            float since = t - OUT - 0.24f;
+            float since = t - OUT - 0.05f;
             if (since <= 0) return;
             // Cut into strips that slide off each other.
             int strip = Math.floorDiv(shard.y[i] + Math.round(shard.x[i] * 0.8f) + 18, 6);
@@ -170,8 +161,7 @@ final class ShreddedScene extends HorrorFilm {
         List<Cue> cues = battle();
         cues.addAll(List.of(cue(BREAK - 0.3, SoundEvents.GLASS_HIT, 1, 0.6), cue(BREAK, SoundEvents.GENERIC_EXPLODE, 0.9, 1.2), cue(BREAK, SoundEvents.SHIELD_BREAK, 1, 0.6), cue(BREAK, SoundEvents.GLASS_BREAK, 1, 0.6), cue(BREAK + 0.06, SoundEvents.GLASS_BREAK, 0.8, 0.9),
             cue(BREAK + 0.3, SoundEvents.AMETHYST_BLOCK_CHIME, 1, 0.7), cue(JOIN, SoundEvents.TRIDENT_RETURN, 1, 0.6), cue(JOIN + 0.3, SoundEvents.ZOMBIE_AMBIENT, 1, 0.9), cue(WHOLE, SoundEvents.ANVIL_LAND, 0.5, 1.5),
-            cue(WHOLE, SoundEvents.BEACON_POWER_SELECT, 1, 0.7), cue(TITLE + 0.1, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 1.2), cue(OUT, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.8), cue(OUT + 0.12, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.95),
-            cue(OUT + 0.24, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 1.1), cue(OUT + 0.28, SoundEvents.GLASS_BREAK, 1, 0.7)));
+            cue(WHOLE, SoundEvents.BEACON_POWER_SELECT, 1, 0.7), cue(TITLE + 0.1, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 1.2), cue(OUT, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.8), cue(OUT + 0.08, SoundEvents.GLASS_BREAK, 1, 0.7)));
         return cues;
     }
 }
