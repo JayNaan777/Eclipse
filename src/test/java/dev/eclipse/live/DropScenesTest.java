@@ -50,6 +50,11 @@ class DropScenesTest {
 
     @Test
     void playsOnlyForLegendaryPets() {
+        for (String rarity : new String[] {"Common", "Uncommon", "Rare", "Epic"}) assertEquals("", film("RARE DROP! Endermite Pet (" + rarity + ")"));
+        assertEquals("", film("\u00a76\u00a7lRARE DROP! \u00a7fEndermite Pet \u00a77(\u00a7fCommon\u00a77) \u00a7b(+331% Magic Find)"));
+        assertEquals("Endermite", film("RARE DROP! Endermite Pet (Legendary)"));
+        // What is written counts more than the colour.
+        assertEquals("Endermite", film("\u00a79RARE DROP! Endermite Pet (Legendary)"));
         assertEquals("Bal", film("PET DROP! \u00a76Bal"));
         assertEquals("", film("PET DROP! \u00a75Bal"));
         assertEquals("", film("WOW! \u00a76Balthasar \u00a7efound a \u00a79Bal Pet \u00a7emining a Crying Obsidian!"));

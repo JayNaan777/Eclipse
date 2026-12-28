@@ -49,6 +49,8 @@ final class DropScenes {
         item("Soul of the Void", "soul of the void", VoidSoulScene::new));
 
     private static final Pattern LABEL = Pattern.compile("(?i)[a-z ]*?drop!");
+    /** "Endermite Pet (Common)", with a group only when it is less than legendary. */
+    private static final Pattern RARITY = Pattern.compile("\\((?:(common|uncommon|rare|epic)|legendary|mythic)\\)");
     /** Uncommon, rare and epic. */
     private static final Set<Integer> LOWER = Set.of(0x55FF55, 0x5555FF, 0xAA00AA);
 
@@ -82,8 +84,11 @@ final class DropScenes {
         String item = Text.clean(ChatAlerts.isLoot(text) ? DropLog.item(text) : found(Text.clean(text), player));
         for (Film film : FILMS) {
             if (!film.name.matcher(item).lookingAt()) continue;
-            // shortcut: a pet in another colour than its rarity's counts as legendary, read its tooltip if that is ever wrong.
-            return film.legendary && LOWER.contains(colour(message, item, film.title)) ? null : film;
+            if (!film.legendary) return film;
+            Matcher rarity = RARITY.matcher(Text.clean(text));
+            // shortcut: without a written rarity, a pet in another colour than its rarity's counts as legendary, read its tooltip if that is ever wrong.
+            boolean lower = rarity.find() ? rarity.group(1) != null : LOWER.contains(colour(message, item, film.title));
+            return lower ? null : film;
         }
         return null;
     }

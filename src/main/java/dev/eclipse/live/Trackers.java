@@ -267,7 +267,7 @@ final class Trackers {
     }
 
     /** What one is worth there. Most items are sold in only one of the two markets, so the other one fills the gap, and then the shops. */
-    // shortcut: a pet's name does not say how rare it is, so it has the price of a legendary one until you set your own
+    // shortcut: a pet's name does not say how rare it is, so an Ender Dragon always has the shop price of an epic one until you set your own
     static double price(String item) {
         String from = Eclipse.CONFIG.get(PRICES, MARKETS.getFirst());
         double shop = Widget.CATALOG.shop(item);
