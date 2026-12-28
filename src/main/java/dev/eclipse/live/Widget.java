@@ -392,7 +392,7 @@ enum Widget {
             CHATS.remove(tile);
             return "";
         }
-        ChatTabs.Tab tab = ChatTabs.Tab.valueOf(Eclipse.CONFIG.get(tile.key + ".shows", fallback).toUpperCase(Locale.ROOT));
+        ChatTabs.Tab tab = ChatTabs.Tab.named(Eclipse.CONFIG.get(tile.key + ".shows", fallback));
         List<GuiMessage> history = ChatTabs.history(mc.gui.getChat());
         ChatSeen now = new ChatSeen(history.isEmpty() ? null : history.getFirst(), tab);
         if (now.equals(CHATS.put(tile, now))) return tile.value;

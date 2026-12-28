@@ -121,7 +121,7 @@ final class ProfilePage extends Screen {
     }
 
     private static boolean isHidden(JsonObject profile) {
-        return profile.has("inventory_hidden") && profile.get("inventory_hidden").getAsBoolean();
+        return Market.text(profile, "inventory_hidden").equals("true");
     }
 
     /** Never null. */
@@ -160,7 +160,7 @@ final class ProfilePage extends Screen {
             if (!value.isJsonPrimitive()) return;
             // Slayer levels above 4 raise the end of Combat, up to five each.
             int most = name.equals("combat") ? 50 + Math.clamp((int) Market.number(slayer, "zombie_level") - 4, 0, 5) + Math.clamp((int) Market.number(slayer, "enderman_level") - 4, 0, 5) : 50;
-            skills.add(skill(Catalog.words(name), value.getAsDouble(), levels.apply(name), most));
+            skills.add(skill(Catalog.words(name), Market.number(object(profile, "skills"), name), levels.apply(name), most));
         });
         return skills;
     }
@@ -207,7 +207,7 @@ final class ProfilePage extends Screen {
         if (profile.get("pets") != null && profile.get("pets").isJsonArray()) for (JsonElement each : profile.getAsJsonArray("pets")) {
             if (!(each instanceof JsonObject pet)) continue;
             ItemStack stack = Widget.CATALOG.pet(Market.text(pet, "type"), Market.text(pet, "rarity").toUpperCase());
-            if (pet.has("active") && pet.get("active").getAsBoolean()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            if (Market.text(pet, "active").equals("true")) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
             pets.add(stack);
         }
         return pets;

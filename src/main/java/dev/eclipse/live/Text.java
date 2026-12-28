@@ -47,6 +47,12 @@ final class Text {
         return times * Double.parseDouble(found.group(1).replace(",", ""));
     }
 
+    /** "1,250" as a number, and 0 for commas without a digit. For at most 18 digits. */
+    static long whole(String text) {
+        String digits = text.replace(",", "");
+        return digits.isEmpty() ? 0 : Long.parseLong(digits);
+    }
+
     /** Whether the text has every word of a search, in any order. An empty search fits everything. */
     static boolean hasWords(String text, String search) {
         String lower = text.toLowerCase(Locale.ROOT);

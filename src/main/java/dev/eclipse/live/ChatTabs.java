@@ -36,6 +36,12 @@ final class ChatTabs {
             this.start = Pattern.compile(start);
         }
 
+        /** All of them for a name it does not know, which only someone who edits the file can write. */
+        static Tab named(String label) {
+            for (Tab tab : values()) if (tab.label.equalsIgnoreCase(label)) return tab;
+            return ALL;
+        }
+
         boolean shows(String message) {
             return start.matcher(Text.clean(message)).lookingAt();
         }

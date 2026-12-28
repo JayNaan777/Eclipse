@@ -22,7 +22,7 @@ final class SlayerLevels {
         if (!found.matches()) return null;
         String slayer = found.group(1);
         int level = Integer.parseInt(found.group(2));
-        long left = Long.parseLong(found.group(3).replace(",", ""));
+        long left = Text.whole(found.group(3));
         long step = before == null || before.level != level ? 0 : before.left - left;
         return new State(slayer, level, left, step > 0 ? step : before == null ? 0 : before.each);
     }

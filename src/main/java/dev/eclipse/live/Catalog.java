@@ -66,8 +66,7 @@ final class Catalog {
     static Data parse(String json) {
         JsonObject catalog = JsonParser.parseString(json).getAsJsonObject();
         List<Entry> all = new ArrayList<>();
-        for (JsonElement each : catalog.getAsJsonObject("items").asMap().values()) {
-            JsonObject item = each.getAsJsonObject();
+        Market.each(catalog.getAsJsonObject("items").asMap().values(), item -> {
             String tier = Market.text(item, "tier");
             List<String> lore = new ArrayList<>();
             if (item.has("stats") && item.get("stats").isJsonObject()) item.getAsJsonObject("stats").entrySet().forEach(stat -> lore.add("§7" + words(stat.getKey()) + (stat.getValue().getAsDouble() < 0 ? ": §c" : ": §a+") + stat.getValue().getAsString()));
@@ -81,7 +80,7 @@ final class Catalog {
             String[] dye = Market.text(item, "color").split(",");
             all.add(new Entry(colour(tier) + Text.plain(item.get("name").getAsString()), Market.text(item, "material"), skin(item),
                 dye.length == 3 ? Integer.parseInt(dye[0]) << 16 | Integer.parseInt(dye[1]) << 8 | Integer.parseInt(dye[2]) : -1, item.has("glowing") && item.get("glowing").getAsBoolean(), lore, (long) Market.number(item, "npc_sell_price")));
-        }
+        });
         all.sort(Comparator.comparing(entry -> Prices.name(entry.title)));
         Map<String, Entry> items = new LinkedHashMap<>();
         // The boosts have one name for five rarities, and one of them is enough.
