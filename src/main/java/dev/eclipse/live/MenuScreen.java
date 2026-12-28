@@ -74,7 +74,7 @@ final class MenuScreen extends Screen {
         BAZAAR(Category.MARKET, "Bazaar orders", "Outbid, filled, best price"),
         AUCTIONS(Category.MARKET, "Auction house", "Alerts, sales, searches, guard"),
         NETWORTH(Category.MARKET, "Networth and players", "What you own, profiles, top list"),
-        CAMERA(Category.LOOKS, "Camera and zoom", "Zoom, freelook, third person"),
+        CAMERA(Category.LOOKS, "Camera and zoom", "Zoom, freelook, viewmodel"),
         SKY(Category.LOOKS, "Sky and light", "Fullbright, fog, weather, time"),
         AIM(Category.LOOKS, "Crosshair and blocks", "Crosshair, outline, block looks"),
         HIDE(Category.LOOKS, "Hide things", "Explosions, armor, players, particles"),
@@ -126,7 +126,7 @@ final class MenuScreen extends Screen {
 
         double number() {
             double saved = Range.read(value());
-            return range.fit(saved < 0 ? Range.read(fallback) : saved);
+            return range.fit(Double.isNaN(saved) ? Range.read(fallback) : saved);
         }
     }
 
@@ -474,6 +474,14 @@ final class MenuScreen extends Screen {
                 new Option("Through walls", "camera.walls", "", "Off", List.of("Off", "On")),
                 new Option("Shake when hit", "camera.shake", "", "On", List.of("On", "Off")),
                 new Option("Crosshair in third person", "camera.crosshair", "", "Off", List.of("Off", "On"))),
+            new Module(Group.CAMERA, "Viewmodel", "Move, turn and resize your item", "viewmodel", false,
+                new Option("Left to right", "viewmodel.x", " cm", "0", View.MOVES),
+                new Option("Down to up", "viewmodel.y", " cm", "0", View.MOVES),
+                new Option("Near to far", "viewmodel.z", " cm", "0", View.MOVES),
+                new Option("Tilt", "viewmodel.tilt", "°", "0", View.TURNS),
+                new Option("Turn", "viewmodel.turn", "°", "0", View.TURNS),
+                new Option("Roll", "viewmodel.roll", "°", "0", View.TURNS),
+                new Option("Size", "viewmodel.size", "%", "100", new Range(10, 300, 5))),
             new Module(Group.SKY, "No fog", "Clear view to the horizon", "no_fog", false,
                 new Option("In water and lava", "no_fog.fluids", "", "Off", List.of("Off", "On"))),
             new Module(Group.AIM, "Crosshair", "Your own shape, size and colour", "crosshair", false,
@@ -1106,7 +1114,7 @@ final class MenuScreen extends Screen {
             setValue(Range.text(option.number()));
             setResponder(text -> {
                 double number = Range.read(text);
-                if (number < 0 || option.range.fit(number) != number) return;
+                if (option.range.fit(number) != number) return;
                 Eclipse.CONFIG.set(option.key, Range.text(number));
                 slider.follow(number);
             });
@@ -1116,7 +1124,7 @@ final class MenuScreen extends Screen {
         public void setFocused(boolean focused) {
             if (!focused && isFocused()) {
                 double number = Range.read(getValue());
-                setValue(Range.text(number < 0 ? option.number() : option.range.fit(number)));
+                setValue(Range.text(Double.isNaN(number) ? option.number() : option.range.fit(number)));
             }
             super.setFocused(focused);
             // The first key replaces the old number.

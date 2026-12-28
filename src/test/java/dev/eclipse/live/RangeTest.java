@@ -38,9 +38,11 @@ class RangeTest {
         assertEquals(2.5, Range.read(" 2.5 "));
         assertEquals(1500, Range.read("1,5k"));
         assertEquals(100_000, Range.read("100,000"));
-        assertEquals(-1, Range.read(""));
-        assertEquals(-1, Range.read("-3"));
-        assertEquals(-1, Range.read("Off"));
+        assertEquals(Double.NaN, Range.read(""));
+        assertEquals(-3, Range.read("-3"));
+        assertEquals(-2.5, new Range(-10, 10, 0.5).fit(Range.read("-2,5")));
+        assertEquals(Double.NaN, Range.read("-"));
+        assertEquals(Double.NaN, Range.read("Off"));
         assertEquals("2.5", Range.text(2.5));
         assertEquals("100000", Range.text(100_000));
     }

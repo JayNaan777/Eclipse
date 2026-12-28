@@ -198,6 +198,8 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 
 **Crosshair** draws your own one: its length, gap, thickness, dot and colour, and red on mobs. Minecraft's attack indicator is part of the old crosshair, so set that to Hotbar in the video settings to keep it. **Block outline** draws coloured lines around the block you point at. **Clear weather** and **Time of day** change only the sky you see.
 
+**Viewmodel** moves, turns and sizes the item in your hand. The line of **Scythe Beam** follows it.
+
 **Freelook**, **Camera**, **No fog**, **Hide explosions**, **Hide armor**, **Hide item name**, **Hide close players**, **Player size**, **Aura** (a halo, orbit or helix around you in third person), **Block looks** (such as `stone > glass`), **Hide particles** (such as `snowflake`) **Muted sounds** (such as `anvil`) and **Swapped sounds** (such as `anvil.place > note_block.bell`) only change what you see and hear.
 
 **Borderless window** fills the screen without a frame. The pause menu has buttons for the Eclipse menu and for quitting the game.

@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.eclipse.Eclipse;
 import dev.eclipse.Live;
 import java.util.HashSet;
@@ -240,6 +241,11 @@ public final class LiveMod implements Live {
         guard("Ground loot", () -> groundLoot.draw(mc));
         guard("Block outline", () -> BlockOutline.draw(mc));
         guard("Etherwarp outline", () -> etherwarp.draw(mc));
+    }
+
+    @Override
+    public void hand(PoseStack pose, boolean left) {
+        guard("Viewmodel", () -> View.hand(pose, left));
     }
 
     @Override

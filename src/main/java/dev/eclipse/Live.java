@@ -1,5 +1,6 @@
 package dev.eclipse;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -76,6 +77,9 @@ public interface Live {
     default ItemStack look(ItemStack stack) {
         return stack;
     }
+
+    /** Can move the item in your hand before it is drawn. */
+    default void hand(PoseStack pose, boolean left) {}
 
     /** An item in your hand is about to be drawn: how the view stood before the hands, and how the item stands. */
     default void held(ItemStack stack, boolean left, ItemStackRenderState item, Matrix4fc before, Matrix4fc pose) {}

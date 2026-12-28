@@ -185,7 +185,7 @@ final class LookScreen extends Screen {
         Bar time = new Bar(right + 58, y + 20, end - right - 94, "s per colour", number -> seconds.setValue(Range.text(SECONDS.at(number))));
         seconds.setResponder(text -> {
             double number = Range.read(text);
-            if (number < SECONDS.least() || number > SECONDS.most()) return;
+            if (!(number >= SECONDS.least() && number <= SECONDS.most())) return;
             ticks = Math.max(1, (int) Math.round(number * 20));
             time.show(SECONDS.share(number), Range.text(number) + " s per colour");
         });

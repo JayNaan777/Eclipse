@@ -1,5 +1,7 @@
 package dev.eclipse.live;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.eclipse.Eclipse;
 import java.lang.reflect.Field;
 import net.minecraft.client.Camera;
@@ -22,6 +24,8 @@ import net.minecraft.world.level.material.FogType;
 
 /** How the world and the players in it look. */
 final class View {
+    static final Range MOVES = new Range(-150, 150, 1);
+    static final Range TURNS = new Range(-180, 180, 1);
     private static final float FAR = 1_000_000;
     // Reflection, because a mixin accessor could not be updated live.
     private static final Field NAME_TIMER;
@@ -33,6 +37,18 @@ final class View {
         } catch (NoSuchFieldException e) {
             throw new ExceptionInInitializerError(e);
         }
+    }
+
+    /** The left hand is moved as in a mirror. */
+    static void hand(PoseStack pose, boolean left) {
+        if (!Eclipse.CONFIG.on("viewmodel", false)) return;
+        int side = left ? -1 : 1;
+        pose.translate(side * Settings.number("viewmodel.x", 0) / 100, Settings.number("viewmodel.y", 0) / 100, -Settings.number("viewmodel.z", 0) / 100);
+        pose.mulPose(Axis.XP.rotationDegrees(Settings.number("viewmodel.tilt", 0)));
+        pose.mulPose(Axis.YP.rotationDegrees(side * Settings.number("viewmodel.turn", 0)));
+        pose.mulPose(Axis.ZP.rotationDegrees(side * Settings.number("viewmodel.roll", 0)));
+        float size = Settings.number("viewmodel.size", 100) / 100;
+        pose.scale(size, size, size);
     }
 
     private final Minecraft mc;

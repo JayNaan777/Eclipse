@@ -21,9 +21,11 @@ record Range(double least, double most, double step) {
         return step % 1 == 0 ? Math.rint(exact) : Math.round(exact * 100) / 100.0;
     }
 
-    /** What was typed, such as "15", "2.5", "2,5" or "100k", or -1. */
+    /** What was typed, such as "15", "-2.5", "2,5" or "100k", or NaN. */
     static double read(String text) {
-        return Text.amount(text.replaceFirst(",(\\d{1,2})(?!\\d)", ".$1"));
+        boolean below = text.strip().startsWith("-");
+        double number = Text.amount(text.replaceFirst("-", "").replaceFirst(",(\\d{1,2})(?!\\d)", ".$1"));
+        return number < 0 ? Double.NaN : below ? -number : number;
     }
 
     static String text(double number) {

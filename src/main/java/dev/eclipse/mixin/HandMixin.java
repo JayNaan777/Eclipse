@@ -24,6 +24,11 @@ abstract class HandMixin {
         eclipse$before.set(pose.last().pose());
     }
 
+    @Inject(method = "renderItem", at = @At("HEAD"))
+    private void eclipse$move(CallbackInfo ci, @Local(argsOnly = true) ItemDisplayContext context, @Local(argsOnly = true) PoseStack pose) {
+        if (context.firstPerson()) Eclipse.run(live -> live.hand(pose, context.leftHand()));
+    }
+
     // As late as possible, so that what other mods do to the hand is in it.
     @Inject(method = "renderItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
     private void eclipse$held(CallbackInfo ci, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) ItemDisplayContext context, @Local(argsOnly = true) PoseStack pose, @Local ItemStackRenderState item) {
