@@ -80,6 +80,12 @@ final class Voxels {
         return this;
     }
 
+    /** Another model that is done, moved. */
+    Voxels add(Voxels other, int dx, int dy, int dz) {
+        for (int i = 0; i < other.size; i++) put(other.x[i] + dx, other.y[i] + dy, other.z[i] + dz, other.colour[i]);
+        return this;
+    }
+
     Voxels take(int x, int y, int z) {
         cubes.remove(key(x, y, z));
         return this;

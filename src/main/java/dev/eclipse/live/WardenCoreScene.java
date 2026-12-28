@@ -27,8 +27,7 @@ final class WardenCoreScene extends Film {
 
     private final Voxels warden = new Voxels();
     private final Voxels ribs = new Voxels();
-    private final Voxels shell = new Voxels();
-    private final Voxels core = new Voxels();
+    private final Voxels core = Textures.head(Textures.WARDEN_CORE, 2);
 
     WardenCoreScene() {
         Voxels.Paint skin = (x, y, z) -> {
@@ -56,19 +55,6 @@ final class WardenCoreScene extends Film {
             warden.bar(side * 12, 33, 0, side * 10, 41, 0, 0.9f, 0.6f, Voxels.plain(CYAN)).bar(side * 13, 34, 0, side * 20, 37, 0, 0.9f, 0.6f, Voxels.plain(CYAN));
         }
         warden.done();
-        core.ball(0, 0, 0, 5.6f, 5.6f, 5.6f, (x, y, z) -> blend(0xFF0FA9B8, 0xFFE6FFFF, clamp(noise(x * 0.35f, y * 0.35f, z * 0.35f) * 1.6f - 0.3f))).done();
-        shell.ball(0, 0, 0, 8.6f, 8.6f, 8.6f, skin).ball(0, 0, 0, 7.4f, 7.4f, 7.4f, skin);
-        for (int x = -9; x <= 9; x++) {
-            for (int y = -9; y <= 9; y++) {
-                for (int z = -9; z <= 9; z++) {
-                    // Only plates are left, with wide gaps between them.
-                    boolean gap = Math.abs(x) < 2 || Math.abs(y) < 2 || Math.abs(z) < 2 || x * x + y * y + z * z < 54;
-                    if (gap) shell.take(x, y, z);
-                    else if (shell.has(x, y, z) && (Math.abs(x) == 2 || Math.abs(y) == 2 || Math.abs(z) == 2)) shell.put(x, y, z, 0xFF1FB7BE);
-                }
-            }
-        }
-        shell.done();
     }
 
     @Override
@@ -218,26 +204,18 @@ final class WardenCoreScene extends Film {
         float big = (0.5f + 0.6f * came) * (1 - 0.8f * drawn);
         stage.glow(stage.lightBehind, 0, cy, cz - 10, 42 * seen, alpha(0xFF1AA8B8, 0.55f));
         stage.rays(0, cy, cz - 10, 60 * seen, t * 0.2f, alpha(CYAN, 0.25f * seen));
-        stage.place(0, cy, cz, t * 0.9f, t * 0.4f, 0, big * (1 + 0.05f * sin(t * 7)));
-        show(stage, core, 0.95f, i -> colour = blend(colour, 0xFFFFFFFF, 0.3f + 0.3f * sin(t * 7 + core.y[i] * 0.6f)));
+        stage.place(0, cy, cz, 0.7f * sin(t * 1.3), 0.15f * sin(t * 1.7), 0, 0.95f * big * (1 + 0.03f * sin(t * 7)));
+        show(stage, core, 0.35f, i -> colour = blend(colour, CYAN, 0.12f + 0.1f * sin(t * 7 + core.y[i] * 0.4f)));
         if (t < OPEN) {
             stage.still();
             return;
         }
-        stage.place(0, cy, cz, -t * 0.7f, 0.4f, t * 0.35f, big);
-        float apart = 1 + (0.35f * came + 0.08f * sin(t * 3.5)) * (1 - drawn);
-        show(stage, shell, 0.15f, i -> {
-            x += Math.signum(shell.x[i]) * (apart - 1) * 7;
-            y += Math.signum(shell.y[i]) * (apart - 1) * 7;
-            z += Math.signum(shell.z[i]) * (apart - 1) * 7;
-            if ((colour & 255) > 150) glow = 1;
-        });
         for (int ring = 0; ring < 2; ring++) {
             stage.place(0, cy, cz, t * (ring == 0 ? 0.8f : -0.5f), 0.5f - ring, ring * 0.7f, big);
             stage.wave(stage.light, 0, 17 + ring * 4, 1, alpha(CYAN, 0.7f * seen));
         }
         stage.still();
-        stage.glow(stage.light, 0, cy, cz + 8, 18 * big, alpha(0xFF50F0F0, 0.35f + 0.5f * drawn));
+        stage.glow(stage.light, 0, cy, cz + 8, 18 * big, alpha(0xFF50F0F0, 0.12f + 0.6f * drawn));
     }
 
     @Override

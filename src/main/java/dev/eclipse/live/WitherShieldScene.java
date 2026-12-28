@@ -24,24 +24,10 @@ final class WitherShieldScene extends Film {
     private static final float END = 10.9f;
     private static final float HIGH = 25;
     private static final float WIDE = 25;
-    private static final int INK = 0xFF2A2030;
     private static final int GOLD = 0xFFFFC840;
     private static final int BLUE = 0xFF6FB8FF;
 
-    private final Voxels scroll = scroll(0xFFE6DEC8, INK, 0xFF38323E,
-        "..#########..",
-        ".#.........#.",
-        ".#..#...#..#.",
-        ".#.###.###.#.",
-        ".#.###.###.#.",
-        ".#..#...#..#.",
-        ".#....#....#.",
-        ".#.........#.",
-        "..#.#.#.#.#..",
-        "..#.#.#.#.#..",
-        "...#.....#...",
-        "....#...#....",
-        ".....###.....");
+    private final Voxels scroll = scroll();
     private final Voxels skull = new Voxels();
     private final Voxels heart = new Voxels();
     /** The corners of the shield and its triangles. */
@@ -112,7 +98,7 @@ final class WitherShieldScene extends Film {
 
         float gone = smooth(t, BREAK, BREAK + 0.4f);
         stage.place(0, HIGH + sin(t * 1.9) * 0.6f, 0, 0.3f * sin(t * 0.9), 0, 0, 1.05f * pop(t, 0.2f, 0.9f) * (1 - gone));
-        unroll(stage, scroll, t, smooth(t, 0.4f, 1.2f), smooth(t, HITS[0] - 0.3f, HITS[0]), INK, blend(BLUE, GOLD, smooth(t, HEARTS - 0.2f, HEARTS + 0.2f)));
+        unroll(stage, scroll, t, smooth(t, 0.4f, 1.2f), smooth(t, HITS[0] - 0.3f, HITS[0]), blend(BLUE, GOLD, smooth(t, HEARTS - 0.2f, HEARTS + 0.2f)));
         stage.still();
         for (int i = 0; i < HITS.length; i++) skull(stage, t, i);
         shield(stage, t);

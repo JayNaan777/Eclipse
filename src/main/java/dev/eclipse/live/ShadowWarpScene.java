@@ -20,23 +20,9 @@ final class ShadowWarpScene extends Film {
     private static final float TITLE = 5.4f;
     private static final float OUT = 8.8f;
     private static final float END = 10.9f;
-    private static final int INK = 0xFF1E0A36;
     private static final int VIOLET = 0xFFA45CFF;
 
-    private final Voxels scroll = scroll(0xFFCDBFE0, INK, 0xFF2A1840,
-        "......#......",
-        ".....###.....",
-        "....#.#.#....",
-        "...#..#..#...",
-        "......#......",
-        "..#########..",
-        ".#...###...#.",
-        "#...##.##...#",
-        ".#...###...#.",
-        "..#########..",
-        "...#..#..#...",
-        "....#.#.#....",
-        "......#......");
+    private final Voxels scroll = scroll();
     private final Voxels shade = new Voxels();
 
     ShadowWarpScene() {
@@ -145,7 +131,7 @@ final class ShadowWarpScene extends Film {
         if (i < 2 || join >= 1) return;
         stage.place(from[1] * (1 - join), mix(from[2], 25, join), from[3] * (1 - join), 0.25f * sin(i * 2), 0, 0.05f * i * (1 - join), 0.92f);
         show(stage, scroll, 0.3f, cube -> {
-            colour = alpha(blend(0xFF12081F, 0xFF5A2AA8, colour == INK ? 1 : 0.25f), 0.5f);
+            colour = alpha(blend(0xFF12081F, 0xFF5A2AA8, 0.3f), 0.5f);
             z += sin(scroll.y[cube] * 0.4 + t * 5);
         });
         stage.still();
@@ -167,19 +153,17 @@ final class ShadowWarpScene extends Film {
             if (whole <= 0) continue;
             float away = whole * (9 + 3 * sin(t * 1.4 + side));
             stage.place(place[1] + side * away, place[2] + sin(t * 2 - 0.8) * 1.2f, -6, 0.3f * sin(t * 0.9 - 0.4), 0, side * -0.06f, 0.98f * size);
-            show(stage, scroll, 0.4f, cube -> colour = alpha(blend(0xFF1A0C2C, VIOLET, colour == INK ? 0.8f : 0.2f), 0.42f * whole));
+            show(stage, scroll, 0.4f, cube -> colour = alpha(blend(0xFF1A0C2C, VIOLET, 0.25f), 0.42f * whole));
         }
         stage.still();
     }
 
     private void unroll(Stage stage, float t, float real, float narrow, float whole) {
         show(stage, scroll, 0.25f, i -> {
-            boolean ink = colour == INK;
-            int seen = ink ? blend(INK, 0xFFE8B8FF, whole * (0.7f + 0.3f * sin(t * 6 - scroll.y[i] * 0.5))) : colour;
-            if (ink) glow = 1;
-            colour = blend(ink ? 0xFFB070FF : 0xFF1A0E2C, seen, real);
+            shimmer(scroll.x[i] + scroll.y[i], t);
+            colour = blend(blend(0xFF1A0E2C, VIOLET, 0.35f * glow), blend(colour, 0xFFE8B8FF, 0.2f * whole * (0.7f + 0.3f * sin(t * 6 - scroll.y[i] * 0.4))), real);
             x *= narrow;
-            if (Math.abs(scroll.y[i]) <= 11) z += 0.5f * sin(scroll.y[i] * 0.35 + t * 2.4);
+            z += 0.5f * sin(scroll.y[i] * 0.3 + t * 2.4);
         });
     }
 

@@ -33,7 +33,7 @@ final class BalScene extends Film {
         }).done();
         Voxels.Paint skin = (x, y, z) -> {
             float crack = Math.abs(noise(x * 0.17f + 70, y * 0.17f + 70, z * 0.17f + 70) - 0.5f);
-            return crack < 0.045f ? 0xFFFF9A24 : bright(crack < 0.085f ? 0xFF8A2408 : 0xFF33191A, 0.82f + 0.36f * hash(x, y, z));
+            return crack < 0.045f ? 0xFFFF9A24 : bright(crack < 0.085f ? 0xFF8A2A06 : 0xFF3C1404, 0.82f + 0.36f * hash(x, y, z));
         };
         Voxels.Paint horn = (x, y, z) -> bright(blend(0xFF4A3A34, 0xFFE8D8B8, clamp((y - 34) / 16f)), 0.88f + 0.24f * hash(x, y, z));
         // Chest, shoulders and the arms with their claws.
@@ -43,18 +43,7 @@ final class BalScene extends Film {
             for (int claw = -1; claw <= 1; claw++) bal.bar(side * 23 + claw * 2.6f, 18, 12, side * 21 + claw * 3.4f, 24, 14, 1.2f, 0.5f, horn);
             for (int spike = 0; spike < 3; spike++) bal.bar(side * (11 + spike * 3.5f), 21, -1, side * (12 + spike * 5), 27 - spike * 1.5f, -4, 1.4f, 0.5f, horn);
         }
-        // The head: heavy brow, burning eyes, an open mouth with fire in it, and long horns.
-        bal.ball(0, 27, 3, 7.6f, 7.4f, 7, skin).ball(0, 21.5f, 5, 5.6f, 3.6f, 6, skin);
-        bal.ball(0, 22.6f, 10, 4.4f, 2.4f, 2.6f, (x, y, z) -> 0xFFFFC23A);
-        for (int tooth = -3; tooth <= 3; tooth += 2) bal.box(tooth, 24, 11, tooth, 25, 11, (x, y, z) -> 0xFFF2E6C8).box(tooth, 20, 11, tooth, 21, 11, (x, y, z) -> 0xFFF2E6C8);
-        for (int side = -1; side <= 1; side += 2) {
-            for (int x = 2; x <= 5; x++) {
-                bal.box(side * x, 28, 8, side * x, x > 3 ? 29 : 28, 10, (a, b, c) -> 0xFFFFF08A);
-                bal.box(side * x, x > 3 ? 30 : 29, 8, side * x, x > 3 ? 31 : 30, 11, Voxels.plain(0xFF1E0E10));
-            }
-            bal.bar(side * 6, 32, 2, side * 13, 36, 1, 2.8f, 2.4f, horn).bar(side * 13, 36, 1, side * 16, 43, 3, 2.4f, 1.5f, horn).bar(side * 16, 43, 3, side * 13, 50, 6, 1.5f, 0.5f, horn);
-        }
-        bal.done();
+        bal.add(Textures.head(Textures.BAL, 2), 0, 29, 3).done();
     }
 
     @Override

@@ -29,23 +29,11 @@ final class GoldenEggScene extends Film {
     private static final int GOLD = 0xFFF2B52C;
     private static final int EYE = 0xFF38F0B0;
 
-    private final Voxels egg = new Voxels();
+    private final Voxels egg = Textures.egg();
     private final Voxels coin = new Voxels();
     private final Voxels baby = new Voxels();
 
     GoldenEggScene() {
-        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) for (int y = -15; y <= 16; y++) {
-            // Narrower at the top.
-            float wide = 11.6f * (y > 0 ? 1 - 0.012f * y : 1);
-            float high = y > 0 ? 16.4f : 14.6f;
-            float far = (x * x + z * z) / (wide * wide) + y * y / (high * high);
-            if (far > 1 || far < 0.66f) continue;
-            float angle = (float) Math.atan2(z, x);
-            // Bands that go around it in a zigzag.
-            int band = Math.floorMod(Math.round(y + 2.2f * (float) Math.asin(sin(angle * 6))), 9);
-            egg.put(x, y, z, far < 0.8f ? 0xFFFFE9A0 : bright(band < 2 ? 0xFFA8640C : band == 5 ? 0xFFFFF3C0 : GOLD, 0.92f + 0.12f * hash(z, x, y)));
-        }
-        egg.done();
         coin.picture(1, java.util.Map.of('g', GOLD, 'd', 0xFFB87A14, 'l', 0xFFFFEFA0), ".ggg.", "gldlg", "gdgdg", "gldlg", ".ggg.").done();
 
         Voxels.Paint skin = (x, y, z) -> bright(0xFFFFDF80, 0.88f + 0.16f * hash(y, x, z));
@@ -195,6 +183,7 @@ final class GoldenEggScene extends Film {
             y = Math.max(-1, y + 8 * late * hash(i, 3, 33) - 70 * late * late);
             half *= 1 - smooth(late, 0.45f, 0.85f);
             glow = 0.25f;
+            colour = blend(colour, GOLD, late * 5);
         });
         stage.still();
         float light = Math.max(cracked * 0.35f * (1 - smooth(t, HATCH, HATCH + 0.5f)), 0.3f * open);

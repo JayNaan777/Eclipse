@@ -28,13 +28,12 @@ final class VoidCoreScene extends WormholeFilm {
     private static final int GRAINS = 1900;
 
     private final Voxels pickaxe = new Voxels();
-    private final Voxels hole = new Voxels();
+    private final Voxels hole = Textures.flat(Textures.game("item/heart_of_the_sea"), 2);
     private final Voxels[] spikes = new Voxels[9];
 
     VoidCoreScene() {
         pickaxe.picture(2, Map.of('d', 0xFF35E0D0, 'l', 0xFFB4FFF4, 'k', 0xFF138F88, 's', 0xFF7A5230, 'b', 0xFF553618),
             "...lldd......", ".....lddd....", "........ddd..", ".........dsd.", "........ssdd.", ".......sb.ddl", "......sb...dl", ".....sb....dl", "....sb.....dd", "...sb......kd", "..sb........k", ".sb..........", "sb...........").done();
-        hole.ball(0, 0, 0, 8.4f, 8.4f, 8.4f, Voxels.plain(0xFF010004)).done();
         for (int i = 0; i < spikes.length; i++) {
             float tall = 9 + 15 * hash(i, 1, 90);
             float lean = 5 * (hash(i, 2, 90) - 0.5f);
@@ -237,7 +236,7 @@ final class VoidCoreScene extends WormholeFilm {
         stage.line(stage.light, 0, -30, 0, 0, 110, 0, wide * 0.5f, wide * 0.8f, alpha(0xFFE8FCFF, 0.9f * share), alpha(CYAN, 0.5f * share));
     }
 
-    /** Black, with a disc of glowing dust. Its light bends over the top, as around a real one. */
+    /** The core, with a disc of glowing dust. Its light bends over the top, as around a black hole. */
     private void hole(Stage stage, float t) {
         if (t < RISE || t > SHUT) return;
         float came = pop(t, RISE, RISE + 0.7f);
@@ -249,8 +248,9 @@ final class VoidCoreScene extends WormholeFilm {
         stage.glow(stage.lightBehind, 0, py, -2, 22 * size, alpha(0xFF7CB8FF, 0.25f + 0.7f * in));
 
         stage.place(0, py, 0, 0, 0, 0, size);
-        show(stage, hole, 0);
-        // Rings that face you, right behind the black.
+        stage.join(0, 0, 0, 0.35f * sin(t * 1.3), 0, 0, 0.72f);
+        show(stage, hole, 0.4f, i -> shimmer(hole.x[i] + hole.y[i], t));
+        // Rings that face you, right behind it.
         stage.place(0, py, -1, 0.05f * sin(t), (float) Math.PI / 2 - 0.15f, 0, size);
         stage.wave(stage.lightBehind, 0, 10.2f, 2.2f, alpha(0xFFFFFFFF, 0.95f * came));
         stage.wave(stage.lightBehind, 0, 12.4f, 3, alpha(CYAN, 0.5f * disc));

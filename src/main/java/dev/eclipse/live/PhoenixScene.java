@@ -118,28 +118,12 @@ final class PhoenixScene extends Film {
                     boolean torso = in(x, y, z, 0, 0, 0, 5.3f, 8, 4.9f) || in(x, y, z, 0, 2.5f, 1.4f, 4.7f, 5, 4.6f);
                     boolean hips = in(x, y, z, 0, -6, -1.2f, 3.6f, 4.6f, 3.4f);
                     boolean neck = y >= 5 && y <= 12 && in(x, 0, z, 0, 0, 0.4f + (y - 5) * 0.16f, 2.7f, 1, 2.9f);
-                    boolean head = in(x, y, z, 0, 14, 1.8f, 4.9f, 4.1f, 4.4f);
-                    if (torso || hips || neck || head) put(cubes, BODY, x, y, z, y >= 11 ? headColour(x, y, z) : bodyColour(x, y, z));
+                    if (torso || hips || neck) put(cubes, BODY, x, y, z, bodyColour(x, y, z));
                 }
             }
         }
-        // Beak, with a hooked tip that hangs down.
-        for (int z = 5; z <= 9; z++) {
-            int wide = z < 8 ? 1 : 0;
-            for (int x = -wide; x <= wide; x++) {
-                put(cubes, BODY, x, 13, z, 0xFFFFE27A);
-                put(cubes, BODY, x, 12, z, 0xFFFFB52E);
-            }
-        }
-        put(cubes, BODY, 0, 11, 9, 0xFFE08A14);
-        put(cubes, BODY, 0, 10, 9, 0xFFB45F0C);
-        // Bright eyes under dark brows that slope to the beak.
-        for (int side = -1; side <= 1; side += 2) {
-            for (int x = 2; x <= 4; x++) {
-                put(cubes, BODY, side * x, 14, x == 4 ? 5 : 6, x == 2 ? 0xFF2A0503 : 0xFFFFF7C8);
-                put(cubes, BODY, side * x, x == 4 ? 16 : 15, x == 4 ? 5 : 6, 0xFF6E0C05);
-            }
-        }
+        Voxels head = Textures.head(Textures.PHOENIX, 1);
+        for (int i = 0; i < head.size; i++) put(cubes, BODY, head.x[i], head.y[i] + 14, head.z[i] + 2, head.colour[i]);
         // Three plumes on the head.
         for (int plume = -1; plume <= 1; plume++) {
             for (float s = 0; s <= 1; s += 0.06f) {
@@ -190,12 +174,6 @@ final class PhoenixScene extends Film {
         boolean edge = Math.floorMod(y, 3) == 0;
         boolean gap = Math.floorMod(x + Math.floorDiv(y, 3), 2) == 0;
         return bright(colour, (edge ? 0.86f : gap ? 1.04f : 0.97f) + 0.06f * (hash(x, y, z) - 0.5f));
-    }
-
-    private static int headColour(int x, int y, int z) {
-        float front = clamp(z / 6f);
-        int colour = blend(0xFFC4260A, 0xFFFF9826, front * 0.75f + clamp((y - 12) / 9f) * 0.2f);
-        return bright(colour, 0.97f + 0.08f * (hash(x, y, z) - 0.5f));
     }
 
     private static float arm(float along) {
