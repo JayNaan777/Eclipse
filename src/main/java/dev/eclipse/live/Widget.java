@@ -93,6 +93,7 @@ enum Widget {
     private static final int SLOT = 18;
     private static final long PING_EVERY = 2000;
     private static long pinged;
+    private static final long STARTED = ManagementFactory.getRuntimeMXBean().getStartTime();
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     static final Prices PRICES = new Prices();
     static final Loot LOOTED = new Loot(item -> PRICES.of(Prices.name(item)));
@@ -123,8 +124,8 @@ enum Widget {
     static final Market MARKET = new Market();
     /** Items whose drops stay out of chat. The drop log has them all the same. */
     static final PhraseList HIDDEN_DROPS = new PhraseList("hidden_drops");
-    static final Sales SALES = new Sales("eclipse-sales.txt", "sales");
     static final Paid PAID = new Paid();
+    static final Sales SALES = new Sales("eclipse-sales.txt", "sales", PAID::won);
     static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
     static final Auctions AUCTIONS = new Auctions();
     static final Bazaar BAZAAR = new Bazaar();
@@ -369,7 +370,7 @@ enum Widget {
     }
 
     private static String session(Minecraft mc) {
-        long minutes = ManagementFactory.getRuntimeMXBean().getUptime() / 60_000;
+        long minutes = (System.currentTimeMillis() - STARTED) / 60_000;
         return "%d:%02d h".formatted(minutes / 60, minutes % 60);
     }
 

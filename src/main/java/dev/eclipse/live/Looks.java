@@ -38,12 +38,28 @@ final class Looks {
     private static final EquipmentSlot[] ARMOUR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     /** The dye is null when its colour stays, and there are no faces when its head does. */
-    private record Look(ItemStack stack, Dyes.Dye dye, List<ResolvableProfile> faces, int ticks) {
+    private static final class Look {
+        private final ItemStack stack;
+        private final Dyes.Dye dye;
+        private final List<ResolvableProfile> faces;
+        private final int ticks;
+        private long moved = -1;
+
+        Look(ItemStack stack, Dyes.Dye dye, List<ResolvableProfile> faces, int ticks) {
+            this.stack = stack;
+            this.dye = dye;
+            this.faces = faces;
+            this.ticks = ticks;
+        }
+
         Look(ItemStack stack, Dyes.Dye dye) {
             this(stack, dye, List.of(), 1);
         }
 
         void move(long tick) {
+            // Asked for in every frame and for every slot.
+            if (tick == moved) return;
+            moved = tick;
             if (dye != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(dye.colour(tick) & 0xFFFFFF));
             if (faces.isEmpty()) return;
             ResolvableProfile face = faces.get((int) (tick / ticks % faces.size()));

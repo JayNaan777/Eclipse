@@ -125,6 +125,8 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 While the wardrobe is open, the hotbar keys (1 to 9) click the button of the armor set in that column.
 
+**Hotbar cooldowns** shades an item on the hotbar until its ability is ready, with the seconds on it.
+
 **Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute, and your potion effects too if you want. **Break reminder** speaks up after an hour of play, or whatever you set. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on.
 
 **Kill times** tells in chat how long a boss took and what your best is. `/eclipse help` lists the commands.
@@ -174,7 +176,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Overprice guard** makes an auction ask for a second click when it costs far more than its item usually does; the item's description then says how many times. Upgrades on the item do not count, so some of those are fair.
 
-**What you paid** remembers what you buy from now on. The item's description then says what you paid last, when, and how much more or less it is worth now, and **Your purchases** in its settings lists everything day by day.
+**What you paid** remembers what you buy from now on. The item's description then says what you paid last, when, and how much more or less it is worth now, and **Your purchases** in its settings lists everything day by day. **Your sales** then adds what you won or lost with each sale.
 
 **Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **Your sales** keeps what you sold, with a total for each day. **What you own** adds up your inventory, storages and sacks, the most valuable first.
 
