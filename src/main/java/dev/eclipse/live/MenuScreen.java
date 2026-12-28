@@ -148,6 +148,8 @@ final class MenuScreen extends Screen {
                 new Option("Drops listed", "tracker.drops", "", "5", new Range(0, 20, 1)),
                 new Option("Hide when idle for", "tracker.quiet", " min", "5", new Range(1, 120, 1)),
                 new Option("Discount on slayer quests", "tracker.discount", "%", "0", new Range(0, 100, 5)),
+                new Option("Past sessions", () -> new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past)),
+                new Option("Drops not counted", () -> new PhraseScreen("Drops not counted", "Items you keep. Clicking one in the tracker puts it here too", Widget.LEFT_OUT)),
                 new Option("More mining items", () -> new PhraseScreen("More mining items", "The whole name of an item that counts as mined", Widget.MINED))),
             tile(Widget.CASINO, "Coins won and lost at it since /casino",
                 new Option("Start over with each /casino", "casino.restart", "", "On", List.of("On", "Off")),
@@ -302,6 +304,8 @@ final class MenuScreen extends Screen {
             new Module(Category.PRICES, "Price history", "Hold Shift over an item", "price_history", true),
             new Module(Category.AUCTIONS, "Cheap offers", "Green frame in the auction house", "bargains", true,
                 new Option("Cheaper by", "bargains.percent", "%", "30", new Range(1, 95, 1))),
+            new Module(Category.AUCTIONS, "Overprice guard", "Asks before you pay far too much", "overprice", false,
+                new Option("Dearer than usual by", "overprice.percent", "%", "100", new Range(10, 1000, 10))),
             new Module(Category.PRICES, "Crafting cost", "What the parts of an item cost", "recipes", true,
                 new Option("Learned recipes", () -> new PhraseScreen("Learned recipes", "Eclipse knows most. Others you open in /recipe show up here", Widget.RECIPES)),
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting", "Items that sell for more than their parts cost, before fees", Widget.RECIPES.paying))),
@@ -622,14 +626,24 @@ final class MenuScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (waiting == null) return super.keyPressed(event);
-        String key = event.isEscape() ? "" : Keys.name(event);
+        take(event.isEscape() ? "" : Keys.name(event));
+        return true;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (waiting == null || !Keys.MOUSE_TOO.contains(waiting.option.key) || Keys.name(event).isEmpty()) return super.mouseClicked(event, doubled);
+        take(Keys.name(event));
+        return true;
+    }
+
+    private void take(String key) {
         if (!key.isEmpty()) {
             Eclipse.CONFIG.set(waiting.option.key, key);
             Eclipse.CONFIG.save();
             waiting.setMessage(Choice.label(waiting.option));
         }
         waiting = null;
-        return true;
     }
 
     /** Takes over a number that is still being typed, and saves what the sliders have set. */

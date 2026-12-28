@@ -127,7 +127,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it. Lines show what belongs together.
 
-**Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Crypt Caches, Zealots and mining bring you, minus quest fees, eyes, goop and what the caches would have sold for. It shows the session or all time, at bazaar, auction or NPC prices. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. Loot that goes into a sack without a message is counted when you open the sack before and after.
+**Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Crypt Caches, Zealots and mining bring you, minus quest fees, eyes, goop and what the caches would have sold for. It shows the session or all time, at bazaar, auction or NPC prices. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. Click a drop to leave it out of the profit, for what you keep. **Past sessions** keeps the last 200, each ends when you reset it or close the game. Loot that goes into a sack without a message is counted when you open the sack before and after.
 
 **Huff N' Puff** is a tile that starts with `/casino`: it keeps your purse from then, takes off the price on the spin button for each spin and adds what chat says you won. **Hidden commands** keeps commands of the server out of the suggestions. **Auto sprint** holds the sprint key for you. **Scythe pause** holds back clicks with a Frozen or Glacial Scythe that come before it can shoot again.
 
@@ -139,7 +139,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **AFK games** adds ten games beside the menu of `/afk`: Block Miner, Dungeon Run, Flappy Phantom, Slots, Blackjack, Poker, Roulette, Higher or Lower, Creeper Mines and Rocket. They are played for chips that exist only in Eclipse. Esc goes back to the list.
 
-**Command keys** give a key a command: type the command, click the button on its right and press the key. Escape keeps the old key. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `/pc {pos}`.
+**Command keys** give a key a command: type the command, click the button on its right and press the key or an extra mouse button. Escape keeps the old key. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `/pc {pos}`.
 
 **Drop scenes** plays a short film for the rarest drops. Each one has its own: ash becomes a phoenix and falls apart into ash again, a scythe blade breaks out of the Atoned Horror's axe while you fight, a Scatha runs into a lasso, end crystals bring a dragon back to life. You can play every film from the menu at any time.
 
@@ -165,6 +165,8 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 **Stack price** warns in red when the buyers of the bazaar do not want a whole stack for the best price. **Price movers** lists what rose or fell since the last day you played.
 
 **DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer, before fees. **Deal alert**, once you switch it on, tells you when such an auction is new and saves enough coins. **Auction deals** lists what is much cheaper than it usually sells for. Items with upgrades and pets are left out of the auction prices, because they cost something else.
+
+**Overprice guard** makes an auction ask for a second click when it costs far more than its item usually does; the item's description then says how many times. Upgrades on the item do not count, so some of those are fair.
 
 **Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **Your sales** keeps what you sold, with a total for each day. **What you own** adds up your inventory, storages and sacks, the most valuable first.
 

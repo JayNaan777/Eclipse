@@ -1,6 +1,5 @@
 package dev.eclipse.live;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,7 +21,7 @@ final class CommandKeys implements TextList {
     // shortcut: looks once per tick, so a tap shorter than a twentieth of a second can be missed
     void tick(Minecraft mc) {
         for (Bind bind : binds) {
-            if (!InputConstants.isKeyDown(mc.getWindow(), bind.key)) held.remove(bind.key);
+            if (!Keys.isDown(mc, bind.key)) held.remove(bind.key);
             // Marked as held in menus too, so typing there never sends anything afterwards.
             else if (held.add(bind.key) && mc.screen == null && mc.player != null) mc.player.connection.sendCommand(bind.command);
         }

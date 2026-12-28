@@ -1,6 +1,5 @@
 package dev.eclipse.live;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +25,7 @@ final class PetKeys {
     void tick(Minecraft mc) {
         long now = System.nanoTime() / 1_000_000;
         for (var bind : keys.pairs().entrySet()) {
-            if (!InputConstants.isKeyDown(mc.getWindow(), Keys.code(bind.getKey()))) held.remove(bind.getKey());
+            if (!Keys.isDown(mc, Keys.code(bind.getKey()))) held.remove(bind.getKey());
             // Marked as held in menus too, so typing there never does anything afterwards.
             else if (held.add(bind.getKey()) && mc.screen == null && mc.player != null) {
                 wanted = bind.getValue();
