@@ -8,15 +8,6 @@ import org.junit.jupiter.api.Test;
 
 final class HudKeysTest {
     @Test
-    void compassTurnsTheShortWay() {
-        assertEquals(0, HudKeys.away(180, -180));
-        assertEquals(-10, HudKeys.away(0, 10));
-        assertEquals(20, HudKeys.away(0, 340));
-        assertEquals(45, HudKeys.away(315, -90));
-        assertEquals(-45, HudKeys.away(270, 1035));
-    }
-
-    @Test
     void savesUp() {
         Profit saved = new Profit();
         assertEquals("-", saved.towards(1e8, 0));

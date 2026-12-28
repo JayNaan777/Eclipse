@@ -226,7 +226,6 @@ final class MenuScreen extends Screen {
             tile(Group.CHARACTER_TILES, Widget.MAGIC_FIND, "From the text above the hotbar"),
             tile(Group.GAME_TILES, Widget.CPS, "Your clicks per second"),
             tile(Group.GAME_TILES, Widget.KEYS, "Keys and buttons you hold"),
-            tile(Group.GAME_TILES, Widget.COMPASS, "Which way you look"),
             tile(Group.CHARACTER_TILES, Widget.SKILL, "Progress, XP per hour, time to level"),
             tile(Group.BOSS_TILES, Widget.DRAGON, "Eyes placed, and which dragon came",
                 new Option("Who placed the eyes", "hud.dragon.who", "", "On", List.of("On", "Off"))),
