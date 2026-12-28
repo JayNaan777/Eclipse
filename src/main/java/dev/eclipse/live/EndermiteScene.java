@@ -48,10 +48,7 @@ final class EndermiteScene extends Film {
             for (int x = -12; x <= 12; x++) for (int z = -6; z <= 6; z++) for (int y = -9; y < 0; y++) part.take(x, y, z);
             if (i > 0 && i < 5) for (int spike = -1; spike <= 1; spike++) part.bar(spike * 3.6f, size[1] * 1.35f - Math.abs(spike), 0, spike * 5, size[1] * 1.35f + 4 - Math.abs(spike), -2, 1, 0.5f, (x, y, z) -> GLOW);
             if (i > 0 && i < 5) for (int side = -1; side <= 1; side += 2) part.bar(side * size[0] * 0.85f, 2, 0, side * (size[0] + 3.5f), 0, 1, 0.9f, 0.5f, Voxels.plain(0xFF241733));
-            if (i == 0) {
-                for (int side = -1; side <= 1; side += 2) part.ball(side * 3, 4.5f, 4.2f, 1.5f, 1.4f, 1.3f, (x, y, z) -> GLOW).bar(side * 2, 1, 4, side * 1.2f, 0, 8, 1, 0.5f, Voxels.plain(0xFFD8C8E8)).bar(side * 2.5f, 7, 1, side * 6, 13, 5, 0.7f, 0.5f, Voxels.plain(0xFF7A55A0));
-            }
-            parts[i] = part.done();
+            parts[i] = i == 0 ? new Voxels().add(Textures.head(Textures.ENDERMITE, 1), 0, 4, 1).done() : part.done();
         }
     }
 

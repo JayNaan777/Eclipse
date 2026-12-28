@@ -21,7 +21,7 @@ final class ObsidianGolemScene extends Film {
     private static final float OUT = 9;
     private static final float END = 11.2f;
     private static final float UNIT = 7;
-    private static final int EYES = 0xFFD070FF;
+    private static final int LIGHT = 0xFF7CF4E0;
 
     /** Where each block stands, in blocks, with its size: legs, hips, chest, shoulders, arms and head. */
     private static final float[][] BLOCKS = {{-1.05f, 0.5f, 0.2f, 1.1f}, {1.05f, 0.5f, 0.2f, 1.1f}, {-1, 1.5f, 0, 1}, {1, 1.5f, 0, 1}, {-0.5f, 2.4f, 0, 1}, {0.5f, 2.4f, 0, 1},
@@ -30,18 +30,15 @@ final class ObsidianGolemScene extends Film {
     private static final int HEAD = BLOCKS.length - 1;
 
     private final Voxels block = new Voxels();
-    private final Voxels head = new Voxels();
+    private final Voxels head = Textures.head(Textures.OBSIDIAN_GOLEM, 1);
 
     ObsidianGolemScene() {
         Voxels.Paint stone = (x, y, z) -> {
             int edges = (Math.abs(x) == 3 ? 1 : 0) + (Math.abs(y) == 3 ? 1 : 0) + (Math.abs(z) == 3 ? 1 : 0);
             float vein = noise(x * 0.42f + 33, y * 0.42f + 33, z * 0.42f + 33);
-            return bright(vein > 0.66f ? 0xFF5E3C96 : edges > 1 ? 0xFF3D2C58 : 0xFF1C1429, 0.8f + 0.45f * hash(x, y, z));
+            return bright(vein > 0.66f ? 0xFF2F8F8A : edges > 1 ? 0xFF3D2C58 : 0xFF1C1429, 0.8f + 0.45f * hash(x, y, z));
         };
         block.box(-3, -3, -3, 3, 3, 3, stone).done();
-        head.box(-3, -3, -3, 3, 3, 3, stone);
-        for (int side = -1; side <= 1; side += 2) head.box(side * 2, 0, 3, side * 2, 1, 3, (x, y, z) -> EYES).put(side, 0, 3, EYES).box(side * 3, 2, 4, side, 2, 4, stone);
-        head.box(-2, -2, 3, 2, -2, 3, (x, y, z) -> x % 2 == 0 ? EYES : 0xFF0A0612).done();
     }
 
     private static float lands(int i) {
@@ -122,17 +119,17 @@ final class ObsidianGolemScene extends Film {
         stage.place(bx, by, bz, i == HEAD ? 0.18f * sin(t * 1.1) * awake : 0, pitch, roll, size);
         float flash = kick(t, AWAKE, 4) + 0.6f * kick(t, SLAM, 4);
         show(stage, i == HEAD ? head : block, 0.12f, cube -> {
-            int raw = colour;
-            if (raw == EYES) {
-                glow = 1;
-                colour = blend(0xFF120A1C, blend(EYES, 0xFFFFFFFF, clamp(flash) * 0.8f + 0.15f * sin(t * 6)), awake);
-            } else if ((raw & 255) > 100) {
+            if (i == HEAD) {
+                // Dark until it wakes up.
+                glow = 0.5f * awake;
+                colour = blend(bright(colour, 0.3f), blend(colour, 0xFFFFFFFF, 0.5f * clamp(flash)), awake);
+            } else if ((colour & 255) > 90) {
                 glow = awake;
-                colour = blend(raw, 0xFFC080FF, awake * (0.35f + 0.25f * sin(t * 4 - place[1] + cube) + 0.4f * clamp(flash)));
+                colour = blend(colour, LIGHT, awake * (0.35f + 0.25f * sin(t * 4 - place[1] + cube) + 0.4f * clamp(flash)));
             }
         });
         stage.still();
-        if (i == HEAD && awake > 0) stage.glow(stage.light, bx, by, bz + 6, 12, alpha(EYES, (0.25f + 0.5f * clamp(flash)) * awake));
+        if (i == HEAD && awake > 0) stage.glow(stage.light, bx, by, bz + 6, 12, alpha(LIGHT, (0.12f + 0.5f * clamp(flash)) * awake));
     }
 
     @Override

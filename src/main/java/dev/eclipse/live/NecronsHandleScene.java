@@ -24,7 +24,7 @@ final class NecronsHandleScene extends Film {
     private static final int VIOLET = 0xFFB36BFF;
 
     private final Voxels slime = new Voxels();
-    private final Voxels handle = new Voxels();
+    private final Voxels handle = Textures.flat(Textures.game("item/stick"), 2);
     private final Voxels blade = new Voxels();
 
     NecronsHandleScene() {
@@ -47,16 +47,6 @@ final class NecronsHandleScene extends Film {
         }
         slime.done();
 
-        Voxels.Paint gold = Voxels.plain(0xFFE0A93A);
-        handle.ball(0, -15, 0, 3.2f, 3.2f, 3.2f, gold).ball(0, -15, 2, 1.6f, 1.6f, 1.8f, Voxels.plain(0xFFB36BFF));
-        handle.bar(0, -12, 0, 0, 6, 0, 1.9f, 1.9f, (x, y, z) -> bright(Math.floorMod(y + x, 4) < 2 ? 0xFF2B2438 : 0xFF6A4AA0, 0.9f + 0.2f * hash(x, y, z)));
-        for (int side = -1; side <= 1; side += 2) {
-            handle.bar(0, 8, 0, side * 8, 10, 0, 2.3f, 1.8f, Voxels.plain(0xFF3A3346)).bar(side * 8, 10, 0, side * 12, 15, 0, 1.8f, 0.6f, gold);
-        }
-        handle.ball(0, 8.5f, 1, 3.2f, 3.2f, 2.8f, gold).ball(0, 8.5f, 2.6f, 2, 2, 1.8f, Voxels.plain(0xFFD48BFF));
-        // The blade is broken off.
-        for (int x = -2; x <= 2; x++) handle.box(x, 11, -1, x, 13 + Math.round(3 * hash(x, 3, 3)), 1, Voxels.plain(0xFF8E8AA0));
-        handle.done();
         for (int y = 13; y <= 37; y++) {
             int wide = y > 33 ? 37 - y : 3;
             for (int x = -wide; x <= wide; x++) blade.put(x, y, 0, Math.abs(x) == wide ? 0xFFF3E6FF : x == 0 ? 0xFF7A3FE0 : 0xFFB98CFF);
@@ -151,17 +141,16 @@ final class NecronsHandleScene extends Film {
         stage.glow(stage.lightBehind, 0, HIGH, -10, 46, alpha(0xFF6A25D8, (0.5f * awake + 0.3f * hit) * (1 - gone)));
         stage.rays(0, HIGH, -10, 66 * awake * (1 - gone), t * 0.16f, alpha(VIOLET, 0.22f));
         stage.place(0, cy, 0, t * 1.1f, 0, 0.12f * sin(t * 0.9), mix(0.5f, 0.98f, pop(t, BURST, BURST + 0.6f)));
+        // The picture lies across. Here it stands up.
+        stage.join(0, 0, 0, 0, 0, (float) Math.PI / 4, 1);
         show(stage, handle, 0.2f + 0.5f * flare, i -> {
-            boolean gem = (colour & 255) > 230 && (colour >> 16 & 255) < 230;
-            if (gem) {
-                glow = 1;
-                colour = blend(0xFF4A2A70, blend(VIOLET, 0xFFFFFFFF, 0.4f + 0.4f * sin(t * 5)), awake);
-            }
+            shimmer(handle.x[i] + handle.y[i], t);
             colour = blend(colour, 0xFFFFFFFF, 0.7f * flare);
         });
         // For a moment you see the sword it could become.
         float ghost = smooth(t, strike(2), strike(2) + 0.35f) * (1 - smooth(t, OUT - 0.5f, OUT + 0.2f));
         if (ghost > 0) {
+            stage.join(0, 0, 0, 0, 0, (float) -Math.PI / 4, 1);
             show(stage, blade, 1, i -> {
                 float run = 0.5f + 0.5f * sin(blade.y[i] * 0.35f - t * 7);
                 float there = clamp(ghost * 30 - (blade.y[i] - 13));

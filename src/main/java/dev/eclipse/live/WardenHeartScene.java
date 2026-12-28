@@ -25,7 +25,7 @@ final class WardenHeartScene extends HorrorFilm {
     /** How far under the axe's middle the heart hangs on its edge. */
     private static final float UNDER = -14.5f;
 
-    private final Voxels heart = new Voxels();
+    private final Voxels heart = Textures.head(Textures.WARDEN_HEART, 2);
 
     // Where the axe is.
     private float axeX;
@@ -33,28 +33,6 @@ final class WardenHeartScene extends HorrorFilm {
     private float axeZ;
     private float axePitch;
     private float axeRoll;
-
-    WardenHeartScene() {
-        for (int x = -12; x <= 12; x++) {
-            for (int y = -12; y <= 13; y++) {
-                for (int z = -8; z <= 8; z++) {
-                    float a = x / 9.6f;
-                    float b = (y + 1) / 9.6f;
-                    float c = z / 8.6f;
-                    float round = a * a + 2.25f * c * c + b * b - 1;
-                    if (round * round * round - (a * a + 0.1125f * c * c) * b * b * b <= 0) heart.put(x, y, z, flesh(x, y, z));
-                }
-            }
-        }
-        heart.bar(2.5f, 7, 0, 3.5f, 13, 0, 2.2f, 1.7f, Voxels.plain(0xFFB4303A)).bar(3.5f, 13, 0, 8, 14.5f, 0, 1.7f, 1.4f, Voxels.plain(0xFFB4303A));
-        heart.bar(-3.5f, 7, -1, -5, 13, -1, 1.7f, 1.3f, Voxels.plain(0xFF5A3A78)).done();
-    }
-
-    private static int flesh(int x, int y, int z) {
-        float vein = Math.abs(noise(x * 0.21f + 9, y * 0.21f + 9, z * 0.21f + 9) - 0.5f);
-        int red = blend(0xFF6E0E1C, 0xFFD2303C, clamp(0.45f + y * 0.03f + z * 0.05f - x * 0.02f));
-        return vein < 0.035f ? 0xFFFFC24A : bright(red, vein < 0.07f ? 0.75f : 0.94f + 0.12f * hash(x, y, z));
-    }
 
     /** Two thumps, once a second. */
     private static float thump(float t) {
@@ -146,16 +124,13 @@ final class WardenHeartScene extends HorrorFilm {
             if (yourAxe.y[i] < -9.5f + 4.5f * hash(yourAxe.x[i], 1, 1)) colour = blend(colour, BLOOD, 0.85f * red);
         });
         if (t > PULL) {
-            stage.join(0, UNDER, 0, 0.5f + 0.35f * sin(t * 0.9), 0, -axeRoll, 0.62f * mix(0.45f, 1, out) * (1 + 0.1f * beat));
+            stage.join(0, UNDER, 0, 0.5f + 0.35f * sin(t * 0.9), 0, -axeRoll, 0.78f * mix(0.45f, 1, out) * (1 + 0.1f * beat));
             show(stage, heart, 0.22f + 0.3f * beat, i -> {
-                if ((colour >> 8 & 255) > 120) {
-                    colour = blend(0xFF8A2A22, 0xFFFFE08A, clamp(beat));
-                    glow = 0.8f;
-                }
+                colour = blend(colour, 0xFFFF8A70, 0.25f * clamp(beat));
                 // Split where the edge is in it.
-                if (heart.y[i] > 3 && Math.abs(heart.z[i]) < 2) colour = 0xFF3A0410;
-                if (heart.y[i] < -6 + 5 * hash(heart.x[i], 2, heart.z[i])) colour = blend(colour, BLOOD, 0.6f);
-                float gone = t - OUT - 0.2f - 0.75f * (1 - (heart.y[i] + 13) / 28f) - 0.25f * hash(i, 3, 3);
+                if (heart.y[i] > 5 && Math.abs(heart.z[i]) < 2) colour = 0xFF3A0410;
+                if (heart.y[i] < -9 + 5 * hash(heart.x[i], 2, heart.z[i])) colour = blend(colour, BLOOD, 0.6f);
+                float gone = t - OUT - 0.2f - 0.75f * (1 - (heart.y[i] + 9) / 18f) - 0.25f * hash(i, 3, 3);
                 if (gone <= 0) return;
                 faces = Stage.ALL;
                 x += cos(i) * 22 * hash(i, 2, 3) * gone;

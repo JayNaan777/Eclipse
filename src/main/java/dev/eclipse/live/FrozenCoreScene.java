@@ -31,7 +31,7 @@ final class FrozenCoreScene extends Film {
     private final Voxels altar = new Voxels();
     private final Voxels[] armour = new Voxels[4];
     private final Voxels spike = new Voxels();
-    private final Voxels core = new Voxels();
+    private final Voxels core = Textures.flat(Textures.picture(Textures.FROZEN_CORE), 2);
     private final Voxels seed = new Voxels();
 
     FrozenCoreScene() {
@@ -55,20 +55,6 @@ final class FrozenCoreScene extends Film {
             for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (Math.abs(x) + Math.abs(z) <= wide * 1.3f) spike.put(x, y, z, bright(blend(0xFF5AA8E0, 0xFFE8FAFF, clamp(y / 20f + 0.25f * hash(x, y, z))), 0.9f + 0.16f * hash(z, y, x)));
         }
         spike.done();
-        // A cut stone of ice, with a small bright one in it.
-        for (int x = -10; x <= 10; x++) for (int y = -12; y <= 12; y++) for (int z = -10; z <= 10; z++) {
-            float ax = Math.abs(x);
-            float ay = Math.abs(y);
-            float az = Math.abs(z);
-            if (ax > 8 || az > 8 || ay > 10 || ax + az > 11.5f || ax + ay > 13.5f || az + ay > 13.5f) continue;
-            // Where two of its sides meet.
-            int sides = 0;
-            for (float left : new float[] {8 - ax, 8 - az, 10 - ay, 11.5f - ax - az, 13.5f - ax - ay, 13.5f - az - ay}) if (left < 1) sides++;
-            boolean edge = sides > 1;
-            float vein = Math.abs(noise(x * 0.22f + 60, y * 0.22f + 60, z * 0.22f + 60) - 0.5f);
-            core.put(x, y, z, edge ? 0xFFE8FAFF : vein < 0.03f ? 0xFFFFFFFF : bright(blend(0xFF1E78D0, 0xFF6AC4FF, noise(x * 0.2f, y * 0.2f, z * 0.2f)), 0.92f + 0.14f * hash(x, y, z)));
-        }
-        core.done();
         seed.ball(0, 0, 0, 4.4f, 5.4f, 4.4f, Voxels.plain(0xFFFFFFFF)).done();
     }
 
@@ -220,22 +206,21 @@ final class FrozenCoreScene extends Film {
         if (since < 0) {
             stage.glow(stage.lightBehind, 0, py, 0, 26 * up, alpha(0xFFB8ECFF, 0.4f + 0.25f * beat));
             stage.place(0, py, 0, -turn * 1.5f, 0.3f, 0, mix(0.6f, 1.1f, up) * (1 + 0.05f * beat));
-            show(stage, seed, 1, i -> colour = blend(0xFFD8F4FF, 0xFFFFFFFF, beat));
+            if (t < CORE) show(stage, seed, 1, i -> colour = blend(0xFFD8F4FF, 0xFFFFFFFF, beat));
         }
         float ice = smooth(t, CORE - 0.35f, CORE + 0.05f);
         if (ice > 0 && since < 1.6f) {
             float cracks = 0.045f * smooth(t, OUT, BREAK);
-            stage.place(0, py, 0, turn, 0.12f, 0, 1.08f);
+            stage.place(0, py, 0, 0.7f * sin(turn), 0.05f, 0, 1.08f);
             show(stage, core, 0.3f, i -> {
-                boolean edge = colour == 0xFFE8FAFF || colour == 0xFFFFFFFF;
                 float line = Math.abs(noise(core.x[i] * 0.17f + 90, core.y[i] * 0.17f + 90, core.z[i] * 0.17f + 90) - 0.5f);
                 float run = clamp(1 - Math.abs(core.x[i] + core.y[i] - ((t * 24) % 70 - 30)) / 3);
                 boolean crack = line < cracks;
-                colour = alpha(blend(colour, 0xFFFFFFFF, crack ? 1 : run * 0.75f), edge || crack ? 1 : 0.62f + 0.3f * run);
-                glow = crack ? 1 : 0.3f + 0.5f * run + (edge ? 0.2f : 0);
+                colour = blend(colour, 0xFFFFFFFF, crack ? 1 : run * 0.75f);
+                glow = crack ? 1 : 0.35f + 0.5f * run;
                 if (since <= 0) {
                     // Frost grows over it from the bottom to the top.
-                    half *= smooth(ice * 26 - core.y[i] - 13, 0, 2);
+                    half *= smooth(ice * 34 - core.y[i] - 17, 0, 2);
                     return;
                 }
                 int piece = Math.floorDiv(core.x[i] + 40, 5) * 31 + Math.floorDiv(core.y[i] + 40, 5) * 7 + Math.floorDiv(core.z[i] + 40, 5);

@@ -24,7 +24,6 @@ final class EnderDragonScene extends Film {
     private static final float END = 11.8f;
     private static final float HIGH = 24;
     private static final int VIOLET = 0xFFD070FF;
-    private static final int EYE = 0xFFF0A0FF;
     private static final float[][] PILLARS = {{-46, -22, 23}, {46, -22, 27}, {-29, -46, 38}, {29, -46, 34}};
 
     private final Voxels[] pillars = new Voxels[PILLARS.length];
@@ -32,7 +31,6 @@ final class EnderDragonScene extends Film {
     private final Voxels body = new Voxels();
     private final Voxels link = new Voxels();
     private final Voxels head = new Voxels();
-    private final Voxels jaw = new Voxels();
     private final Voxels wing = new Voxels();
 
     EnderDragonScene() {
@@ -56,14 +54,9 @@ final class EnderDragonScene extends Film {
         }
         body.done();
         link.box(-2, -2, -2, 2, 2, 2, skin).box(0, 3, -1, 0, 4, 0, spike).done();
-        head.box(-4, -3, -4, 4, 4, 3, skin).box(-3, -1, 4, 3, 1, 10, skin).box(-3, 2, 8, -2, 2, 9, spike).box(2, 2, 8, 3, 2, 9, spike);
-        for (int side = -1; side <= 1; side += 2) {
-            head.bar(side * 3, 5, -2, side * 4, 9, -7, 1, 0.6f, spike);
-            head.box(Math.min(side * 4, side * 2), 1, 4, Math.max(side * 4, side * 2), 2, 4, (x, y, z) -> EYE).put(side * 4, 1, 3, EYE).put(side * 4, 2, 3, EYE);
-        }
-        for (int z = 5; z <= 10; z += 2) head.put(-3, -2, z, 0xFFE8E4EC).put(3, -2, z, 0xFFE8E4EC);
+        head.add(Textures.head(Textures.ENDER_DRAGON, 1), 0, 1, 2);
+        for (int side = -1; side <= 1; side += 2) head.bar(side * 3, 6, -1, side * 4, 10, -6, 1, 0.6f, spike);
         head.done();
-        jaw.box(-3, -1, 0, 3, 0, 9, skin).done();
         // Three long bones with skin between them; the edge at the back is cut in arcs.
         for (int x = 0; x <= 33; x++) {
             float across = x / 33f;
@@ -190,22 +183,14 @@ final class EnderDragonScene extends Film {
             });
         }
         float nod = 0.5f * sin(t * 2.2 - 2.7);
-        show(stage, head, 0.08f, i -> {
-            boolean eye = colour == EYE;
-            down(6, 24, nod);
-            if (eye) {
-                glow = 1;
-                colour = blend(VIOLET, 0xFFFFFFFF, 0.35f + 0.65f * roaring);
+        show(stage, head, 0.12f, i -> {
+            // Its mouth is full of light.
+            if ((colour >> 16 & 255) > 150) {
+                glow = 0.8f;
+                colour = blend(colour, 0xFFFFFFFF, 0.5f * roaring);
             }
-            life(i, 4, t);
-        });
-        float open = 0.12f + 0.6f * roaring + 0.06f * sin(t * 2);
-        show(stage, jaw, 0.08f, i -> {
-            float deep = z;
-            z = 4 + deep * cos(open);
-            y = y - 2 - deep * sin(open);
             down(6, 24, nod);
-            life(i, 5, t);
+            life(i, 4, t);
         });
         stage.still();
     }

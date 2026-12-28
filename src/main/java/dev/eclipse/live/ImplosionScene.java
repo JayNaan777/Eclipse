@@ -24,7 +24,6 @@ final class ImplosionScene extends Film {
     private static final float GONE = 9.95f;
     private static final float END = 11;
     private static final float HIGH = 25;
-    private static final int INK = 0xFF3A1450;
     private static final int SHINE = 0xFFFF9CF0;
     private static final int SLIME = 0xFF6FCB4A;
     private static final int WIDE = 15;
@@ -34,20 +33,7 @@ final class ImplosionScene extends Film {
     private final Voxels king = new Voxels();
     private final Voxels crown = new Voxels();
     private final Voxels goo = new Voxels();
-    private final Voxels scroll = scroll(0xFFE9D9B0, INK, 0xFF5A3A78,
-        "#.....#.....#",
-        ".#....#....#.",
-        "..#...#...#..",
-        "...#.....#...",
-        ".....###.....",
-        "....#...#....",
-        "###.#.#.#.###",
-        "....#...#....",
-        ".....###.....",
-        "...#.....#...",
-        "..#...#...#..",
-        ".#....#....#.",
-        "#.....#.....#");
+    private final Voxels scroll = scroll();
 
     ImplosionScene() {
         for (int x = -WIDE; x <= WIDE; x++) for (int y = 0; y <= TALL; y++) for (int z = -WIDE; z <= WIDE; z++) {
@@ -139,7 +125,7 @@ final class ImplosionScene extends Film {
         // The scroll inside, which pulls more and more.
         stage.glow(stage.lightBehind, 0, heart, 0, 26 + 14 * grip, alpha(0xFFB060FF, 0.35f + 0.5f * grip));
         stage.place(0, heart + sin(t * 2) * (1 - grip), 0, 0.35f * sin(t * 1.4) + grip * grip * 9, 0.1f * sin(t * 1.7), 0.14f * sin(t * 1.2), 0.62f * (1 - 0.3f * grip));
-        unroll(stage, scroll, t, 1, 0.4f + 0.6f * grip, INK, SHINE);
+        unroll(stage, scroll, t, 1, 0.4f + 0.6f * grip, SHINE);
         stage.place(0, up, 0, 0.16f * sin(t * 1.1) - 0.1f, 0, 0, size);
         float grey = smooth(t, 0.1f, 0.4f);
         show(stage, king, 0.16f, i -> {
@@ -216,7 +202,7 @@ final class ImplosionScene extends Film {
         // It gets smaller and turns faster while it goes.
         float jolt = kick(t, BOOM, 3);
         stage.place(0, HIGH + sin(t * 1.9) * 0.7f * near, 0, 0.3f * sin(t * 0.9) + gone * 7 + jolt * 2, gone * 2, 0.05f * sin(t * 1.3) + gone * 9, mix(0.45f, 1.1f, pop(t, BOOM, BOOM + 0.5f)) * (1 - 0.96f * gone));
-        unroll(stage, scroll, t, 1, 1, INK, SHINE);
+        unroll(stage, scroll, t, 1, 1, SHINE);
         float slide = t - BOOM;
         show(stage, goo, 0.25f, i -> {
             // The slime runs down slowly, and slower on the way.

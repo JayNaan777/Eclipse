@@ -6,7 +6,6 @@ import static dev.eclipse.live.Stage.bright;
 import static dev.eclipse.live.Stage.clamp;
 import static dev.eclipse.live.Stage.hash;
 import static dev.eclipse.live.Stage.mix;
-import static dev.eclipse.live.Stage.noise;
 import static dev.eclipse.live.Stage.smooth;
 
 import java.util.List;
@@ -31,7 +30,7 @@ final class JudgementCoreScene extends Film {
     private final Voxels pan = new Voxels();
     private final Voxels heart = new Voxels();
     private final Voxels feather = new Voxels();
-    private final Voxels core = new Voxels();
+    private final Voxels core = Textures.head(Textures.JUDGEMENT_CORE, 2);
     private final Voxels[] rings = {new Voxels(), new Voxels(), new Voxels()};
 
     JudgementCoreScene() {
@@ -49,10 +48,6 @@ final class JudgementCoreScene extends Film {
         feather.bar(-3, -4, 0, 3, 5, 0, 0.5f, 0.5f, Voxels.plain(0xFFD9C8F0));
         for (int i = 0; i < 9; i++) feather.bar(-2 + i * 0.6f, -2 + i * 0.85f, 0, -5 + i * 0.75f, 1 + i * 0.7f, 0, 0.6f, 0.5f, Voxels.plain(0xFFFFFFFF)).bar(-2 + i * 0.6f, -2 + i * 0.85f, 0, 1 + i * 0.55f, -2.5f + i * 0.9f, 0, 0.6f, 0.5f, Voxels.plain(0xFFE4DCF4));
         feather.done();
-        core.ball(0, 0, 0, 8.4f, 8.4f, 8.4f, (x, y, z) -> {
-            float vein = Math.abs(noise(x * 0.24f + 40, y * 0.24f + 40, z * 0.24f + 40) - 0.5f);
-            return vein < 0.045f ? 0xFFFFFFFF : bright(blend(0xFF3A1470, 0xFF7A3AD0, noise(x * 0.4f + 9, y * 0.4f + 9, z * 0.4f + 9)), 0.8f + 0.35f * hash(x, y, z));
-        }).done();
         for (int ring = 0; ring < 3; ring++) {
             float wide = 13.5f + ring * 4;
             int count = (int) (wide * 7);
@@ -155,11 +150,12 @@ final class JudgementCoreScene extends Film {
         float beat = kick((t * 1.1f) % 1, 0, 5);
         float py = HIGH + sin(t * 1.7) * 0.7f * (1 - close);
         stage.glow(stage.lightBehind, 0, py, -2, 24 * size, alpha(0xFFD8A8FF, 0.4f + 0.3f * beat));
-        stage.place(0, py, 0, t * 0.7f, 0.3f, 0, 1.08f * size * (1 + 0.04f * beat));
+        stage.place(0, py, 0, 0.7f * sin(t * 1.1), 0.2f * sin(t * 0.8), 0, 0.88f * size * (1 + 0.04f * beat));
         show(stage, core, 0.3f, i -> {
-            if (colour == 0xFFFFFFFF) {
+            boolean red = (colour >> 16 & 255) > 2 * (colour >> 8 & 255);
+            if (red) {
                 glow = 1;
-                colour = blend(0xFFC890FF, 0xFFFFFFFF, 0.4f + 0.6f * beat);
+                colour = blend(colour, 0xFFFF6050, 0.5f * beat);
             }
         });
         for (int ring = 0; ring < 3; ring++) {

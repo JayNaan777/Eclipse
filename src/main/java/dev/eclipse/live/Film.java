@@ -2,7 +2,6 @@ package dev.eclipse.live;
 
 import static dev.eclipse.live.Stage.alpha;
 import static dev.eclipse.live.Stage.blend;
-import static dev.eclipse.live.Stage.bright;
 import static dev.eclipse.live.Stage.clamp;
 import static dev.eclipse.live.Stage.hash;
 import static dev.eclipse.live.Stage.mix;
@@ -194,37 +193,25 @@ abstract class Film implements DropScene {
         }
     }
 
-    /** A paper between two rods. What is written on it has exactly the ink's colour, and the picture is 13 wide and 13 high. */
-    protected static Voxels scroll(int paper, int ink, int rod, String... picture) {
-        Voxels scroll = new Voxels();
-        scroll.box(-9, -11, 0, 9, 11, 0, (x, y, z) -> {
-            int row = 6 - y;
-            int column = x + 6;
-            boolean drawn = row >= 0 && row < picture.length && column >= 0 && column < picture[row].length() && picture[row].charAt(column) == '#';
-            // A line of small signs above and below the picture.
-            boolean signs = Math.abs(y) == 9 && Math.abs(x) < 8 && hash(x, y, 1) < 0.6f;
-            return drawn || signs ? ink : bright(paper, (Math.abs(x) == 9 ? 0.78f : 0.94f) + 0.1f * hash(x, y, 2));
-        });
-        for (int side = -1; side <= 1; side += 2) {
-            scroll.bar(-11, side * 13, 0, 11, side * 13, 0, 1.5f, 1.5f, Voxels.plain(rod));
-            for (int end = -1; end <= 1; end += 2) scroll.ball(end * 13, side * 13, 0, 1.9f, 2.2f, 2.2f, Voxels.plain(0xFFE8B84A));
-        }
-        return scroll.done();
+    /** The violet light that runs over everything enchanted. */
+    protected void shimmer(int along, float t) {
+        float light = clamp(sin(along * 0.32 - t * 3.2) * 2.4f - 1.3f);
+        colour = blend(colour, 0xFFB878FF, 0.32f * light);
+        glow = Math.max(glow, 0.2f + 0.3f * light);
     }
 
-    /** A scroll that is open so far, from 0 to 1, with its writing lit so far. */
-    protected void unroll(Stage stage, Voxels scroll, float t, float open, float light, int ink, int shine) {
-        show(stage, scroll, 0.25f, i -> {
-            int py = scroll.y[i];
-            if (Math.abs(py) > 11) {
-                y -= Math.signum(py) * 11 * (1 - open);
-                return;
-            }
-            if (Math.abs(py) > 11 * open) half = 0;
-            z += 0.5f * sin(py * 0.35 + t * 2.4);
-            if (colour != ink) return;
-            glow = light;
-            colour = blend(ink, shine, light * (0.7f + 0.3f * sin(t * 6 - py * 0.5)));
+    /** The paper that all scrolls are. */
+    protected static Voxels scroll() {
+        return Textures.flat(Textures.game("item/paper"), 2);
+    }
+
+    /** A scroll that is there so far from its middle, from 0 to 1, and shines so much. */
+    protected void unroll(Stage stage, Voxels scroll, float t, float open, float light, int shine) {
+        show(stage, scroll, 0.3f, i -> {
+            if (Math.abs(scroll.y[i]) > 16 * open) half = 0;
+            z += 0.5f * sin(scroll.y[i] * 0.3 + t * 2.4);
+            shimmer(scroll.x[i] + scroll.y[i], t);
+            colour = blend(colour, shine, light * (0.16f + 0.1f * sin(t * 6 - scroll.y[i] * 0.4)));
         });
     }
 

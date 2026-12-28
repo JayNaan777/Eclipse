@@ -1,7 +1,6 @@
 package dev.eclipse.live;
 
 import static dev.eclipse.live.Stage.alpha;
-import static dev.eclipse.live.Stage.blend;
 import static dev.eclipse.live.Stage.bright;
 import static dev.eclipse.live.Stage.hash;
 import static dev.eclipse.live.Stage.mix;
@@ -22,7 +21,7 @@ final class GiantsCoreScene extends Film {
     private static final float HIGH = 25;
 
     private final Voxels fist = new Voxels();
-    private final Voxels core = new Voxels();
+    private final Voxels core = Textures.block(Textures.game("block/gold_block"));
 
     GiantsCoreScene() {
         Voxels.Paint iron = (x, y, z) -> {
@@ -40,19 +39,6 @@ final class GiantsCoreScene extends Film {
         // The hand's back, the thumb over the fingers, and an arm with a dark ring.
         fist.box(-17, 4, -8, 17, 23, 8, (x, y, z) -> (x + 17) % 9 == 8 && y < 20 ? 0xFF4A443F : iron.at(x, y, z)).box(-19, 13, 11, 5, 19, 16, iron).box(-21, 12, 0, -18, 21, 14, iron);
         fist.box(-8, 24, -7, 8, 80, 7, iron).box(-9, 26, -8, 9, 30, 8, Voxels.plain(0xFF5C5550)).done();
-        core.ball(0, 0, 0, 10, 10, 10, (x, y, z) -> {
-            float seam = Math.abs(noise(x * 0.2f + 5, y * 0.2f + 5, z * 0.2f + 5) - 0.5f);
-            return seam < 0.05f ? 0xFFFF8A1C : bright(seam < 0.09f ? 0xFF6B6259 : 0xFFBFB6AA, 0.85f + 0.2f * hash(x, y, z));
-        });
-        core.ball(0, 0, 0, 7.4f, 7.4f, 7.4f, (x, y, z) -> 0xFFFFB03A);
-        // A band of dark metal with bolts.
-        for (int x = -11; x <= 11; x++) {
-            for (int z = -11; z <= 11; z++) {
-                float far = x * x + z * z;
-                if (far <= 132 && far > 88) for (int y = -1; y <= 1; y++) core.put(x, y, z, y == 0 && Math.floorMod(x * 3 + z, 7) == 0 ? 0xFFFFC860 : 0xFF57504C);
-            }
-        }
-        core.done();
     }
 
     @Override
@@ -124,15 +110,11 @@ final class GiantsCoreScene extends Film {
         float breath = 0.75f + 0.25f * sin(t * 3.4);
         stage.glow(stage.lightBehind, 0, cy, -10, 44, alpha(0xFFE8650E, 0.5f * warm * breath));
         if (after < 0) stage.rays(0, cy, -10, 62 * smooth(t, WHOLE, WHOLE + 0.4f), t * 0.12f, alpha(0xFFFFA048, 0.2f * warm));
-        stage.place(0, cy, 0, turn, 0.18f, 0, 1.4f);
-        show(stage, core, 0.12f, i -> {
+        stage.place(0, cy, 0, turn, 0.3f, 0, 1.4f);
+        show(stage, core, 0.2f, i -> {
             if (faces == 0) return;
-            float start = LIFT + 0.5f + 1.6f * hash(i, 1, 21) * (0.5f + 0.5f * (core.y[i] + 11) / 22f);
+            float start = LIFT + 0.5f + 1.6f * hash(i, 1, 21) * (0.5f + 0.5f * (core.y[i] + 8) / 16f);
             float way = smooth(t, start, start + 0.95f);
-            if ((colour >> 16 & 255) == 255) {
-                glow = 1;
-                colour = blend(0xFFB03A08, blend(colour, 0xFFFFF0C0, 0.4f * breath), breath);
-            }
             if (way < 1) {
                 // From where the rubble lay, around the middle and up.
                 float angle = (float) Math.TAU * hash(i, 2, 21) + 3.5f * way;

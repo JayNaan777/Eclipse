@@ -38,11 +38,8 @@ final class SilverfishScene extends Film {
             // A plate of thin spikes on every second part, as wide wings on the front one.
             if (i % 2 == 1) for (int spike = -2; spike <= 2; spike++) part.bar(spike * wide * 0.4f, high * 1.4f, 0, spike * wide * 0.62f, high * 1.4f + 4.5f - Math.abs(spike), -1.5f, 0.6f, 0.5f, Voxels.plain(0xFFDDE4EA));
             for (int side = -1; side <= 1; side += 2) if (i > 0 && i < 7) part.bar(side * wide * 0.9f, 1.5f, 0, side * (wide + 3), 0, 0.5f, 0.6f, 0.5f, Voxels.plain(0xFF59606A));
-            if (i == 0) {
-                for (int side = -1; side <= 1; side += 2) part.box(side * 2, 3, 2, side * 2, 4, 3, (x, y, z) -> 0xFF0A0A0C).put(side * 2, 4, 3, 0xFFFFFFFF).bar(side * 1.5f, 4, 2, side * 6, 9, 8, 0.6f, 0.5f, Voxels.plain(0xFFCBD3DA)).bar(side, 1, 3, side * 1.5f, 0, 6, 0.6f, 0.5f, Voxels.plain(0xFF59606A));
-            }
             if (i == PARTS - 1) for (int side = -1; side <= 1; side++) part.bar(side, 1, -1, side * 4, 2, -8, 0.6f, 0.5f, Voxels.plain(0xFFCBD3DA));
-            parts[i] = part.done();
+            parts[i] = i == 0 ? new Voxels().add(Textures.head(Textures.SILVERFISH, 1), 0, 4, 2).done() : part.done();
         }
     }
 
@@ -137,14 +134,11 @@ final class SilverfishScene extends Film {
             float share = i / (PARTS - 1f);
             float px = mix(x, 1.3f * sin(t * 2.2 - i * 0.7), up);
             float pz = mix(z, 11 - i * 4.4f + 6 * share, up);
-            float py = 0.2f + up * 15 * (float) Math.pow(1 - share, 2.2) + run * 0.5f * Math.abs(sin(t * 22 - i));
+            float py = 0.2f + up * 11 * (float) Math.pow(1 - share, 2.2) + run * 0.5f * Math.abs(sin(t * 22 - i));
             float turn = mix(yaw, 0.12f * sin(t * 2.2 - i * 0.7), up);
             float wiggle = run * 0.35f * sin(t * 20 - i * 1.1);
             stage.place(px, py, pz, turn + wiggle, -up * 0.75f * (1 - share) * (1 - share) * (i == 0 ? 0.25f : 1), 0, 1);
-            boolean chatter = i == 0;
-            show(stage, parts[i], 0.08f, cube -> {
-                if (chatter && parts[0].z[cube] > 4) x += 0.35f * sin(t * 26) * Math.signum(x);
-            });
+            show(stage, parts[i], 0.08f);
         }
         stage.still();
         if (run > 0.3f) for (int i = 0; i < 26; i++) {

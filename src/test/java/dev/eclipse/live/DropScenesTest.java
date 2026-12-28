@@ -79,6 +79,27 @@ class DropScenesTest {
     }
 
     @Test
+    void longFilmsGoFaster() {
+        assertEquals(12, DropScenes.at(4, 12, 4), 0.001f);
+        assertEquals(1.5f, DropScenes.at(1, 6, 4), 0.001f);
+        // A short one is not slowed down.
+        assertEquals(1, DropScenes.at(1, 3, 4), 0.001f);
+    }
+
+    @Test
+    void headsHaveTheFaceInFront() {
+        Voxels head = Textures.head(Textures.JUDGEMENT_CORE, 1);
+        int red = 0;
+        for (int i = 0; i < head.size; i++) if ((head.colour[i] >> 16 & 255) > 100 && (head.colour[i] >> 8 & 255) < 70) {
+            // Its red eye is in the middle of the face and nowhere else.
+            assertEquals(3, head.z[i]);
+            assertTrue(Math.abs(head.x[i] + 0.5f) < 3 && Math.abs(head.y[i] + 0.5f) < 3);
+            red++;
+        }
+        assertTrue(red >= 4);
+    }
+
+    @Test
     void sortsFarCubesFirst() {
         var mesh = new Stage.Mesh();
         for (float depth : new float[] {5, 90, 0, 31}) mesh.quad(0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, depth);

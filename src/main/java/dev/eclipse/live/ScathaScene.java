@@ -18,14 +18,14 @@ import net.minecraft.sounds.SoundEvents;
 final class ScathaScene extends Film {
     private static final int TUNNELS = 6;
     /** When it comes into each tunnel. In the last one it is caught. */
-    private static final float[] PASSES = {0.6f, 1.9f, 3.2f, 4.5f};
-    private static final float SPEED = 72;
-    private static final float THROW = 5.65f;
-    private static final float CATCH = 6.5f;
-    private static final float PULL = 7.05f;
-    private static final float TITLE = 8.05f;
-    private static final float OUT = 11.05f;
-    private static final float END = 12.75f;
+    private static final float[] PASSES = {0.2f, 1.15f};
+    private static final float SPEED = 110;
+    private static final float THROW = 1.95f;
+    private static final float CATCH = 2.45f;
+    private static final float PULL = 2.7f;
+    private static final float TITLE = 3.2f;
+    private static final float OUT = 4.3f;
+    private static final float END = 5.2f;
     private static final int PURPLE = 0xFFB168FF;
     /** A head and nine pieces behind it, as in the game. */
     private static final int PARTS = 10;
@@ -38,16 +38,13 @@ final class ScathaScene extends Film {
     private static final float ASIDE = 0.55f;
 
     // As on the real one: 8 by 8 on every side. The top starts at the back, the sides start at the top and in front.
-    private static final String[] HEAD_TOP = {"32344E 3F4162 3F4162 0C0D17 3F4162 32344E 3F4162 2F3149", "373954 1F2133 22253C 1F2133 1F2133 22253C 1F2133 373954", "1F2133 181A2A 1F2133 22253C 22253C 1F2133 181A2A 1F2133", "181A2A 181A2A 181A2A 181A2A 181A2A 181A2A 181A2A 181A2A", "313249 0F101D 181A2A 0F101D 0F101D 181A2A 0F101D 313249", "373954 3B3D5A 0F101D 3B3D5A 3B3D5A 0F101D 3B3D5A 373954", "3B3D5A 373954 3B3D5A 373954 373954 3B3D5A 373954 3B3D5A", "4F5179 3B3D5A 4F5179 3F4162 3F4162 4F5179 3B3D5A 4F5179"};
-    private static final String[] HEAD_FACE = {"0F101D 181A2A 181A2A 0F101D 0F101D 181A2A 181A2A 0F101D", "181A2A 262737 373042 262737 262737 373042 262737 181A2A", "373042 303142 413448 373042 373042 413448 303142 373042", "E6E5E8 413448 E6E5E8 2D0808 2D0808 E6E5E8 413448 E6E5E8", "1E0909 2D0808 E6E5E8 480808 480808 E6E5E8 2D0808 1E0909", "E6E5E8 1E0909 3D0809 520608 3D0809 3D0809 2D0808 E6E5E8", "181A2A 262737 E6E5E8 2C2D3C 2C2D3C E6E5E8 262737 181A2A", "181A2A 262737 262737 2C2D3C 2C2D3C 262737 262737 181A2A"};
-    private static final String[] HEAD_SIDE = {"4E527A 3A3E5A 373953 323449 171B2A 20212F 535782 3F4162", "3F4162 373953 323449 171B2A 202339 323449 202339 373953", "373953 323449 252637 252637 323449 3A3E5A 282B46 2D3044", "2A2B3E 252637 A01414 171B2A 171B2A 0F111C 191B30 252637", "171B2A 171B2A 171B2A 121423 0F111C 121423 141626 121423", "121423 0F111C 171B2A 121423 0F111C 121423 141626 0F111C", "0F111C 0F111C 0F111C 0F111C 0F111C 0F111C 0F111C 0F111C", "0F111C 0F111C 0F111C 0F111C 0F111C 0F111C 0F111C 0F111C"};
     private static final String[] BODY_TOP = {"373954 1F2133 22253C 1F2133 1F2133 22253C 1F2133 373954", "1F2133 181A2A 1F2133 22253C 22253C 1F2133 181A2A 1F2133", "181A2A 181A2A 1F2133 1F2133 1F2133 1F2133 181A2A 181A2A", "313249 0F101D 181A2A 1F2133 1F2133 181A2A 0F101D 313249", "373954 3B3D5A 0F101D 181A2A 181A2A 0F101D 3B3D5A 373954", "3B3D5A 373954 0F101D 181A2A 181A2A 0F101D 373954 3B3D5A", "3B3D5A 3B3D5A 3B3D5A 181A2A 181A2A 3B3D5A 3B3D5A 3B3D5A", "4F5179 3F4162 3B3D5A 0F101D 0F101D 3B3D5A 3F4162 4F5179"};
     private static final String[] BODY_SIDE = {"4E527A 3A3E5A 3A3E5A 373953 323449 323449 202339 20212F", "3F4162 373953 373953 323449 323449 171B2A 323449 323449", "373953 323449 323449 323449 171B2A 252637 3A3E5A 3A3E5A", "2D3044 2A2B3E 2A2B3E 171B2A 252637 20212F 171B2A 0F111C", "252637 171B2A 171B2A 20212F 20212F 121423 121423 171B2A", "171B2A 121423 121423 0F111C 171B2A 121423 121423 121423", "121423 0F111C 0F111C 0F111C 0F111C 0F111C 0F111C 121423", "0F111C 0F111C 0F111C 0F111C 0F111C 0F111C 0F111C 0F111C"};
 
     private final Voxels rock = new Voxels();
     private final Voxels crystals = new Voxels();
     private final Voxels part = new Voxels();
-    private final Voxels head = new Voxels();
+    private final Voxels head = Textures.head(Textures.SCATHA, 1);
     /** The tunnels it takes, 0 is the closest. */
     final int[] way = new int[PASSES.length + 1];
     private final int first;
@@ -91,10 +88,6 @@ final class ScathaScene extends Film {
         }
         crystals.done();
 
-        // The face stands out a little, and so do the plates on top.
-        worm(head, HEAD_TOP, HEAD_SIDE);
-        for (int column = 0; column < 8; column++) for (int row = 0; row < 8; row++) head.put(column - 4, 3 - row, 4, pixel(HEAD_FACE, row, column));
-        head.done();
         worm(part, BODY_TOP, BODY_SIDE);
         for (int column = 0; column < 8; column++) for (int row = 0; row < 8; row++) {
             int dark = bright(pixel(BODY_SIDE, row, 7), 0.8f);
@@ -194,7 +187,7 @@ final class ScathaScene extends Film {
         int to = number % 2 == 0 ? first : -first;
         int tunnel = way[number];
         for (int side = -1; side <= 1; side += 2) {
-            float at = side < 0 ? 0.15f : 1.2f;
+            float at = (side < 0 ? 11 : 86) / SPEED;
             rubble(stage, side * to * 37, axisY(tunnel), axisZ(tunnel) + 6, since - at, 1.3f, 34, 22, 14, 0.9f, i -> bright(0xFF5A5070, 0.7f + 0.6f * hash(i, 1, 1)), 0.1f, number * 2 + side);
         }
         float front = since * SPEED - 52;
