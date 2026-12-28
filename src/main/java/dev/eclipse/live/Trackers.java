@@ -229,6 +229,7 @@ final class Trackers {
     private long titled;
     private boolean placedEyes;
     private Kind reading;
+    private String waited = "";
     private long awake = -FIGHT;
     private long fetched = -EARLY;
     /** What was counted and why, for "Copy server text". */
@@ -537,8 +538,26 @@ final class Trackers {
         drop.at = now;
         sacked.merge(item, drop.inSack() - sack, Long::sum);
         touch(kind, now);
-        if (drop.most() > before) add(kind, item, drop.most() - before);
+        if (drop.most() > before) {
+            // Before it is counted, because that is when the next wait begins.
+            if (source == Source.ANNOUNCED && kind != Kind.MINING && kind != Kind.CACHES) waited(item, stats(kind, true));
+            add(kind, item, drop.most() - before);
+        }
         if (kind != Kind.MINING) log(now, kind + " " + source + " " + count + " " + item + (drop.most() > before ? "" : ", known"));
+    }
+
+    /** "Null Ovoid after 214 kills", for all time. */
+    private void waited(String item, Stats total) {
+        boolean first = !total.dropped.containsKey(item);
+        int kills = first ? total.kills : total.since(item);
+        if (kills > 0) waited += (waited.isEmpty() ? "" : "\n") + Catalog.words(item) + (first ? ", your first, after " : " after ") + "%,d".formatted(kills) + (kills == 1 ? " kill" : " kills");
+    }
+
+    /** How long the rare drops just now took, once. Empty without one. */
+    String waited() {
+        String text = waited;
+        waited = "";
+        return text;
     }
 
     private void add(Kind kind, String item, long count) {

@@ -50,6 +50,19 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void tellsHowLongADropTook() {
+        trackers.killed(Kind.ZEALOTS, 3, 1_000);
+        chat(1_100, "RARE DROP! (Null Ovoid) (+20% ✯ Magic Find)");
+        assertEquals("Null Ovoid, your first, after 3 kills", trackers.waited());
+        assertEquals("", trackers.waited());
+        trackers.killed(Kind.ZEALOTS, 1, 60_000);
+        trackers.pickedUp("Summoning Eye", 1, 60_050);
+        assertEquals("", trackers.waited());
+        chat(60_100, "RARE DROP! (Null Ovoid) (+20% ✯ Magic Find)");
+        assertEquals("Null Ovoid after 1 kill", trackers.waited());
+    }
+
+    @Test
     void knowsTheTierAndTheDiscount() {
         trackers.chat("» Slay 22,000 Combat XP worth of Endermen.", "Alex", "", 25, 0);
         assertEquals(3_750_000, trackers.stats(Kind.VOIDGLOOM, false).fees);

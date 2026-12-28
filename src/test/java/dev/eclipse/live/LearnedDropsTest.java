@@ -35,6 +35,12 @@ final class LearnedDropsTest {
     }
 
     @Test
+    void suggestsWhatBeginsWithItFirst() {
+        assertEquals(List.of("Zoom", "Fast zoom"), Suggestions.found(List.of("Fast zoom", "Aura", "Zoom"), "zo").toList());
+        assertEquals(2, Suggestions.found(List.of("Aura", "Zoom"), "").count());
+    }
+
+    @Test
     void breaksButtonsIntoRows() {
         assertEquals(List.of(), InventoryButtons.rows(List.of(), 100));
         // 40 + 3 + 40 fits, another 40 does not.

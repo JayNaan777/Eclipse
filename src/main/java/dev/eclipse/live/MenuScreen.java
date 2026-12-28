@@ -240,6 +240,7 @@ final class MenuScreen extends Screen {
                     scenes.play(film, film.label());
                     return null;
                 })).toArray(Option[]::new)),
+            new Module(Category.DROPS, "Kills per drop", "Chat tells how many a rare one took", "drop_kills", false),
             new Module(Category.DROPS, "Drop pop-up", "Shows rare drops like a totem", "drop_popup", false),
             new Module(Category.COMBAT, "Damage numbers", "Shorter hits, coloured crits", "damage_numbers", true,
                 new Option("Crit colour", "damage_numbers.crit", "", "Amber", Shade.NAMES)),
@@ -486,6 +487,10 @@ final class MenuScreen extends Screen {
             return this;
         });
         return new Module(module.category, module.name, module.about, module.key, module.fallback, module.screen, Stream.concat(module.options.stream(), Stream.of(reset)).toList());
+    }
+
+    List<String> switches() {
+        return modules.stream().filter(module -> module.key != null).map(Module::name).toList();
     }
 
     /** Switches a module by its name, or by words that fit only one. Tells how it is now. */
