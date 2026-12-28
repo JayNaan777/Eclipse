@@ -174,6 +174,8 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Overprice guard** makes an auction ask for a second click when it costs far more than its item usually does; the item's description then says how many times. Upgrades on the item do not count, so some of those are fair.
 
+**What you paid** remembers what you buy from now on. The item's description then says what you paid last, when, and how much more or less it is worth now, and **Your purchases** in its settings lists everything day by day.
+
 **Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **Your sales** keeps what you sold, with a total for each day. **What you own** adds up your inventory, storages and sacks, the most valuable first.
 
 `/eclipse graph null ovoid` draws the price of an item over the last days. The market key can do that too: set what it opens to Price graph.

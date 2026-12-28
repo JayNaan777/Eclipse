@@ -27,15 +27,37 @@ final class Sales implements TextList {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-sales.txt");
-    private List<Sale> sales = load();
-    private List<String> lines = lines(sales, ZoneId.systemDefault());
+    private final Path file;
+    /** What several of them are called. */
+    private final String several;
+    private List<Sale> sales;
+    private List<String> lines;
+
+    Sales(String file, String several) {
+        this.file = FabricLoader.getInstance().getConfigDir().resolve(file);
+        this.several = several;
+        sales = load();
+        lines = lines(sales, ZoneId.systemDefault(), several);
+    }
+
+    List<Sale> all() {
+        return sales;
+    }
+
+    void add(Sale sale) {
+        List<Sale> all = new ArrayList<>(sales);
+        all.addFirst(sale);
+        keep(all);
+    }
 
     void add(Collection<Market.Auction> sold) {
         List<Sale> all = merge(sales, sold);
-        if (all.size() == sales.size()) return;
+        if (all.size() != sales.size()) keep(all);
+    }
+
+    private void keep(List<Sale> all) {
         sales = all.subList(0, Math.min(MOST, all.size()));
-        lines = lines(sales, ZoneId.systemDefault());
+        lines = lines(sales, ZoneId.systemDefault(), several);
         Disk.write(file, sales.stream().map(sale -> sale.time + " " + sale.id + " " + Math.round(sale.price) + " " + sale.item).collect(Collectors.joining("\n")));
     }
 
@@ -49,12 +71,12 @@ final class Sales implements TextList {
         return all;
     }
 
-    /** A line with the total of each day, and under it what was sold. */
-    static List<String> lines(List<Sale> sales, ZoneId zone) {
+    /** A line with the total of each day, and under it what was traded. */
+    static List<String> lines(List<Sale> sales, ZoneId zone, String several) {
         TreeMap<LocalDate, List<Sale>> days = sales.stream().collect(Collectors.groupingBy(sale -> LocalDate.ofInstant(Instant.ofEpochMilli(sale.time), zone), TreeMap::new, Collectors.toList()));
         List<String> lines = new ArrayList<>();
         days.descendingMap().forEach((day, sold) -> {
-            lines.add("§6" + DAY.format(day) + ": " + Market.coins(sold.stream().mapToDouble(Sale::price).sum()) + (sold.size() > 1 ? " from " + sold.size() + " sales" : ""));
+            lines.add("§6" + DAY.format(day) + ": " + Market.coins(sold.stream().mapToDouble(Sale::price).sum()) + (sold.size() > 1 ? " from " + sold.size() + " " + several : ""));
             for (Sale sale : sold) lines.add("  " + TIME.format(Instant.ofEpochMilli(sale.time).atZone(zone)) + "  " + sale.item + ", " + Market.coins(sale.price));
         });
         return lines;

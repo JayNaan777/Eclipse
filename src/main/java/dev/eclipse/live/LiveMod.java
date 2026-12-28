@@ -377,6 +377,7 @@ public final class LiveMod implements Live {
         });
         guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));
+        guard("What you paid", () -> Widget.PAID.tooltip(stack, lines));
         guard("Recipes", () -> Widget.RECIPES.tooltip(mc, stack, lines));
         guard("Sacks", () -> Widget.SACKS.tooltip(stack, lines));
         guard("Also stored in", () -> storage.tooltip(mc, stack, lines));

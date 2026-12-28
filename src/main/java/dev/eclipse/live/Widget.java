@@ -123,7 +123,8 @@ enum Widget {
     static final Market MARKET = new Market();
     /** Items whose drops stay out of chat. The drop log has them all the same. */
     static final PhraseList HIDDEN_DROPS = new PhraseList("hidden_drops");
-    static final Sales SALES = new Sales();
+    static final Sales SALES = new Sales("eclipse-sales.txt", "sales");
+    static final Paid PAID = new Paid();
     static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
     static final Auctions AUCTIONS = new Auctions();
     static final Bazaar BAZAAR = new Bazaar();
