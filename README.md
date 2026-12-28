@@ -49,7 +49,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone.
 
-**Crafting cost:** Eclipse knows over 500 recipes of `/recipe` and `/forge`. A recipe you open in `/recipe` counts more than the built-in one. The item says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost, before the market's fees. **Goal** next to a recipe puts it on the Goals tile.
+**Crafting cost:** Eclipse knows over 500 recipes of `/recipe` and `/forge`. A recipe you open in `/recipe` counts more than the built-in one. The item says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost, before the market's fees. **Goal** next to a recipe puts it on the Goals tile. **From what you own** lists what you can craft right now without buying anything, and what that earns over selling the parts.
 
 **Kills** counts what you kill by name and how many that makes per hour. It counts while you get Combat XP.
 

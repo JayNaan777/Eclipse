@@ -215,11 +215,12 @@ public final class LiveMod implements Live {
         guard("Waypoints", () -> waypoints.draw(g, mc));
         guard("Route", () -> routes.drawLabel(g, mc));
         guard("Ground loot", () -> groundLoot.drawLabels(g, mc));
-        guard("Chat alerts", () -> chatAlerts.draw(g, mc));
         // The F3 text is in the same corner.
         if (!mc.getDebugOverlay().showDebugScreen() && Eclipse.CONFIG.on("hud.tiles", true)) {
             for (Widget widget : Widget.values()) if (widget.shown() && !widget.empty()) guard(widget.label, () -> widget.draw(g, mc));
         }
+        // Over the tiles, because it is gone in a moment.
+        guard("Chat alerts", () -> chatAlerts.draw(g, mc));
         guard("Drop scenes", () -> chatAlerts.scenes.draw(g));
     }
 

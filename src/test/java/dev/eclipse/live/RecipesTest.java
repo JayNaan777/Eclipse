@@ -81,4 +81,17 @@ final class RecipesTest {
         assertEquals("place goop now", disturbed.text(106_000));
         assertEquals("", disturbed.text(116_000));
     }
+
+    @Test
+    void findsWhatYouCanCraft() {
+        var known = Recipes.list("""
+            Golden Gun=1=2 Goop,100 Coins
+            Rag=4=1 String
+            Null Sphere=1=128 Null Ovoid
+            Odd Thing=1=1 Goop
+            Rope=1=2 String""");
+        var prices = Map.of("golden gun", 5_000.0, "goop", 1_000.0, "coins", 1.0, "rag", 10.0, "string", 50.0, "null sphere", 1.0, "null ovoid", 1.0, "rope", 300.0);
+        assertEquals(List.of("golden gun: 2 of them, +5.8k over the parts", "rope: 1 of them, +200 over the parts", "rag: 12 of them, -30 under the parts", "odd thing: 5 of them"),
+            Recipes.craftable(known, Map.of("goop", 5L, "coins", 1_000L, "string", 3L, "null ovoid", 127L), item -> prices.getOrDefault(item, -1.0)));
+    }
 }
