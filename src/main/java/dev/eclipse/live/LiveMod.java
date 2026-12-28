@@ -113,7 +113,7 @@ public final class LiveMod implements Live {
 
     {
         // The totals of the old list of profit per boss, which the profit trackers replaced.
-        if (Profiles.values().remove("boss_profit") != null) Eclipse.CONFIG.save();
+        if (Profiles.values().remove("boss_profit") != null) Settings.save();
     }
 
     @Override

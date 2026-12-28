@@ -491,7 +491,7 @@ enum Widget {
         String now = ActivePet.after(line, before);
         if (now.equals(before)) return;
         Eclipse.CONFIG.set(ACTIVE_PET, now);
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     private static String magicFind(Minecraft mc) {

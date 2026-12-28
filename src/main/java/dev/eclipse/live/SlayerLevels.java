@@ -45,7 +45,7 @@ final class SlayerLevels {
         String key = "slayer_level." + now.slayer.toLowerCase(Locale.ROOT);
         now = after(line, read(now.slayer, Eclipse.CONFIG.get(key, "")));
         Eclipse.CONFIG.set(key, now.level + " " + now.left + " " + now.each);
-        Eclipse.CONFIG.save();
+        Settings.save();
         if (!text(now).isEmpty() && Eclipse.CONFIG.on("slayer_levels", true)) PriceCheck.say(mc, text(now));
     }
 }

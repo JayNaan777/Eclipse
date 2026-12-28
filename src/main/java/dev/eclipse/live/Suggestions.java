@@ -3,7 +3,6 @@ package dev.eclipse.live;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import dev.eclipse.Eclipse;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;

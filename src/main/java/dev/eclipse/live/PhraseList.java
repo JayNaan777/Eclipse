@@ -53,6 +53,6 @@ final class PhraseList implements TextList {
 
     private void save() {
         Eclipse.CONFIG.set(key, String.join("\n", phrases));
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 }

@@ -188,7 +188,7 @@ final class Waypoints {
 
     private void save() {
         Eclipse.CONFIG.set(KEY, GSON.toJson(all));
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     private static List<Waypoint> load() {
@@ -198,7 +198,7 @@ final class Waypoints {
         } catch (JsonParseException e) {
             Eclipse.LOG.error("Could not read the saved waypoints, kept them as waypoints_broken", e);
             Eclipse.CONFIG.set("waypoints_broken", json);
-            Eclipse.CONFIG.save();
+            Settings.save();
             return new ArrayList<>();
         }
     }

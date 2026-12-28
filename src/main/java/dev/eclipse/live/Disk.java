@@ -2,9 +2,12 @@ package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
 import java.io.IOException;
+import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Properties;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -26,6 +29,16 @@ final class Disk {
         });
     }
 
+    static void write(Path file, Properties values, String comment) {
+        StringWriter text = new StringWriter();
+        try {
+            values.store(text, comment);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        write(file, text.toString());
+    }
+
     /** For what cannot be found out again: the next save must not write over a file that could not be read. */
     static void putAside(Path file) {
         try {
@@ -39,6 +52,12 @@ final class Disk {
     static void now(Path file, String text) throws IOException {
         Path half = file.resolveSibling(file.getFileName() + ".new");
         Files.writeString(half, text);
-        Files.move(half, file, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            Files.move(half, file, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            // Windows does not let it be replaced while a virus scanner or an editor reads it.
+            Files.writeString(file, text);
+            Files.deleteIfExists(half);
+        }
     }
 }

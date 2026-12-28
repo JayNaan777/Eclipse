@@ -60,7 +60,7 @@ final class Checklist implements TextList {
         next.addFirst(day);
         done = next;
         Eclipse.CONFIG.set(KEY, String.join("\n", done));
-        Eclipse.CONFIG.save();
+        Settings.save();
         return true;
     }
 }

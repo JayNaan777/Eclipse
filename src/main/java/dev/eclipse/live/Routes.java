@@ -208,7 +208,7 @@ final class Routes implements TextList {
     private void save() {
         Eclipse.CONFIG.set(KEY, GSON.toJson(routes));
         Eclipse.CONFIG.set(CURRENT, current);
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     private static Map<String, Route> load() {
@@ -218,7 +218,7 @@ final class Routes implements TextList {
         } catch (JsonParseException e) {
             Eclipse.LOG.error("Could not read the saved routes, kept them as routes_broken", e);
             Eclipse.CONFIG.set("routes_broken", json);
-            Eclipse.CONFIG.save();
+            Settings.save();
             return new TreeMap<>();
         }
     }

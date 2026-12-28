@@ -43,7 +43,7 @@ final class SlotLock {
             if (slot == -1) return true;
             if (!locked.remove(slot)) locked.add(slot);
             Eclipse.CONFIG.set("slot_lock.slots", locked.stream().map(String::valueOf).collect(Collectors.joining("\n")));
-            Eclipse.CONFIG.save();
+            Settings.save();
             return false;
         }));
     }

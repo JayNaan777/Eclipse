@@ -99,7 +99,7 @@ final class TrackerScreen extends Screen {
 
     private void next(String key, List<String> choices) {
         Eclipse.CONFIG.set(key, choices.get((choices.indexOf(Eclipse.CONFIG.get(key, choices.getFirst())) + 1) % choices.size()));
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     private int rows() {

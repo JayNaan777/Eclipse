@@ -484,7 +484,7 @@ final class MenuScreen extends Screen {
             // A number box that is still open would save its number again.
             clearFocus();
             Profiles.values().keySet().removeAll(keys);
-            Eclipse.CONFIG.save();
+            Settings.save();
             return this;
         });
         return new Module(module.category, module.name, module.about, module.key, module.fallback, module.screen, Stream.concat(module.options.stream(), Stream.of(reset)).toList());
@@ -503,7 +503,7 @@ final class MenuScreen extends Screen {
         if (found.size() > 1) return found.stream().limit(3).map(Module::name).collect(Collectors.joining(", ")) + (found.size() > 3 ? "..." : "") + "?";
         Module module = found.getFirst();
         Eclipse.CONFIG.set(module.key, !module.on());
-        Eclipse.CONFIG.save();
+        Settings.save();
         return module.name + (module.on() ? ": On" : ": Off");
     }
 
@@ -528,7 +528,7 @@ final class MenuScreen extends Screen {
         String token = Text.token(minecraft.keyboardHandler.getClipboard());
         if (token.isEmpty()) return "There is no GitHub token on your clipboard. Copy the whole token, which starts with github_pat_, and click this again.";
         Eclipse.CONFIG.set("github_token", token);
-        Eclipse.CONFIG.save();
+        Settings.save();
         // So it does not end up in chat by accident. The game ignores an empty text here.
         minecraft.keyboardHandler.setClipboard(" ");
         return "Saved, and taken off your clipboard. Switch on Developer mode, then the Live updates line says within two minutes whether it works. Keep it secret: do not share config/eclipse.properties.";
@@ -680,7 +680,7 @@ final class MenuScreen extends Screen {
     private void take(String key) {
         if (!key.isEmpty()) {
             Eclipse.CONFIG.set(waiting.option.key, key);
-            Eclipse.CONFIG.save();
+            Settings.save();
             waiting.setMessage(Choice.label(waiting.option));
         }
         waiting = null;
@@ -690,7 +690,7 @@ final class MenuScreen extends Screen {
     @Override
     public void removed() {
         clearFocus();
-        Eclipse.CONFIG.save();
+        Settings.save();
     }
 
     @Override
@@ -735,7 +735,7 @@ final class MenuScreen extends Screen {
         @Override
         public void onPress(InputWithModifiers input) {
             Eclipse.CONFIG.set(Scheme.KEY, !Eclipse.CONFIG.on(Scheme.KEY, false));
-            Eclipse.CONFIG.save();
+            Settings.save();
             // The card of it says On or Off too.
             list();
         }
@@ -778,7 +778,7 @@ final class MenuScreen extends Screen {
                 return;
             }
             Eclipse.CONFIG.set(module.key, !module.on());
-            Eclipse.CONFIG.save();
+            Settings.save();
             setMessage(label(module));
         }
 
@@ -887,7 +887,7 @@ final class MenuScreen extends Screen {
             // A value typed into the file by hand is not found, so this starts at the first choice.
             int at = Math.max(option.choices.indexOf(option.value()), by < 0 ? 0 : -1);
             Eclipse.CONFIG.set(option.key, option.choices.get(Math.floorMod(at + by, option.choices.size())));
-            Eclipse.CONFIG.save();
+            Settings.save();
             setMessage(label(option));
         }
 
