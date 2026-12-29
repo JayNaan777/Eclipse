@@ -358,6 +358,8 @@ final class MenuScreen extends Screen {
                 new Option("All meters", Widget.METER::screen),
                 new Option("You sell to", "rng_meter.sell", "", RngMeter.WAYS.getFirst(), RngMeter.WAYS),
                 new Option("Time for this many", "rng_meter.count", "", "1", new Range(1, 100, 1))),
+            new Module(Group.SLAYER, "Auto RNG meter", "Sets /rng for you, by your rules for each boss", MeterSwitch.KEY, false,
+                new Option("Rules", Widget.METER_SWITCH::screen)),
             new Module(Group.SLAYER, "Slayer alert", "When your boss spawns", "slayer_alert", true,
                 new Option("Hotbar slot for the boss (0: off)", "slayer_alert.boss_slot", "", "0", new Range(0, 9, 1)),
                 new Option("Hotbar slot afterwards (0: off)", "slayer_alert.quest_slot", "", "0", new Range(0, 9, 1)),
