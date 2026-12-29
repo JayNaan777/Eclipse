@@ -32,6 +32,12 @@ final class ChatRepliesTest {
         assertNull(invite("Party > Alex: !invite /kick"));
     }
 
+    @Test
+    void warpsOnlyTheParty() {
+        for (String said : new String[] {"!w", "!warp"}) assertEquals("p warp", ChatReplies.warp(ChatReplies.question("Party > [VIP] Alex: " + said, "Party", "Me")));
+        assertNull(ChatReplies.warp(ChatReplies.question("Guild > Alex: !warp", "All", "Me")));
+    }
+
     private static String invite(String line) {
         return ChatReplies.invite(ChatReplies.question(line, "All", "Me"));
     }

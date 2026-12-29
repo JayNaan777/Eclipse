@@ -39,7 +39,7 @@ Right-click a chat message to copy it.
 
 **Short commands** lets `/w` stand for `/warp`. **Public chat guard** holds a public message back until you send it a second time.
 
-**Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords` and `!location` (or `!loc`) only in your party. `!invite Alex` (or `!inv Alex`) invites Alex to your party, and without a name in guild or private messages whoever wrote it. **Your own** in its settings adds more, such as `discord > our invite link` for `!discord`. It is on for your party, answers what you type yourself in every chat, also the public one, and sends at most one message every 2.5 seconds.
+**Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords`, `!location` or `!loc` with your coordinates at that moment, only in your party. `!warp` (or `!w`) in your party runs `/p warp`, which works while you lead it. `!invite Alex` (or `!inv Alex`) invites Alex to your party, and without a name in guild or private messages whoever wrote it. **Your own** in its settings adds more, such as `discord > our invite link` for `!discord`. It is on for your party, answers what you type yourself in every chat, also the public one, and sends at most one message every 2.5 seconds.
 
 Rare drops show a banner and play a sound. Another sound plays when someone says your name in chat.
 
