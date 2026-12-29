@@ -42,7 +42,11 @@ final class Prices {
     final Swaps own = new Swaps(new PhraseList("own_prices"), (item, price) -> Text.amount(price) >= 0);
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-prices.json");
     // shortcut: one memory for all servers, split it when someone plays on several with a market
-    private final Map<String, Seen> seen = load();
+    private final Map<String, Seen> seen = load(file);
+    private final Path shopFile = FabricLoader.getInstance().getConfigDir().resolve("eclipse-npc-prices.json");
+    /** What a shop pays for one, as DragSim writes it on every item you had or saw in a menu. */
+    private final Map<String, Seen> shops = load(shopFile);
+    private boolean newShop;
     private AbstractContainerScreen<?> open;
     private boolean changed;
     private int ticks;
@@ -59,6 +63,8 @@ final class Prices {
         if (mc.screen != open) {
             if (changed) save();
             if (newDay) history.save();
+            if (newShop) Disk.write(shopFile, GSON.toJson(shops));
+            newShop = false;
             changed = false;
             newDay = false;
             open = mc.screen instanceof AbstractContainerScreen<?> screen ? screen : null;
@@ -71,11 +77,15 @@ final class Prices {
             for (String item : noted.lowest().keySet()) newDay |= note(item, day);
         }
         worth = 0;
-        for (ItemStack stack : mc.player.getInventory()) worth += Math.max(0, of(stack));
+        for (ItemStack stack : mc.player.getInventory()) {
+            worth += Math.max(0, of(stack));
+            newShop |= learn(shops, Pickups.name(stack.getHoverName()), Upgrades.shop(stack));
+        }
         cheap = new HashSet<>();
         if (open == null) return;
         long now = System.currentTimeMillis();
         for (Slot slot : open.getMenu().slots) {
+            newShop |= learn(shops, Pickups.name(slot.getItem().getHoverName()), Upgrades.shop(slot.getItem()));
             if (slot.container instanceof Inventory || !slot.hasItem()) continue;
             var lore = slot.getItem().get(DataComponents.LORE);
             double price = lore == null ? -1 : read(lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
@@ -127,9 +137,24 @@ final class Prices {
 
     /** For one item with a name from name(), or -1 when unknown. */
     double of(String name) {
-        if (Eclipse.CONFIG.on("ironman", false)) return own.pairs().containsKey(name) ? remembered(name) : Widget.CATALOG.shop(name);
+        if (Eclipse.CONFIG.on("ironman", false)) return own.pairs().containsKey(name) ? remembered(name) : shop(name);
         double live = own.pairs().containsKey(name) ? -1 : Widget.MARKET.price(name);
         return live >= 0 ? live : remembered(name);
+    }
+
+    /** What a shop pays for one, or -1 when unknown. What was on the item itself comes before DragSim's list. */
+    double shop(String name) {
+        Seen price = shops.get(name);
+        return price == null ? Widget.CATALOG.shop(name) : price.price;
+    }
+
+    /** Whether that is new. Not for a pet without its rarity, because the price would change with each one you see. */
+    static boolean learn(Map<String, Seen> shops, String item, double price) {
+        String name = Trackers.item(item);
+        Seen before = shops.get(name);
+        if (price <= 0 || name.isEmpty() || Text.clean(item).startsWith("[lvl ") && Trackers.species(name).equals(name) || before != null && before.price == price) return false;
+        shops.put(name, new Seen(price, 0));
+        return true;
     }
 
     /** What you pay for that many, or less than 0 when unknown. */
@@ -196,7 +221,7 @@ final class Prices {
         if (!selling.isEmpty()) lines.add(Component.literal(selling).withStyle(ChatFormatting.RED));
         double upgrades = Eclipse.CONFIG.on("upgrade_worth", true) ? Upgrades.worth(stack, this::of) : 0;
         if (upgrades > 0) lines.add(Component.literal("Upgrades worth " + DamageNumbers.compact(Math.round(upgrades))).withStyle(ChatFormatting.GOLD));
-        long shop = Eclipse.CONFIG.on("shop_price", true) && !Eclipse.CONFIG.on("ironman", false) ? Upgrades.shop(stack) * stack.getCount() : 0;
+        long shop = Eclipse.CONFIG.on("shop_price", true) && !Eclipse.CONFIG.on("ironman", false) ? Math.round(Upgrades.shop(stack) * stack.getCount()) : 0;
         if (shop > 0) lines.add(Component.literal("Shop pays " + DamageNumbers.compact(shop) + (price >= 0 && shop > price ? ", more than players" : "")).withStyle(price >= 0 && shop > price ? ChatFormatting.GREEN : ChatFormatting.GRAY));
         List<String> days = shift && !stack.isEmpty() && Eclipse.CONFIG.on("price_history", true) ? history.lines(name(stack)) : List.of();
         if (!days.isEmpty()) lines.add(Component.literal(stack.getCount() > 1 ? "Lowest price of one" : "Lowest price").withStyle(ChatFormatting.GOLD));
@@ -207,7 +232,7 @@ final class Prices {
         Disk.write(file, GSON.toJson(seen));
     }
 
-    private Map<String, Seen> load() {
+    private static Map<String, Seen> load(Path file) {
         try {
             if (Files.exists(file)) return parse(Files.readString(file));
         } catch (IOException | JsonParseException e) {

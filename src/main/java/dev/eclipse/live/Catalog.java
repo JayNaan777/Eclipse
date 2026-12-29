@@ -7,10 +7,12 @@ import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,10 +29,10 @@ import net.minecraft.world.item.component.ItemLore;
 /** Every item and pet DragSim has, from the list its own site uses. */
 final class Catalog {
     /** The skin is empty for items that are no head, and the colour -1 for those that are not dyed. */
-    record Entry(String title, String material, String skin, int colour, boolean glows, List<String> lore, long shop) {}
+    record Entry(String title, String material, String skin, int colour, boolean glows, List<String> lore, double shop) {}
 
-    /** Items by name as Prices has it, in the order of the names. Pets by type. The experience each level of a skill takes in all. */
-    record Data(Map<String, Entry> items, Map<String, Entry> pets, Map<String, double[]> levels) {}
+    /** Items by name as Prices has it, in the order of the names. Pets by type. The experience each level of a skill takes in all. What shops pay, by loose names. */
+    record Data(Map<String, Entry> items, Map<String, Entry> pets, Map<String, double[]> levels, Map<String, Double> shops) {}
 
     private static final long RETRY = 180_000;
     /** The list has the item names of Minecraft 1.8. Those that only changed their first or last word are in modern(). */
@@ -44,7 +46,7 @@ final class Catalog {
         Map.entry("water_lily", "lily_pad"), Map.entry("snow_ball", "snowball"), Map.entry("seeds", "wheat_seeds"), Map.entry("monster_egg", "enderman_spawn_egg"), Map.entry("grilled_pork", "cooked_porkchop"));
 
     /** Filled by the thread that asks. */
-    private volatile Data data = new Data(Map.of(), Map.of(), Map.of());
+    private volatile Data data = new Data(Map.of(), Map.of(), Map.of(), Map.of());
     /** A page of Eclipse needs it, whatever is switched on. */
     private boolean wanted;
     private final Map<String, ItemStack> stacks = new HashMap<>();
@@ -79,17 +81,37 @@ final class Catalog {
             if (!tier.isEmpty()) lore.add(colour(tier) + "§l" + tier + (category.isEmpty() || category.equals("ITEM") || category.equals("NONE") ? "" : " " + category));
             String[] dye = Market.text(item, "color").split(",");
             all.add(new Entry(colour(tier) + Text.plain(item.get("name").getAsString()), Market.text(item, "material"), skin(item),
-                dye.length == 3 ? Integer.parseInt(dye[0]) << 16 | Integer.parseInt(dye[1]) << 8 | Integer.parseInt(dye[2]) : -1, item.has("glowing") && item.get("glowing").getAsBoolean(), lore, (long) Market.number(item, "npc_sell_price")));
+                dye.length == 3 ? Integer.parseInt(dye[0]) << 16 | Integer.parseInt(dye[1]) << 8 | Integer.parseInt(dye[2]) : -1, item.has("glowing") && item.get("glowing").getAsBoolean(), lore, Market.number(item, "npc_sell_price")));
         });
         all.sort(Comparator.comparing(entry -> Prices.name(entry.title)));
         Map<String, Entry> items = new LinkedHashMap<>();
-        // The boosts have one name for five rarities, and one of them is enough.
-        for (Entry entry : all) items.putIfAbsent(Prices.name(entry.title), entry);
+        Map<String, Double> shops = new HashMap<>();
+        Set<String> petItems = new HashSet<>();
+        Market.each(catalog.getAsJsonObject("items").asMap().values(), item -> {
+            if (Market.text(item, "category").equals("PET")) petItems.add(Prices.name(item.get("name").getAsString()));
+        });
+        for (Entry entry : all) {
+            // The boosts have one name for five rarities, and one of them is enough.
+            items.putIfAbsent(Prices.name(entry.title), entry);
+            if (entry.shop > 0) shops.putIfAbsent(loose(Prices.name(entry.title)), entry.shop);
+        }
         Map<String, Entry> pets = new HashMap<>();
         if (catalog.has("pets")) catalog.getAsJsonObject("pets").asMap().forEach((type, pet) -> pets.put(type, new Entry(Market.text(pet.getAsJsonObject(), "display"), "skull_item", skin(pet.getAsJsonObject()), -1, false, List.of(), 0)));
+        if (catalog.has("pets")) Market.each(catalog.getAsJsonObject("pets").asMap().values(), pet -> {
+            if (!(pet.get("npc_sell_price") instanceof JsonObject prices)) return;
+            String name = Prices.name(Market.text(pet, "display"));
+            prices.keySet().stream().filter(rarity -> Market.number(prices, rarity) > 0).forEach(rarity -> shops.put(rarity.toLowerCase(Locale.ROOT) + " " + name, Market.number(prices, rarity)));
+            // Without a rarity it is worth the least it can be. Goop is an item too, and that one is not worth what the pet is.
+            if (!items.containsKey(name) || petItems.contains(name)) prices.keySet().stream().mapToDouble(rarity -> Market.number(prices, rarity)).filter(price -> price > 0).min().ifPresent(price -> shops.put(name, price));
+        });
         Map<String, double[]> levels = new HashMap<>();
         if (catalog.has("progression")) catalog.getAsJsonObject("progression").asMap().forEach((skill, steps) -> levels.put(skill, steps.getAsJsonArray().asList().stream().mapToDouble(JsonElement::getAsDouble).toArray()));
-        return new Data(items, pets, levels);
+        return new Data(items, pets, levels, shops);
+    }
+
+    /** "Necron's Aegis" is a Necron Aegis in some messages. */
+    private static String loose(String name) {
+        return name.replace("'s ", " ");
     }
 
     private static String skin(JsonObject item) {
@@ -127,8 +149,11 @@ final class Catalog {
 
     /** What a shop pays for one, or -1. */
     double shop(String name) {
-        Entry entry = data.items.get(name);
-        return entry == null || entry.shop <= 0 ? -1 : entry.shop;
+        return shop(data, name);
+    }
+
+    static double shop(Data data, String name) {
+        return data.shops.getOrDefault(loose(name), -1.0);
     }
 
     /** How it is written, without colours. */
@@ -151,7 +176,8 @@ final class Catalog {
 
     /** The item as it looks on DragSim. Paper when it is not on the list. */
     ItemStack stack(String name) {
-        Entry entry = data.items.get(name);
+        // A legendary Ender Dragon looks like every other one.
+        Entry entry = data.items.getOrDefault(name, data.items.get(Trackers.species(name)));
         return entry == null ? named(new ItemStack(Items.PAPER), "§f" + words(name)) : stacks.computeIfAbsent(name, key -> stack(entry));
     }
 
@@ -164,7 +190,7 @@ final class Catalog {
         if (!entry.skin.isEmpty()) stack.set(DataComponents.PROFILE, Skins.profile(entry.skin));
         // As DragSim stamps it, so the shop price shows up here too.
         CompoundTag data = new CompoundTag();
-        data.putLong("npc_sell_price", entry.shop);
+        data.putDouble("npc_sell_price", entry.shop);
         CompoundTag tag = new CompoundTag();
         tag.put("item_data", data);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));

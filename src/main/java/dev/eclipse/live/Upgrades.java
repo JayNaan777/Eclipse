@@ -15,8 +15,8 @@ final class Upgrades {
     }
 
     /** What a shop pays for one, or 0. */
-    static long shop(ItemStack stack) {
-        return tag(stack).getCompoundOrEmpty("item_data").getLongOr("npc_sell_price", 0);
+    static double shop(ItemStack stack) {
+        return tag(stack).getCompoundOrEmpty("item_data").getDoubleOr("npc_sell_price", 0);
     }
 
     /** What everything put into it costs, as far as the prices are known. */

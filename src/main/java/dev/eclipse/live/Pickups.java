@@ -2,16 +2,23 @@ package dev.eclipse.live;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.function.ObjIntConsumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /** Lists the items that just landed in the inventory. */
 final class Pickups {
     private record Gain(int count, long ends) {}
 
+    private static final Pattern PET = Pattern.compile("(\\[Lvl \\d+] )(.+)");
+    /** Not the common ones, because white is also the colour of a name without one. */
+    private static final Map<Integer, String> RARITIES = Map.of(0x55FF55, "Uncommon", 0x5555FF, "Rare", 0xAA00AA, "Epic", 0xFFAA00, "Legendary", 0xFF55FF, "Mythic");
     private static final int EVERY = 5;
     private static final int SETTLED = 60;
     private static final int SHOWN = 3;
@@ -34,9 +41,17 @@ final class Pickups {
         if (ticks++ % EVERY != 0) return text(now);
         Map<String, Integer> items = new HashMap<>();
         for (var stack : mc.player.getInventory()) {
-            if (!stack.isEmpty()) items.merge(Text.uncoloured(stack.getHoverName().getString()).strip(), stack.getCount(), Integer::sum);
+            if (!stack.isEmpty()) items.merge(name(stack.getHoverName()), stack.getCount(), Integer::sum);
         }
         return update(items, now);
+    }
+
+    /** Without colours. Only the colour of a pet tells how rare it is, so that is written out: "[Lvl 1] Legendary Scatha". */
+    static String name(Component title) {
+        String name = Text.uncoloured(title.getString()).strip();
+        Matcher pet = PET.matcher(name);
+        String rarity = !pet.matches() ? null : RARITIES.get(DropScenes.colour(title, pet.group(2).toLowerCase(Locale.ROOT), pet.group(2)));
+        return rarity == null ? name : pet.group(1) + rarity + " " + pet.group(2);
     }
 
     /** Takes all items by name, or null while they cannot be compared. */

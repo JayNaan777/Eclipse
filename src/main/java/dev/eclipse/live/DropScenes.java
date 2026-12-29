@@ -98,7 +98,7 @@ final class DropScenes {
     }
 
     /** The colour of the pet's name in the message, white when it is not known. */
-    private static int colour(Component message, String item, String name) {
+    static int colour(Component message, String item, String name) {
         StringBuilder text = new StringBuilder();
         List<Integer> colours = new ArrayList<>();
         message.visit((style, part) -> {

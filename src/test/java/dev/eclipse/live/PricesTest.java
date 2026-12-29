@@ -43,6 +43,18 @@ final class PricesTest {
     }
 
     @Test
+    void learnsWhatShopsPay() {
+        var shops = new HashMap<String, Prices.Seen>();
+        assertTrue(Prices.learn(shops, "§5Null Ovoid x3", 5_000));
+        assertFalse(Prices.learn(shops, "Null Ovoid", 5_000));
+        assertFalse(Prices.learn(shops, "Null Ovoid", 0));
+        assertFalse(Prices.learn(shops, "§7[Lvl 1] §5Ender Dragon", 9));
+        assertTrue(Prices.learn(shops, "[Lvl 1] Epic Bal", 9));
+        assertTrue(Prices.learn(shops, "Null Ovoid", 6_000));
+        assertEquals(Map.of("null ovoid", new Prices.Seen(6_000, 0), "epic bal", new Prices.Seen(9, 0)), shops);
+    }
+
+    @Test
     void addsUpLoot() {
         Loot loot = new Loot(item -> item.equals("Eye") ? 1000 : -1);
         assertEquals("", loot.text(0));

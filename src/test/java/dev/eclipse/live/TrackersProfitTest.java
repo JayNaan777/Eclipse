@@ -84,6 +84,16 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void petsKeepTheirRarity() {
+        // Told and picked up is one, and each rarity is its own drop.
+        chat(0, "PET DROP! ([Lvl 1] Scatha)");
+        trackers.pickedUp("[Lvl 1] Legendary Scatha", 1, 500);
+        trackers.pickedUp("[Lvl 1] Rare Scatha", 1, 60_000);
+        trackers.pickedUp("[Lvl 1] Bal", 1, 70_000);
+        assertEquals(Map.of("legendary scatha", 1L, "rare scatha", 1L, "bal", 1L), drops(Kind.MINING));
+    }
+
+    @Test
     void theGoldenDragonGivesALateListForEyesAlone() {
         chat(0, "You placed a Golden Eye!", "GOLDEN DRAGON DOWN!", "Your Damage: 0");
         chat(1_000, "LEGENDARY DROP! (Golden Droplet)");

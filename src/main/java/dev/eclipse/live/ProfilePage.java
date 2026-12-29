@@ -188,7 +188,7 @@ final class ProfilePage extends Screen {
         ItemStack stack = Widget.CATALOG.stack(Prices.name(name.isEmpty() ? Market.name(Market.text(item, "entry").toLowerCase()) : name)).copyWithCount(Math.clamp((int) Market.number(item, "count"), 1, 99));
         // The stamps of the real one, so the prices know its upgrades.
         CompoundTag data = new CompoundTag();
-        data.putLong("npc_sell_price", (long) Market.number(about, "npc_sell_price"));
+        data.putDouble("npc_sell_price", Market.number(about, "npc_sell_price"));
         CompoundTag modifiers = new CompoundTag();
         object(item, "item_modifiers").asMap().forEach((key, value) -> {
             if (!(value instanceof JsonPrimitive plain)) return;

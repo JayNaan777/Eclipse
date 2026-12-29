@@ -11,13 +11,21 @@ import org.junit.jupiter.api.Test;
 final class CatalogTest {
     @Test
     void readsItems() {
-        var items = Catalog.parse("""
+        var data = Catalog.parse("""
             {"items": {
                 "a": {"name": "Null Ovoid", "tier": "RARE", "category": "ITEM", "npc_sell_price": 5, "material": "monster_egg", "icon": null, "skin": {"value": "abc"}},
                 "b": {"name": "§4Goop Boots", "material": "leather_boots", "color": "255,0,1", "category": "BOOTS", "tier": "EPIC", "stats": {"CRITICAL_DAMAGE": 50}, "description": ["§7Sticky."], "glowing": true},
-                "c": {"name": "Null Ovoid", "material": "stick", "category": null, "npc_sell_price": null}
-            }, "progression": {"default": [50, 150]}}""").items();
-        assertEquals(List.of("goop boots", "null ovoid"), List.copyOf(items.keySet()));
+                "c": {"name": "Null Ovoid", "material": "stick", "category": null, "npc_sell_price": null},
+                "d": {"name": "Boost"}, "e": {"name": "Boost", "npc_sell_price": 7.5}, "f": {"name": "Necron's Aegis", "npc_sell_price": 9}
+            }, "pets": {"scatha": {"display": "Scatha", "npc_sell_price": {"legendary": 1000, "epic": 500}}, "x": {"display": "Null Ovoid", "npc_sell_price": {"epic": 900}}}, "progression": {"default": [50, 150]}}""");
+        var items = data.items();
+        assertEquals(List.of("boost", "goop boots", "necron's aegis", "null ovoid"), List.copyOf(items.keySet()));
+        assertEquals(7.5, Catalog.shop(data, "boost"));
+        assertEquals(9, Catalog.shop(data, "necron aegis"));
+        assertEquals(500, Catalog.shop(data, "scatha"));
+        assertEquals(1000, Catalog.shop(data, "legendary scatha"));
+        assertEquals(5, Catalog.shop(data, "null ovoid"));
+        assertEquals(-1, Catalog.shop(data, "goop boots"));
         assertEquals(new Catalog.Entry("§9Null Ovoid", "monster_egg", "abc", -1, false, List.of("§9§lRARE"), 5), items.get("null ovoid"));
         assertEquals(new Catalog.Entry("§5Goop Boots", "leather_boots", "", 0xFF0001, true, List.of("§7Critical Damage: §a+50", "", "§7Sticky.", "", "§5§lEPIC BOOTS"), 0), items.get("goop boots"));
     }

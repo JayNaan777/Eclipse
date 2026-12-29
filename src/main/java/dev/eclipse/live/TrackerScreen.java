@@ -119,7 +119,7 @@ final class TrackerScreen extends Screen {
         if (super.mouseClicked(event, doubled)) return true;
         String item = at(event.x(), event.y());
         if (item == null) return false;
-        String saved = Widget.LEFT_OUT.phrases().stream().filter(name -> Trackers.item(name).equals(item)).findFirst().orElse(null);
+        String saved = Widget.LEFT_OUT.phrases().stream().filter(name -> Trackers.item(name).equals(item) || Trackers.item(name).equals(Trackers.species(item))).findFirst().orElse(null);
         if (saved == null) Widget.LEFT_OUT.add(item);
         else Widget.LEFT_OUT.remove(saved);
         Trackers.leftOut = Widget.LEFT_OUT.phrases().stream().map(Trackers::item).collect(java.util.stream.Collectors.toSet());
@@ -160,17 +160,17 @@ final class TrackerScreen extends Screen {
             long count = drops.get(i).getValue();
             double each = Trackers.price(item);
             int y = TABLE + (i - first) * ROW;
-            boolean out = Trackers.leftOut.contains(item);
+            boolean out = Trackers.isLeftOut(item);
             g.fill(x, y, x + 401, y + ROW - 1, item.equals(pointed) ? 0xB0303040 : 0x80101018);
             g.item(Widget.CATALOG.stack(item), x + 2, y);
             int since = kind == Trackers.Kind.MINING ? -1 : stats.since(item);
             String ago = since < 1 ? "" : "%,d".formatted(since) + (kind == Trackers.Kind.CACHES ? since == 1 ? " cache ago" : " caches ago" : since == 1 ? " kill ago" : " kills ago");
             right(g, ago, x + 245, y + 5, GREY);
             g.text(font, font.plainSubstrByWidth("%,dx ".formatted(count) + Widget.CATALOG.title(item), 215 - font.width(ago)), x + 24, y + 5, out ? GREY : -1);
-            right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
+            right(g, each < 0 ? Eclipse.CONFIG.get(Trackers.PRICES, "").equals("NPC") ? "no NPC price" : "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
             right(g, out ? "not counted" : each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, out ? GREY : GOLD);
         }
-        String expected = pointed == null ? "" : Trackers.expected(kind, stats.kills, Widget.DROPS.of(pointed));
+        String expected = pointed == null ? "" : Trackers.expected(kind, stats.kills, Widget.DROPS.of(Trackers.species(pointed)));
         right(g, expected.isEmpty() ? "Click a drop to leave it out" : expected, x + 401, height - 15, GREY);
     }
 

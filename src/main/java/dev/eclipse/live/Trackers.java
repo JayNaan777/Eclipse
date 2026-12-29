@@ -99,7 +99,7 @@ final class Trackers {
         Map<String, Long> costs = new HashMap<>();
 
         double earned(ToDoubleFunction<String> price) {
-            return worth(drops, item -> leftOut.contains(item) ? 0 : price.applyAsDouble(item));
+            return worth(drops, item -> isLeftOut(item) ? 0 : price.applyAsDouble(item));
         }
 
         double spent(ToDoubleFunction<String> price) {
@@ -116,7 +116,7 @@ final class Trackers {
 
         /** The most valuable first. */
         List<Map.Entry<String, Long>> best(ToDoubleFunction<String> price) {
-            Map<String, Double> worth = drops.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, item -> leftOut.contains(item.getKey()) ? -Double.MAX_VALUE : price.applyAsDouble(item.getKey()) * item.getValue()));
+            Map<String, Double> worth = drops.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, item -> isLeftOut(item.getKey()) ? -Double.MAX_VALUE : price.applyAsDouble(item.getKey()) * item.getValue()));
             return drops.entrySet().stream().sorted(Comparator.comparingDouble((Map.Entry<String, Long> item) -> -worth.get(item.getKey())).thenComparing(Map.Entry.comparingByKey())).toList();
         }
 
@@ -219,6 +219,8 @@ final class Trackers {
     private final Map<Kind, Long> last = new EnumMap<>(Kind.class);
     private final List<Early> early = new ArrayList<>();
     private final Map<String, Seen> seen = new HashMap<>();
+    /** What a pet that just landed in your inventory is with its rarity. */
+    private final Map<String, String> rarities = new HashMap<>();
     private final Map<String, Reading> sacks = new HashMap<>();
     private final Map<String, Long> sacked = new HashMap<>();
     /** The slayer whose quest you have, or null. */
@@ -252,6 +254,15 @@ final class Trackers {
         return item.matches("porier'?s present") ? "crypt cache" : item;
     }
 
+    /** "scatha" for "legendary scatha". */
+    static String species(String item) {
+        return item.replaceFirst("^(?:common|uncommon|rare|epic|legendary|mythic) ", "");
+    }
+
+    static boolean isLeftOut(String item) {
+        return leftOut.contains(item) || leftOut.contains(species(item));
+    }
+
     /** "1.7 expected in 340 kills at 0.5%", or empty when the chance is not known. Common drops come several at once, so they have none. */
     // shortcut: takes the tier whose drop page you opened last for all kills, and leaves out magic find
     static String expected(Kind kind, int kills, Map<String, String> chances) {
@@ -267,12 +278,11 @@ final class Trackers {
     }
 
     /** What one is worth there. Most items are sold in only one of the two markets, so the other one fills the gap, and then the shops. */
-    // shortcut: a pet's name does not say how rare it is, so an Ender Dragon always has the shop price of an epic one until you set your own
     static double price(String item) {
         String from = Eclipse.CONFIG.get(PRICES, MARKETS.getFirst());
-        double shop = Widget.CATALOG.shop(item);
+        double shop = Widget.PRICES.shop(item);
         if (from.equals("NPC")) return shop;
-        if (Widget.PRICES.own.pairs().containsKey(item)) return Widget.PRICES.of(item);
+        for (String name : List.of(item, species(item))) if (Widget.PRICES.own.pairs().containsKey(name)) return Widget.PRICES.of(name);
         Market.Best best = Widget.MARKET.bazaar().get(Market.id(item));
         double bazaar = best == null || best.bid() <= 0 ? -1 : best.bid();
         double auction = Widget.MARKET.data().lowest().getOrDefault(item, -1.0);
@@ -502,7 +512,12 @@ final class Trackers {
     }
 
     void pickedUp(String name, int count, long now) {
-        if (now - fetched >= EARLY) gained(item(name), count, null, Source.INVENTORY, now);
+        if (now - fetched < EARLY) return;
+        String item = item(name);
+        // Chat does not always tell how rare a pet is, so that waits until it is counted.
+        String pet = name.startsWith("[Lvl ") ? species(item) : item;
+        if (!pet.equals(item)) rarities.put(pet, item);
+        gained(pet, count, null, Source.INVENTORY, now);
     }
 
     private void gained(String item, int count, Kind known, Source source, long now) {
@@ -543,7 +558,18 @@ final class Trackers {
             if (source == Source.ANNOUNCED && kind != Kind.MINING && kind != Kind.CACHES) waited(item, stats(kind, true));
             add(kind, item, drop.most() - before);
         }
+        String rare = source == Source.INVENTORY ? rarities.remove(item) : null;
+        if (rare != null) both(kind).forEach(stats -> rename(stats, item, rare, count));
         if (kind != Kind.MINING) log(now, kind + " " + source + " " + count + " " + item + (drop.most() > before ? "" : ", known"));
+    }
+
+    private static void rename(Stats stats, String pet, String rare, long count) {
+        long left = stats.drops.getOrDefault(pet, 0L) - count;
+        if (left < 0) return;
+        if (left == 0) stats.drops.remove(pet);
+        else stats.drops.put(pet, left);
+        stats.drops.merge(rare, count, Long::sum);
+        stats.dropped.put(rare, stats.kills);
     }
 
     /** "Null Ovoid after 214 kills", for all time. */
@@ -631,7 +657,7 @@ final class Trackers {
         lines.add((profit < 0 ? "§c" : "§a") + signed(profit) + (hourly.isEmpty() ? "" : " §7" + hourly));
         if (kind != Kind.MINING) lines.add("%,d".formatted(stats.kills) + (kind == Kind.CACHES ? " opened" : stats.kills == 1 ? " kill" : " kills") + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
         if (spent > 0) lines.add("Costs §c" + signed(-spent));
-        stats.best(price).stream().filter(item -> !leftOut.contains(item.getKey())).limit(drops).forEach(item -> {
+        stats.best(price).stream().filter(item -> !isLeftOut(item.getKey())).limit(drops).forEach(item -> {
             double each = price.applyAsDouble(item.getKey());
             lines.add("%,dx ".formatted(item.getValue()) + Widget.CATALOG.title(item.getKey()) + " §6" + (each < 0 ? "?" : Market.coins(each * item.getValue())));
         });
