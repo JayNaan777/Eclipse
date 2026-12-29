@@ -45,13 +45,32 @@ final class RngMeterTest {
     void waitsForTheMeter() {
         Target core = target(VOIDGLOOM, "Judgement Core");
         // Without the meter 5,000. The bonus alone would be 4,255, and the full meter ends the long waits.
-        assertEquals(2960, RngMeter.wait(core, 1 / 5000.0), 40);
+        assertEquals(2960, RngMeter.wait(core, 1 / 5000.0, 0), 40);
         // With so much Magic Find it nearly always drops before the meter is full, at a tenth more.
-        assertEquals(448, RngMeter.wait(core, 1 / 500.0), 8);
+        assertEquals(448, RngMeter.wait(core, 1 / 500.0, 0), 8);
         // Only the meter gives these.
-        assertEquals(20, RngMeter.wait(target(RngTargets.ALL.getLast(), "Dusk Shiv"), 0), 1e-9);
+        assertEquals(20, RngMeter.wait(target(RngTargets.ALL.getLast(), "Dusk Shiv"), 0, 0), 1e-9);
         // It drops every time, so the meter is wasted on it.
-        assertEquals(1, RngMeter.wait(target(RngTargets.slayer("Revenant Horror V"), "Revenant Viscera"), 1), 1e-9);
+        assertEquals(1, RngMeter.wait(target(RngTargets.slayer("Revenant Horror V"), "Revenant Viscera"), 1, 0), 1e-9);
+    }
+
+    @Test
+    void countsWhatIsOnTheMeter() {
+        Target core = target(VOIDGLOOM, "Judgement Core");
+        assertEquals(1, RngMeter.wait(core, 1 / 5000.0, 4999), 1e-9);
+        assertEquals(1, RngMeter.wait(core, 1 / 5000.0, 9000));
+        // Half of it is left, and the chance is higher there.
+        assertEquals(1870, RngMeter.wait(core, 1 / 5000.0, 2500), 40);
+        assertEquals(5, RngMeter.wait(target(RngTargets.ALL.getLast(), "Dusk Shiv"), 0, 15), 1e-9);
+        // Only the first one has it, the meter is empty after that.
+        Pick pick = RngMeter.ranked(VOIDGLOOM, 4, 4999, (activity, target) -> 1, target -> target == core ? new Worth(8e9, "auctions", true) : null).getFirst();
+        assertEquals(1 + 2 * RngMeter.wait(core, 1 / 5000.0, 0), pick.kills(3), 1e-9);
+        // It is about what the meter earns in the long run, so that does not change.
+        assertEquals(1.1e6, pick.coins(), 5e4);
+        assertEquals(Map.of("voidgloom", 277L, "mine_end_stone", 459_626L), RngMeter.filled("{\"profile\":{\"rng_meters\":{\"voidgloom\":{\"kills\":277},\"mine_end_stone\":{\"kills\":459626}}}}"));
+        assertEquals(Map.of(), RngMeter.filled("{\"profile\":null}"));
+        assertEquals("voidgloom", VOIDGLOOM.id());
+        assertEquals(RngTargets.ALL.size(), RngTargets.ALL.stream().map(Activity::id).distinct().count());
     }
 
     @Test
@@ -89,16 +108,16 @@ final class RngMeterTest {
     @Test
     void picksWhatEarnsTheMost() {
         Map<String, Worth> prices = Map.of("Judgement Core", new Worth(8e9, "auctions", true), "Null Atom", new Worth(2.8e6, "bazaar", true), "Soulflow Pile", new Worth(1.4e8, "auctions", true), "Void Fang", new Worth(1e12, "auctions", false));
-        List<Pick> ranked = RngMeter.ranked(VOIDGLOOM, 4, (activity, target) -> 1, target -> prices.get(target.name()));
+        List<Pick> ranked = RngMeter.ranked(VOIDGLOOM, 4, 0, (activity, target) -> 1, target -> prices.get(target.name()));
         assertEquals(List.of("Void Fang", "Judgement Core", "Soulflow Pile", "Null Atom"), ranked.stream().map(pick -> pick.target().name()).toList());
         assertEquals("Judgement Core", RngMeter.best(ranked).target().name());
         assertEquals(1.1e6, RngMeter.best(ranked).coins(), 5e4);
         assertEquals("Judgement Core +1M, 6h 32m, 8B auctions", Text.uncoloured(RngMeter.line(RngMeter.best(ranked), "6h 32m")));
         // This tier drops neither of the two best.
-        assertEquals("Null Atom", RngMeter.best(RngMeter.ranked(VOIDGLOOM, 3, (activity, target) -> 1, target -> prices.get(target.name()))).target().name());
+        assertEquals("Null Atom", RngMeter.best(RngMeter.ranked(VOIDGLOOM, 3, 0, (activity, target) -> 1, target -> prices.get(target.name()))).target().name());
         // Two that earn nearly the same do not take turns.
         assertTrue(RngMeter.isBetter(ranked.get(1), null));
-        assertTrue(!RngMeter.isBetter(new Pick(ranked.get(1).target(), ranked.get(1).worth(), 105, 1), new Pick(ranked.get(2).target(), ranked.get(2).worth(), 100, 1)));
+        assertTrue(!RngMeter.isBetter(new Pick(ranked.get(1).target(), ranked.get(1).worth(), 105, 1, 1), new Pick(ranked.get(2).target(), ranked.get(2).worth(), 100, 1, 1)));
     }
 
     @Test

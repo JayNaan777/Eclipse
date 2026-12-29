@@ -125,7 +125,7 @@ final class ProfilePage extends Screen {
     }
 
     /** Never null. */
-    private static JsonObject object(JsonObject from, String key) {
+    static JsonObject object(JsonObject from, String key) {
         return from.get(key) instanceof JsonObject found ? found : new JsonObject();
     }
 
