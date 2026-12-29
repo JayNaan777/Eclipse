@@ -278,7 +278,7 @@ final class Bazaar {
         String asks = Text.clean(String.join(" ", (String[]) ServerText.read(AbstractSignEditScreen.class, "messages", sign)));
         long price = better(Widget.MARKET.bazaar().get(making), buying);
         if (price <= 0 || !priceNext && !asks.contains("price") && !asks.contains("per unit")) return;
-        button = Button.builder(Component.literal("Type " + "%,d".formatted(price)), pressed -> {
+        button = Sleek.of(Component.literal("Type " + "%,d".formatted(price)), pressed -> {
             SignKeys.type(sign, String.valueOf(price));
             // Or the next key would press the button again.
             sign.setFocused(null);

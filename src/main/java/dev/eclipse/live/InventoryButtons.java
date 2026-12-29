@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 
@@ -37,7 +36,7 @@ final class InventoryButtons {
             int x = (screen.width - all) / 2;
             for (int i = 0; i < rows.get(row); i++, button++) {
                 String name = names.get(button);
-                Screens.getWidgets(screen).add(Button.builder(Component.literal(Character.toUpperCase(name.charAt(0)) + name.substring(1)), pressed -> {
+                Screens.getWidgets(screen).add(Sleek.of(Component.literal(Character.toUpperCase(name.charAt(0)) + name.substring(1)), pressed -> {
                     mc.player.closeContainer();
                     mc.player.connection.sendCommand(commands.pairs().getOrDefault(name, "/").substring(1));
                 }).bounds(x, y, widths.get(button), HEIGHT).build());

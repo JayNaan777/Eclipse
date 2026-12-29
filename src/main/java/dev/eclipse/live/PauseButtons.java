@@ -16,8 +16,8 @@ final class PauseButtons {
         // F3 and Esc pause without a menu. A resized screen starts with its own buttons only.
         var widgets = Screens.getWidgets(screen);
         if (!screen.showsPauseMenu() || widgets.contains(menu)) return;
-        menu = Button.builder(Component.literal("Eclipse"), pressed -> openMenu.run()).bounds(6, 6, 70, 20).build();
+        menu = Sleek.of(Component.literal("Eclipse"), pressed -> openMenu.run()).bounds(6, 6, 70, 20).build();
         widgets.add(menu);
-        widgets.add(Button.builder(Component.literal("Quit game"), pressed -> mc.stop()).bounds(6, 30, 70, 20).build());
+        widgets.add(Sleek.of(Component.literal("Quit game"), pressed -> mc.stop()).bounds(6, 30, 70, 20).build());
     }
 }

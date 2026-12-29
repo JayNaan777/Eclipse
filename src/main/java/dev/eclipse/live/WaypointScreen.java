@@ -3,7 +3,6 @@ package dev.eclipse.live;
 import dev.eclipse.live.Waypoints.Waypoint;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,22 +37,22 @@ final class WaypointScreen extends Screen {
         box.setResponder(value -> name = value);
         addRenderableWidget(box);
         setInitialFocus(box);
-        addRenderableWidget(Button.builder(Component.literal("Add here"), button -> add()).bounds(width / 2 + 45, 32, 100, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Add here"), button -> add()).bounds(width / 2 + 45, 32, 100, 20).build());
 
         for (int i = first; i < Math.min(here.size(), first + rows); i++) {
             Waypoint waypoint = here.get(i);
             int y = LIST_TOP + (i - first) * ROW;
             Component colour = Component.literal(Shade.NAMES.get(waypoint.colour().ordinal())).withColor(waypoint.colour().from);
-            addRenderableWidget(Button.builder(colour, button -> {
+            addRenderableWidget(Sleek.of(colour, button -> {
                 waypoints.nextColour(waypoint);
                 rebuildWidgets();
             }).bounds(width / 2 + 45, y, 45, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Delete"), button -> {
+            addRenderableWidget(Sleek.of(Component.literal("Delete"), button -> {
                 waypoints.remove(waypoint);
                 rebuildWidgets();
             }).bounds(width / 2 + 95, y, 50, 20).build());
             // Only fills the chat box, so you choose who gets it.
-            addRenderableWidget(Button.builder(Component.literal("Share"), button ->
+            addRenderableWidget(Sleek.of(Component.literal("Share"), button ->
                 minecraft.setScreen(new ChatScreen("x: " + waypoint.x() + ", y: " + waypoint.y() + ", z: " + waypoint.z() + " " + waypoint.name(), false)))
                 .bounds(width / 2 + 150, y, 45, 20).build());
         }

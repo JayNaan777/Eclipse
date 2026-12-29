@@ -2,7 +2,6 @@ package dev.eclipse.live;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -40,11 +39,11 @@ final class PhraseScreen extends Screen {
 
         for (int i = first; i < Math.min(phrases.size(), first + rows); i++) {
             String saved = phrases.get(i);
-            if (list.canRemove()) addRenderableWidget(Button.builder(Component.literal("Delete"), button -> {
+            if (list.canRemove()) addRenderableWidget(Sleek.of(Component.literal("Delete"), button -> {
                 list.remove(saved);
                 rebuildWidgets();
             }).bounds(width / 2 + half - 50, LIST_TOP + (i - first) * ROW, 50, 20).build());
-            if (list.action() != null) addRenderableWidget(Button.builder(Component.literal(list.action()), button -> {
+            if (list.action() != null) addRenderableWidget(Sleek.of(Component.literal(list.action()), button -> {
                 list.use(saved);
                 rebuildWidgets();
             }).bounds(width / 2 + half - (list.canRemove() ? 105 : 50), LIST_TOP + (i - first) * ROW, 50, 20).build());
@@ -64,7 +63,7 @@ final class PhraseScreen extends Screen {
         box.setResponder(value -> phrase = value);
         addRenderableWidget(box);
         setInitialFocus(box);
-        addRenderableWidget(Button.builder(Component.literal("Add"), button -> add()).bounds(width / 2 + half - 50, 32, 50, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Add"), button -> add()).bounds(width / 2 + half - 50, 32, 50, 20).build());
     }
 
     private void add() {

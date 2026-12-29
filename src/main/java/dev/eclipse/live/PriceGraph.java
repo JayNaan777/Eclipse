@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -47,7 +46,7 @@ final class PriceGraph extends Screen {
     protected void init() {
         int x = width / 2 - 95;
         for (int choice : new int[] {1, 7, 30}) {
-            addRenderableWidget(Button.builder(Component.literal(choice == 1 ? "1 day" : choice + " days"), button -> {
+            addRenderableWidget(Sleek.of(Component.literal(choice == 1 ? "1 day" : choice + " days"), button -> {
                 days = choice;
                 load();
             }).bounds(x, 22, 60, 18).build());

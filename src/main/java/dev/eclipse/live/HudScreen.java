@@ -28,11 +28,11 @@ final class HudScreen extends Screen {
     @Override
     protected void init() {
         // At the bottom, because many tiles start out in the middle.
-        addRenderableWidget(Button.builder(Component.literal("Reset positions"), button -> {
+        addRenderableWidget(Sleek.of(Component.literal("Reset positions"), button -> {
             for (Widget widget : Widget.values()) widget.resetPosition();
             Settings.save();
         }).bounds(width / 2 - 102, height - 24, 100, 20).build());
-        grid = addRenderableWidget(Button.builder(gridLabel(), button -> {
+        grid = addRenderableWidget(Sleek.of(gridLabel(), button -> {
             Eclipse.CONFIG.set(GRID, !hasGrid());
             Settings.save();
             button.setMessage(gridLabel());

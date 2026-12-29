@@ -25,16 +25,22 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Categories on the left, a card for each group of the chosen one on the right. */
 final class MenuScreen extends Screen {
     enum Category {
-        FAVOURITES("Favourites"), HUD("HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), MINING("Mining"), ITEMS("Items"), MARKET("Market"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
+        FAVOURITES("Favourites", Items.NETHER_STAR), HUD("HUD", Items.ITEM_FRAME), CHAT("Chat", Items.WRITABLE_BOOK), ALERTS("Alerts", Items.BELL), COMBAT("Combat", Items.DIAMOND_SWORD), WORLD("World", Items.GRASS_BLOCK),
+        MINING("Mining", Items.DIAMOND_PICKAXE), ITEMS("Items", Items.CHEST), MARKET("Market", Items.GOLD_INGOT), LOOKS("Looks", Items.ENDER_EYE), GAME("Game", Items.COMPARATOR), DEVELOPER("Developer", Items.COMMAND_BLOCK);
 
         final String label;
+        final Item icon;
 
-        Category(String label) {
+        Category(String label, Item icon) {
             this.label = label;
+            this.icon = icon;
         }
     }
 
@@ -926,8 +932,13 @@ final class MenuScreen extends Screen {
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             boolean chosen = opens == category && search.isBlank();
-            if (chosen || isHoveredOrFocused()) g.fill(getX(), getY(), getRight(), getBottom(), chosen ? 0x40000000 | accent & 0xFFFFFF : scheme.over);
-            write(g, getMessage().getString(), getX() + 6, getY() + (getHeight() - 8) / 2, chosen ? accent : scheme.text);
+            if (chosen || isHoveredOrFocused()) Plate.under(g, this, scheme, scheme.card, chosen);
+            int size = Math.min(12, getHeight() - 2);
+            g.pose().pushMatrix();
+            g.pose().translate(getX() + 4, getY() + (getHeight() - size) / 2f).scale(size / 16f);
+            g.item(new ItemStack(opens == null ? Items.PAINTING : opens.icon), 0, 0);
+            g.pose().popMatrix();
+            write(g, getMessage().getString(), getX() + 19, getY() + (getHeight() - 8) / 2, chosen ? accent : scheme.text);
         }
 
         @Override
@@ -952,7 +963,7 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
+            Plate.under(g, this, scheme, scheme.card, false);
             g.fill(getX() + 4, getY() + 4, getX() + 8, getBottom() - 4, accent);
             g.fill(getX() + 8, getY() + 4, getRight() - 4, getBottom() - 4, scheme.faint);
         }
@@ -995,8 +1006,7 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
-            if (group == open) g.fill(getX(), getY(), getX() + 2, getBottom(), accent);
+            Plate.under(g, this, scheme, scheme.card, group == open);
             write(g, group.label, getX() + 8, getY() + 3, scheme.text);
             write(g, font.plainSubstrByWidth(group.about, space()), getX() + 8, getY() + 13, scheme.faint);
             write(g, count(), getRight() - 20 - font.width(count()), getY() + 8, scheme.faint);
@@ -1051,7 +1061,7 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
+            Plate.under(g, this, scheme, scheme.card, false);
             write(g, module.name, getX() + 8, getY() + 3, scheme.text);
             if (favourites.phrases().contains(module.name)) write(g, "★", getX() + 12 + font.width(module.name), getY() + 3, accent);
             write(g, font.plainSubstrByWidth(about(), getWidth() - 50), getX() + 8, getY() + 13, scheme.faint);
@@ -1059,11 +1069,7 @@ final class MenuScreen extends Screen {
                 write(g, "Open", getRight() - 8 - font.width("Open"), getY() + 8, accent);
                 return;
             }
-            int x = getRight() - 30;
-            int y = getY() + 7;
-            boolean on = module.on();
-            g.fill(x, y, x + 22, y + 10, on ? accent : scheme.track);
-            g.fill(on ? x + 13 : x + 1, y + 1, on ? x + 21 : x + 9, y + 9, on ? 0xFF000000 | scheme.panel : scheme.faint);
+            Plate.toggle(g, getRight() - 30, getY() + 7, scheme, module.on());
         }
 
         @Override
@@ -1090,7 +1096,7 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.card);
+            Plate.under(g, this, scheme, scheme.card, false);
             write(g, module == expanded ? "-" : "+", getX() + 6, getY() + 8, accent);
         }
 
@@ -1144,7 +1150,7 @@ final class MenuScreen extends Screen {
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? scheme.over : scheme.inner);
+            Plate.under(g, this, scheme, scheme.inner, waiting == this);
             write(g, option.name, getX() + 8, getY() + 8, scheme.faint);
             String value = waiting == this ? "Press a key" : option.shown();
             write(g, value, getRight() - 8 - font.width(value), getY() + 8, accent);
@@ -1197,7 +1203,7 @@ final class MenuScreen extends Screen {
 
         @Override
         public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            g.fill(left + SIDEBAR + 20, row, right - 8, row + ROW - 2, isHoveredOrFocused() ? scheme.over : scheme.inner);
+            Plate.draw(g, left + SIDEBAR + 20, row, right - 8, row + ROW - 2, scheme, scheme.inner, Plate.glow(Plate.key(getX(), row, getWidth(), ROW), isHoveredOrFocused()), false);
             write(g, option.name, getX() + 4, row + 3, scheme.faint);
             write(g, option.unit, right - 12 - font.width(option.unit), row + 8, scheme.faint);
             int from = getX() + 4;

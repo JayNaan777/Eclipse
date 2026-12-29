@@ -52,12 +52,28 @@ final class Pad {
     }
 
     void button(String label, int x, int y, int width, boolean active, Runnable action) {
-        fill(x, y, width, 14, active && over(x, y, width, 14) ? scheme.over : scheme.card);
-        middle(label, x + width / 2, y + 3, active ? scheme.accent() : scheme.track);
+        plate(x, y, width, 14, active ? scheme.card : scheme.inner, active, false);
+        middle(label, x + width / 2, y + 3, active ? scheme.text : Stage.blend(scheme.track, scheme.faint, 0.6f));
         if (active) spot(x, y, width, 14, () -> {
             play(SoundEvents.UI_BUTTON_CLICK.value(), 0.25f, 1);
             action.run();
         });
+    }
+
+    /** Something to click, which lights up under the mouse. */
+    void plate(int x, int y, int width, int height, int argb, boolean active, boolean chosen) {
+        // Both pads can have a button in the same place.
+        long key = Plate.key(x, y, width, height) ^ (long) System.identityHashCode(this) << 32;
+        Plate.draw(g, x, y, x + width, y + height, scheme, argb, active ? Plate.glow(key, over(x, y, width, height)) : 0, chosen);
+    }
+
+    /** From the top to the bottom. */
+    void fade(int x, int y, int width, int height, int top, int bottom) {
+        g.fillGradient(x, y, x + width, y + height, top, bottom);
+    }
+
+    void outline(int x, int y, int width, int height, int argb) {
+        g.outline(x, y, width, height, argb);
     }
 
     /** The one drawn last is on top. */
@@ -115,8 +131,11 @@ final class Pad {
 
     /** A card from 0 to 51, or its back for -1. */
     void card(int card, int x, int y) {
-        fill(x - 1, y - 1, 26, 36, 0xFF20202A);
-        fill(x, y, 24, 34, card < 0 ? 0xFF7A2FD0 : 0xFFF6F2E8);
+        fill(x + 1, y + 2, 25, 34, 0x50000000);
+        // Without its corners it looks round.
+        fill(x, y - 1, 24, 36, 0xFF20202A);
+        fill(x - 1, y, 26, 34, 0xFF20202A);
+        fade(x, y, 24, 34, card < 0 ? 0xFF9A4FF0 : 0xFFFFFFFF, card < 0 ? 0xFF5A1FA0 : 0xFFE6DFCE);
         if (card < 0) {
             fill(x + 3, y + 3, 18, 28, 0xFF4A1A8A);
             return;

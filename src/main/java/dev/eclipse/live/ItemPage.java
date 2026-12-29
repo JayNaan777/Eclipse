@@ -3,7 +3,6 @@ package dev.eclipse.live;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -62,7 +61,7 @@ final class ItemPage extends Screen {
     }
 
     private int button(String label, int x, Runnable action) {
-        addRenderableWidget(Button.builder(Component.literal(label), button -> action.run()).bounds(x, height - 26, 78, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal(label), button -> action.run()).bounds(x, height - 26, 78, 20).build());
         return x + 82;
     }
 
@@ -72,7 +71,7 @@ final class ItemPage extends Screen {
         double worth = count > 0 ? Widget.PRICES.cost(name, count) : Widget.PRICES.of(name);
         String text = (count > 0 ? "%,dx ".formatted(count) : "") + Widget.CATALOG.title(name) + (worth > 0 ? ", " + Market.coins(worth) : "");
         int wide = width - 10 - width / 2 - 22;
-        addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(text, wide - 8)), button -> minecraft.setScreen(new ItemPage(name, this))).bounds(width / 2 + 22, y, wide, step - 2).build());
+        addRenderableWidget(Sleek.of(Component.literal(font.plainSubstrByWidth(text, wide - 8)), button -> minecraft.setScreen(new ItemPage(name, this))).bounds(width / 2 + 22, y, wide, step - 2).build());
         ItemStack stack = Widget.CATALOG.stack(name);
         addRenderableOnly((g, mouseX, mouseY, delta) -> g.item(stack, width / 2 + 2, y + 1));
         return y + step;

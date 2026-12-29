@@ -2,6 +2,7 @@ package dev.eclipse.live;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.Items;
 
 /** The dealer draws to 17. A Blackjack pays 3 to 2. */
 final class Blackjack extends ChanceGame {
@@ -11,7 +12,7 @@ final class Blackjack extends ChanceGame {
     private long stake;
 
     Blackjack(Purse purse) {
-        super("Blackjack", purse);
+        super("Blackjack", Items.PAPER, 0x1F8A4A, purse);
     }
 
     /** How many times the bet comes back. */

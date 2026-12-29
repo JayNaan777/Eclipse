@@ -38,7 +38,7 @@ final class QuickJoin {
             }
             String name = Eclipse.CONFIG.get("quick_join.name", address);
             server = new ServerData(mc.font.plainSubstrByWidth(name, 120), address, ServerData.Type.OTHER);
-            button = Button.builder(Component.empty(), pressed ->
+            button = Sleek.of(Component.empty(), pressed ->
                 ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(address), new ServerData(name, address, ServerData.Type.OTHER), false, null))
                 .bounds(0, 6, 0, 20).build();
             label(mc, screen, server.name);

@@ -34,7 +34,7 @@ final class DungeonRun extends MiniGame {
     }
 
     DungeonRun(Random random) {
-        super("Dungeon Run");
+        super("Dungeon Run", Items.SKELETON_SKULL, 0x9A3030);
         this.random = random;
     }
 

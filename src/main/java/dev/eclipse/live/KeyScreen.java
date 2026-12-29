@@ -3,7 +3,6 @@ package dev.eclipse.live;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -83,17 +82,17 @@ final class KeyScreen extends Screen {
             addRenderableWidget(box);
             if (bind == typing) setInitialFocus(box);
             String key = bind == waiting ? "> Press a key <" : bind.key.isEmpty() ? "Set key" : Keys.shown(bind.key);
-            addRenderableWidget(Button.builder(Component.literal(key), button -> {
+            addRenderableWidget(Sleek.of(Component.literal(key), button -> {
                 waiting = bind;
                 typing = null;
                 rebuildWidgets();
             }).bounds(right - KEY - 25, y, KEY, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("X"), button -> {
+            addRenderableWidget(Sleek.of(Component.literal("X"), button -> {
                 binds.remove(bind);
                 rebuildWidgets();
             }).bounds(right - 20, y, 20, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("Add another"), button -> {
+        addRenderableWidget(Sleek.of(Component.literal("Add another"), button -> {
             binds.add(typing = new Bind());
             first = Integer.MAX_VALUE;
             rebuildWidgets();

@@ -1,5 +1,7 @@
 package dev.eclipse.live;
 
+import net.minecraft.world.item.Items;
+
 /** Is the next card higher or lower? Every right answer makes it more. */
 final class HigherLower extends ChanceGame {
     /** What the house keeps of each fair answer. */
@@ -11,7 +13,7 @@ final class HigherLower extends ChanceGame {
     private long stake;
 
     HigherLower(Purse purse) {
-        super("Higher or Lower", purse);
+        super("Higher or Lower", Items.LADDER, 0x2A7AAA, purse);
     }
 
     /** What a right answer multiplies by, or 0 when it cannot be right. The same rank again changes nothing. */

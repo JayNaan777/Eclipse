@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.network.chat.Component;
@@ -50,7 +49,7 @@ final class RecentSearches {
         int y = 30;
         for (String search : searches.phrases().reversed()) {
             String shown = mc.font.plainSubstrByWidth(search, 90);
-            Screens.getWidgets(sign).add(Button.builder(Component.literal(shown), pressed -> {
+            Screens.getWidgets(sign).add(Sleek.of(Component.literal(shown), pressed -> {
                 SignKeys.type(sign, search);
                 sign.onClose();
             }).bounds(8, y, 100, 16).build());
