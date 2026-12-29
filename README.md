@@ -97,7 +97,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Downtime alert:** when someone writes `!dt` or `!downtime` in your party, guild or a private message, everyone there with Eclipse sees a banner with their name, and the reason if there is one, such as `!dt selling`. It works without Chat commands.
 
-**Trade alert** shows a banner when someone wants to trade with you. **Broadcasts** does it for giveaways and other news, once you switch it on.
+**Party invite alert** and **Trade alert** show a banner when someone invites you or wants to trade. With **Accept key** on, press Y within a minute to say yes to the newest one. **Broadcasts** does it for giveaways and other news, once you switch it on.
 
 **Hide server chatter** keeps who joins, leaves or dies, the advent calendar, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Hide slayer messages** does the same for what your slayer says, from the boss spawning to its streak, each message with its own switch. **Golden Dragon math** shows the answer to its question.
 
