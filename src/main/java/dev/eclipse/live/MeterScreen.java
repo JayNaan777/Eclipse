@@ -43,7 +43,7 @@ final class MeterScreen extends Screen {
         int all = Math.min(400, width - 20);
         left = (width - all) / 2;
         wide = (all - 125) / 2;
-        rows = Math.max(1, (height - LIST_TOP - 10) / ROW);
+        rows = Math.max(1, (height - LIST_TOP - 20) / ROW);
         first = Math.clamp(first, 0, Math.max(0, rules.size() - rows));
 
         boolean on = Eclipse.CONFIG.on(MeterSwitch.KEY, false);
@@ -154,6 +154,7 @@ final class MeterScreen extends Screen {
             g.centeredText(font, "No rules yet, so nothing is switched", width / 2, LIST_TOP + 6, GREY);
             return;
         }
+        g.centeredText(font, "After the drop it goes back to what it was on, unless a rule says otherwise", width / 2, height - 14, GREY);
         g.text(font, "From", left + 2, LIST_TOP - 11, GREY);
         g.text(font, "At", left + wide + 7, LIST_TOP - 11, GREY);
         g.text(font, "To", left + wide + 72, LIST_TOP - 11, GREY);
