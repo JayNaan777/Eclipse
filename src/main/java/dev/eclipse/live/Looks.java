@@ -72,6 +72,8 @@ final class Looks {
 
     final Swaps blocks = new Swaps(new PhraseList("block_looks"), (from, to) -> find(BuiltInRegistries.BLOCK, from).isPresent() && find(BuiltInRegistries.BLOCK, to).isPresent());
     final Swaps items = new Swaps(new PhraseList("item_looks"), (from, to) -> exists(to));
+    /** An item can have one of these and a look. */
+    final Swaps runes = new Swaps(new PhraseList("item_runes"), (from, to) -> Runes.Rune.named(to) != null);
 
     /** Read by the threads that build the world, so it is only ever replaced. */
     private volatile Map<Block, BlockState> blockLooks = Map.of();
