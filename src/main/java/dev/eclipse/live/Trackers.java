@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
@@ -83,6 +84,11 @@ final class Trackers {
             return loot.contains(item) || this == DRAGONS && ARMOUR.matcher(item).matches();
         }
 
+        /** Whether it is known what there is to find. What you mine is nothing you wait for. */
+        boolean collects() {
+            return !loot.isEmpty() && this != MINING;
+        }
+
         /** What it counts: "kills" for 2 of most. */
         String counted(int count) {
             return (this == CACHES ? "cache" : this == ORION ? "star" : "kill") + (count == 1 ? "" : "s");
@@ -105,6 +111,8 @@ final class Trackers {
         Map<String, Long> drops = new HashMap<>();
         /** How many kills there were when it last dropped. */
         Map<String, Integer> dropped = new HashMap<>();
+        /** The most kills between two of them, or before the first. */
+        Map<String, Integer> longest = new HashMap<>();
         /** Eyes and goop you placed. */
         Map<String, Long> costs = new HashMap<>();
 
@@ -277,6 +285,32 @@ final class Trackers {
 
     static boolean isLeftOut(String item) {
         return leftOut.contains(item) || leftOut.contains(species(item));
+    }
+
+    /** Every drop there is: first what you do not have yet, then how often the others came, both with the most valuable on top. */
+    static List<String> collection(Kind kind, Stats stats, ToDoubleFunction<String> price) {
+        // Two names of the same item differ only by the 's.
+        Map<String, String> all = new HashMap<>();
+        for (String item : kind.loot) all.merge(item.replace("'s", ""), item, (a, b) -> a.length() > b.length() ? a : b);
+        List<String> missing = new ArrayList<>();
+        List<String> found = new ArrayList<>();
+        for (var item : all.entrySet().stream().sorted(Comparator.comparingDouble((Map.Entry<String, String> item) -> -price.applyAsDouble(item.getValue())).thenComparing(Map.Entry.comparingByKey())).toList()) {
+            // A pet is counted by how rare it is.
+            Predicate<String> same = name -> name.replace("'s", "").equals(item.getKey()) || species(name).equals(item.getKey());
+            long count = stats.drops.entrySet().stream().filter(drop -> same.test(drop.getKey())).mapToLong(Map.Entry::getValue).sum();
+            String name = Catalog.words(item.getValue());
+            if (count == 0) {
+                missing.add("§c✘ §f" + name + " §7not in %,d ".formatted(stats.kills) + kind.counted(stats.kills));
+                continue;
+            }
+            int longest = Stream.concat(stats.longest.entrySet().stream().filter(drop -> same.test(drop.getKey())).map(Map.Entry::getValue), stats.dropped.keySet().stream().filter(same).map(stats::since)).max(Comparator.naturalOrder()).orElse(0);
+            long every = Math.round((double) stats.kills / count);
+            found.add("§a✔ §f" + name + " §7%,dx".formatted(count) + (every < 2 ? "" : ", every %,d ".formatted(every) + kind.counted(2)) + (longest < 2 ? "" : ", longest %,d".formatted(longest)));
+        }
+        List<String> lines = new ArrayList<>(List.of("§6Found %d of %d".formatted(found.size(), all.size())));
+        lines.addAll(missing);
+        lines.addAll(found);
+        return lines;
     }
 
     /** "1.7 expected in 340 kills at 0.5%", or empty when the chance is not known. Common drops come several at once, so they have none. */
@@ -613,6 +647,8 @@ final class Trackers {
 
     private void add(Kind kind, String item, long count) {
         both(kind).forEach(stats -> {
+            // One from before that was counted has no beginning.
+            if (stats.dropped.containsKey(item) || !stats.drops.containsKey(item)) stats.longest.merge(item, stats.dropped.containsKey(item) ? stats.since(item) : stats.kills, Math::max);
             stats.drops.merge(item, count, Long::sum);
             stats.dropped.put(item, stats.kills);
         });
