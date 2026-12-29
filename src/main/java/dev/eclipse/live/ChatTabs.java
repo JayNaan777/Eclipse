@@ -102,6 +102,7 @@ final class ChatTabs {
             // You are back in the public chat after joining.
             selected = Tab.ALL;
             Widget.CHANNEL = new ChatChannel();
+            Widget.PARTY_LIST = new PartyList();
         }
         server = now;
         String channel = Widget.CHANNEL.next(System.nanoTime() / 1_000_000);
@@ -119,8 +120,12 @@ final class ChatTabs {
         return channel + "chat";
     }
 
-    /** Whether it just came as the server's answer to a switch of ours, which the tab shows already. Not kept, so nothing can bring it back. */
+    /** Whether it just came as the server's answer to a command of Eclipse, which the tab or the party tile shows already. Not kept, so nothing can bring it back. */
     private static boolean isAnswer(ChatComponent chat, GuiMessage message, String text) {
+        if (Widget.PARTY_LIST.isAnswer(text, System.nanoTime() / 1_000_000) && !isKnown(chat, message)) {
+            Widget.PARTY_LIST.chat(text, Minecraft.getInstance().getUser().getName());
+            return true;
+        }
         String line = Text.plain(text);
         if (!Widget.CHANNEL.waiting() || ChatChannel.named(line).isEmpty() || isKnown(chat, message)) return false;
         Widget.CHANNEL.chat(line);

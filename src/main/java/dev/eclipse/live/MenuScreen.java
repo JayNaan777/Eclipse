@@ -275,6 +275,7 @@ final class MenuScreen extends Screen {
             tile(Group.ITEM_TILES, Widget.INVENTORY, "Your items without opening it"),
             tile(Group.COIN_TILES, Widget.ORDERS, "Red when outbid, and how many are ahead"),
             tile(Group.GAME_TILES, Widget.ACTIVE, "What is switched on"),
+            tile(Group.GAME_TILES, Widget.PARTY, "Who is in your party, and its leader"),
             tile(Group.GAME_TILES, Widget.TPS, "How fast the server runs, 20 is full speed"),
             tile(Group.PLAN_TILES, Widget.TIMERS, "Your own countdowns",
                 new Option("Set timers", () -> new PhraseScreen("Timers", "A time and a name, such as 20m Forge or every 30m Potion", Widget.TIMES)),
