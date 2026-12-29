@@ -153,7 +153,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Auto AFK** starts when you type `/afk` on DragSim. When you are not in the Village it goes to `/hub` first. It opens the menu again when the server closes it, and joins again after a lost connection. Close the menu yourself and it ends.
 
-**AFK games** adds ten games beside the menu of `/afk`: Block Miner, Dungeon Run, Flappy Phantom, Slots, Blackjack, Poker, Roulette, Higher or Lower, Creeper Mines and Rocket. They are played for chips that exist only in Eclipse. Esc goes back to the list. In the Block Miner a crew mines on its own, each layer you break through gives a gem for the tools (crits, auto swing, a night shift for while the game is closed), gold veins start a rush, goals add 5% each, and starting over gives stars that make everything 10% faster.
+**AFK games** adds twelve games beside the menu of `/afk`: Block Miner, Dungeon Run, Flappy Phantom, Snake, 2048, Slots, Blackjack, Poker, Roulette, Higher or Lower, Creeper Mines and Rocket. They are played for chips that exist only in Eclipse. Esc goes back to the list. In the Block Miner a crew mines on its own, each layer you break through gives a gem for the tools (crits, auto swing, a night shift for while the game is closed), gold veins start a rush, goals add 5% each, and starting over gives stars that make everything 10% faster.
 
 **Command keys** give a key a command: type the command into the empty line, click **Set key** and press the key or an extra mouse button. The other way round works too. Escape keeps the old key. One press sends it once, and never while a menu or the chat is open. `{pos}` in any command becomes your coordinates, such as `/pc {pos}`.
 

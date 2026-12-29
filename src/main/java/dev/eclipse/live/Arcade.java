@@ -29,7 +29,7 @@ final class Arcade {
 
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-games.properties");
     private final Purse purse = new Purse();
-    private final List<MiniGame> games = List.of(new BlockMiner(), new DungeonRun(), new FlappyPhantom(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse));
+    private final List<MiniGame> games = List.of(new BlockMiner(), new DungeonRun(), new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse));
     private Properties saved = new Properties();
     private Pad pad;
     private Pad list;
