@@ -6,7 +6,6 @@ import dev.eclipse.Eclipse;
 import dev.eclipse.live.RngTargets.Activity;
 import dev.eclipse.live.RngTargets.Target;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -14,11 +13,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.ToDoubleBiFunction;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -53,8 +52,11 @@ final class RngMeter {
         }
     }
 
-    /** What to have on the meter now, and from how much on it another one is better, which is null when there is none. The coins for each boss are those of always doing that. Lost is what each one costs you now instead of the best. */
-    record Plan(Pick now, Pick then, long at, double coins, Map<Target, Double> lost) {}
+    /** What to have on the meter now, and from how much on it another one is better, which is null when there is none. Sure is when the next boss gives it. The coins are for each boss when you always do that. */
+    record Plan(Pick now, Pick then, long at, boolean sure, double coins) {}
+
+    /** One item while the meter fills, and one to get from the full meter. The coins and bosses are what that brings and takes on average. */
+    private record Round(Pick fill, Pick claim, double coins, double bosses) {}
 
     /** All about one meter, for a second, because the screens ask in every frame. */
     private record Table(int tier, long filled, long at, List<Pick> ranked, Plan plan) {}
@@ -74,7 +76,7 @@ final class RngMeter {
     private static final int LATEST = 10;
     /** Asking for more than this many times what is offered is a joke, not a price. */
     private static final int JOKE = 4;
-    /** A new one has to earn this much more of what the plan earns, so that two alike do not take turns. */
+    /** A new one has to earn this much more of what a round earns, so that two alike do not take turns. */
     private static final double BETTER = 0.1;
     private static final long KEEP = 3_600_000;
     /** Between two questions to DragSim's site. */
@@ -243,24 +245,19 @@ final class RngMeter {
 
     private void tell(Minecraft mc, String boss, Plan plan) {
         Pick best = plan.now;
-        Target before = told.get(boss);
-        if (!isBetter(plan, before)) return;
-        told.put(boss, best.target);
+        Target before = told.put(key(current), best.target);
+        if (best.target.equals(before)) return;
         PriceCheck.say(mc, (before == null ? "Best RNG meter for " + boss + ": " : "Change your RNG meter for " + boss + " to ") + best.target.name() + ", worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "). "
-            + (best.chance(filled(current)) == 1 ? "Your meter is at %,d, so the next %s gives it for sure.".formatted(filled(current), current.unit())
+            + (plan.sure ? "Your meter is at %,d, so the next %s gives it for sure.".formatted(filled(current), current.unit())
                 : (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills(count()), current) + "." + at(best.target, current) + (plan.then == null ? "" : " Change it to " + plan.then.target.name() + " at %,d.".formatted(plan.at)))
             + " Set it with /rng." + (before != null ? "" : " Doing that earns you about " + Market.coins(plan.coins) + " more a " + current.unit() + "." + (Eclipse.CONFIG.get(LUCK, "").isEmpty() ? " Open /stats once, so it knows your Pet Luck too." : "")));
-    }
-
-    static boolean isBetter(Plan plan, Target before) {
-        return before == null || !plan.now.target.equals(before) && plan.lost.getOrDefault(before, Double.MAX_VALUE) > BETTER * plan.coins;
     }
 
     /** Whether some prices are still on their way. Asks for one at a time. */
     private boolean ask(List<Target> targets, long now) {
         if (!Eclipse.CONFIG.on("market_prices", true) || !Market.isDragSim(Minecraft.getInstance())) return false;
         read();
-        Target next = targets.stream().filter(target -> !Widget.MARKET.bazaar().containsKey(target.id()) && sold.getOrDefault(target.id(), List.of()).size() < SALES)
+        Target next = targets.stream().filter(target -> !Widget.MARKET.bazaar().containsKey(target.id()) && sold.getOrDefault(target.id(), List.of()).size() < LATEST)
             .filter(target -> !history.containsKey(target.id()) || now - history.get(target.id()).at > KEEP).findFirst().orElse(null);
         if (next == null) return false;
         if (now >= nextAsk) {
@@ -302,7 +299,8 @@ final class RngMeter {
         String own = Widget.PRICES.own.pairs().get(name);
         if (own != null && Text.amount(own) > 0) return new Worth(Text.amount(own), "your price", true);
         List<Double> sales = sold.getOrDefault(target.id(), List.of());
-        if (sales.size() < SALES && history.containsKey(target.id()) && !history.get(target.id()).sold.isEmpty()) sales = history.get(target.id()).sold;
+        // A few sales can be far from the usual price.
+        if (sales.size() < LATEST && history.containsKey(target.id()) && history.get(target.id()).sold.size() >= sales.size()) sales = history.get(target.id()).sold;
         return worth(Eclipse.CONFIG.on("ironman", false) ? "Shop" : Eclipse.CONFIG.get(WAY, WAYS.getFirst()), Widget.PRICES.shop(name), Widget.MARKET.bazaar().get(target.id()), asked.getOrDefault(target.id(), List.of()), sales, Market.fee());
     }
 
@@ -443,62 +441,64 @@ final class RngMeter {
         Table before = tables.get(activity.id());
         if (before != null && now - before.at < 1000 && before.tier == tier(activity) && before.filled == filled(activity)) return before;
         List<Pick> ranked = ranked(activity, tier(activity));
-        Table table = new Table(tier(activity), filled(activity), now, ranked, plan(ranked, filled(activity)));
+        Table table = new Table(tier(activity), filled(activity), now, ranked, plan(ranked, filled(activity), told.get(key(activity))));
         tables.put(activity.id(), table);
         return table;
     }
 
     /**
-     * The meter keeps what is on it when you pick something else, and only starts over when you get what is picked. So one with a high value is best
-     * while it fills, for its higher chance, and a cheaper one as soon as a full meter gives that for sure. This goes back from a full meter and finds
-     * the best one for each step before it. What a boss is worth in the long run is right when an empty meter is worth nothing more than that.
+     * The meter keeps what is on it when you pick something else, and only starts over when you get what is picked. So one item is best while it fills,
+     * for its higher chance, and another as soon as a full meter gives that for sure. This tries every pair of them, and both can be the same.
      */
-    static Plan plan(List<Pick> ranked, long filled) {
+    // Before is what you were told to set, or null. It stays until another one is clearly better.
+    // shortcut: a third item in between would earn a few percent more, but nobody wants to change it that often
+    static Plan plan(List<Pick> ranked, long filled, Target before) {
         List<Pick> picks = ranked.stream().filter(pick -> pick.worth.sure).toList();
-        if (picks.isEmpty()) return null;
-        long last = picks.stream().mapToLong(pick -> pick.target.required() - 1).max().orElse(0);
-        long here = Math.min(filled, last);
-        // Every step to 100, then each 2% more, because some take millions. Always where one gets sure.
-        TreeSet<Long> marks = new TreeSet<>(List.of(0L, here, Math.min(here + 1, last), last));
-        for (Pick pick : picks) marks.add(pick.target.required() - 1L);
-        for (long mark = 1; mark < last; mark += Math.max(1, mark / 50)) marks.add(mark);
-        long[] at = marks.stream().mapToLong(Long::longValue).toArray();
-        double[][] gain = new double[at.length][picks.size()];
-        double[][] bosses = new double[at.length][picks.size()];
-        double[][] without = new double[at.length][picks.size()];
-        for (int i = 0; i < at.length; i++) for (int j = 0; j < picks.size(); j++) {
-            long steps = i + 1 < at.length ? at[i + 1] - at[i] : 1;
-            double chance = picks.get(j).chance(picks.get(j).target.required() - 1 <= at[i] ? at[i] : at[i] + (steps - 1) / 2.0);
-            without[i][j] = Math.pow(1 - chance, steps);
-            bosses[i][j] = chance == 0 ? steps : (1 - without[i][j]) / chance;
-            gain[i][j] = (chance - picks.get(j).chance) * picks.get(j).value() * bosses[i][j];
-        }
-        double[] worth = new double[at.length + 1];
-        int[] best = new int[at.length];
-        double low = 0;
-        double high = picks.stream().mapToDouble(Pick::value).max().orElse(0);
-        for (int round = 0; round < 60; round++) {
-            double each = (low + high) / 2;
-            for (int i = at.length - 1; i >= 0; i--) {
-                worth[i] = Double.NEGATIVE_INFINITY;
-                for (int j = 0; j < picks.size(); j++) {
-                    double all = gain[i][j] - each * bosses[i][j] + without[i][j] * worth[i + 1];
-                    if (all <= worth[i]) continue;
-                    worth[i] = all;
-                    best[i] = j;
+        List<Round> rounds = rounds(picks, 0);
+        if (rounds.isEmpty()) return null;
+        Round usual = rounds.stream().max(Comparator.comparingDouble(round -> round.coins / round.bosses)).orElseThrow();
+        double each = usual.coins / usual.bosses;
+        // What is on it now is spent only once, so a round that takes longer has to be worth that.
+        ToDoubleFunction<Round> left = round -> round.coins - each * round.bosses;
+        List<Round> now = rounds(picks, filled);
+        Round best = now.stream().max(Comparator.comparingDouble(left)).orElseThrow();
+        boolean sure = filled >= best.fill.target.required() - 1;
+        Round same = now.stream().filter(round -> round.fill.target.equals(before)).max(Comparator.comparingDouble(left)).orElse(null);
+        if (!sure && same != null && left.applyAsDouble(best) - left.applyAsDouble(same) < BETTER * usual.coins) best = same;
+        boolean changes = !best.claim.equals(best.fill);
+        return new Plan(best.fill, changes ? best.claim : null, changes ? best.claim.target.required() - 1L : 0, sure, each);
+    }
+
+    /** Every way to go on from what is on the meter until it starts over. */
+    private static List<Round> rounds(List<Pick> picks, long filled) {
+        List<Round> all = new ArrayList<>();
+        for (Pick claim : picks) if (filled >= claim.target.required() - 1) all.add(new Round(claim, claim, (1 - claim.chance) * claim.value(), 1));
+        List<Pick> later = picks.stream().filter(pick -> filled < pick.target.required() - 1).sorted(Comparator.comparingInt(pick -> pick.target.required())).toList();
+        for (Pick fill : later) {
+            double coins = 0;
+            double bosses = 0;
+            double without = 1;
+            double at = filled;
+            for (Pick claim : later) {
+                // Its own full meter gives it, so it never gets further.
+                if (claim.target.required() > fill.target.required()) break;
+                double end = claim.target.required() - 1;
+                // In at most 100 steps, because some take millions.
+                double step = Math.max(1, (end - at) / 100);
+                while (end - at > 0.5) {
+                    double chance = fill.chance(at + (step - 1) / 2);
+                    double after = Math.pow(1 - chance, step);
+                    double tries = without * (chance == 0 ? step : (1 - after) / chance);
+                    coins += tries * (chance - fill.chance) * fill.value();
+                    bosses += tries;
+                    without *= after;
+                    at += step;
+                    step = Math.min(step, Math.max(1, end - at));
                 }
+                all.add(new Round(fill, claim, coins + without * (1 - claim.chance) * claim.value(), bosses + without));
             }
-            if (worth[0] > 0) low = each;
-            else high = each;
         }
-        int now = Arrays.binarySearch(at, here);
-        Map<Target, Double> lost = new HashMap<>();
-        for (int j = 0; j < picks.size(); j++) lost.put(picks.get(j).target, worth[now] - (gain[now][j] - high * bosses[now][j] + without[now][j] * worth[now + 1]));
-        int then = now + 1;
-        while (then < at.length && best[then] == best[now]) then++;
-        // A full one starts it over, so nothing comes after it.
-        boolean switches = then < at.length && picks.get(best[now]).chance(here) < 1;
-        return new Plan(picks.get(best[now]), switches ? picks.get(best[then]) : null, switches ? at[then] : 0, high, lost);
+        return all;
     }
 
     /** The best first. */
@@ -568,6 +568,10 @@ final class RngMeter {
     /** The tier you are doing, or else the highest. */
     private int tier(Activity activity) {
         return activity.equals(current) ? tier : 5;
+    }
+
+    private String key(Activity activity) {
+        return activity.id() + " " + tier(activity);
     }
 
     /** The slot of the best one in a menu of /rng, or -1. */
