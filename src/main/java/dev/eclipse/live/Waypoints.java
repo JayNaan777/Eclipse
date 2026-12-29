@@ -28,8 +28,8 @@ final class Waypoints {
         }
     }
 
-    /** A spot from chat or the storage search. It goes away by itself. */
-    private record Shared(Waypoint waypoint, long ends) {}
+    /** A spot from chat, the storage search or one that Eclipse found. It goes away by itself. */
+    private record Shared(Waypoint waypoint, long ends, boolean found) {}
 
     private record Marker(Vec3 spot, String text, int width, int colour) {}
 
@@ -98,7 +98,7 @@ final class Waypoints {
     boolean markChest(Minecraft mc, String where) {
         Waypoint chest = mc.level == null ? null : chest(Waypoints.world(mc), where);
         if (chest == null) return false;
-        mark(chest);
+        mark(chest, false);
         return true;
     }
 
@@ -112,21 +112,25 @@ final class Waypoints {
     /** For something that stays where it is. There can be several with one name. */
     void mark(Minecraft mc, String name, BlockPos at) {
         unmark(mc, at);
-        shared.add(new Shared(spot(mc, name, at), System.nanoTime() / 1_000_000 + SHARED_FOR));
+        shared.add(new Shared(spot(mc, name, at, Shade.PINK), System.nanoTime() / 1_000_000 + SHARED_FOR, true));
     }
 
     /** For something that moves. Its old mark goes away. */
     void markMoving(Minecraft mc, String name, BlockPos at) {
-        mark(spot(mc, name, at));
+        markMoving(mc, name, at, Shade.PINK);
+    }
+
+    void markMoving(Minecraft mc, String name, BlockPos at, Shade colour) {
+        mark(spot(mc, name, at, colour), true);
     }
 
     void unmark(Minecraft mc, BlockPos at) {
         String place = place(mc);
-        shared.removeIf(old -> old.waypoint.colour == Shade.PINK && old.waypoint.place.equals(place) && near(new BlockPos(old.waypoint.x, old.waypoint.y, old.waypoint.z), at));
+        shared.removeIf(old -> old.found && old.waypoint.place.equals(place) && near(new BlockPos(old.waypoint.x, old.waypoint.y, old.waypoint.z), at));
     }
 
     void unmark(String name) {
-        shared.removeIf(old -> old.waypoint.colour == Shade.PINK && old.waypoint.name.equals(name));
+        shared.removeIf(old -> old.found && old.waypoint.name.equals(name));
     }
 
     /** Close enough to belong to the same thing. */
@@ -134,13 +138,13 @@ final class Waypoints {
         return Math.abs(a.getX() - b.getX()) <= 1 && Math.abs(a.getZ() - b.getZ()) <= 1 && Math.abs(a.getY() - b.getY()) <= 3;
     }
 
-    private static Waypoint spot(Minecraft mc, String name, BlockPos at) {
-        return new Waypoint(place(mc), name, at.getX(), at.getY(), at.getZ(), Shade.PINK);
+    private static Waypoint spot(Minecraft mc, String name, BlockPos at, Shade colour) {
+        return new Waypoint(place(mc), name, at.getX(), at.getY(), at.getZ(), colour);
     }
 
-    private void mark(Waypoint spot) {
+    private void mark(Waypoint spot, boolean found) {
         shared.removeIf(old -> old.waypoint.name.equals(spot.name));
-        shared.add(new Shared(spot, System.nanoTime() / 1_000_000 + SHARED_FOR));
+        shared.add(new Shared(spot, System.nanoTime() / 1_000_000 + SHARED_FOR, found));
     }
 
     /** Marks coordinates another player posts, the newest per player. */
@@ -148,7 +152,7 @@ final class Waypoints {
         if (mc.level == null || Eclipse.CONFIG.get("waypoints.chat", "").equals("Off")) return;
         Waypoint spot = posted(place(mc), line);
         if (spot == null || spot.name.equals(mc.getUser().getName())) return;
-        mark(spot);
+        mark(spot, false);
     }
 
     /** The spot in a chat line, named after who wrote it, or null. */

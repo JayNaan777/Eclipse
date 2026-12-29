@@ -47,7 +47,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Prices:** Eclipse shows what an item is worth. Your own prices, such as `summoning eye > 1.2m`, come first, then what DragSim's market says: the best buy order in the bazaar, or the lowest price in the auction house. For everything else it is the lowest price of the last day you saw yourself. The Loot tile adds up what you pick up, and the Worth tile what you carry.
 
-**Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone. **Orion stars** marks your next fallen star, with a line to it if you switch on the lines of Waypoints.
+**Corpse waypoints**, **Protector waypoint**, **Wormhole Core** and **Return portal** mark a corpse you have seen until it is searched, the Protector while it is up, the core until it is gone, and the way out of a wormhole. **Wormhole alert** tells you when one opens near you. **Orion stars** marks your next fallen star and draws a path along the ground to it; its settings have a straight line and the colour too. **Drill** is a tile with the fuel of the drill in your hand and how long until its ability is ready, and a banner says when it is. A ~ means the tool does not say how long its ability takes.
 
 **Crafting cost:** Eclipse knows over 500 recipes of `/recipe` and `/forge`. A recipe you open in `/recipe` counts more than the built-in one. The item says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost. **Goal** next to a recipe puts it on the Goals tile. **From what you own** lists what you can craft right now without buying anything, and what that earns over selling the parts.
 
@@ -87,7 +87,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Drop pop-up** shows a rare drop big on the screen. **Rift names** turns backwards names around, and **Rift mob size** draws the mobs there as big as anywhere else. **Faded souls** shows raised souls as ghosts.
 
-**End nodes** draws boxes around the shiny nodes in the End. **Mining spread** outlines the blocks that break together with the one you mine, once it has seen it happen a few times.
+**End nodes** draws boxes around the shiny nodes in the End. **Mining spread** outlines the blocks that break together with the one you mine, once it has seen it happen a few times. It remembers that after a restart; pick Forget in its settings when you change your gear.
 
 **Market key:** point at an item and press O to look it up in the auction house (`/ahs`) or the bazaar (`/bazaar`).
 
@@ -143,7 +143,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Huff N' Puff** is a tile that starts with `/casino`: it keeps your purse from then, takes off the price on the spin button for each spin and adds what chat says you won. **Hidden commands** keeps commands of the server out of the suggestions. **Auto sprint** holds the sprint key for you.
 
-**Quick forge** puts your last six picks beside `/forge` and its Select Process menu. In `/forge` a pick goes into the first free slot, and you only confirm it. **Quest swap** cancels your old quest when you pick a new one, once for each pick; it is off until you switch it on.
+**Quick forge** puts your last picks, up to 12, beside `/forge` and its Select Process menu. In `/forge` a pick goes into the first free slot, and you only confirm it. The × takes one off the list. **Quest swap** cancels your old quest when you pick a new one, once for each pick; it is off until you switch it on.
 
 **Inventory buttons** are your own commands above and below the inventory, such as `Hub > /warp hub`.
 

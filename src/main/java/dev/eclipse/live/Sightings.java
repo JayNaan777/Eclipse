@@ -1,34 +1,48 @@
 package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
-/** Marks the corpses you have seen until they are searched, the Endstone Protector while it is up, the Wormhole Core and your next star of Orion. */
+/** Marks what you have seen: corpses until they are searched, the Wormhole Core, the portal out, your next star of Orion and the way to it, and the Protector while it is up. */
 final class Sightings {
     private static final int EVERY = 10;
+    private static final int OPEN = 20_000;
     private static final String PROTECTOR = "Endstone Protector";
     private static final String CORE = "Wormhole Core";
+    private static final String PORTAL = "Return Portal";
     /** "✦ Fallen Star 3/7", and how to mine it on the next line. */
     private static final Pattern STAR = Pattern.compile("✦ Fallen Star (\\d+/\\d+)");
 
     private final Waypoints waypoints;
     private final ChatAlerts alerts;
-    /** Where the Wormhole Core was, or null. */
+    /** Where they are and what they are called. */
+    private final Map<BlockPos, String> corpses = new HashMap<>();
+    /** Where they were seen, or null. */
     private BlockPos core;
+    private BlockPos portal;
     /** The mark of the next star and where it is, or null. */
     private String star;
     private BlockPos starAt;
+    private List<BlockPos> way = List.of();
+    private BlockPos wayFrom;
+    private BlockPos wayTo;
+    private long wormhole = System.nanoTime() / 1_000_000 - OPEN;
     private Level level;
     private int ticks;
 
@@ -39,75 +53,160 @@ final class Sightings {
 
     void tick(Minecraft mc) {
         if (ticks++ % EVERY != 0 || mc.level == null || mc.player == null) return;
-        boolean corpses = Eclipse.CONFIG.on("corpses", true);
-        boolean protector = Eclipse.CONFIG.on("protector_waypoint", true);
-        if (mc.level != level) {
-            core = null;
-            star = null;
-        }
+        if (mc.level != level) forget(mc);
         level = mc.level;
-        wormhole(mc);
-        star(mc);
-        if (!corpses && !protector) return;
-        List<Entity> named = new ArrayList<>();
-        List<BlockPos> searched = new ArrayList<>();
+        Map<Entity, String> tags = new LinkedHashMap<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
             String text = NameTags.text(entity);
-            if (text.isEmpty()) continue;
-            if (text.contains("☠")) named.add(entity);
-            if (isSearched(text)) searched.add(entity.blockPosition().below());
-            if (protector && isProtector(text)) {
-                Entity golem = NameTags.mob(entity, other -> other instanceof IronGolem);
-                waypoints.markMoving(mc, PROTECTOR, (golem == null ? entity : golem).blockPosition());
-            }
+            if (!text.isEmpty()) tags.put(entity, text);
         }
-        if (Widget.INFO.protector().matches("(?i)(?:resting|rising).*")) waypoints.unmark(PROTECTOR);
-        if (!corpses) return;
-        for (Entity entity : mc.level.entitiesForRendering()) {
-            // Only what you could see yourself.
-            if (!isWaiting(NameTags.text(entity)) || !mc.player.hasLineOfSight(entity)) continue;
-            // The name can be on a line of its own, right above.
-            String name = named.stream().filter(other -> Waypoints.near(other.blockPosition(), entity.blockPosition())).map(other -> corpse(NameTags.text(other))).findFirst().orElse("Corpse");
-            waypoints.mark(mc, name, entity.blockPosition().below());
+        opened(mc, tags);
+        BlockPos before = core;
+        core = follow(mc, tags, "wormhole_core", CORE, Sightings::isCore, 2, core);
+        if (core != null && (before == null || !before.closerThan(core, 6))) {
+            if (!Eclipse.CONFIG.get("wormhole_core.banner", "On").equals("Off")) alerts.show(Component.literal(CORE + " found").withColor(0xFF55FF));
+            ChatAlerts.play(mc, "wormhole_core.sound", "Pling");
         }
-        searched.forEach(at -> waypoints.unmark(mc, at));
+        portal = follow(mc, tags, "return_portal", PORTAL, text -> text.toLowerCase(Locale.ROOT).contains("return portal"), 3, portal);
+        star(mc, tags);
+        protector(mc, tags);
+        corpses(mc, tags);
     }
 
-    /** Marked once you have seen it, until you are back there and it is gone. */
-    private void wormhole(Minecraft mc) {
-        if (!Eclipse.CONFIG.on("wormhole_core", true)) return;
-        for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!isCore(NameTags.text(entity))) continue;
-            // Its text floats above it.
-            BlockPos at = entity.blockPosition().below(2);
-            boolean known = core != null && core.closerThan(at, 6);
-            if (!known && !mc.player.hasLineOfSight(entity)) continue;
-            if (!known) {
-                alerts.show(Component.literal("Wormhole Core found").withColor(0xFF55FF));
-                ChatAlerts.play(mc, "wormhole_core.sound", "Pling");
-            }
-            core = at;
-            waypoints.markMoving(mc, CORE, at);
+    private void forget(Minecraft mc) {
+        corpses.keySet().forEach(at -> waypoints.unmark(mc, at));
+        corpses.clear();
+        waypoints.unmark(CORE);
+        waypoints.unmark(PORTAL);
+        if (star != null) waypoints.unmark(star);
+        core = null;
+        portal = null;
+        star = null;
+    }
+
+    private void protector(Minecraft mc, Map<Entity, String> tags) {
+        if (!Eclipse.CONFIG.on("protector_waypoint", true)) return;
+        tags.forEach((entity, text) -> {
+            if (!isProtector(text)) return;
+            Entity golem = NameTags.mob(entity, other -> other instanceof IronGolem);
+            waypoints.markMoving(mc, PROTECTOR, (golem == null ? entity : golem).blockPosition());
+        });
+        if (Widget.INFO.protector().matches("(?i)(?:resting|rising).*")) waypoints.unmark(PROTECTOR);
+    }
+
+    private void corpses(Minecraft mc, Map<Entity, String> tags) {
+        if (!Eclipse.CONFIG.on("corpses", true)) {
+            corpses.keySet().forEach(at -> waypoints.unmark(mc, at));
+            corpses.clear();
             return;
         }
-        if (core == null || !core.closerThan(mc.player.blockPosition(), 16)) return;
-        core = null;
-        waypoints.unmark(CORE);
+        List<BlockPos> searched = tags.entrySet().stream().filter(tag -> isSearched(tag.getValue())).map(tag -> tag.getKey().blockPosition().below()).toList();
+        corpses.keySet().removeIf(at -> {
+            if (searched.stream().noneMatch(done -> Waypoints.near(done, at))) return false;
+            waypoints.unmark(mc, at);
+            return true;
+        });
+        tags.forEach((entity, text) -> {
+            BlockPos at = entity.blockPosition().below();
+            if (!isWaiting(text) || searched.stream().anyMatch(done -> Waypoints.near(done, at))) return;
+            BlockPos known = corpses.keySet().stream().filter(other -> Waypoints.near(other, at)).findFirst().orElse(null);
+            // Only what you could see yourself.
+            if (known == null && !mc.player.hasLineOfSight(entity)) return;
+            // The name can be on a line of its own, right above.
+            String name = tags.entrySet().stream().filter(other -> other.getValue().contains("☠") && Waypoints.near(other.getKey().blockPosition(), entity.blockPosition()))
+                .map(other -> corpse(other.getValue())).findFirst().orElse("Corpse");
+            corpses.put(known == null ? at : known, name);
+            if (known != null || Eclipse.CONFIG.get("corpses.banner", "On").equals("Off")) return;
+            alerts.show(Component.literal(name + " found").withColor(0x55FF55));
+            ChatAlerts.play(mc, "corpses.sound", "Off");
+        });
+        corpses.forEach((at, name) -> waypoints.mark(mc, name, at));
+    }
+
+    /** "Step in, closes in 20s" floats over a wormhole that opened. */
+    private void opened(Minecraft mc, Map<Entity, String> tags) {
+        if (tags.values().stream().noneMatch(Sightings::isOpen)) return;
+        long now = System.nanoTime() / 1_000_000;
+        boolean fresh = now - wormhole > OPEN;
+        wormhole = now;
+        if (!fresh || !Eclipse.CONFIG.on("wormhole_alert", true)) return;
+        alerts.show(Component.literal("Wormhole opened").withColor(0xFF55FF));
+        ChatAlerts.play(mc, "wormhole_alert.sound", "Pling");
+    }
+
+    /** Marked once you have seen its text, which floats above it, until you are back there and it is gone. */
+    private BlockPos follow(Minecraft mc, Map<Entity, String> tags, String key, String name, Predicate<String> is, int above, BlockPos known) {
+        if (!Eclipse.CONFIG.on(key, true)) {
+            if (known != null) waypoints.unmark(name);
+            return null;
+        }
+        for (var tag : tags.entrySet()) {
+            if (!is.test(tag.getValue())) continue;
+            BlockPos at = tag.getKey().blockPosition().below(above);
+            if ((known == null || !known.closerThan(at, 6)) && !mc.player.hasLineOfSight(tag.getKey())) continue;
+            waypoints.markMoving(mc, name, at);
+            return at;
+        }
+        if (known == null) return null;
+        if (known.closerThan(mc.player.blockPosition(), 16)) {
+            waypoints.unmark(name);
+            return null;
+        }
+        waypoints.markMoving(mc, name, known);
+        return known;
     }
 
     /** The nearest one that has its text. It stays marked until you are there and it is gone, or the next one shows up. */
-    private void star(Minecraft mc) {
-        if (!Eclipse.CONFIG.on("orion_stars", true)) return;
-        List<Entity> stars = new ArrayList<>();
-        for (Entity entity : mc.level.entitiesForRendering()) if (!star(NameTags.text(entity)).isEmpty()) stars.add(entity);
-        Entity next = stars.stream().min(Comparator.comparingDouble(mc.player::distanceToSqr)).orElse(null);
-        if (next == null && (star == null || !starAt.closerThan(mc.player.blockPosition(), 16))) return;
+    private void star(Minecraft mc, Map<Entity, String> tags) {
         if (star != null) waypoints.unmark(star);
-        star = next == null ? null : star(NameTags.text(next));
+        Entity next = tags.keySet().stream().filter(entity -> !star(tags.get(entity)).isEmpty()).min(Comparator.comparingDouble(mc.player::distanceToSqr)).orElse(null);
+        if (next != null) {
+            star = star(tags.get(next));
+            // Its text floats above it.
+            starAt = next.blockPosition().below(2);
+        } else if (star != null && starAt.closerThan(mc.player.blockPosition(), 16)) star = null;
+        if (!Eclipse.CONFIG.on("orion_stars", true)) star = null;
         if (star == null) return;
-        // Its text floats above it.
-        starAt = next.blockPosition().below(2);
-        waypoints.markMoving(mc, star, starAt);
+        if (!Eclipse.CONFIG.get("orion_stars.mark", "On").equals("Off")) waypoints.markMoving(mc, star, starAt, shade());
+        BlockPos from = mc.player.blockPosition();
+        if (!path() || from.equals(wayFrom) && starAt.equals(wayTo)) return;
+        wayFrom = from;
+        wayTo = starAt;
+        way = Footpath.find(at -> !mc.level.getBlockState(at).getCollisionShape(mc.level, at).isEmpty(), from, starAt);
+    }
+
+    private static Shade shade() {
+        return Shade.named(Eclipse.CONFIG.get("orion_stars.colour", "Pink"));
+    }
+
+    private static boolean path() {
+        return !Eclipse.CONFIG.get("orion_stars.path", "On").equals("Off");
+    }
+
+    /** The way along the ground to the star, and a straight line to it. */
+    void draw(Minecraft mc) {
+        boolean line = Eclipse.CONFIG.get("orion_stars.line", "Off").equals("On");
+        if (star == null || mc.player == null || mc.level != level || mc.options.hideGui || !line && !path()) return;
+        int colour = 0xFF000000 | shade().from;
+        Vec3 end = Vec3.atCenterOf(starAt);
+        try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
+            var camera = mc.gameRenderer.getMainCamera();
+            if (line) Gizmos.line(camera.position().add(new Vec3(camera.forwardVector())), end, colour, 2).setAlwaysOnTop();
+            if (!path()) return;
+            Vec3 last = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).add(0, 0.2, 0);
+            // The first one is where you stand.
+            for (BlockPos at : way.subList(Math.min(1, way.size()), way.size())) {
+                Vec3 next = Vec3.atBottomCenterOf(at).add(0, 0.2, 0);
+                Gizmos.line(last, next, colour, 4).setAlwaysOnTop();
+                last = next;
+            }
+            Gizmos.line(last, end, colour, 4).setAlwaysOnTop();
+        }
+    }
+
+    static boolean isOpen(String text) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        return lower.contains("step in") && lower.contains("closes in");
     }
 
     /** "Star 3/7", or an empty text for anything else. */

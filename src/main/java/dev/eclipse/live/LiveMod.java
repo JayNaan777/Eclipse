@@ -134,6 +134,7 @@ public final class LiveMod implements Live {
         guard("Suggestions", () -> suggestions.tick(mc, shortCommands, () -> menu().switches(), profiles::phrases));
         guard("TPS", () -> Widget.SERVER.tick(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.tick(mc));
+        guard("Mining ability", () -> Widget.MINING_ABILITY.tick(mc, System.nanoTime() / 1_000_000, chatAlerts));
         // Once a second is enough for switches people click.
         if (ticks++ % 20 == 0 && Widget.ACTIVE.shown()) guard("Active modules", () -> Widget.active = menu().active());
         guard("Prices", () -> Widget.PRICES.tick(mc));
@@ -249,6 +250,7 @@ public final class LiveMod implements Live {
         guard("Mob boxes", () -> mobBoxes.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
         guard("Mining spread", () -> miningSpread.draw(mc));
+        guard("Way to the star", () -> sightings.draw(mc));
         guard("Ground loot", () -> groundLoot.draw(mc));
         guard("Block outline", () -> BlockOutline.draw(mc));
         guard("Etherwarp outline", () -> etherwarp.draw(mc));
