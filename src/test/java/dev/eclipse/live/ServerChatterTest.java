@@ -11,9 +11,6 @@ import org.junit.jupiter.api.Test;
 final class ServerChatterTest {
     @Test
     void sortsTheMessages() {
-        assertEquals(List.of(ServerChatter.SLAYER), kinds("§d☠ Malevolent Hitshield! Land 100 hits to break it."));
-        assertEquals(List.of(ServerChatter.SLAYER), kinds(" » Slay 13,750 Combat XP worth of Endermen."));
-        assertEquals(List.of(ServerChatter.SLAYER), kinds("⚠ Voidcrazed Maniac has appeared!"));
         assertEquals(List.of(ServerChatter.BOSSES), kinds("SONIC BOOM You took 5,000 true damage!"));
         assertEquals(List.of(ServerChatter.BOSSES), kinds("The Disturbed: WHO DARES"));
         assertEquals(List.of(ServerChatter.ABILITIES), kinds("OOPS! You don't have enough mana!"));
@@ -25,6 +22,8 @@ final class ServerChatterTest {
         assertEquals(List.of(), kinds("§b[MVP] Alex§f: Steve was killed by me"));
         assertEquals(List.of(ServerChatter.CALENDAR), kinds("§c❄ §6§lADVENT CALENDAR §a❄ §r§b[MVP§c+§b] Alex §eopened a present and found §a§l24x Frozen Fragment§e! §c🎁"));
         assertEquals(List.of(ServerChatter.ROLLS), kinds("MOST WANTED · Roll 21.49/100"));
+        assertEquals(List.of(ServerChatter.ROLLS), kinds("RIFT OVERFLOW · Roll 4.38/100"));
+        assertEquals(List.of(), kinds("+10 minutes for this Rift visit"));
     }
 
     @Test

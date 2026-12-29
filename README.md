@@ -97,7 +97,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Trade alert** shows a banner when someone wants to trade with you. **Broadcasts** does it for giveaways and other news, once you switch it on.
 
-**Hide server chatter** keeps who joins, leaves or dies, the advent calendar, quest lines, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Golden Dragon math** shows the answer to its question.
+**Hide server chatter** keeps who joins, leaves or dies, the advent calendar, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Hide slayer messages** does the same for what your slayer says, from the boss spawning to its streak, each message with its own switch. **Golden Dragon math** shows the answer to its question.
 
 **Nukekubi heads** and **Crypt zombies** draw boxes that walls hide. **Dragon hitboxes** shows the parts of a dragon that you can hit, and nothing on other mobs.
 
