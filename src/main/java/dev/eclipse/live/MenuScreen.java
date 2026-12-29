@@ -592,6 +592,8 @@ final class MenuScreen extends Screen {
             new Module(Group.SOUNDS, "Muted sounds", "Sounds you never want to hear", () -> new PhraseScreen("Muted sounds", "Part of a sound name, such as anvil", muted)),
             new Module(Group.HIDE, "Hide particles", "Particles you never want to see", () -> new PhraseScreen("Hide particles", "Part of a particle name, such as snowflake for scythe trails", hiddenParticles)),
             new Module(Group.WINDOW, "Borderless window", "Fills the screen without a frame", "borderless", false),
+            new Module(Group.WINDOW, "Background FPS", "Fewer frames while you use another window", BackgroundFps.KEY, false,
+                new Option("Most frames", BackgroundFps.KEY + ".limit", " FPS", BackgroundFps.USUAL, BackgroundFps.RANGE)),
             new Module(Group.WINDOW, "Pause menu buttons", "Eclipse and Quit game", "pause_buttons", true),
             new Module(Group.WINDOW, "Quick join", "Your last server on the title screen", "quick_join", true),
             new Module(Group.WINDOW, "Screenshot preview", "Shows it for a moment after F2", "screenshot_preview", true),
