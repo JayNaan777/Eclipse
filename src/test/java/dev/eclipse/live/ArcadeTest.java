@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.Random;
+import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
@@ -80,7 +81,7 @@ final class ArcadeTest {
         game.mine(100);
         game.buy(2);
         assertEquals(0, game.blocks);
-        assertEquals(115, game.cost(2));
+        assertEquals(115, game.cost(2, 1));
         game.buy(2);
         assertEquals(1, game.bought[2]);
         game.tick(1000);
@@ -97,6 +98,46 @@ final class ArcadeTest {
         saved.setProperty("miner.blocks", "broken");
         again.load(saved);
         assertEquals(0, again.blocks);
+    }
+
+    @Test
+    void minerGrowsAndStartsOver() {
+        assertEquals(List.of(0, 1, 2, 3, 4, 5), Stream.of(9, 10, 25, 99, 100, 200).map(BlockMiner::doubled).toList());
+        // A save from before there were layers: nothing is lost, and its layers give gems.
+        Properties old = new Properties();
+        old.setProperty("miner.blocks", "1000");
+        old.setProperty("miner.all", "80000000");
+        old.setProperty("miner.helper2", "10");
+        BlockMiner game = new BlockMiner();
+        game.load(old, 0);
+        assertEquals(1000, game.blocks);
+        assertEquals(20, game.perSecond());
+        assertEquals(30, game.depth);
+        assertEquals(42, game.gems);
+        // As many as it can pay: six cost 876 and seven 1107.
+        game.bought[2] = 0;
+        game.amount = 2;
+        assertTrue(game.buy(2));
+        assertEquals(6, game.bought[2]);
+        assertTrue(game.blocks >= 0 && game.blocks < game.cost(2, 1));
+        assertFalse(game.buy(2));
+        // Two hours of night shift, for half of what the crew does, are the most for level two.
+        assertTrue(game.upgrade(5) && game.upgrade(5));
+        assertEquals(39, game.gems);
+        Properties saved = new Properties();
+        game.save(saved, 1000);
+        BlockMiner slept = new BlockMiner();
+        slept.load(saved, 1000 + 10 * 3_600_000L);
+        assertEquals(game.blocks + 6 * 7200 / 2, slept.blocks, 1e-6);
+        // 80 million are two stars, which are a fifth more. Tools and gems stay.
+        game.startOver();
+        assertEquals(2, game.stars);
+        assertEquals(0, game.blocks + game.run + game.depth + game.bought[2]);
+        assertEquals(39, game.gems);
+        assertEquals(2, game.tools[5]);
+        assertEquals(1.2, game.perClick(), 1e-9);
+        game.startOver();
+        assertEquals(2, game.stars);
     }
 
     /** Somebody who spends their gold gets somewhere, but not everywhere. */
