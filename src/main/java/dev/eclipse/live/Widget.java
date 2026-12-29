@@ -74,8 +74,8 @@ enum Widget {
     TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
     KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
     SAVING("Saving up", 0, 0, false, Widget::saving),
-    HEALTH("Health", 0.38f, 0.86f, false, mc -> Widget.vitals(mc, true)),
-    MANA("Mana", 0.62f, 0.86f, false, mc -> Widget.vitals(mc, false)),
+    HEALTH("Health", 0.3f, 0.66f, false, mc -> Widget.vitals(mc, true)),
+    MANA("Mana", 0.7f, 0.66f, false, mc -> Widget.vitals(mc, false)),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
