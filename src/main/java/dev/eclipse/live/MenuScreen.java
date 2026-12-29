@@ -29,7 +29,7 @@ import net.minecraft.world.InteractionHand;
 /** Categories on the left, a card for each group of the chosen one on the right. */
 final class MenuScreen extends Screen {
     enum Category {
-        FAVOURITES("Favourites"), HUD("HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), ITEMS("Items"), MARKET("Market"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
+        FAVOURITES("Favourites"), HUD("HUD"), CHAT("Chat"), ALERTS("Alerts"), COMBAT("Combat"), WORLD("World"), MINING("Mining"), ITEMS("Items"), MARKET("Market"), LOOKS("Looks"), GAME("Game"), DEVELOPER("Developer");
 
         final String label;
 
@@ -64,7 +64,7 @@ final class MenuScreen extends Screen {
         SPOTS(Category.WORLD, "Waypoints and routes", "Saved spots, routes, last death"),
         END(Category.WORLD, "The End", "Protector, nodes, dragons, eyes"),
         RIFT(Category.WORLD, "Rift", "Names, mob size, closing alert"),
-        MINING(Category.WORLD, "Mining and forge", "Drill, stars, corpses, Wormhole, forge"),
+        MINING(Category.MINING, "Mining", "Drill, stars, corpses, Wormhole, forge"),
         GUARDS(Category.ITEMS, "Item guards", "Lock slots, armor and offhand"),
         INVENTORY(Category.ITEMS, "Inventory tools", "Binds, search, buttons, item list"),
         DESCRIPTIONS(Category.ITEMS, "Item descriptions", "Rarity, notes, compare, sources"),
@@ -676,7 +676,7 @@ final class MenuScreen extends Screen {
 
     /** Names of what is switched on, without the tiles, which you can see anyway. */
     String active() {
-        return modules.stream().filter(module -> module.group.category != Category.HUD && module.on()).map(Module::name).sorted().collect(Collectors.joining("\n"));
+        return modules.stream().filter(module -> module.group.category != Category.HUD && module.on() && !module.key.startsWith("hud.")).map(Module::name).sorted().collect(Collectors.joining("\n"));
     }
 
     private Screen told(String title, String text) {
