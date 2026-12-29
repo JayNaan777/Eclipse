@@ -30,6 +30,7 @@ final class ChatAlerts {
 
     final QuestSwap questSwap = new QuestSwap();
     final DropLog dropLog = new DropLog();
+    final Invites invites = new Invites();
     private final ChatStacks stacks = new ChatStacks();
     private GuiMessage last;
     private boolean started;
@@ -87,10 +88,10 @@ final class ChatAlerts {
                 show(Component.literal(event).withColor(0xFFC46B));
                 play(mc, "event_alerts.sound", "Bell");
             }
-            String trader = Eclipse.CONFIG.on("trade_alert", true) ? EventAlerts.trade(plain) : "";
-            if (!trader.isEmpty()) {
-                show(Component.literal("Trade with " + trader + "?").withColor(0x55FFFF));
-                play(mc, "trade_alert.sound", "Pling");
+            String invite = invites.chat(message.content(), plain, now);
+            if (!invite.isEmpty()) {
+                show(Component.literal(invite).withColor(0x55FFFF));
+                play(mc, (Invites.party(plain).isEmpty() ? "trade_alert" : "party_alert") + ".sound", "Pling");
             }
             String news = Eclipse.CONFIG.on("broadcast_alert", false) ? EventAlerts.broadcast(plain) : "";
             if (!news.isEmpty()) {
