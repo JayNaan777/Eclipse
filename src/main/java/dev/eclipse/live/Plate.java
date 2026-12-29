@@ -2,13 +2,14 @@ package dev.eclipse.live;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 
 /** How everything looks that can be clicked: a rounded plate that lights up softly under the mouse. */
 final class Plate {
     private static final long FADE = 140;
-    /** Longer without a picture means that it was not on the screen, so it starts dark. */
+    /** Longer without a picture means that it was not on the screen. */
     private static final long GONE = 300;
     private static final int MOST = 400;
     private static final int WHITE = 0xFFFFFFFF;
@@ -37,14 +38,24 @@ final class Plate {
         if (GLOWS.size() > MOST) GLOWS.values().removeIf(old -> now - old.at > GONE);
         Glow glow = GLOWS.computeIfAbsent(key, made -> new Glow());
         long passed = now - glow.at;
-        if (passed > GONE) glow.share = 0;
+        // What just came onto the screen is as it is. Only a change while you look fades, or every new page would flicker.
+        if (passed > GONE) glow.share = hot ? 1 : 0;
         else glow.share = Math.clamp(glow.share + (hot ? passed : -passed) / (float) FADE, 0, 1);
         glow.at = now;
         return glow.share;
     }
 
     static void under(GuiGraphicsExtractor g, AbstractWidget widget, Scheme scheme, int colour, boolean chosen) {
-        draw(g, widget.getX(), widget.getY(), widget.getRight(), widget.getBottom(), scheme, colour, glow(key(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()), widget.isHoveredOrFocused()), chosen);
+        draw(g, widget.getX(), widget.getY(), widget.getRight(), widget.getBottom(), scheme, colour, glow(widget), chosen);
+    }
+
+    static float glow(AbstractWidget widget) {
+        return glow(key(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()), isHot(widget));
+    }
+
+    /** The last one clicked keeps the focus, but only somebody with the keyboard has to see that. */
+    static boolean isHot(AbstractWidget widget) {
+        return widget.isHovered() || widget.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
     }
 
     static void draw(GuiGraphicsExtractor g, int x, int y, int right, int bottom, Scheme scheme, int colour, float glow, boolean chosen) {
@@ -58,17 +69,13 @@ final class Plate {
         g.fill(x, y + 1, x + 1, bottom - 1, edge);
         g.fill(right - 1, y + 1, right, bottom - 1, edge);
         g.fillGradient(x + 1, y + 1, right - 1, bottom - 1, Stage.blend(base, WHITE, 0.08f), Stage.blend(base, BLACK, 0.1f));
-        // A light runs across it once.
-        int shine = x + 1 + Math.round((right - x + 8) * glow);
-        if (glow > 0 && glow < 1) g.fill(Math.max(x + 1, shine - 8), y + 1, Math.min(right - 1, shine), bottom - 1, 0x28FFFFFF);
-        int half = Math.round((right - x - 4) / 2f * (chosen ? 1 : glow));
-        int middle = (x + right) / 2;
-        if (half > 0) g.fill(middle - half, bottom - 2, middle + half, bottom - 1, accent);
+        if (chosen) g.fill(x + 2, bottom - 2, right - 2, bottom - 1, accent);
     }
 
-    /** A switch whose knob slides over. */
-    static void toggle(GuiGraphicsExtractor g, int x, int y, Scheme scheme, boolean on) {
-        float share = Stage.smooth(glow(key(x, y, 22, 10) + 1, on), 0, 1);
+    /** A switch whose knob slides over when it is clicked. Known by its name, because another one is in its place on the next page. */
+    static void toggle(GuiGraphicsExtractor g, int x, int y, Scheme scheme, String name, boolean on) {
+        // Below zero, where no place is.
+        float share = Stage.smooth(glow(Long.MIN_VALUE + (name.hashCode() & 0xFFFFFFFFL), on), 0, 1);
         g.fill(x + 1, y, x + 21, y + 10, Stage.blend(scheme.track, scheme.accent(), share));
         g.fill(x, y + 1, x + 22, y + 9, Stage.blend(scheme.track, scheme.accent(), share));
         int knob = x + 1 + Math.round(12 * share);
