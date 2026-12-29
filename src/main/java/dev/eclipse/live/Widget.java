@@ -83,6 +83,7 @@ enum Widget {
     static final ServerInfo INFO = new ServerInfo();
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
+    static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
     private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     private static final int HEIGHT = 15;
@@ -581,7 +582,13 @@ enum Widget {
     private static String drill(Minecraft mc) {
         var lore = mc.player == null || !DRILL.shown() ? null : mc.player.getMainHandItem().get(DataComponents.LORE);
         if (lore == null) return "";
-        return Drill.fuel(mc.player.getMainHandItem(), lore);
+        ItemStack held = mc.player.getMainHandItem();
+        String shows = Eclipse.CONFIG.get("hud.drill.shows", "Both");
+        String fuel = Drill.fuel(held, lore);
+        String ability = shows.equals("Fuel") || fuel.isEmpty() && (!MiningSpread.isTool(held) || MiningAbility.of(held) == null) ? "" : MINING_ABILITY.text(System.nanoTime() / 1_000_000);
+        // Below 10% it is time to fill it up.
+        if (fuel.matches("\\d\\.\\d%")) fuel = "§c" + fuel;
+        return shows.equals("Ability") || fuel.isEmpty() ? ability : ability.isEmpty() ? fuel : fuel + " §8| " + ability;
     }
 
     /** What the sidebar says, and without it what chat said last. */

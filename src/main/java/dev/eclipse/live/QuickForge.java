@@ -21,7 +21,7 @@ final class QuickForge {
     private static final String FORGE = "The Forge";
     private static final String START = "Select Process";
     private static final Set<String> BUTTONS = Set.of("Go Back", "Close", "Next", "Previous", "Next Page", "Previous Page", "");
-    private static final int MOST = 6;
+    private static final int MOST = 12;
     private static final int WIDTH = 100;
     private static final long WAIT = 3000;
 
@@ -66,16 +66,22 @@ final class QuickForge {
         attached = event;
         int x = Math.max(2, (int) ServerText.read(AbstractContainerScreen.class, "leftPos", screen) - WIDTH - 6);
         int y = (int) ServerText.read(AbstractContainerScreen.class, "topPos", screen);
-        for (String line : recent.phrases().reversed()) {
+        for (String line : recent.phrases().reversed().stream().limit((long) Settings.number("quick_forge.count", 6)).toList()) {
             String[] pick = line.split(" > ", 2);
             if (pick.length < 2) continue;
-            Screens.getWidgets(screen).add(Button.builder(Component.literal(mc.font.plainSubstrByWidth(pick[1], WIDTH - 8)), pressed -> {
+            Button again = Button.builder(Component.literal(mc.font.plainSubstrByWidth(pick[1], WIDTH - 24)), pressed -> {
                 // A slot of the forge that is free shows a furnace.
                 if (!press(mc, screen, forge ? slot -> slot.getItem().is(Items.FURNACE) : named(pick[0]))) return;
                 wanted = pick;
                 category = forge;
                 until = System.nanoTime() / 1_000_000 + WAIT;
-            }).bounds(x, y, WIDTH, 16).build());
+            }).bounds(x, y, WIDTH - 16, 16).build();
+            Screens.getWidgets(screen).add(again);
+            Screens.getWidgets(screen).add(Button.builder(Component.literal("×"), pressed -> {
+                recent.remove(line);
+                again.visible = false;
+                pressed.visible = false;
+            }).bounds(x + WIDTH - 15, y, 15, 16).build());
             y += 18;
         }
     }
