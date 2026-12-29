@@ -7,9 +7,12 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -26,12 +29,16 @@ final class ProfilePage extends Screen {
     /** A maximum of 0 means that the levels are not known. */
     record Skill(String name, int level, int max, double progress, double xp) {}
 
+    private static final String KILLS = "Kills";
     private static final Map<String, String> TABS = Map.of("Inventory", "inventory", "Wardrobe", "wardrobe", "Ender chest", "ender_chest", "Storage", "storage", "Accessories", "accessory_bag", "Pets", "pets");
-    private static final List<String> ORDER = List.of("Inventory", "Wardrobe", "Ender chest", "Storage", "Accessories", "Pets");
+    private static final List<String> ORDER = List.of("Inventory", "Wardrobe", "Ender chest", "Storage", "Accessories", "Pets", KILLS);
     private static final int TOP = 50;
     private static final int CELL = 18;
     private static final int COLUMNS = 9;
     private static final int LINE = 12;
+
+    /** A line of the Kills tab. A heading has no number. */
+    record Line(String name, String number) {}
 
     /** One of the profiles a player has. */
     record Choice(String id, String name) {}
@@ -50,6 +57,7 @@ final class ProfilePage extends Screen {
     private String tab = "Inventory";
     private List<ItemStack> items = List.of();
     private List<FormattedCharSequence> worth = List.of();
+    private List<Line> lines = List.of();
     private int firstRow;
     private boolean levelled;
 
@@ -116,7 +124,8 @@ final class ProfilePage extends Screen {
     private void show(String name) {
         tab = name;
         firstRow = 0;
-        items = isHidden(profile) ? List.of() : name.equals("Pets") ? pets(profile) : items(profile.get(TABS.get(name))).stream().map(ProfilePage::stack).toList();
+        lines = name.equals(KILLS) ? lines(profile) : List.of();
+        items = isHidden(profile) || name.equals(KILLS) ? List.of() : name.equals("Pets") ? pets(profile) : items(profile.get(TABS.get(name))).stream().map(ProfilePage::stack).toList();
         rebuildWidgets();
     }
 
@@ -150,7 +159,26 @@ final class ProfilePage extends Screen {
             case "enderman_level" -> "Voidgloom Seraph";
             default -> Catalog.words(key.substring(0, key.length() - 6));
         } + " " + (int) Market.number(slayer, key));
+        int tier = (int) Market.number(object(profile, "hotd"), "tier");
+        if (tier > 0) facts.add("Heart of the Dragon " + tier);
         return facts;
+    }
+
+    /** What a player killed and mined, the most first. */
+    static List<Line> lines(JsonObject profile) {
+        List<Line> lines = new ArrayList<>();
+        JsonObject kills = object(profile, "bestiary");
+        add(lines, "Kills", kills, mob -> Market.number(object(kills, mob), "kills"));
+        JsonObject collections = object(profile, "collections");
+        add(lines, "Collections", collections, item -> Market.number(collections, item));
+        return lines;
+    }
+
+    private static void add(List<Line> lines, String heading, JsonObject all, ToDoubleFunction<String> number) {
+        List<String> names = all.keySet().stream().filter(name -> number.applyAsDouble(name) > 0).sorted(Comparator.comparingDouble(number).reversed()).toList();
+        if (names.isEmpty()) return;
+        lines.add(new Line(heading, ""));
+        for (String name : names) lines.add(new Line(Catalog.words(name.replaceFirst("_MOB$", "")), String.format(Locale.ROOT, "%,.0f", number.applyAsDouble(name))));
     }
 
     static List<Skill> skills(JsonObject profile, Function<String, double[]> levels) {
@@ -228,8 +256,10 @@ final class ProfilePage extends Screen {
             }).bounds(left(), 4, COLUMNS * CELL, 16).build());
         }
         int x = 10;
-        int wide = Math.min(72, (width - 16) / ORDER.size() - 4);
+        // As wide as its name, and closer to it when they would not fit.
+        int space = Math.clamp((width - 16 - ORDER.stream().mapToInt(font::width).sum()) / ORDER.size() - 4, 2, 14);
         for (String name : ORDER) {
+            int wide = font.width(name) + space;
             Button button = Button.builder(Component.literal(name), pressed -> read(() -> show(name))).bounds(x, 24, wide, 18).build();
             button.active = !name.equals(tab);
             addRenderableWidget(button);
@@ -264,7 +294,24 @@ final class ProfilePage extends Screen {
             if (profile == null) return;
         }
         drawStats(g);
-        drawItems(g, mouseX, mouseY);
+        if (tab.equals(KILLS)) drawLines(g);
+        else drawItems(g, mouseX, mouseY);
+    }
+
+    private void drawLines(GuiGraphicsExtractor g) {
+        int x = left();
+        int right = x + COLUMNS * CELL;
+        int rows = Math.max(1, (height - TOP - 14) / LINE);
+        firstRow = Math.clamp(firstRow, 0, Math.max(0, lines.size() - rows));
+        g.fill(x, TOP, right, TOP + rows * LINE + 4, 0xB0101018);
+        if (lines.isEmpty()) g.text(font, "Nothing in here", x + 4, TOP + 4, 0xFF9A9AAE);
+        for (int i = firstRow; i < Math.min(lines.size(), firstRow + rows); i++) {
+            Line line = lines.get(i);
+            int y = TOP + 4 + (i - firstRow) * LINE;
+            int start = right - 4 - font.width(line.number);
+            g.text(font, font.plainSubstrByWidth(line.name, start - x - 8), x + 4, y, line.number.isEmpty() ? Scheme.title() : 0xFFFFFFFF);
+            g.text(font, line.number, start, y, 0xFF9A9AAE);
+        }
     }
 
     private void drawStats(GuiGraphicsExtractor g) {

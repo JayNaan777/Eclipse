@@ -38,6 +38,9 @@ final class CatalogTest {
         JsonObject profile = JsonParser.parseString("""
             {"coins": 5000, "skills": {"combat": 60}, "slayer": {"zombie_level": 9, "zombie_xp": 5}, "storage": {"0": {"items": {"3": {"entry": "a"}}}, "1": [null, {"entry": "b"}]}}""").getAsJsonObject();
         assertEquals(List.of("Coins: 5k", "Revenant Horror 9"), ProfilePage.facts(profile));
+        JsonObject kills = JsonParser.parseString("{\"bestiary\":{\"GOOP\":{\"kills\":3},\"REVENANT_HORROR_MOB\":{\"kills\":2526},\"NIHIL\":{\"kills\":0}},\"collections\":{\"obsidian\":2405924}}").getAsJsonObject();
+        assertEquals("Kills , Revenant Horror 2,526, Goop 3, Collections , Obsidian 2,405,924", ProfilePage.lines(kills).stream().map(line -> line.name() + " " + line.number()).collect(java.util.stream.Collectors.joining(", ")));
+        assertEquals(List.of(), ProfilePage.lines(new JsonObject()));
         assertEquals(55, ProfilePage.skills(profile, name -> new double[100]).getFirst().max());
         assertEquals(2, ProfilePage.items(profile.get("storage")).size());
     }
