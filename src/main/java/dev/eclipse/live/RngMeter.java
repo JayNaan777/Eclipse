@@ -6,6 +6,7 @@ import dev.eclipse.Eclipse;
 import dev.eclipse.live.RngTargets.Activity;
 import dev.eclipse.live.RngTargets.Target;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -35,12 +37,27 @@ final class RngMeter {
     /** Coins for one after the market's fee, where that is, and whether enough of them sell to trust it. */
     record Worth(double coins, String where, boolean sure) {}
 
-    /** Coins it brings you for each boss, more than without a meter. How many bosses the next one takes with what is on the meter, and how many each one after it. */
-    record Pick(Target target, Worth worth, double coins, double next, double kills) {
+    /** Coins it brings you for each boss, more than without a meter, and its chance without one. How many bosses the next one takes with what is on the meter, and how many each one after it. */
+    record Pick(Target target, Worth worth, double coins, double chance, double next, double kills) {
         double kills(double count) {
             return next + (count - 1) * kills;
         }
+
+        double value() {
+            return worth.coins * target.amount();
+        }
+
+        /** Its chance for a boss with this many on the meter before it. */
+        double chance(double filled) {
+            return filled >= target.required() - 1 ? 1 : Math.min(1, chance * (target.capped() ? 1 : 1.1 + 0.15 * filled / target.required()));
+        }
     }
+
+    /** What to have on the meter now, and from how much on it another one is better, which is null when there is none. The coins for each boss are those of always doing that. Lost is what each one costs you now instead of the best. */
+    record Plan(Pick now, Pick then, long at, double coins, Map<Target, Double> lost) {}
+
+    /** All about one meter, for a second, because the screens ask in every frame. */
+    private record Table(int tier, long filled, long at, List<Pick> ranked, Plan plan) {}
 
     private record Asked(List<Double> sold, long at) {}
 
@@ -57,16 +74,18 @@ final class RngMeter {
     private static final int LATEST = 10;
     /** Asking for more than this many times what is offered is a joke, not a price. */
     private static final int JOKE = 4;
-    /** A new one has to earn this much more, so that two alike do not take turns. */
-    private static final double BETTER = 1.1;
+    /** A new one has to earn this much more of what the plan earns, so that two alike do not take turns. */
+    private static final double BETTER = 0.1;
     private static final long KEEP = 3_600_000;
     /** Between two questions to DragSim's site. */
     private static final long PAUSE = 1500;
     /** After the list of everything was last looked at. */
     private static final long LOOKED = 5000;
     private static final int MOST = 3;
+    /** The site can still have the old meter for this long after it started over. */
+    private static final long OLD = 60_000;
+    private static final Pattern EMPTIED = Pattern.compile("\\W*RNG METER\\W+(?:Guaranteed (.+?) from the .+|(.+?) dropped on its own, the meter starts over.*)");
     /** How long what is on your meters stays true enough. */
-    // shortcut: bosses since then are not counted, a few minutes of them do not matter. Read the "RNG METER" lines in chat if they do
     private static final long FILLED = 180_000;
     /** For someone who asks right now. */
     private static final long JUST = 20_000;
@@ -83,6 +102,10 @@ final class RngMeter {
     private Map<String, Long> filled = Map.of();
     private long filledAt = -FILLED;
     private CompletableFuture<Void> loading;
+    private long emptied = -OLD;
+    /** Bosses the profit tracker had counted a second ago, or -1. */
+    private int counted = -1;
+    private final Map<String, Table> tables = new HashMap<>();
     private Activity current;
     private int tier;
     private double magicFind;
@@ -102,19 +125,22 @@ final class RngMeter {
         learn(mc);
         String boss = SlayerTimer.name(Widget.INFO.sidebar());
         if (!boss.isEmpty()) {
+            Activity before = current;
             current = RngTargets.slayer(boss);
             tier = RngTargets.tier(boss);
+            if (!Objects.equals(before, current)) counted = -1;
         }
+        countBosses();
         boolean on = Eclipse.CONFIG.on("rng_meter", true);
         text = "";
         if (current != null && (on || Widget.RNG.shown())) {
             Widget.CATALOG.want();
             boolean filling = fill(mc, now);
             boolean waiting = ask(current.targets(), now) || filling;
-            Pick best = best(ranked(current, tier));
-            if (best != null) text = best.target.name() + ", +" + Market.coins(best.coins) + " a " + current.unit() + full(best.target, current);
+            Plan plan = table(current).plan;
+            if (plan != null) text = plan.now.target.name() + ", +" + Market.coins(plan.coins) + " a " + current.unit() + full(plan.now.target, current);
             // Not from half of the prices.
-            if (on && !boss.isEmpty() && !waiting && !Widget.MARKET.bazaar().isEmpty()) tell(mc, boss, best);
+            if (on && !boss.isEmpty() && !waiting && !Widget.MARKET.bazaar().isEmpty() && plan != null) tell(mc, boss, plan);
         }
         if (now - looked < LOOKED) fill(mc, now);
         if (now - looked < LOOKED) ask(RngTargets.ALL.stream().flatMap(activity -> activity.targets().stream()).toList(), now);
@@ -143,6 +169,31 @@ final class RngMeter {
         return lines.map(Text::plain).map(LUCK_LINE::matcher).filter(Matcher::matches).mapToDouble(line -> Text.amount(line.group(1) != null ? line.group(1) : line.group(2))).findFirst().orElse(-1);
     }
 
+    /** Bosses since the site was asked fill the meter too. */
+    private void countBosses() {
+        Trackers.Kind kind = current == null ? null : kind(current);
+        if (kind == null) return;
+        int kills = Widget.TRACKERS.stats(kind, true).kills;
+        if (counted >= 0 && kills > counted && !filled.isEmpty()) filled.merge(current.id(), (long) kills - counted, Long::sum);
+        counted = kills;
+    }
+
+    /** The meter starts over when it gave you something, or when that dropped by itself. */
+    void chat(String line, long now) {
+        String item = emptiedBy(line);
+        if (item.isEmpty() || current == null || filled.isEmpty() || current.targets().stream().noneMatch(target -> key(target.name()).equals(key(item)))) return;
+        filled.put(current.id(), 0L);
+        emptied = now;
+        // The boss itself can be counted after its loot is told.
+        counted = -1;
+    }
+
+    /** The item, or nothing for other messages. */
+    static String emptiedBy(String line) {
+        Matcher found = EMPTIED.matcher(Text.uncoloured(line));
+        return !found.matches() ? "" : found.group(1) != null ? found.group(1) : found.group(2);
+    }
+
     /** Whether the first answer is still on its way. */
     private boolean fill(Minecraft mc, long now) {
         if (now - filledAt > FILLED) load(mc, now);
@@ -156,7 +207,10 @@ final class RngMeter {
         filledAt = now;
         CompletableFuture<Void> asked = Market.get("player/" + mc.getUser().getProfileId()).thenApply(RngMeter::filled).handleAsync((found, error) -> {
             loading = null;
-            if (error == null) filled = found;
+            if (error == null) {
+                if (current != null && System.nanoTime() / 1_000_000 - emptied < OLD) found.put(current.id(), filled.getOrDefault(current.id(), 0L));
+                filled = found;
+            }
             else Eclipse.LOG.warn("Could not read your RNG meters: {}", Market.why(error));
             return null;
         }, mc);
@@ -187,15 +241,19 @@ final class RngMeter {
         return filled.containsKey(activity.id()) ? ", " + Math.min(100, 100 * filled(activity) / target.required()) + "% full" : "";
     }
 
-    private void tell(Minecraft mc, String boss, Pick best) {
+    private void tell(Minecraft mc, String boss, Plan plan) {
+        Pick best = plan.now;
         Target before = told.get(boss);
-        if (best == null || before != null && !isBetter(best, ranked(current, tier).stream().filter(pick -> pick.target.equals(before)).findFirst().orElse(null))) return;
+        if (!isBetter(plan, before)) return;
         told.put(boss, best.target);
-        PriceCheck.say(mc, "Best RNG meter for " + boss + ": " + best.target.name() + ". It is worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "), and the meter earns you about " + Market.coins(best.coins) + " a " + current.unit() + ". " + (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills(count()), current) + "." + at(best.target, current) + " Set it with /rng." + (Eclipse.CONFIG.get(LUCK, "").isEmpty() ? " Open /stats once, so it knows your Pet Luck too." : ""));
+        PriceCheck.say(mc, (before == null ? "Best RNG meter for " + boss + ": " : "Change your RNG meter for " + boss + " to ") + best.target.name() + ", worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "). "
+            + (best.chance(filled(current)) == 1 ? "Your meter is at %,d, so the next %s gives it for sure.".formatted(filled(current), current.unit())
+                : (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills(count()), current) + "." + at(best.target, current) + (plan.then == null ? "" : " Change it to " + plan.then.target.name() + " at %,d.".formatted(plan.at)))
+            + " Set it with /rng." + (before != null ? "" : " Doing that earns you about " + Market.coins(plan.coins) + " more a " + current.unit() + "." + (Eclipse.CONFIG.get(LUCK, "").isEmpty() ? " Open /stats once, so it knows your Pet Luck too." : "")));
     }
 
-    static boolean isBetter(Pick best, Pick before) {
-        return before == null || !best.target.equals(before.target) && best.coins > BETTER * before.coins;
+    static boolean isBetter(Plan plan, Target before) {
+        return before == null || !plan.now.target.equals(before) && plan.lost.getOrDefault(before, Double.MAX_VALUE) > BETTER * plan.coins;
     }
 
     /** Whether some prices are still on their way. Asks for one at a time. */
@@ -314,11 +372,16 @@ final class RngMeter {
         return "%,d ".formatted(all) + (all == 1 ? unit : unit.equals("boss") ? "bosses" : unit + "s") + (hours == 0 ? "" : ", " + (hours < 100 ? SkillXp.time(hours) : "%,d hours".formatted(Math.round(hours))));
     }
 
-    /** How many you do per hour, from the profit tracker, or 0 when it does not count them. */
-    // shortcut: all tiers of a slayer count the same, and a single kind of dragon has no pace because you do not choose it
-    private static double hourly(Activity activity) {
+    /** What the profit tracker counts it as, or null. A single kind of dragon has none, because you do not choose it. */
+    private static Trackers.Kind kind(Activity activity) {
         String name = activity.name();
-        Trackers.Kind kind = name.startsWith("Revenant") ? Trackers.Kind.REVENANT : name.endsWith("Seraph") ? Trackers.Kind.VOIDGLOOM : name.startsWith("Endermauler") || name.startsWith("Nihil") ? Trackers.Kind.VOIDBOUND : name.equals("The Disturbed") ? Trackers.Kind.DISTURBED : null;
+        return name.startsWith("Revenant") ? Trackers.Kind.REVENANT : name.endsWith("Seraph") ? Trackers.Kind.VOIDGLOOM : name.startsWith("Endermauler") || name.startsWith("Nihil") ? Trackers.Kind.VOIDBOUND : name.equals("The Disturbed") ? Trackers.Kind.DISTURBED : null;
+    }
+
+    /** How many you do per hour, from the profit tracker, or 0 when it does not count them. */
+    // shortcut: all tiers of a slayer count the same
+    private static double hourly(Activity activity) {
+        Trackers.Kind kind = kind(activity);
         if (kind == null) return 0;
         double now = hourly(Widget.TRACKERS.stats(kind, false));
         return now > 0 ? now : hourly(Widget.TRACKERS.stats(kind, true));
@@ -375,6 +438,69 @@ final class RngMeter {
         return ranked(activity, tier, filled(activity), this::find, this::worth);
     }
 
+    private Table table(Activity activity) {
+        long now = System.nanoTime() / 1_000_000;
+        Table before = tables.get(activity.id());
+        if (before != null && now - before.at < 1000 && before.tier == tier(activity) && before.filled == filled(activity)) return before;
+        List<Pick> ranked = ranked(activity, tier(activity));
+        Table table = new Table(tier(activity), filled(activity), now, ranked, plan(ranked, filled(activity)));
+        tables.put(activity.id(), table);
+        return table;
+    }
+
+    /**
+     * The meter keeps what is on it when you pick something else, and only starts over when you get what is picked. So one with a high value is best
+     * while it fills, for its higher chance, and a cheaper one as soon as a full meter gives that for sure. This goes back from a full meter and finds
+     * the best one for each step before it. What a boss is worth in the long run is right when an empty meter is worth nothing more than that.
+     */
+    static Plan plan(List<Pick> ranked, long filled) {
+        List<Pick> picks = ranked.stream().filter(pick -> pick.worth.sure).toList();
+        if (picks.isEmpty()) return null;
+        long last = picks.stream().mapToLong(pick -> pick.target.required() - 1).max().orElse(0);
+        long here = Math.min(filled, last);
+        // Every step to 100, then each 2% more, because some take millions. Always where one gets sure.
+        TreeSet<Long> marks = new TreeSet<>(List.of(0L, here, Math.min(here + 1, last), last));
+        for (Pick pick : picks) marks.add(pick.target.required() - 1L);
+        for (long mark = 1; mark < last; mark += Math.max(1, mark / 50)) marks.add(mark);
+        long[] at = marks.stream().mapToLong(Long::longValue).toArray();
+        double[][] gain = new double[at.length][picks.size()];
+        double[][] bosses = new double[at.length][picks.size()];
+        double[][] without = new double[at.length][picks.size()];
+        for (int i = 0; i < at.length; i++) for (int j = 0; j < picks.size(); j++) {
+            long steps = i + 1 < at.length ? at[i + 1] - at[i] : 1;
+            double chance = picks.get(j).chance(picks.get(j).target.required() - 1 <= at[i] ? at[i] : at[i] + (steps - 1) / 2.0);
+            without[i][j] = Math.pow(1 - chance, steps);
+            bosses[i][j] = chance == 0 ? steps : (1 - without[i][j]) / chance;
+            gain[i][j] = (chance - picks.get(j).chance) * picks.get(j).value() * bosses[i][j];
+        }
+        double[] worth = new double[at.length + 1];
+        int[] best = new int[at.length];
+        double low = 0;
+        double high = picks.stream().mapToDouble(Pick::value).max().orElse(0);
+        for (int round = 0; round < 60; round++) {
+            double each = (low + high) / 2;
+            for (int i = at.length - 1; i >= 0; i--) {
+                worth[i] = Double.NEGATIVE_INFINITY;
+                for (int j = 0; j < picks.size(); j++) {
+                    double all = gain[i][j] - each * bosses[i][j] + without[i][j] * worth[i + 1];
+                    if (all <= worth[i]) continue;
+                    worth[i] = all;
+                    best[i] = j;
+                }
+            }
+            if (worth[0] > 0) low = each;
+            else high = each;
+        }
+        int now = Arrays.binarySearch(at, here);
+        Map<Target, Double> lost = new HashMap<>();
+        for (int j = 0; j < picks.size(); j++) lost.put(picks.get(j).target, worth[now] - (gain[now][j] - high * bosses[now][j] + without[now][j] * worth[now + 1]));
+        int then = now + 1;
+        while (then < at.length && best[then] == best[now]) then++;
+        // A full one starts it over, so nothing comes after it.
+        boolean switches = then < at.length && picks.get(best[now]).chance(here) < 1;
+        return new Plan(picks.get(best[now]), switches ? picks.get(best[then]) : null, switches ? at[then] : 0, high, lost);
+    }
+
     /** The best first. */
     static List<Pick> ranked(Activity activity, int tier, long filled, ToDoubleBiFunction<Activity, Target> find, Function<Target, Worth> worth) {
         return activity.targets().stream().map(target -> {
@@ -382,13 +508,8 @@ final class RngMeter {
             double chance = chance(target, tier, find.applyAsDouble(activity, target));
             if (each == null || chance == 0 && !target.capped()) return null;
             double wait = wait(target, chance, 0);
-            return new Pick(target, each, each.coins * target.amount() * (1 / wait - chance), wait(target, chance, filled), wait);
+            return new Pick(target, each, each.coins * target.amount() * (1 / wait - chance), chance, wait(target, chance, filled), wait);
         }).filter(Objects::nonNull).filter(pick -> pick.coins > 0).sorted(Comparator.comparingDouble(pick -> -pick.coins)).toList();
-    }
-
-    /** The first one whose price can be trusted. */
-    static Pick best(List<Pick> ranked) {
-        return ranked.stream().filter(pick -> pick.worth.sure).findFirst().orElse(null);
     }
 
     /** One line for each meter, and a button that lists all it can be set on. */
@@ -399,8 +520,8 @@ final class RngMeter {
                 looked = System.nanoTime() / 1_000_000;
                 Widget.CATALOG.want();
                 return RngTargets.ALL.stream().map(activity -> {
-                    Pick best = best(ranked(activity, tier(activity)));
-                    return best == null ? null : "§6" + activity.name() + "§f: " + best.target.name() + " §a+" + Market.coins(best.coins) + "§7, " + soon(best, activity);
+                    Plan plan = table(activity).plan;
+                    return plan == null ? null : "§6" + activity.name() + "§f: " + plan.now.target.name() + " §a+" + Market.coins(plan.coins) + "§7, " + soon(plan.now, activity);
                 }).filter(Objects::nonNull).toList();
             }
 
@@ -423,8 +544,13 @@ final class RngMeter {
             @Override
             public List<String> phrases() {
                 looked = System.nanoTime() / 1_000_000;
-                Stream<String> picks = ranked(activity, tier(activity)).stream().map(pick -> line(pick, soon(pick, activity)));
-                return (filled.containsKey(activity.id()) ? Stream.concat(Stream.of("§6On your meter: §f%,d".formatted(filled(activity))), picks) : picks).toList();
+                Table table = table(activity);
+                List<String> lines = new ArrayList<>();
+                if (filled.containsKey(activity.id())) lines.add("§6On your meter: §f%,d".formatted(filled(activity)));
+                if (table.plan != null) lines.add("§6Now: §f" + table.plan.now.target.name() + (table.plan.then == null ? "" : "§6, from %,d: §f".formatted(table.plan.at) + table.plan.then.target.name()));
+                if (table.plan != null) lines.add("§6Always the same one earns:");
+                table.ranked.forEach(pick -> lines.add(line(pick, soon(pick, activity))));
+                return lines;
             }
         });
     }
@@ -452,8 +578,8 @@ final class RngMeter {
         Map<String, Integer> shown = new HashMap<>();
         for (Slot slot : screen.getMenu().slots) if (slot.hasItem() && !(slot.container instanceof Inventory)) shown.putIfAbsent(key(slot.getItem()), slot.index);
         Activity activity = shown(shown.keySet());
-        Pick best = activity == null ? null : best(ranked(activity, tier(activity)));
-        return best == null ? -1 : shown.getOrDefault(key(best.target.name()), -1);
+        Plan plan = activity == null ? null : table(activity).plan;
+        return plan == null ? -1 : shown.getOrDefault(key(plan.now.target.name()), -1);
     }
 
     /** The one with most of its targets there, and the fewest missing. */
