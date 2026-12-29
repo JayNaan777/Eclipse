@@ -137,6 +137,8 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Party outline** draws a coloured line around the players of your party, and around your friends if you like. Only around those you can see anyway, not through walls.
 
+**Background FPS** draws fewer frames while another window is in front, 15 a second unless you set something else. That saves power and heat while you are AFK. Everything else goes on as usual.
+
 **What's new** lists what the last builds brought. A short banner tells you after an update.
 
 **Friends** in the menu, or `/eclipse friends`, shows which of your friends are online and where, with buttons to message or invite them.

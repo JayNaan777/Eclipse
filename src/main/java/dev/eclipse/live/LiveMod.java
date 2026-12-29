@@ -205,6 +205,7 @@ public final class LiveMod implements Live {
         guard("Networth by day", () -> networthDays.tick(mc, System.nanoTime() / 1_000_000));
         guard("Sign Enter", () -> signKeys.tick(mc));
         guard("Borderless window", () -> borderless.tick(mc));
+        guard("Background FPS", () -> BackgroundFps.tick(mc));
         guard("Quick join", () -> quickJoin.tick(mc));
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
         guard("Sky", () -> sky.tick(mc));
