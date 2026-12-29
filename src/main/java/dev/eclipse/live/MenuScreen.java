@@ -406,6 +406,7 @@ final class MenuScreen extends Screen {
             new Module(Group.DESCRIPTIONS, "Item notes", "Your own text in a description", () -> new PhraseScreen("Item notes", "An item and your text, such as null ovoid > keep ten", Widget.ITEM_NOTES)),
             new Module(Group.DESCRIPTIONS, "Also stored in", "Where you have more of an item", "stored_in", true),
             new Module(Group.DESCRIPTIONS, "Drop sources", "Tells who drops an item", "drop_sources", true),
+            new Module(Group.AUCTIONS, "Undercut items", "Red in your auctions when others ask less", "undercut_slots", true),
             new Module(Group.AUCTIONS, "Auction total", "What your auctions make", "auction_total", true),
             new Module(Group.END, "Eye guard", "A second click leaves a placed eye in", "eye_guard", true),
             new Module(Group.AUCTIONS, "Recent searches", "Your last ones on the auction sign", "recent_searches", true),
