@@ -88,6 +88,7 @@ public final class LiveMod implements Live {
 
     private final ScytheBeam scytheBeam = new ScytheBeam();
     private final Looks looks = new Looks(mc);
+    private final Runes runes = new Runes(looks.runes);
     private final Swings swings = new Swings();
     private final Supplies supplies = new Supplies(chatAlerts);
     private final SlotBinds slotBinds = new SlotBinds();
@@ -205,6 +206,7 @@ public final class LiveMod implements Live {
         guard("Quick join", () -> quickJoin.tick(mc));
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
         guard("Sky", () -> sky.tick(mc));
+        guard("Runes", () -> runes.tick(mc));
         guard("Ground loot", () -> groundLoot.tick(mc));
     }
 
@@ -236,6 +238,7 @@ public final class LiveMod implements Live {
         guard("Hide pop-ups", () -> PopUps.hide(mc));
         guard("Route", () -> routes.draw(mc));
         guard("Aura", () -> Aura.draw(mc));
+        guard("Runes", () -> runes.draw(mc));
         guard("Scythe Beam", () -> scytheBeam.draw(mc));
         guard("Mob boxes", () -> mobBoxes.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
@@ -407,6 +410,10 @@ public final class LiveMod implements Live {
         guard("Item notes", () -> {
             String note = stack.isEmpty() ? null : Widget.ITEM_NOTES.pairs().get(Prices.name(stack));
             if (note != null) lines.add(Component.literal("✎ " + note).withColor(0xFFC46B));
+        });
+        guard("Runes", () -> {
+            Runes.Rune rune = stack.isEmpty() ? null : Runes.on(stack.getHoverName().getString(), looks.runes.pairs());
+            if (rune != null) lines.add(Component.literal("◆ " + rune.label + " Rune").withColor(0xCDB4FF));
         });
         guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));

@@ -20,13 +20,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Your inventory on the left. Click an item there, and on the right what it should look like: another item, a dye or a head's skin. */
+/** Your inventory on the left. Click an item there, and on the right what it should look like: another item, a dye or a head's skin, or which rune it gets. */
 final class LookScreen extends Screen {
     /** What Looks calls it. Its stack has no name of its own, so no look changes it. A dye has a colour in place of a stack. */
     private record Choice(String id, String name, Supplier<ItemStack> stack, Dyes.Dye dye) {}
 
     private enum Page {
-        ITEMS("Item", "Click your item", 0), DYES("Dye", "Click your armour", 72), SKINS("Skin", "Click your helmet", 44);
+        ITEMS("Item", "Click your item", 0), DYES("Dye", "Click your armour", 72), SKINS("Skin", "Click your helmet", 44), RUNES("Rune", "Click any item", 12);
 
         final String name;
         final String first;
@@ -44,12 +44,13 @@ final class LookScreen extends Screen {
                 case ITEMS -> all;
                 case DYES -> Dyes.ALL.entrySet().stream().map(dye -> new Choice(Looks.DYE + dye.getKey(), dye.getKey() + " Dye" + (dye.getValue().colours().length > 1 ? " (animated)" : ""), null, dye.getValue())).toList();
                 case SKINS -> Skins.all().stream().map(skin -> new Choice(Looks.SKIN + skin.text(), skin.name() + (skin.pictures().size() > 1 ? " (animated)" : ""), Suppliers.memoize(() -> unnamed(Skins.head(Skins.profile(Skins.value(skin.pictures().getFirst()))))), null)).toList();
+                case RUNES -> Arrays.stream(Runes.Rune.values()).map(rune -> new Choice(rune.label, rune.label + " Rune - " + rune.about, Suppliers.memoize(() -> unnamed(new ItemStack(Looks.find(BuiltInRegistries.ITEM, rune.icon).orElse(Items.NAME_TAG)))), null)).toList();
             };
         }
 
         boolean fits(ItemStack stack) {
             return switch (this) {
-                case ITEMS -> true;
+                case ITEMS, RUNES -> true;
                 case DYES -> !Looks.leather(stack).isEmpty();
                 case SKINS -> Looks.isHelmet(stack);
             };
@@ -141,7 +142,7 @@ final class LookScreen extends Screen {
             find();
         });
         addRenderableWidget(box);
-        reset = addRenderableWidget(Button.builder(Component.literal("Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, OWN, 20).build());
+        reset = addRenderableWidget(Button.builder(Component.literal(page == Page.RUNES ? "No rune" : "Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, OWN, 20).build());
         reset.active = look() != null;
         int wide = (OWN - 4) / Page.values().length;
         for (Page each : Page.values()) {
@@ -244,7 +245,7 @@ final class LookScreen extends Screen {
             return false;
         }
         hint = "";
-        looks.items.add(chosen + " > " + look);
+        swaps().add(chosen + " > " + look);
         reset.active = true;
         return true;
     }
@@ -298,14 +299,18 @@ final class LookScreen extends Screen {
         return Math.min(16, (columns * CELL - 68) / MOST_COLOURS);
     }
 
+    private Swaps swaps() {
+        return page == Page.RUNES ? looks.runes : looks.items;
+    }
+
     /** The entry that changes the chosen item, or null. */
     private String look() {
-        return chosen == null ? null : Looks.fits(chosen, looks.items.pairs().keySet());
+        return chosen == null ? null : Looks.fits(chosen, swaps().pairs().keySet());
     }
 
     private void clear() {
         for (String words = look(); words != null; words = look()) {
-            for (String line : List.copyOf(looks.items.phrases())) if (Swaps.parse(line) instanceof String[] pair && pair[0].equals(words)) looks.items.remove(line);
+            for (String line : List.copyOf(swaps().phrases())) if (Swaps.parse(line) instanceof String[] pair && pair[0].equals(words)) swaps().remove(line);
         }
         reset.active = false;
     }
@@ -338,7 +343,7 @@ final class LookScreen extends Screen {
             find();
             first = before;
         }
-        g.text(font, chosen == null || !page.fits(chosenStack) ? "1. " + page.first : "2. Click its new look", left, TOP - 16, 0xFFFFFFFF);
+        g.text(font, chosen == null || !page.fits(chosenStack) ? "1. " + page.first : page == Page.RUNES ? "2. Click its new rune" : "2. Click its new look", left, TOP - 16, 0xFFFFFFFF);
         g.fill(left, TOP, left + OWN, TOP + 5 * CELL, 0xB0101018);
         g.fill(right, TOP, right + columns * CELL, TOP + rows * CELL, 0xB0101018);
         if (minecraft.player == null) return;
