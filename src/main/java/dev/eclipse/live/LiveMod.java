@@ -209,6 +209,7 @@ public final class LiveMod implements Live {
         guard("Sky", () -> sky.tick(mc));
         guard("Runes", () -> runes.tick(mc));
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Auto RNG meter", () -> Widget.METER_SWITCH.tick(mc, System.nanoTime() / 1_000_000));
         guard("Profiles", () -> profiles.tick(mc));
         guard("Recap", recap::tick);
         guard("Ground loot", () -> groundLoot.tick(mc));
@@ -403,6 +404,7 @@ public final class LiveMod implements Live {
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
         guard("Casino", () -> Widget.CASINO_GAME.clicked(mc, slot, System.nanoTime() / 1_000_000));
+        guard("Auto RNG meter", () -> Widget.METER_SWITCH.clicked(mc, slot, System.nanoTime() / 1_000_000));
         guard("Quest swap", () -> chatAlerts.questSwap.clicked(mc, slot, System.nanoTime() / 1_000_000));
         return true;
     }
