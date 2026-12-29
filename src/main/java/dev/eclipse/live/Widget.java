@@ -56,6 +56,7 @@ enum Widget {
     DRILL("Drill", 1, 0.69f, false, Widget::drill),
     SECOND_CHAT("Second chat", 1, 0.62f, false, mc -> Widget.secondChat(mc)),
     THIRD_CHAT("Third chat", 1, 0.5f, false, mc -> Widget.thirdChat(mc)),
+    PARTY("Party", 0.25f, 0.24f, false, mc -> Widget.party(mc)),
     GOALS("Goals", 0.32f, 0.4f, true, mc -> Widget.goals()),
     DPS("DPS", 0.5f, 0.72f, false, mc -> Widget.dps()),
     CHECKLIST("Today", 0.32f, 0.66f, true, mc -> Widget.checklist()),
@@ -82,11 +83,12 @@ enum Widget {
 
     static final ServerInfo INFO = new ServerInfo();
     static ChatChannel CHANNEL = new ChatChannel();
+    static PartyList PARTY_LIST = new PartyList();
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     private static final int HEIGHT = 15;
     private static final int LINE = 10;
     private static final int CHAT_LINES = 5;
@@ -216,7 +218,7 @@ enum Widget {
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
-        lines = this == SECOND_CHAT || this == THIRD_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = Math.clamp(Settings.number(key + ".size", 100) / 100, 0.5f, 2f);
         wide = fullWidth(mc);
@@ -469,6 +471,10 @@ enum Widget {
     private static String cps(Minecraft mc) {
         long now = System.nanoTime() / 1_000_000;
         return LEFT.count(now) + " left, " + RIGHT.count(now) + " right";
+    }
+
+    private static String party(Minecraft mc) {
+        return PARTY_LIST.shown(mc);
     }
 
     private static String speed(Minecraft mc) {

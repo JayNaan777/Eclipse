@@ -53,6 +53,7 @@ final class ChatAlerts {
             if (!spam.in(text)) waypoints.chat(mc, plain);
             replies.chat(mc, plain);
             Widget.CHANNEL.chat(plain);
+            Widget.PARTY_LIST.chat(text, mc.getUser().getName());
             lastDeath.chat(mc, plain);
             long now = System.nanoTime() / 1_000_000;
             Widget.SLAYER_TIMER.chat(plain, now);
