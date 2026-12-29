@@ -140,6 +140,59 @@ final class ArcadeTest {
         assertEquals(2, game.stars);
     }
 
+    @Test
+    void mergesTheSame() {
+        Merge game = new Merge(new Random(1));
+        game.board = new int[] {1, 1, 1, 1, 0, 2, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0};
+        assertTrue(game.push(1, 0));
+        // Four of the same become two pairs, not one of all.
+        assertEquals(List.of(2, 2, 3, 3), List.of(game.board[2], game.board[3], game.board[7], game.board[11]));
+        assertEquals(4 + 4 + 8, game.score);
+        // Nothing moves, so nothing new comes.
+        game.board = new int[] {1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        assertFalse(game.push(-1, 0));
+        assertFalse(game.push(0, -1));
+        assertTrue(game.push(0, 1));
+        assertEquals(2, game.board[13]);
+        assertFalse(game.isOver());
+        game.board = new int[] {1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 1};
+        assertTrue(game.isOver());
+        Properties saved = new Properties();
+        game.save(saved);
+        Merge again = new Merge(new Random(1));
+        again.load(saved);
+        assertEquals(2, again.board[15] + again.board[0]);
+        assertTrue(again.isOver());
+        saved.setProperty("merge.board", "1,x,2");
+        again.load(saved);
+        assertTrue(again.isOver());
+    }
+
+    @Test
+    void theSnakeGrowsAndBites() {
+        Snake game = new Snake();
+        game.golden = false;
+        game.food = game.body.getFirst() + 1;
+        assertTrue(game.step());
+        assertEquals(4, game.body.size());
+        game.food = 0;
+        assertTrue(game.step());
+        assertEquals(5, game.body.size());
+        // Not straight back, but around the corner twice, and with five that is a bite.
+        game.turn(-1, 0);
+        game.turn(0, 1);
+        game.turn(-1, 0);
+        game.turn(0, -1);
+        assertTrue(game.step());
+        assertTrue(game.step());
+        assertFalse(game.step());
+        game.start();
+        game.food = 0;
+        int steps = 0;
+        while (game.step()) steps++;
+        assertEquals(Snake.WIDE - 8, steps);
+    }
+
     /** Somebody who spends their gold gets somewhere, but not everywhere. */
     @Test
     void theDungeonCanBePlayed() {

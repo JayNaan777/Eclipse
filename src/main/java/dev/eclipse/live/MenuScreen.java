@@ -508,7 +508,7 @@ final class MenuScreen extends Screen {
             new Module(Group.KEYS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
             new Module(Group.KEYS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
             new Module(Group.AFK, "Auto AFK", "Joins again, goes to /hub, opens /afk", AutoAfk.KEY, true),
-            new Module(Group.AFK, "AFK games", "Ten games beside the /afk menu", Arcade.KEY, true,
+            new Module(Group.AFK, "AFK games", "Twelve games beside the /afk menu", Arcade.KEY, true,
                 new Option("Side", Arcade.SIDE, "", "Left", List.of("Left", "Right"))),
             new Module(Group.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
             new Module(Group.KEYS, "Accept key", "Say yes to a party invite or trade", Invites.KEY, false,
