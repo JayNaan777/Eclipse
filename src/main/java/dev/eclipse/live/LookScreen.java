@@ -82,6 +82,7 @@ final class LookScreen extends Screen {
     private String search = "";
     private String chosen;
     private ItemStack chosenStack = ItemStack.EMPTY;
+    private Runes.Kind kind;
     private Button reset;
     private int left;
     private int right;
@@ -125,7 +126,17 @@ final class LookScreen extends Screen {
 
     private void find() {
         first = 0;
-        found = choices.stream().filter(choice -> Text.hasWords(choice.name, search)).toList();
+        found = choices.stream().filter(choice -> Text.hasWords(choice.name, search) && fits(choice)).toList();
+    }
+
+    /** Once an item is chosen, only what goes on it is there: a bow has other runes than a sword, and only a helmet has skins. */
+    private boolean fits(Choice choice) {
+        if (chosen == null) return true;
+        return switch (page) {
+            case ITEMS, DYES -> true;
+            case SKINS -> page.fits(chosenStack);
+            case RUNES -> Runes.Rune.named(choice.id).on.contains(kind);
+        };
     }
 
     @Override
@@ -364,7 +375,7 @@ final class LookScreen extends Screen {
             if (found.get(i).dye == null) g.item(found.get(i).stack.get(), x, y);
             else g.fill(x + 1, y + 1, x + 15, y + 15, found.get(i).dye.colour(Dyes.now()));
         }
-        if (found.isEmpty()) g.text(font, "Nothing found", right + 4, TOP + 5, 0xFF9A9AAE);
+        if (found.isEmpty()) g.text(font, !search.isEmpty() || chosen == null ? "Nothing found" : page == Page.SKINS ? "Only helmets have skins" : "No rune goes on this", right + 4, TOP + 5, 0xFF9A9AAE);
         if (page == Page.DYES) {
             int y = below();
             for (int i = 0; i < colours.size(); i++) {
@@ -402,6 +413,8 @@ final class LookScreen extends Screen {
         if (slot != -1 && minecraft.player != null && !minecraft.player.getInventory().getItem(slot).isEmpty()) {
             chosenStack = minecraft.player.getInventory().getItem(slot);
             chosen = name(chosenStack);
+            kind = Runes.Kind.of(chosenStack);
+            find();
             hint = "";
             reset.active = look() != null;
             return true;
