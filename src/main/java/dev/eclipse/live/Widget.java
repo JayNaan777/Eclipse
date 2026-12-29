@@ -81,6 +81,7 @@ enum Widget {
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
     static final ServerInfo INFO = new ServerInfo();
+    static ChatChannel CHANNEL = new ChatChannel();
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();

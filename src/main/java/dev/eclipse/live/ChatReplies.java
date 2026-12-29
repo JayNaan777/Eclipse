@@ -58,6 +58,10 @@ final class ChatReplies {
             mc.player.connection.sendCommand(command);
             return;
         }
+        if (!Widget.CHANNEL.isPublic()) {
+            mc.player.connection.sendCommand("allchat" + command);
+            return;
+        }
         ChatGuard.confirm(command.strip());
         mc.player.connection.sendChat(command.strip());
     }

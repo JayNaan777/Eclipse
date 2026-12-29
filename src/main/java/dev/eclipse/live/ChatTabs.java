@@ -17,22 +17,26 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 
 /** Buttons and a search box above the chat box that narrow which messages are shown. */
 final class ChatTabs {
     enum Tab {
-        ALL("All", ""),
-        PARTY("Party", "party >"),
-        GUILD("Guild", "(guild|officer) >"),
-        INSTANCE("Instance", "instance >"),
-        PRIVATE("Private", "(from|to) [^:]+:");
+        ALL("All", "", "global"),
+        PARTY("Party", "party >", "party"),
+        GUILD("Guild", "(guild|officer) >", "guild"),
+        INSTANCE("Instance", "instance >", "instance"),
+        PRIVATE("Private", "(from|to) [^:]+:", "");
 
         final String label;
+        /** Where you write in this tab. Empty for replies to private messages, which have a command instead. */
+        final String channel;
         private final Pattern start;
 
-        Tab(String label, String start) {
+        Tab(String label, String start, String channel) {
             this.label = label;
+            this.channel = channel;
             this.start = Pattern.compile(start);
         }
 
@@ -68,7 +72,10 @@ final class ChatTabs {
         }
     }
 
+    private static final String REPLY = "/r ";
+
     private final PhraseList spam;
+    private Connection server;
     private Tab selected = Tab.ALL;
     private String search = "";
     private Tab applied;
@@ -90,8 +97,39 @@ final class ChatTabs {
         boolean on = Eclipse.CONFIG.on("chat_tabs", true);
         if (!on) selected = Tab.ALL;
         if (!on || !(mc.screen instanceof ChatScreen)) search = "";
+        Connection now = mc.player.connection.getConnection();
+        if (now != server) {
+            // You are back in the public chat after joining.
+            selected = Tab.ALL;
+            Widget.CHANNEL = new ChatChannel();
+        }
+        server = now;
+        String channel = Widget.CHANNEL.next(System.nanoTime() / 1_000_000);
+        if (!channel.isEmpty()) mc.player.connection.sendCommand(command(mc, channel));
+        String failed = Widget.CHANNEL.failed();
+        if (!failed.isEmpty()) mc.gui.setOverlayMessage(Component.literal("You do not write in the " + failed + " chat, the server did not switch").withColor(0xFF5555), false);
         applyFilter(mc);
         if (on && mc.screen instanceof ChatScreen screen) addButtons(mc, screen);
+    }
+
+    private static String command(Minecraft mc, String channel) {
+        if (channel.equals("global")) return "allchat";
+        // shortcut: nobody has confirmed /instancechat, only /ic, drop the other one once it is known
+        if (channel.equals("instance") && mc.player.connection.getCommands().getRoot().getChild("instancechat") == null) return "ic";
+        return channel + "chat";
+    }
+
+    /** Whether it just came as the server's answer to a switch of ours, which the tab shows already. Not kept, so nothing can bring it back. */
+    private static boolean isAnswer(ChatComponent chat, GuiMessage message, String text) {
+        String line = Text.plain(text);
+        if (!Widget.CHANNEL.waiting() || ChatChannel.named(line).isEmpty() || isKnown(chat, message)) return false;
+        Widget.CHANNEL.chat(line);
+        return true;
+    }
+
+    private static boolean isKnown(ChatComponent chat, GuiMessage message) {
+        for (GuiMessage known : history(chat)) if (known == message) return true;
+        return false;
     }
 
     private void applyFilter(Minecraft mc) {
@@ -114,9 +152,9 @@ final class ChatTabs {
             slayer = lines;
             allowed = nowAllowed;
             // shortcut: hidden messages still count towards the 100 Minecraft keeps, drop them if that cuts off useful chat
-            filter = tab == Tab.ALL && chosen == 0 && lines == 0 && hidden.isEmpty() && drops.isEmpty() && words.isBlank() ? allowed : allowed.and(message -> {
+            filter = allowed.and(message -> {
                 String text = message.content().getString();
-                return tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message);
+                return !isAnswer(chat, message, text) && (tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message));
             });
         }
         try {
@@ -130,7 +168,7 @@ final class ChatTabs {
     /** Minecraft forgets a message its filter rejects on arrival, so keep it for the other tabs and the log. */
     private static boolean hide(ChatComponent chat, GuiMessage message) {
         try {
-            for (GuiMessage known : history(chat)) if (known == message) return false;
+            if (isKnown(chat, message)) return false;
             LOG.invoke(chat, message);
             REMEMBER.invoke(chat, message);
         } catch (ReflectiveOperationException e) {
@@ -162,6 +200,7 @@ final class ChatTabs {
     private void addButtons(Minecraft mc, ChatScreen screen) {
         var widgets = Screens.getWidgets(screen);
         for (AbstractWidget widget : widgets) if (widget instanceof TabButton) return;
+        startReply(screen);
         int x = 2;
         for (Tab tab : Tab.values()) {
             TabButton button = new TabButton(mc, tab, x, screen.height - 28);
@@ -178,6 +217,13 @@ final class ChatTabs {
         widgets.add(box);
         // Enter would otherwise send what is still in the chat box.
         ScreenKeyboardEvents.allowKeyPress(screen).register((current, key) -> LiveMod.ask("Chat tabs", true, () -> screen.getFocused() != box || !key.isConfirmation()));
+    }
+
+    /** Writes the reply command into an empty chat box in the private tab, and takes it out of it in another one. */
+    private void startReply(ChatScreen screen) {
+        if (!(screen.getFocused() instanceof EditBox box)) return;
+        if (selected == Tab.PRIVATE && box.getValue().isEmpty()) box.setValue(REPLY);
+        else if (selected != Tab.PRIVATE && box.getValue().equals(REPLY)) box.setValue("");
     }
 
     private final class TabButton extends AbstractWidget {
@@ -201,6 +247,8 @@ final class ChatTabs {
         @Override
         public void onClick(MouseButtonEvent event, boolean doubled) {
             selected = tab;
+            if (!tab.channel.isEmpty()) Widget.CHANNEL.want(tab.channel);
+            if (mc.screen instanceof ChatScreen screen) startReply(screen);
             mc.gui.getChat().resetChatScroll();
         }
 
