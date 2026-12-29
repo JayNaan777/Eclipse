@@ -1,0 +1,413 @@
+package dev.eclipse.live;
+
+import dev.eclipse.Eclipse;
+import dev.eclipse.live.RngTargets.Activity;
+import dev.eclipse.live.RngTargets.Target;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.function.ToDoubleBiFunction;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/** What to set the RNG meter on, so that it earns you the most coins. */
+final class RngMeter {
+    /** Coins for one after the market's fee, where that is, and whether enough of them sell to trust it. */
+    record Worth(double coins, String where, boolean sure) {}
+
+    /** Coins it brings you for each boss, more than without a meter, and how many bosses one takes with it. */
+    record Pick(Target target, Worth worth, double coins, double kills) {}
+
+    private record Asked(List<Double> sold, long at) {}
+
+    static final List<String> WAYS = List.of("The best way", "Shop", "Bazaar, sell now", "Bazaar, sell offer", "Auctions");
+    private static final String WAY = "rng_meter.sell";
+    static final String LUCK = "rng_meter.pet_luck";
+    static final String TIMES = "rng_meter.pet_luck_times";
+    /** With fewer sales, one odd one would be the price. */
+    private static final int SALES = 3;
+    private static final int LATEST = 10;
+    /** Asking for more than this many times what is offered is a joke, not a price. */
+    private static final int JOKE = 4;
+    /** A new one has to earn this much more, so that two alike do not take turns. */
+    private static final double BETTER = 1.1;
+    private static final long KEEP = 3_600_000;
+    /** Between two questions to DragSim's site. */
+    private static final long PAUSE = 1500;
+    /** After the list of everything was last looked at. */
+    private static final long LOOKED = 5000;
+    private static final int MOST = 3;
+    private static final Pattern ASKED = Pattern.compile("(?:([\\d,.]+[kmb]?)x? )?(.+?)(?: x?([\\d,.]+[kmb]?))?(?: (?:at )?([\\d,.]+) ?(?:/|per |an ) ?h(?:our)?)?");
+
+    /** What sold in the last month, by id, for what the latest sales do not show. */
+    private final Map<String, Asked> history = new ConcurrentHashMap<>();
+    private final Map<String, Target> told = new HashMap<>();
+    private Activity current;
+    private int tier;
+    private double magicFind;
+    private static final Pattern PET_LUCK = Pattern.compile("\\W*Pet Luck:? *([\\d,.]+)%?");
+    private long nextAsk;
+    private long looked = -LOOKED;
+    private int ticks;
+    private String text = "";
+    /** Prices of the auction house, once for each answer of the market. */
+    private Market.Data read;
+    private Map<String, List<Double>> asked = Map.of();
+    private Map<String, List<Double>> sold = Map.of();
+
+    void tick(Minecraft mc, long now) {
+        if (ticks++ % 20 != 0 || mc.player == null) return;
+        Matcher found = Widget.FIND.matcher(SkillXp.actionBar(mc));
+        if (found.find()) magicFind = Math.max(0, Text.amount(found.group(1)));
+        learn(mc);
+        String boss = SlayerTimer.name(Widget.INFO.sidebar());
+        if (!boss.isEmpty()) {
+            current = RngTargets.slayer(boss);
+            tier = RngTargets.tier(boss);
+        }
+        boolean on = Eclipse.CONFIG.on("rng_meter", true);
+        text = "";
+        if (current != null && (on || Widget.RNG.shown())) {
+            Widget.CATALOG.want();
+            boolean waiting = ask(current.targets(), now);
+            Pick best = best(ranked(current, tier));
+            if (best != null) text = best.target.name() + ", +" + Market.coins(best.coins) + " a " + current.unit();
+            // Not from half of the prices.
+            if (on && !boss.isEmpty() && !waiting && !Widget.MARKET.bazaar().isEmpty()) tell(mc, boss, best);
+        }
+        if (now - looked < LOOKED) ask(RngTargets.ALL.stream().flatMap(activity -> activity.targets().stream()).toList(), now);
+    }
+
+    String text() {
+        return text;
+    }
+
+    /** Your Pet Luck is in the menu of your stats, and maybe in the tab list. A piece of armor says "+10 Pet Luck", which is not it. */
+    private static void learn(Minecraft mc) {
+        Stream<String> lines = Widget.INFO.listed().stream();
+        if (mc.screen instanceof AbstractContainerScreen<?> screen) lines = Stream.concat(lines, screen.getMenu().slots.stream().filter(slot -> slot.hasItem() && !(slot.container instanceof Inventory)).map(slot -> slot.getItem().get(DataComponents.LORE)).filter(Objects::nonNull).flatMap(lore -> lore.lines().stream()).map(Component::getString));
+        double luck = petLuck(lines);
+        if (luck < 0 || luck == Settings.number(LUCK, 20)) return;
+        Eclipse.CONFIG.set(LUCK, luck % 1 == 0 ? String.valueOf((long) luck) : String.valueOf(luck));
+        Settings.save();
+    }
+
+    static double petLuck(Stream<String> lines) {
+        return lines.map(Text::plain).map(PET_LUCK::matcher).filter(Matcher::matches).mapToDouble(found -> Text.amount(found.group(1))).findFirst().orElse(-1);
+    }
+
+    private void tell(Minecraft mc, String boss, Pick best) {
+        Target before = told.get(boss);
+        if (best == null || before != null && !isBetter(best, ranked(current, tier).stream().filter(pick -> pick.target.equals(before)).findFirst().orElse(null))) return;
+        told.put(boss, best.target);
+        PriceCheck.say(mc, "Best RNG meter for " + boss + ": " + best.target.name() + ". It is worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "), and the meter earns you about " + Market.coins(best.coins) + " a " + current.unit() + ". " + (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills * count(), current) + ". Set it with /rng.");
+    }
+
+    static boolean isBetter(Pick best, Pick before) {
+        return before == null || !best.target.equals(before.target) && best.coins > BETTER * before.coins;
+    }
+
+    /** Whether some prices are still on their way. Asks for one at a time. */
+    private boolean ask(List<Target> targets, long now) {
+        if (!Eclipse.CONFIG.on("market_prices", true) || !Market.isDragSim(Minecraft.getInstance())) return false;
+        read();
+        Target next = targets.stream().filter(target -> !Widget.MARKET.bazaar().containsKey(target.id()) && sold.getOrDefault(target.id(), List.of()).size() < SALES)
+            .filter(target -> !history.containsKey(target.id()) || now - history.get(target.id()).at > KEEP).findFirst().orElse(null);
+        if (next == null) return false;
+        if (now >= nextAsk) {
+            nextAsk = now + PAUSE;
+            // First, so a question without an answer is not asked again at once.
+            List<Double> old = history.containsKey(next.id()) ? history.get(next.id()).sold : List.of();
+            history.put(next.id(), new Asked(old, now));
+            Market.get("market/item/" + next.id() + "?days=30").thenAccept(answer -> history.put(next.id(), new Asked(latest(Market.sold(answer)), now))).exceptionally(error -> {
+                Eclipse.LOG.warn("Could not read what {} sells for: {}", next.id(), Market.why(error));
+                return null;
+            });
+        }
+        return true;
+    }
+
+    private void read() {
+        if (read == Widget.MARKET.data()) return;
+        read = Widget.MARKET.data();
+        asked = prices(read.auctions());
+        sold = prices(read.sales());
+    }
+
+    private static Map<String, List<Double>> prices(List<Market.Auction> auctions) {
+        return auctions.stream().filter(RngMeter::isNew).collect(Collectors.groupingBy(Market.Auction::entry, Collectors.mapping(Market.Auction::each, Collectors.toList())));
+    }
+
+    static List<Double> latest(List<Market.Auction> sales) {
+        return sales.stream().filter(RngMeter::isNew).sorted(Comparator.comparingLong(sale -> -sale.ends())).limit(LATEST).map(Market.Auction::each).toList();
+    }
+
+    /** As it drops, without upgrades and levels. */
+    private static boolean isNew(Market.Auction auction) {
+        return auction.bin() && (auction.plain() || auction.item().startsWith("[lvl 1]"));
+    }
+
+    private Worth worth(Target target) {
+        read();
+        String name = target.name().toLowerCase(Locale.ROOT);
+        String own = Widget.PRICES.own.pairs().get(name);
+        if (own != null && Text.amount(own) > 0) return new Worth(Text.amount(own), "your price", true);
+        List<Double> sales = sold.getOrDefault(target.id(), List.of());
+        if (sales.size() < SALES && history.containsKey(target.id()) && !history.get(target.id()).sold.isEmpty()) sales = history.get(target.id()).sold;
+        return worth(Eclipse.CONFIG.on("ironman", false) ? "Shop" : Eclipse.CONFIG.get(WAY, WAYS.getFirst()), Widget.PRICES.shop(name), Widget.MARKET.bazaar().get(target.id()), asked.getOrDefault(target.id(), List.of()), sales, Market.fee());
+    }
+
+    /** What you get for one the way you sell, or the best way when it is not sold like that. Null when nobody buys it. */
+    static Worth worth(String way, double shop, Market.Best bazaar, List<Double> asked, List<Double> sold, double fee) {
+        Map<String, Worth> all = new HashMap<>();
+        if (shop > 0) all.put(WAYS.get(1), new Worth(shop, "shop", true));
+        if (bazaar != null && bazaar.bid() > 0) {
+            all.put(WAYS.get(2), new Worth(bazaar.bid() * (1 - fee), "insta sell", true));
+            if (bazaar.ask() > 0 && bazaar.ask() <= JOKE * bazaar.bid()) all.put(WAYS.get(3), new Worth(bazaar.ask() * (1 - fee), "sell offer", true));
+        }
+        double usual = sold.isEmpty() ? Double.MAX_VALUE : sold.stream().sorted().toList().get((sold.size() - 1) / 2);
+        double lowest = asked.stream().min(Comparator.naturalOrder()).orElse(Double.MAX_VALUE);
+        if (Math.min(usual, lowest) < Double.MAX_VALUE) all.put(WAYS.get(4), new Worth(Math.min(usual, lowest) * (1 - fee), "auctions", sold.size() >= SALES || !sold.isEmpty() && !asked.isEmpty()));
+        Worth wanted = all.get(way);
+        if (wanted != null || way.equals(WAYS.get(1))) return wanted;
+        return all.values().stream().max(Comparator.comparing(Worth::sure).thenComparing(Worth::coins)).orElse(null);
+    }
+
+    /** The chance of each boss without a meter, or 0 when that tier never drops it. */
+    static double chance(Target target, int tier, double find) {
+        int odds = target.odds().get(Math.min(tier, target.odds().size()) - 1);
+        return odds == 0 ? 0 : Math.min(1, find / odds);
+    }
+
+    /** How many bosses one takes when it is picked and the meter starts empty. The chance is a tenth higher then, a quarter when the meter is nearly full, and a full meter gives it for sure. One that drops by itself starts it over. */
+    static double wait(Target target, double chance) {
+        // In at most 500 steps, because some take millions.
+        int steps = Math.min(target.required(), 500);
+        double each = (double) target.required() / steps;
+        double waited = 0;
+        double without = 1;
+        for (int i = 0; i < steps; i++) {
+            double miss = 1 - Math.min(1, chance * (target.capped() ? 1 : 1.1 + 0.15 * i / steps));
+            double after = Math.pow(miss, each);
+            waited += without * (miss == 1 ? each : (1 - after) / (1 - miss));
+            without *= after;
+        }
+        return waited;
+    }
+
+    /** What Magic Find does to a chance, and Pet Luck to that of a pet. Mining starts at twice, and dungeons have none of it. */
+    static double find(Activity activity, Target target, double magicFind, double petLuck, double times) {
+        if (activity.unit().endsWith("run")) return 1;
+        return (activity.unit().matches("block|node") ? 2 : 1) + (magicFind + (target.isPet() ? times * petLuck : 0)) / 100;
+    }
+
+    private double find(Activity activity, Target target) {
+        return find(activity, target, magicFind, Settings.number(LUCK, 20), Settings.number(TIMES, 5));
+    }
+
+    /** How many you want of it, for the time that takes. */
+    private static int count() {
+        return (int) Math.max(1, Settings.number("rng_meter.count", 1));
+    }
+
+    /** "3,400 bosses, 28h 10m". */
+    private static String takes(double kills, Activity activity) {
+        return takes(kills, activity.unit(), hourly(activity));
+    }
+
+    static String takes(double kills, String unit, double hourly) {
+        long all = Math.max(1, Math.round(kills));
+        double hours = hourly <= 0 ? 0 : kills / hourly;
+        return "%,d ".formatted(all) + (all == 1 ? unit : unit.equals("boss") ? "bosses" : unit + "s") + (hours == 0 ? "" : ", " + (hours < 100 ? SkillXp.time(hours) : "%,d hours".formatted(Math.round(hours))));
+    }
+
+    /** How many you do per hour, from the profit tracker, or 0 when it does not count them. */
+    // shortcut: all tiers of a slayer count the same, and a single kind of dragon has no pace because you do not choose it
+    private static double hourly(Activity activity) {
+        String name = activity.name();
+        Trackers.Kind kind = name.startsWith("Revenant") ? Trackers.Kind.REVENANT : name.endsWith("Seraph") ? Trackers.Kind.VOIDGLOOM : name.startsWith("Endermauler") || name.startsWith("Nihil") ? Trackers.Kind.VOIDBOUND : name.equals("The Disturbed") ? Trackers.Kind.DISTURBED : null;
+        if (kind == null) return 0;
+        double now = hourly(Widget.TRACKERS.stats(kind, false));
+        return now > 0 ? now : hourly(Widget.TRACKERS.stats(kind, true));
+    }
+
+    private static double hourly(Trackers.Stats stats) {
+        return stats.kills < 3 || stats.active < 600_000 ? 0 : stats.kills * 3_600_000.0 / stats.active;
+    }
+
+    /** "5 judgement core" or "judgement core 5 at 60/h". Without a pace that is 0. */
+    record Asking(double count, String name, double pace) {
+        static Asking of(String text) {
+            Matcher parts = ASKED.matcher(Text.clean(text));
+            if (!parts.matches()) return new Asking(1, "", 0);
+            String number = parts.group(1) != null ? parts.group(1) : parts.group(3);
+            String name = parts.group(2);
+            // Recombobulator 3000 is one item, and not 3000 of them.
+            if (parts.group(3) != null && target(name + " " + parts.group(3)) != null) {
+                name += " " + parts.group(3);
+                number = parts.group(1);
+            }
+            return new Asking(number == null ? 1 : Math.max(1, Text.amount(number)), name.strip(), parts.group(4) == null ? 0 : Math.max(0, Text.amount(parts.group(4))));
+        }
+    }
+
+    /** The one with all these words, the shortest because it is the closest. */
+    private static Target target(String words) {
+        return RngTargets.ALL.stream().flatMap(activity -> activity.targets().stream()).filter(target -> Text.hasWords(key(target.name()), key(words))).min(Comparator.comparingInt(target -> target.name().length())).orElse(null);
+    }
+
+    /** What to say to someone who asks how long that takes. */
+    List<String> estimate(String asked) {
+        Asking wanted = Asking.of(asked);
+        if (wanted.name.isEmpty()) return List.of("Type how many and what, such as /eclipse rng 5 judgement core. Your own pace goes at the end, such as at 60/h.");
+        Target named = target(wanted.name);
+        if (named == null) return List.of("The RNG meter has no " + wanted.name + ".");
+        List<String> lines = new ArrayList<>();
+        Stream.concat(Stream.ofNullable(current), RngTargets.ALL.stream().filter(activity -> !activity.equals(current))).forEach(activity -> activity.targets().stream().filter(target -> target.name().equals(named.name())).forEach(target -> {
+            double chance = chance(target, tier(activity), find(activity, target));
+            if (chance == 0 && !target.capped() || lines.size() == MOST) return;
+            double hourly = wanted.pace > 0 ? wanted.pace : hourly(activity);
+            lines.add("%,d ".formatted(Math.round(wanted.count)) + target.name() + " from " + activity.name() + ": about " + takes(wanted.count * wait(target, chance), activity.unit(), hourly) + " with the RNG meter on it" + (chance == 0 ? "" : ", " + takes(wanted.count / chance, activity.unit(), hourly) + " without")
+                + (hourly > 0 ? "." : ". Add your pace for a time, such as at 60/h."));
+        }));
+        return lines.isEmpty() ? List.of("That tier never drops " + named.name() + ".") : lines;
+    }
+
+    private List<Pick> ranked(Activity activity, int tier) {
+        return ranked(activity, tier, this::find, this::worth);
+    }
+
+    /** The best first. */
+    static List<Pick> ranked(Activity activity, int tier, ToDoubleBiFunction<Activity, Target> find, Function<Target, Worth> worth) {
+        return activity.targets().stream().map(target -> {
+            Worth each = worth.apply(target);
+            double chance = chance(target, tier, find.applyAsDouble(activity, target));
+            if (each == null || chance == 0 && !target.capped()) return null;
+            double wait = wait(target, chance);
+            return new Pick(target, each, each.coins * target.amount() * (1 / wait - chance), wait);
+        }).filter(Objects::nonNull).filter(pick -> pick.coins > 0).sorted(Comparator.comparingDouble(pick -> -pick.coins)).toList();
+    }
+
+    /** The first one whose price can be trusted. */
+    static Pick best(List<Pick> ranked) {
+        return ranked.stream().filter(pick -> pick.worth.sure).findFirst().orElse(null);
+    }
+
+    /** One line for each meter, and a button that lists all it can be set on. */
+    PhraseScreen screen() {
+        return new PhraseScreen("Best RNG meters, coins for each boss or kill", "Loading. Nothing comes when you are not on DragSim", new Lines() {
+            @Override
+            public List<String> phrases() {
+                looked = System.nanoTime() / 1_000_000;
+                Widget.CATALOG.want();
+                return RngTargets.ALL.stream().map(activity -> {
+                    Pick best = best(ranked(activity, tier(activity)));
+                    return best == null ? null : "§6" + activity.name() + "§f: " + best.target.name() + " §a+" + Market.coins(best.coins) + "§7, " + soon(best, activity);
+                }).filter(Objects::nonNull).toList();
+            }
+
+            @Override
+            public String action() {
+                return "All";
+            }
+
+            @Override
+            public boolean use(String line) {
+                String name = Text.uncoloured(line).split(":", 2)[0];
+                RngTargets.ALL.stream().filter(activity -> activity.name().equals(name)).findFirst().ifPresent(activity -> Minecraft.getInstance().setScreen(screen(activity)));
+                return true;
+            }
+        });
+    }
+
+    private PhraseScreen screen(Activity activity) {
+        return new PhraseScreen(activity.name() + ", coins for each " + activity.unit(), "No prices yet", new Lines() {
+            @Override
+            public List<String> phrases() {
+                looked = System.nanoTime() / 1_000_000;
+                return ranked(activity, tier(activity)).stream().map(pick -> line(pick, soon(pick, activity))).toList();
+            }
+        });
+    }
+
+    /** The time when that is known, because both do not fit in a line. */
+    private static String soon(Pick pick, Activity activity) {
+        String takes = takes(pick.kills * count(), activity);
+        return takes.substring(takes.lastIndexOf(", ") + 1).strip();
+    }
+
+    static String line(Pick pick, String soon) {
+        return "§f" + pick.target.name() + " §a+" + Market.coins(pick.coins) + "§7, " + soon + ", " + Market.coins(pick.worth.coins) + " " + pick.worth.where + (pick.worth.sure ? "" : " §c(rare)");
+    }
+
+    /** The tier you are doing, or else the highest. */
+    private int tier(Activity activity) {
+        return activity.equals(current) ? tier : 5;
+    }
+
+    /** The slot of the best one in a menu of /rng, or -1. */
+    // shortcut: nobody has shown us these menus, so it goes by the word RNG in the title and the names of the items
+    int slot(AbstractContainerScreen<?> screen) {
+        if (!Eclipse.CONFIG.on("rng_meter", true) || !Text.uncoloured(screen.getTitle().getString()).toLowerCase(Locale.ROOT).contains("rng")) return -1;
+        looked = System.nanoTime() / 1_000_000;
+        Map<String, Integer> shown = new HashMap<>();
+        for (Slot slot : screen.getMenu().slots) if (slot.hasItem() && !(slot.container instanceof Inventory)) shown.putIfAbsent(key(slot.getItem()), slot.index);
+        Activity activity = shown(shown.keySet());
+        Pick best = activity == null ? null : best(ranked(activity, tier(activity)));
+        return best == null ? -1 : shown.getOrDefault(key(best.target.name()), -1);
+    }
+
+    /** The one with most of its targets there, and the fewest missing. */
+    static Activity shown(Set<String> names) {
+        Function<Activity, Long> fits = activity -> activity.targets().stream().filter(target -> names.contains(key(target.name()))).count();
+        return RngTargets.ALL.stream().filter(activity -> fits.apply(activity) >= 3).max(Comparator.comparingLong(activity -> 2 * fits.apply(activity) - activity.targets().size())).orElse(null);
+    }
+
+    private static String key(String name) {
+        return name.toLowerCase(Locale.ROOT).replace("'", "").strip();
+    }
+
+    /** A pet does not have its rarity in its name. */
+    private static String key(ItemStack stack) {
+        String name = Prices.name(stack);
+        String pet = name.replaceFirst("^\\[lvl \\d+] ?", "").replaceFirst(" pet$", "");
+        Rarity rarity = Stream.of(Rarity.values()).filter(each -> each.colour == Rarity.colour(stack)).findFirst().orElse(null);
+        return key(pet.equals(name) || rarity == null ? name : rarity.name() + " " + pet);
+    }
+
+    private abstract static class Lines implements TextList {
+        @Override
+        public boolean canAdd() {
+            return false;
+        }
+
+        @Override
+        public boolean canRemove() {
+            return false;
+        }
+
+        @Override
+        public boolean add(String text) {
+            return false;
+        }
+
+        @Override
+        public void remove(String phrase) {}
+    }
+}

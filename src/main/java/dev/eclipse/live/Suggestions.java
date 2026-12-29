@@ -35,6 +35,7 @@ final class Suggestions {
         for (String word : List.of("player", "networth")) eclipse.then(with(word, players));
         eclipse.then(with("toggle", modules));
         eclipse.then(with("profit", () -> List.of("reset")));
+        eclipse.then(with("rng", () -> RngTargets.ALL.stream().flatMap(activity -> activity.targets().stream()).map(RngTargets.Target::name).distinct().sorted().toList()));
         eclipse.then(with("timer", List::of));
         eclipse.then(with("who", List::of));
         for (String word : List.of("worth", "help")) eclipse.then(LiteralArgumentBuilder.<ClientSuggestionProvider>literal(word).executes(sent -> 0));

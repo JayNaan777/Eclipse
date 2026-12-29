@@ -13,7 +13,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-/** Colours slots: by rarity, red in your auctions where someone undercut you, and after a storage search what you searched for. */
+/** Colours slots: by rarity, red in your auctions where someone undercut you, green for the best RNG meter, and after a storage search what you searched for. */
 final class SlotHighlight {
     private static final long LASTS = 120_000;
     // Reflection, because a mixin accessor could not be updated live.
@@ -36,6 +36,7 @@ final class SlotHighlight {
     private long ends;
     /** By number, because the server renews the items while you look at them. */
     private Set<Integer> undercut = Set.of();
+    private int meter = -1;
 
     void look(String text) {
         search = text.strip();
@@ -45,6 +46,7 @@ final class SlotHighlight {
     void tick(Minecraft mc) {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
         undercut = Eclipse.CONFIG.on("undercut_slots", true) && AuctionTotal.isYours(screen) ? screen.getMenu().slots.stream().filter(slot -> !(slot.container instanceof Inventory) && isUndercut(slot.getItem())).map(slot -> slot.index).collect(Collectors.toSet()) : Set.of();
+        meter = Widget.METER.slot(screen);
         // Every new screen, and every resize, comes with a fresh event.
         var event = ScreenEvents.afterBackground(screen);
         if (event == attached) return;
@@ -75,14 +77,14 @@ final class SlotHighlight {
     private void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
         boolean searching = !search.isEmpty() && System.nanoTime() / 1_000_000 <= ends;
         boolean rarity = Eclipse.CONFIG.on("rarity", true);
-        if (!searching && !rarity && undercut.isEmpty()) return;
+        if (!searching && !rarity && undercut.isEmpty() && meter < 0) return;
         try {
             int left = LEFT.getInt(screen);
             int top = TOP.getInt(screen);
             for (var slot : screen.getMenu().slots) {
                 if (!slot.hasItem()) continue;
                 boolean found = searching && Text.hasWords(Text.uncoloured(slot.getItem().getHoverName().getString()), search);
-                int colour = found ? 0xFFFFC46B : undercut.contains(slot.index) ? 0xFFE03030 : rarity ? shade(slot.getItem(), 0x70) : 0;
+                int colour = found ? 0xFFFFC46B : slot.index == meter ? 0xFF30C050 : undercut.contains(slot.index) ? 0xFFE03030 : rarity ? shade(slot.getItem(), 0x70) : 0;
                 if (colour != 0) g.fill(left + slot.x, top + slot.y, left + slot.x + 16, top + slot.y + 16, colour);
             }
         } catch (IllegalAccessException e) {

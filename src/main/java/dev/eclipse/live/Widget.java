@@ -76,6 +76,7 @@ enum Widget {
     SAVING("Saving up", 0, 0, false, Widget::saving),
     HEALTH("Health", 0, 0.93f, false, mc -> Widget.vitals(mc, true)),
     MANA("Mana", 1, 0.93f, false, mc -> Widget.vitals(mc, false)),
+    RNG("RNG meter", 0.5f, 0.26f, false, mc -> Widget.meter()),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
@@ -92,7 +93,7 @@ enum Widget {
     static String active = "";
     static String bossHealth = "";
     private static final String ACTIVE_PET = "active_pet";
-    private static final Pattern FIND = Pattern.compile("([\\d,.]+)\\s*[✯✮★⭐]?\\s*Magic Find");
+    static final Pattern FIND = Pattern.compile("([\\d,.]+)\\s*[✯✮★⭐]?\\s*Magic Find");
     /** Other messages take the place above the hotbar now and then. */
     private static final long FIND_LASTS = 8000;
     private static String find = "";
@@ -136,6 +137,7 @@ enum Widget {
     static final Goals GOAL_LIST = new Goals();
     static final Sacks SACKS = new Sacks();
     static final Recipes RECIPES = new Recipes(PRICES::cost, PRICES::of);
+    static final RngMeter METER = new RngMeter();
     static final KillTimes KILLS = new KillTimes();
     static final SlayerTimer SLAYER_TIMER = new SlayerTimer();
     static final Catalog CATALOG = new Catalog();
@@ -593,6 +595,10 @@ enum Widget {
         if (now.equals(before)) return;
         Eclipse.CONFIG.set(ACTIVE_PET, now);
         Settings.save();
+    }
+
+    private static String meter() {
+        return METER.text();
     }
 
     private static String magicFind(Minecraft mc) {
