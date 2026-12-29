@@ -76,6 +76,7 @@ final class ChatTabs {
     private List<String> hidden;
     private List<String> hiddenDrops;
     private int chatter;
+    private double close;
     private int slayer;
     private Predicate<GuiMessage> allowed;
     private Predicate<GuiMessage> filter;
@@ -98,8 +99,9 @@ final class ChatTabs {
         // The account's own chat restrictions always stay in force.
         Predicate<GuiMessage> nowAllowed = mc.player.chatAbilities().visibleMessagesFilter();
         int chosen = ServerChatter.chosen();
+        double near = ServerChatter.close();
         int lines = SlayerLine.chosen();
-        if (chosen != chatter || lines != slayer || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed) {
+        if (chosen != chatter || near != close || lines != slayer || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed) {
             Tab tab = selected;
             applied = tab;
             String words = search;
@@ -108,12 +110,13 @@ final class ChatTabs {
             List<String> drops = Widget.HIDDEN_DROPS.phrases();
             hiddenDrops = drops;
             chatter = chosen;
+            close = near;
             slayer = lines;
             allowed = nowAllowed;
             // shortcut: hidden messages still count towards the 100 Minecraft keeps, drop them if that cuts off useful chat
             filter = tab == Tab.ALL && chosen == 0 && lines == 0 && hidden.isEmpty() && drops.isEmpty() && words.isBlank() ? allowed : allowed.and(message -> {
                 String text = message.content().getString();
-                return tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, text) && !SlayerLine.hides(lines, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message);
+                return tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message);
             });
         }
         try {

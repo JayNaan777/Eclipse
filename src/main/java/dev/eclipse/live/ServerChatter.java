@@ -21,6 +21,8 @@ enum ServerChatter {
     CALENDAR("ADVENT CALENDAR +(?:\\[[A-Z+]+] )?\\w{1,16} opened a present ");
 
     private static final int CLOSE = 1 << 8;
+    /** So that missed by exactly as much still counts as close. */
+    private static final double ROUNDING = 1e-9;
     private static final Pattern MISS = Pattern.compile("(?i)\\b(?:miss|nothing)\\b(?! chance)|item odds");
     private static final Pattern MISSED_BY = Pattern.compile("(?i)\\b(?:to hit|margin) +(\\d[\\d,.]*)");
     private static final Pattern ROLLED = Pattern.compile("(?i)^(?:\\[debug] *)?(?:.*?\\broll +)?(\\d[\\d,.]*)");
@@ -45,13 +47,19 @@ enum ServerChatter {
     static int chosen() {
         int bits = 0;
         for (ServerChatter kind : values()) if (kind.hidden()) bits |= 1 << kind.ordinal();
-        if (Eclipse.CONFIG.on("hide_chatter", false) && Eclipse.CONFIG.get(ROLLS.key, "").equals("Close ones")) bits |= CLOSE | (int) Settings.number("hide_chatter.close", 3) << 16;
+        if (Eclipse.CONFIG.on("hide_chatter", false) && Eclipse.CONFIG.get(ROLLS.key, "").equals("Close ones")) bits |= CLOSE;
         return bits;
     }
 
-    static boolean hides(int chosen, String line) {
+    /** How far a close roll can be from the drop. Not a float, because it can be tiny. */
+    static double close() {
+        double saved = Range.read(Eclipse.CONFIG.get("hide_chatter.close", ""));
+        return Double.isNaN(saved) ? 3 : saved;
+    }
+
+    static boolean hides(int chosen, double close, String line) {
         for (ServerChatter kind : values()) if ((chosen & 1 << kind.ordinal()) != 0 && kind.has(line)) return true;
-        return (chosen & CLOSE) != 0 && ROLLS.has(line) && missedBy(Text.plain(line)) > chosen >> 16;
+        return (chosen & CLOSE) != 0 && ROLLS.has(line) && missedBy(Text.plain(line)) > close + ROUNDING;
     }
 
     /** How far a roll was from the drop, 0 when it hit, and endless when the message does not say. */

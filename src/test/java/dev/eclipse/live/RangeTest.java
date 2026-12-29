@@ -33,6 +33,19 @@ class RangeTest {
     }
 
     @Test
+    void goesDownToTinyNumbers() {
+        var close = new Range(0.00001, 100, 0);
+        assertEquals(0.00001, close.at(0));
+        assertEquals(100, close.at(1));
+        assertEquals(0.032, close.at(0.5));
+        assertEquals("0.00001", Range.text(close.fit(0)));
+        // Every number you type stays as it is.
+        for (String typed : new String[] {"0.00001", "0.00032", "0.1", "2.5", "3", "100"}) assertEquals(typed, Range.text(close.fit(Range.read(typed))));
+        assertEquals(0.00001, Range.read("0,00001"));
+        assertEquals(0.125, Range.read("0,125"));
+    }
+
+    @Test
     void readsWhatIsTyped() {
         assertEquals(2.5, Range.read("2,5"));
         assertEquals(2.5, Range.read(" 2.5 "));
