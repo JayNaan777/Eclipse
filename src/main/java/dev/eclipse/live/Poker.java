@@ -2,6 +2,7 @@ package dev.eclipse.live;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.Items;
 
 /** Five cards, keep the ones you like, and the rest is dealt again. */
 final class Poker extends ChanceGame {
@@ -11,7 +12,7 @@ final class Poker extends ChanceGame {
     private long stake;
 
     Poker(Purse purse) {
-        super("Poker", purse);
+        super("Poker", Items.EMERALD, 0x1F7A6A, purse);
     }
 
     private void deal() {

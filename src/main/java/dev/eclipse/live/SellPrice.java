@@ -31,7 +31,7 @@ final class SellPrice {
             if (widgets.contains(button) || now - seen > SOON && button == null) return;
             long price = price(Widget.PRICES.of(item), (long) Text.amount(Eclipse.CONFIG.get("sell_price.less", "1")));
             if (price <= 0) return;
-            button = Button.builder(Component.literal("Type " + "%,d".formatted(price)), pressed -> {
+            button = Sleek.of(Component.literal("Type " + "%,d".formatted(price)), pressed -> {
                 SignKeys.type(sign, String.valueOf(price));
                 // Or the next key would press the button again.
                 sign.setFocused(null);

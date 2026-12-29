@@ -11,7 +11,6 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -70,14 +69,14 @@ final class MeterScreen extends Screen {
         });
         button("Back", left + all - 50, 28, 50, () -> minecraft.setScreen(Widget.METER_SWITCH.screen()));
         String now = Widget.METER_SWITCH.on(activity);
-        addRenderableWidget(Button.builder(Component.literal(now.isEmpty() ? "Not known, click to pick" : name(now)), button -> pick(false, id -> Widget.METER_SWITCH.setOn(activity, id)))
+        addRenderableWidget(Sleek.of(Component.literal(now.isEmpty() ? "Not known, click to pick" : name(now)), button -> pick(false, id -> Widget.METER_SWITCH.setOn(activity, id)))
             .bounds(left + 75, 50, wide + 20, 18).build());
 
         for (int i = first; i < Math.min(rules.size(), first + rows); i++) {
             int index = i;
             Rule rule = rules.get(i);
             int y = LIST_TOP + (i - first) * ROW;
-            addRenderableWidget(Button.builder(Component.literal(rule.from().isEmpty() ? ANYTHING : name(rule.from())), button -> pick(true, id -> change(index, old -> new Rule(old.activity(), id, old.at(), old.to()))))
+            addRenderableWidget(Sleek.of(Component.literal(rule.from().isEmpty() ? ANYTHING : name(rule.from())), button -> pick(true, id -> change(index, old -> new Rule(old.activity(), id, old.at(), old.to()))))
                 .bounds(left, y, wide, 20).build());
             EditBox at = new EditBox(font, left + wide + 5, y, 60, 20, Component.literal("At how much on the meter"));
             at.setMaxLength(9);
@@ -87,7 +86,7 @@ final class MeterScreen extends Screen {
                 change(index, old -> new Rule(old.activity(), old.from(), digits.isEmpty() ? 0 : Long.parseLong(digits), old.to()));
             });
             addRenderableWidget(at);
-            addRenderableWidget(Button.builder(Component.literal(name(rule.to())), button -> pick(false, id -> change(index, old -> new Rule(old.activity(), old.from(), old.at(), id))))
+            addRenderableWidget(Sleek.of(Component.literal(name(rule.to())), button -> pick(false, id -> change(index, old -> new Rule(old.activity(), old.from(), old.at(), id))))
                 .bounds(left + wide + 70, y, wide, 20).build());
             button("Delete", left + all - 50, y, 50, () -> {
                 rules.remove(index);
@@ -97,7 +96,7 @@ final class MeterScreen extends Screen {
     }
 
     private void button(String label, int x, int y, int wide, Runnable press) {
-        addRenderableWidget(Button.builder(Component.literal(label), button -> {
+        addRenderableWidget(Sleek.of(Component.literal(label), button -> {
             press.run();
             if (minecraft.screen == this) rebuildWidgets();
         }).bounds(x, y, wide, 20).build());

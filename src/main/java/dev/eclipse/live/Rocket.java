@@ -17,7 +17,7 @@ final class Rocket extends ChanceGame {
     private boolean bang;
 
     Rocket(Purse purse) {
-        super("Rocket", purse);
+        super("Rocket", Items.FIREWORK_ROCKET, 0x6A3AC0, purse);
     }
 
     /** Where it blows up, for a random number from 0 to 1. Half of them do not reach 2. */
@@ -62,7 +62,8 @@ final class Rocket extends ChanceGame {
         if (bang) pad.play(SoundEvents.FIREWORK_ROCKET_BLAST, 0.6f, 1);
         bang = false;
         double times = flies ? Math.min(end, times(now - started)) : end;
-        pad.fill(6, 4, 188, 104, pad.scheme.inner);
+        pad.fade(6, 4, 188, 104, pad.scheme.inner, Stage.blend(pad.scheme.inner, 0xFF000000 | tint, 0.45f));
+        pad.outline(5, 3, 190, 106, pad.scheme.track);
         // The way so far always fills the picture.
         double height = Math.max(2, times * 1.15) - 1;
         double long1 = Math.max(Math.log(2), Math.log(times) * 1.1);

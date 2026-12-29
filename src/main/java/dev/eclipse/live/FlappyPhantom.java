@@ -3,6 +3,7 @@ package dev.eclipse.live;
 import java.util.Properties;
 import java.util.Random;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 /** Space or a click flaps. Do not touch the pillars. */
@@ -30,7 +31,7 @@ final class FlappyPhantom extends MiniGame {
     private long died;
 
     FlappyPhantom() {
-        super("Flappy Phantom");
+        super("Flappy Phantom", Items.PHANTOM_MEMBRANE, 0x3A4AB0);
         start();
     }
 

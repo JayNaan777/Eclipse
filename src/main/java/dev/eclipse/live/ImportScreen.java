@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -45,19 +44,19 @@ final class ImportScreen extends Screen {
     @Override
     protected void init() {
         int x = width / 2 - 155;
-        addRenderableWidget(Button.builder(Component.literal("Look in config folder"), button -> look()).bounds(x, 48, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Paste"), button -> {
+        addRenderableWidget(Sleek.of(Component.literal("Look in config folder"), button -> look()).bounds(x, 48, 150, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Paste"), button -> {
             Import pasted = new Import();
             pasted.read("", minecraft.keyboardHandler.getClipboard());
             show(pasted);
         }).bounds(x + 160, 48, 150, 20).build());
         if (found.isEmpty()) return;
         if (found.totals.isEmpty()) {
-            addRenderableWidget(Button.builder(Component.literal("Import"), button -> take(false)).bounds(x + 80, height - 26, 150, 20).build());
+            addRenderableWidget(Sleek.of(Component.literal("Import"), button -> take(false)).bounds(x + 80, height - 26, 150, 20).build());
             return;
         }
-        addRenderableWidget(Button.builder(Component.literal("Keep the higher number"), button -> take(false)).bounds(x, height - 26, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Add to my numbers"), button -> take(true)).bounds(x + 160, height - 26, 150, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Keep the higher number"), button -> take(false)).bounds(x, height - 26, 150, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Add to my numbers"), button -> take(true)).bounds(x + 160, height - 26, 150, 20).build());
     }
 
     private void look() {

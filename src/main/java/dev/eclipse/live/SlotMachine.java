@@ -20,7 +20,7 @@ final class SlotMachine extends ChanceGame {
     private int stopped = 3;
 
     SlotMachine(Purse purse) {
-        super("Slots", purse);
+        super("Slots", Items.GOLD_INGOT, 0xC08A20, purse);
     }
 
     /** How many times the bet comes back. */
@@ -56,7 +56,10 @@ final class SlotMachine extends ChanceGame {
     void draw(Pad pad, long now) {
         for (int i = 0; i < 3; i++) {
             int x = 10 + i * 40;
-            pad.fill(x, 18, 36, 60, pad.scheme.card);
+            // Bright in the middle, as if the reel were round.
+            pad.fade(x, 18, 36, 30, pad.scheme.inner, pad.scheme.over);
+            pad.fade(x, 48, 36, 30, pad.scheme.over, pad.scheme.inner);
+            pad.outline(x - 1, 17, 38, 62, stake == 0 && good && !told.isEmpty() ? pad.scheme.accent() : pad.scheme.track);
             boolean turns = stake > 0 && now - started < SPIN + i * NEXT;
             if (!turns && stake > 0 && stopped == i) {
                 stopped++;

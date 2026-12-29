@@ -39,7 +39,7 @@ final class Reconnect {
             button = null;
             if (server == null || tries >= (afk ? AFK_TRIES : TRIES) || !afk && !Eclipse.CONFIG.on("reconnect", false) || isFinal(screen.getNarrationMessage().getString())) return;
             at = now + wait(tries++);
-            button = Button.builder(Component.empty(), pressed -> {
+            button = Sleek.of(Component.empty(), pressed -> {
                 button = null;
                 pressed.setMessage(Component.literal("Stopped"));
                 pressed.active = false;

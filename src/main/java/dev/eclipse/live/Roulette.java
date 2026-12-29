@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Items;
 
 /** One zero. Put chips on as many fields as you like, then spin. */
 final class Roulette extends ChanceGame {
@@ -23,7 +24,7 @@ final class Roulette extends ChanceGame {
     private int heard;
 
     Roulette(Purse purse) {
-        super("Roulette", purse);
+        super("Roulette", Items.ENDER_PEARL, 0xA02038, purse);
     }
 
     /** How many times a bet comes back when that number wins. */

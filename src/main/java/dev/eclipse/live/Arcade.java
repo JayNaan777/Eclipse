@@ -15,12 +15,14 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Items;
 
 /** Games beside the menu of /afk. They are drawn into it, because the server would close it if another screen opened. */
 final class Arcade {
     static final String KEY = "arcade";
     static final String SIDE = "arcade.side";
-    private static final int LIST = 92;
+    private static final int LIST = 108;
     private static final int GAP = 6;
     private static final int HEADER = 20;
     private static final int SAVE_EVERY = 200;
@@ -95,11 +97,22 @@ final class Arcade {
         list.begin(g, mouseX, mouseY);
         // With room the game takes the place of the list.
         if (playing == null || !room) {
-            list.fill(at, top, LIST, games.size() * 16 + 18, list.scheme.panel);
-            list.text("Games", at + 5, top + 5, list.scheme.accent());
+            int high = games.size() * 16 + 20;
+            list.fade(at, top, LIST, high, 0xFF000000 | list.scheme.panel, 0xFF000000 | Stage.blend(list.scheme.panel, list.scheme.end(), 0.2f));
+            list.outline(at - 1, top - 1, LIST + 2, high + 2, list.scheme.accent());
+            list.text("Arcade", at + 5, top + 5, list.scheme.accent());
+            list.right(Market.coins(purse.chips), at + LIST - 16, top + 5, list.scheme.faint);
+            list.item(Items.GOLD_NUGGET, at + LIST - 14, top + 3, 11);
             for (int i = 0; i < games.size(); i++) {
                 MiniGame game = games.get(i);
-                list.button(game.name, at + 3, top + 17 + i * 16, LIST - 6, true, () -> playing = game);
+                int row = top + 17 + i * 16;
+                list.plate(at + 3, row, LIST - 6, 15, Stage.blend(list.scheme.card, 0xFF000000 | game.tint, 0.3f), true, playing == game);
+                list.item(game.icon, at + 5, row + 2, 11);
+                list.text(game.name, at + 19, row + 4, list.scheme.text);
+                list.spot(at + 3, row, LIST - 6, 15, () -> {
+                    list.play(SoundEvents.UI_BUTTON_CLICK.value(), 0.25f, 1.2f);
+                    playing = game;
+                });
             }
         }
         if (playing == null) return;
@@ -111,10 +124,19 @@ final class Arcade {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         pad.begin(g, mouseX - x, mouseY - y);
-        pad.fill(0, -HEADER, Pad.WIDTH, HEADER + Pad.HEIGHT, 0xFF000000 | pad.scheme.panel);
+        int tint = 0xFF000000 | playing.tint;
+        int panel = 0xFF000000 | pad.scheme.panel;
+        pad.fade(0, 0, Pad.WIDTH, Pad.HEIGHT, Stage.blend(panel, tint, 0.12f), Stage.blend(panel, tint, 0.42f));
+        pad.fade(0, -HEADER, Pad.WIDTH, HEADER, Stage.blend(panel, tint, 0.6f), Stage.blend(panel, tint, 0.3f));
+        pad.fill(0, -1, Pad.WIDTH, 1, pad.scheme.accent());
+        pad.outline(-1, -HEADER - 1, Pad.WIDTH + 2, HEADER + Pad.HEIGHT + 2, pad.scheme.accent());
         pad.button("<", 3, -HEADER + 3, 14, true, () -> playing = null);
-        pad.text(playing.name, 22, -HEADER + 6, pad.scheme.accent());
-        if (playing instanceof ChanceGame) pad.right("%,d chips".formatted(purse.chips), Pad.WIDTH - 6, -HEADER + 6, pad.scheme.text);
+        pad.item(playing.icon, 20, -HEADER + 3, 14);
+        pad.text(playing.name, 38, -HEADER + 6, pad.scheme.text);
+        if (playing instanceof ChanceGame) {
+            pad.right("%,d".formatted(purse.chips), Pad.WIDTH - 19, -HEADER + 6, pad.scheme.text);
+            pad.item(Items.GOLD_NUGGET, Pad.WIDTH - 17, -HEADER + 4, 12);
+        }
         playing.draw(pad, System.nanoTime() / 1_000_000);
         g.pose().popMatrix();
     }

@@ -2,18 +2,22 @@ package dev.eclipse.live;
 
 import java.util.Random;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Item;
 
 /** A game for play chips. */
 abstract class ChanceGame extends MiniGame {
+    private static final long PARTY = 1500;
     protected final Purse purse;
     protected final Random random = new Random();
     /** How the last round went. */
     protected String told = "";
     protected boolean good;
     private boolean heard = true;
+    /** When the last win was, for the confetti. */
+    private long won = -PARTY;
 
-    ChanceGame(String name, Purse purse) {
-        super(name);
+    ChanceGame(String name, Item icon, int tint, Purse purse) {
+        super(name, icon, tint);
         this.purse = purse;
     }
 
@@ -25,6 +29,19 @@ abstract class ChanceGame extends MiniGame {
         told = what + (back > stake ? ", won " + Market.coins(back - stake) : back == stake ? ", bet back" : ", lost " + Market.coins(stake - back));
     }
 
+    /** Thrown up from both lower corners. */
+    private static void confetti(Pad pad, float share) {
+        pad.above();
+        for (int i = 0; i < 48; i++) {
+            float wide = 20 + Stage.hash(i, 1, 7) * 85;
+            float high = 90 + Stage.hash(i, 2, 7) * 90;
+            int x = Math.round(i % 2 == 0 ? wide * share * 1.3f : Pad.WIDTH - wide * share * 1.3f);
+            int y = Math.round(Pad.HEIGHT - 20 - high * 4 * share * (1 - share * 0.8f));
+            int colour = Shade.values()[i % Shade.values().length].from;
+            if (y > 0 && y < Pad.HEIGHT - 2) pad.fill(x, y, 2 + i % 2, 2, Math.round(255 * (1 - share * share)) << 24 | colour);
+        }
+    }
+
     /** The bet, the last result above it, and the button that starts a round. */
     protected void table(Pad pad, boolean free, String start, Runnable action) {
         purse.draw(pad, free);
@@ -32,7 +49,12 @@ abstract class ChanceGame extends MiniGame {
             pad.button(start, Pad.WIDTH - 72, Pad.HEIGHT - 18, 66, purse.canPay(), action);
             pad.middle(told, Pad.WIDTH / 2, Pad.HEIGHT - 32, good ? Pad.GOOD : pad.scheme.faint);
         }
-        if (!heard && good) pad.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5f, 1);
+        long now = System.nanoTime() / 1_000_000;
+        if (!heard && good) {
+            pad.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5f, 1);
+            won = now;
+        }
         heard = true;
+        if (now - won < PARTY) confetti(pad, (now - won) / (float) PARTY);
     }
 }

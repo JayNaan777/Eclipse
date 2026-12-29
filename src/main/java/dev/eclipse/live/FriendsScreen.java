@@ -2,7 +2,6 @@ package dev.eclipse.live;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -38,9 +37,9 @@ final class FriendsScreen extends Screen {
             Friends.Friend friend = shown.get(i);
             if (friend.place().isEmpty()) continue;
             int y = LIST_TOP + (i - first) * ROW;
-            addRenderableWidget(Button.builder(Component.literal("Message"), button -> minecraft.setScreen(new ChatScreen("/msg " + friend.name() + " ", false)))
+            addRenderableWidget(Sleek.of(Component.literal("Message"), button -> minecraft.setScreen(new ChatScreen("/msg " + friend.name() + " ", false)))
                 .bounds(width / 2 + half - 115, y, 60, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Party"), button -> {
+            addRenderableWidget(Sleek.of(Component.literal("Party"), button -> {
                 minecraft.player.connection.sendCommand("p invite " + friend.name());
                 button.active = false;
             }).bounds(width / 2 + half - 50, y, 50, 20).build());

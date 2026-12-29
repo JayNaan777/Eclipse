@@ -37,16 +37,16 @@ final class TrackerScreen extends Screen {
         Trackers.Kind[] kinds = Trackers.Kind.values();
         for (int i = 0; i < kinds.length; i++) {
             Trackers.Kind each = kinds[i];
-            button(each.label, left() + i % 6 * 68, 22 + i / 6 * 20, 61, asked -> {
+            Sleek.choose(button(each.label, left() + i % 6 * 68, 22 + i / 6 * 20, 61, asked -> {
                 kind = each;
                 first = 0;
-            }).active = each != kind;
+            }), each == kind);
         }
-        addRenderableWidget(Button.builder(Component.literal("Collection"), button -> minecraft.setScreen(new PhraseScreen(kind.label + " collection, all time", "", new Finds(() -> Trackers.collection(kind, Widget.TRACKERS.stats(kind, true), Trackers::price), null))))
+        addRenderableWidget(Sleek.of(Component.literal("Collection"), button -> minecraft.setScreen(new PhraseScreen(kind.label + " collection, all time", "", new Finds(() -> Trackers.collection(kind, Widget.TRACKERS.stats(kind, true), Trackers::price), null))))
             .bounds(left() + 4 * 68, 42, 61, 18).build()).active = kind.collects();
         button("Copy", left() + 5 * 68, 42, 61, asked -> minecraft.keyboardHandler.setClipboard(copied()));
-        addRenderableWidget(Button.builder(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", Trackers.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {
+        addRenderableWidget(Sleek.of(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
+        addRenderableWidget(Sleek.of(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", Trackers.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {
             @Override
             public List<String> phrases() {
                 return Widget.TRACKERS.compared(Trackers.isTotal(), Trackers::price);
@@ -82,7 +82,7 @@ final class TrackerScreen extends Screen {
 
     /** Every press answers the question whether you are sure, and only one of them with yes. */
     private Button button(String label, int x, int y, int wide, Consumer<Boolean> press) {
-        return addRenderableWidget(Button.builder(Component.literal(label), button -> {
+        return addRenderableWidget(Sleek.of(Component.literal(label), button -> {
             boolean asked = sure;
             sure = false;
             press.accept(asked);

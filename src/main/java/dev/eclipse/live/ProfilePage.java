@@ -250,7 +250,7 @@ final class ProfilePage extends Screen {
         while (at < choices.size() && !choices.get(at).id.equals(shown)) at++;
         if (choices.size() > 1 && at < choices.size()) {
             Choice next = choices.get((at + 1) % choices.size());
-            addRenderableWidget(Button.builder(Component.literal("Profile: " + choices.get(at).name), pressed -> {
+            addRenderableWidget(Sleek.of(Component.literal("Profile: " + choices.get(at).name), pressed -> {
                 load(next.id);
                 rebuildWidgets();
             }).bounds(left(), 4, COLUMNS * CELL, 16).build());
@@ -260,8 +260,8 @@ final class ProfilePage extends Screen {
         int space = Math.clamp((width - 16 - ORDER.stream().mapToInt(font::width).sum()) / ORDER.size() - 4, 2, 14);
         for (String name : ORDER) {
             int wide = font.width(name) + space;
-            Button button = Button.builder(Component.literal(name), pressed -> read(() -> show(name))).bounds(x, 24, wide, 18).build();
-            button.active = !name.equals(tab);
+            Button button = Sleek.of(Component.literal(name), pressed -> read(() -> show(name))).bounds(x, 24, wide, 18).build();
+            Sleek.choose(button, name.equals(tab));
             addRenderableWidget(button);
             x += wide + 4;
         }

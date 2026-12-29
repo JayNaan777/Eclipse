@@ -142,15 +142,15 @@ final class LookScreen extends Screen {
             find();
         });
         addRenderableWidget(box);
-        reset = addRenderableWidget(Button.builder(Component.literal(page == Page.RUNES ? "No rune" : "Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, OWN, 20).build());
+        reset = addRenderableWidget(Sleek.of(Component.literal(page == Page.RUNES ? "No rune" : "Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, OWN, 20).build());
         reset.active = look() != null;
         int wide = (OWN - 4) / Page.values().length;
         for (Page each : Page.values()) {
-            Button button = addRenderableWidget(Button.builder(Component.literal(each.name), pressed -> {
+            Button button = addRenderableWidget(Sleek.of(Component.literal(each.name), pressed -> {
                 open(each);
                 rebuildWidgets();
             }).bounds(left + each.ordinal() * (wide + 2), TOP + 5 * CELL + 52, wide, 20).build());
-            button.active = each != page;
+            Sleek.choose(button, each == page);
         }
         if (page == Page.DYES) mixer();
         if (page == Page.SKINS) paste();
@@ -165,15 +165,15 @@ final class LookScreen extends Screen {
         int y = below();
         int end = right + columns * CELL;
         colour = Math.min(colour, colours.size() - 1);
-        addRenderableWidget(Button.builder(Component.literal("Use"), button -> {
+        addRenderableWidget(Sleek.of(Component.literal("Use"), button -> {
             if (apply(Looks.DYE + own().text())) saveOwn();
         }).bounds(end - 30, y, 30, 16).build());
-        Button less = addRenderableWidget(Button.builder(Component.literal("-"), button -> {
+        Button less = addRenderableWidget(Sleek.of(Component.literal("-"), button -> {
             colours.remove(colour);
             rebuildWidgets();
         }).bounds(end - 48, y, 16, 16).build());
         less.active = colours.size() > 1;
-        Button more = addRenderableWidget(Button.builder(Component.literal("+"), button -> {
+        Button more = addRenderableWidget(Sleek.of(Component.literal("+"), button -> {
             colours.add(++colour, colours.get(colour - 1));
             rebuildWidgets();
         }).bounds(end - 66, y, 16, 16).build());
@@ -231,7 +231,7 @@ final class LookScreen extends Screen {
         box.setValue(pasted);
         box.setResponder(text -> pasted = text);
         addRenderableWidget(box);
-        addRenderableWidget(Button.builder(Component.literal("Use"), button -> {
+        addRenderableWidget(Sleek.of(Component.literal("Use"), button -> {
             String picture = Skins.picture(pasted);
             if (picture == null) hint = "There is no head in that text";
             else apply(Looks.SKIN + picture);

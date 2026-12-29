@@ -22,7 +22,7 @@ final class Mines extends ChanceGame {
     private boolean over;
 
     Mines(Purse purse) {
-        super("Creeper Mines", purse);
+        super("Creeper Mines", Items.CREEPER_HEAD, 0x3A9A3A, purse);
     }
 
     /** What the bet is worth after that many emeralds. */
@@ -73,7 +73,7 @@ final class Mines extends ChanceGame {
             int x = 6 + i % SIDE * CELL;
             int y = 4 + i / SIDE * CELL;
             boolean open = dug[i] || over;
-            pad.fill(x, y, CELL - 2, CELL - 2, dug[i] && creeper[i] ? Pad.BAD : dug[i] ? pad.scheme.inner : plays && pad.over(x, y, CELL - 2, CELL - 2) ? pad.scheme.over : pad.scheme.card);
+            pad.plate(x, y, CELL - 2, CELL - 2, dug[i] && creeper[i] ? Pad.BAD : dug[i] ? pad.scheme.inner : pad.scheme.card, plays && !dug[i], false);
             if (open) pad.item(creeper[i] ? Items.CREEPER_HEAD : dug[i] ? Items.EMERALD : Items.STONE, x + 2, y + 2, 15);
             if (plays && !dug[i]) pad.spot(x, y, CELL - 2, CELL - 2, () -> dig(pad, cell));
         }

@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -56,7 +55,7 @@ final class Gallery extends Screen {
         }
         // Minecraft names them after the date.
         files = found.stream().sorted(Comparator.comparing((Path file) -> file.getFileName().toString()).reversed()).toList();
-        addRenderableWidget(Button.builder(Component.literal("Open folder"), button -> Util.getPlatform().openPath(folder)).bounds(width - 90, 6, 80, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Open folder"), button -> Util.getPlatform().openPath(folder)).bounds(width - 90, 6, 80, 20).build());
         show();
     }
 

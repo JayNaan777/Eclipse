@@ -69,7 +69,7 @@ final class QuickForge {
         for (String line : recent.phrases().reversed().stream().limit((long) Settings.number("quick_forge.count", 6)).toList()) {
             String[] pick = line.split(" > ", 2);
             if (pick.length < 2) continue;
-            Button again = Button.builder(Component.literal(mc.font.plainSubstrByWidth(pick[1], WIDTH - 24)), pressed -> {
+            Button again = Sleek.of(Component.literal(mc.font.plainSubstrByWidth(pick[1], WIDTH - 24)), pressed -> {
                 // A slot of the forge that is free shows a furnace.
                 if (!press(mc, screen, forge ? slot -> slot.getItem().is(Items.FURNACE) : named(pick[0]))) return;
                 wanted = pick;
@@ -77,7 +77,7 @@ final class QuickForge {
                 until = System.nanoTime() / 1_000_000 + WAIT;
             }).bounds(x, y, WIDTH - 16, 16).build();
             Screens.getWidgets(screen).add(again);
-            Screens.getWidgets(screen).add(Button.builder(Component.literal("×"), pressed -> {
+            Screens.getWidgets(screen).add(Sleek.of(Component.literal("×"), pressed -> {
                 recent.remove(line);
                 again.visible = false;
                 pressed.visible = false;

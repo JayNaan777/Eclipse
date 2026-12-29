@@ -22,7 +22,7 @@ final class BlockMiner extends MiniGame {
     private long last;
 
     BlockMiner() {
-        super("Block Miner");
+        super("Block Miner", Items.DIAMOND_PICKAXE, 0x5A7AA0);
     }
 
     @Override
