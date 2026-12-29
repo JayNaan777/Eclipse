@@ -52,6 +52,7 @@ final class ChatAlerts {
             String plain = Text.plain(text);
             if (!spam.in(text)) waypoints.chat(mc, plain);
             replies.chat(mc, plain);
+            Widget.CHANNEL.chat(plain);
             lastDeath.chat(mc, plain);
             long now = System.nanoTime() / 1_000_000;
             Widget.SLAYER_TIMER.chat(plain, now);

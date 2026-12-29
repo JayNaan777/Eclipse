@@ -19,7 +19,7 @@ The Slayer tile times each quest from the sidebar: time until the boss spawns, t
 
 ## Chat
 
-Chat tabs above the chat box show only party, guild or private messages. The chosen tab stays active after chat closes. The search box next to them shows only messages with your words until you close the chat.
+Chat tabs above the chat box show only party, guild or private messages. What you type goes to the chat of the tab: Eclipse switches with `/partychat` and the like and hides the server's answer, and in the private tab it starts a reply with `/r`. The chosen tab stays active after chat closes, until you join again. The search box next to them shows only messages with your words until you close the chat.
 
 Type a sum such as `=1.5m*3` in the chat box to see the result. Enter puts the result in the box instead of sending the sum.
 

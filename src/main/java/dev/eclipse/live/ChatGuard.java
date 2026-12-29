@@ -20,7 +20,7 @@ final class ChatGuard {
     }
 
     static boolean allow(Minecraft mc, String message) {
-        if (!Eclipse.CONFIG.on("chat_guard", false)) return true;
+        if (!Eclipse.CONFIG.on("chat_guard", false) || !Widget.CHANNEL.isPublic()) return true;
         if (message.equals(confirmed) && System.nanoTime() / 1_000_000 < until) {
             confirmed = "";
             return true;
