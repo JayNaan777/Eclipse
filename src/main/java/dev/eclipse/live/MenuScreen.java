@@ -285,7 +285,7 @@ final class MenuScreen extends Screen {
             new Module(Group.TYPING, "Chat calculator", "Type a sum, such as =1.5m*3", "chat_calculator", true),
             new Module(Group.TYPING, "Emoji codes", "Codes such as :heart: and :star:", "emojis", true,
                 new Option("All codes", () -> new AlertScreen(() -> minecraft.setScreen(this), Component.literal("Emoji codes"), Component.literal(Emojis.all())))),
-            new Module(Group.TYPING, "Chat commands", "Answers !ping !tps !loc !inv !cf, ...", "chat_commands", true,
+            new Module(Group.TYPING, "Chat commands", "Answers !ping !loc !inv !warp !cf, ...", "chat_commands", true,
                 new Option("Answer others in", "chat_commands.chats", "", "Party", List.of("Party", "Party and guild", "All")),
                 new Option("Your own", () -> new PhraseScreen("Your own chat commands", "The command and your answer, such as discord > our invite link", Widget.OWN_REPLIES))),
             new Module(Group.TYPING, "Short commands", "Your own names, such as /w for /warp", () -> new PhraseScreen("Short commands", "Type the short one and the full one, such as w > warp", shortCommands)),

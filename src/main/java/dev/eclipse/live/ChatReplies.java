@@ -40,7 +40,7 @@ final class ChatReplies {
         if (!Eclipse.CONFIG.on("chat_commands", true)) return;
         Question question = question(line, Eclipse.CONFIG.get("chat_commands.chats", "Party"), mc.getUser().getName());
         String own = question == null ? null : own(question.command, Widget.OWN_REPLIES.pairs());
-        String command = question == null ? null : own != null ? question.answerWith + " " + own : question.command.matches("inv(ite)?") ? invite(question) : answer(mc, question);
+        String command = question == null ? null : own != null ? question.answerWith + " " + own : question.command.matches("inv(ite)?") ? invite(question) : question.command.matches("w(arp)?") ? warp(question) : answer(mc, question);
         // You are in your own party.
         if (command == null || command.equals("p invite " + mc.getUser().getName())) return;
         lastSent = now;
@@ -68,6 +68,11 @@ final class ChatReplies {
         if (player.isEmpty() && !question.answerWith.equals("pc")) player = question.from;
         // Others write this, so nothing but a name gets into the command.
         return player.matches("\\w{1,16}") ? "p invite " + player : null;
+    }
+
+    /** Brings your party to you, which only its leader can. Null in every other chat. */
+    static String warp(Question question) {
+        return question.answerWith.equals("pc") ? "p warp" : null;
     }
 
     /** Your own answer to a command, or null. */
@@ -118,8 +123,7 @@ final class ChatReplies {
             case "tps" -> "TPS: %.1f".formatted(speed.tps());
             case "time" -> "Time: " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
             // Where you are is nobody else's business than your party's, unless you say it yourself.
-            case "coords" -> party ? "x: %d, y: %d, z: %d".formatted(mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()) : null;
-            case "location", "loc" -> party ? "Location: " + (Widget.INFO.area().isEmpty() ? "unknown" : Widget.INFO.area()) : null;
+            case "coords", "location", "loc" -> party ? "x: %d, y: %d, z: %d".formatted(mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()) : null;
             case "holding" -> "Holding: " + (mc.player.getMainHandItem().isEmpty() ? "nothing" : Text.uncoloured(mc.player.getMainHandItem().getHoverName().getString()));
             case "cf" -> random.nextBoolean() ? "Heads" : "Tails";
             case "8ball" -> BALL.get(random.nextInt(BALL.size()));
