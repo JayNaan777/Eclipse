@@ -23,6 +23,41 @@ class RunesTest {
     }
 
     @Test
+    void theLastLineSaysWhatAnItemIs() {
+        assertEquals(Runes.Kind.SWORD, Runes.Kind.of(List.of("A bow hunter's friend", "a LEGENDARY DUNGEON SWORD a")));
+        assertEquals(Runes.Kind.BOW, Runes.Kind.of(List.of("RARE SHORTBOW", "Soulbound")));
+        assertEquals(Runes.Kind.BOOTS, Runes.Kind.of(List.of("EPIC BOOTS")));
+        assertNull(Runes.Kind.of(List.of("EPIC SWORD", "EPIC ACCESSORY")));
+        assertNull(Runes.Kind.of(List.of("Wear BOOTS")));
+        assertNull(Runes.Kind.of(List.of()));
+        assertNull(Runes.Kind.of(List.of("RARE PICKAXE")));
+    }
+
+    @Test
+    void everyRuneHasItsOwnNameAndSomethingItGoesOn() {
+        for (Runes.Rune rune : Runes.Rune.values()) {
+            assertFalse(rune.on.isEmpty(), rune.label);
+            assertEquals(rune, Runes.Rune.named(rune.label));
+        }
+        // All 69 of SkyBlock and three of our own.
+        assertEquals(72, Runes.Rune.values().length);
+    }
+
+    @Test
+    void shapesStayInTheirMeasures() {
+        for (double part = 0; part <= 1; part += 0.05) {
+            double[] heart = RuneShapes.heart(part);
+            assertTrue(heart[0] >= -1e-9 && heart[0] <= 0.62 && Math.abs(heart[1]) <= 0.8, "heart " + part);
+            double[] pumpkin = RuneShapes.pumpkin(part);
+            assertTrue(pumpkin[0] >= 0 && pumpkin[0] <= 1.58 && pumpkin[1] > 0.3 && pumpkin[1] < 1.36, "pumpkin " + part);
+        }
+        Vec3 way = new Vec3(0, -1, 2);
+        Vec3 at = new Vec3(3, 4, 5);
+        assertEquals(0.3, Runes.around(at, way).distanceTo(at), 1e-6);
+        assertEquals(at, Runes.around(at, Vec3.ZERO));
+    }
+
+    @Test
     void seesEachSwingOnce() {
         assertTrue(Runes.isFresh(false, 0, true, 0));
         assertFalse(Runes.isFresh(true, 0, true, 1));

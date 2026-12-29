@@ -10,6 +10,9 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Block looks: pick blocks by their pictures",
+        "Runes: all 69, and only those that fit your item",
+        "Skins: every helmet skin, in all its colours",
         "Background FPS: saves power behind other windows",
         "Party outline: finds your party in a crowd",
         "What's new: this list, and a banner after an update",

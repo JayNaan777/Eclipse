@@ -45,13 +45,11 @@ class LookPagesTest {
 
     @Test
     void helmetSkinsComeFirst() {
-        List<Skins.Skin> known = Skins.list("", "");
-        assertEquals(145, known.size());
-        String skin = "\"skin\":{\"value\":\"" + VALUE + "\"}";
-        String moving = "{\"skins\":{\"SUPERIOR_SHIMMER\":{\"ticks\":2,\"textures\":[\"a-b:" + VALUE.replace("=", "") + "\",\"a-c:" + VALUE + "\"]},\"GEMSTONE_DIVAN_RUBY\":{\"textures\":[\"a:" + VALUE + "\"]},\"PET_SKIN_X\":{\"ticks\":1,\"textures\":[\"a:" + VALUE + "\"]}}}";
-        List<Skins.Skin> skins = Skins.list(moving, "{\"items\":[{\"id\":\"A\",\"name\":\"A Talisman\"," + skin + "},{\"id\":\"B\",\"name\":\"Stone\"},{\"id\":\"YOUNG_BABY\",\"name\":\"Baby Skin\"," + skin
-            + "},{\"id\":\"H\",\"name\":\"\u00a76Old Helmet\",\"category\":\"HELMET\"," + skin + "}]}");
-        assertEquals(List.of("Gemstone Divan Helmet Skin (Ruby)", "Old Helmet", "A Talisman", "X Pet Skin"), skins.stream().skip(145).map(Skins.Skin::name).toList());
+        int known = Skins.list("").size();
+        assertEquals(142, known);
+        String moving = "{\"skins\":{\"SUPERIOR_SHIMMER\":{\"ticks\":2,\"textures\":[\"a-b:" + VALUE.replace("=", "") + "\",\"a-c:" + VALUE + "\"]},\"GEMSTONE_DIVAN_RUBY__WHITE\":{\"textures\":[\"a:" + VALUE + "\"]},\"PET_SKIN_X\":{\"ticks\":1,\"textures\":[\"a:" + VALUE + "\"]}}}";
+        List<Skins.Skin> skins = Skins.list(moving);
+        assertEquals(List.of("Gemstone Divan Helmet Skin (Ruby White)"), skins.stream().skip(known).map(Skins.Skin::name).toList());
         Skins.Skin shimmer = skins.stream().filter(one -> one.name().equals("Shimmer Skin (Superior)")).findFirst().orElseThrow();
         assertEquals(PICTURE + " " + PICTURE + "/2", shimmer.text());
         assertEquals(shimmer.pictures(), Skins.read(shimmer.text()).pictures());

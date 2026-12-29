@@ -1,7 +1,6 @@
 package dev.eclipse.live;
 
 import com.google.common.collect.ImmutableMultimap;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -17,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.core.component.DataComponents;
@@ -35,14 +33,14 @@ final class Skins {
         }
     }
 
-    // Both lists are looked up when you open the page. What you have chosen is saved with its pictures and needs neither.
-    private static final String MOVING = "https://raw.githubusercontent.com/NotEnoughUpdates/NotEnoughUpdates-REPO/master/constants/animatedskulls.json";
-    private static final String ITEMS = "https://api.hypixel.net/v2/resources/skyblock/items";
+    // Their colours and animations are looked up when you open the page. What you have chosen is saved with its pictures and needs neither.
+    private static final String VARIANTS = "https://kamawarskrew.com/animatedskulls.json";
     private static final Pattern PICTURE = Pattern.compile("textures\\.minecraft\\.net/texture/([0-9a-f]{32,64})");
     private static final Pattern VALUE = Pattern.compile("[A-Za-z0-9+/]{60,}={0,2}");
     private static final Pattern SAVED = Pattern.compile("([0-9a-f]{32,64}(?: [0-9a-f]{32,64})*)(?:/([1-9]\\d{0,3}))?");
-    // Every skin made for a helmet, from NotEnoughUpdates-REPO.
+    // Every helmet skin of SkyTrim, which has them from NotEnoughUpdates-REPO.
     private static final String[] HELMETS = {
+        "JERRY_NEW_YEAR_26: A Very Jerry New Year 2026: 96370bd0502bf31d8e2ee34a926a9a43a74778720d9b53415b0809c253cb46c0",
         "YOG_ABLAZE: Ablaze Skin: ac23b0bfa4e0393d6a598b3990c916507bbbf477d7ee20dca0c9b7625165b4f2",
         "SHADOW_ASSASSIN_ADMIRAL: Admiral Skin: d7fcfa5b0af855f314606a5cd2b597475286a152d1ee08d9949a6386cbc46a8e",
         "FINAL_DESTINATION_ATLAS: Atlas Skin: e35db36870e09a1d85ef1d107798ef7c6b692b054cde2175e3e25a8509ecaa5f",
@@ -63,18 +61,14 @@ final class Skins {
         "FERMENTO_BLOOM: Bloom Skin: 6c09ab35d232fe57e0c6218241a7b2fc31e02171d9253402bbcbf4e2a1f36a40",
         "REAPER_BLUE_ONI_MASK: Blue Oni Reaper Mask Skin: 899e239f27f35761b5726dc77b6b5a3db377d25f7e4ef846daaec76e35cba373",
         "CADUCEUS_MENDING_CROWN: Caduceus Mender Skin: d2ee5c06d71793c0605ed71017296c3059101942f45336677ef3ecd4aefec078",
-        "CANDY_CANE_SUPERIOR_DRAGON: Candy Cane Superior Dragon Skin: 25c2817606071f3905aa148df372005d70a2b78b6957258f4263244e1edcfd4f",
-        "CANDY_CORN_SUPERIOR_DRAGON: Candy Corn Superior Dragon Skin: 4676db864ffb28881134be160827675fd8aba19a81c98df13dfd4741094ac3fc",
         "GOLDOR_CELESTIAL: Celestial Goldor's Helmet Skin: 8e406f4b1311ecc998b4d7775579d8cc51846fa66f2e4b7637f5593dd8bcdc1e",
         "MAXOR_CELESTIAL: Celestial Maxor's Helmet Skin: 238bff3640cc3ac4db012c50179d2cabba518e5e4522eb3cdc37fe2daf94e49f",
         "NECRON_CELESTIAL: Celestial Necron's Helmet Skin: ee8cb45614e83c1bdfc23f45364f6533a446a13b812d83038669ebc10305e3b5",
         "STORM_CELESTIAL: Celestial Storm's Helmet Skin: 1447cad8e79e1ecab885ff89c07ee6d9fe8a2ba8d2ce649403c950810d837556",
         "WITHER_GOGGLES_CELESTIAL: Celestial Wither Goggles Skin: dc1e2d4bd39ea253dda6a36f6bc352f69ef169facc2b767798c1816aaf70f498",
         "CHAOS_TERROR: Chaos Terror Helmet Skin: 19b74ff302f1aa327435c9f6708a36dbc375bb23b7539d068ae1c409fc3e27f",
-        "CLOVER_CROWN: Clover Crown Skin: e4e9241881456af530bebe7ffeb9ca9e621ffa632a909c3fc4cee7ef1c8d3ebd",
         "CORRUPT_WITHER_GOGGLES: Corrupt Wither Goggles Helmet Skin: f9c0e9be800a69107ba0e56d1264df0eb92dff0d21814f6767b26a378086b503",
         "SHADOW_ASSASSIN_CRIMSON: Crimson Skin: 49c7622826a78f9131cb18656b9bdc33f3b0ca59fb73c88e4ea374dd0e0372d3",
-        "DIVAN_CURSED_SKULL: Cursed Skull Skin: 1b703b8f8aab1e78def745921a5d3d1b93835f6bb22128ef80b533896e8834d7",
         "GLACITE_GUARDIAN_CYAN: Cyan Guardian Glacite Helmet Skin: b95b38b9b6260b123b637e08839f6cf29c8fdc3b3eb4dcbb30982de307e851db",
         "WITHER_GOGGLES_CYBERPUNK: Cyberpunk Wither Goggles Skin: 84046578650f0b44e6dc570555d61163be03201b717bd9f758244f83d941ffd2",
         "GLACITE_GUARDIAN_DARK: Dark Guardian Glacite Helmet Skin: 4ac537c163d848420842adbdc9033dcd9b02b36e697ccb5393d9592901904df7",
@@ -103,7 +97,7 @@ final class Skins {
         "BIOHAZARD_CONTROL: Hazard Control Skin: a3e847bf1bac7044cdb36d0e7301027063fc99d750166aa12fc3f151acaac295",
         "BAT_PERSON_HERO: Hero Skin: b2a579e72d4ae0d42b48ada87d4cb323c548e6954a32451a3872c1b2ee1cdaa",
         "HOLY_DRAGON_DRAKE: Holy Drake Skin: 105d89acc6bdd0a954a13cb210c4df9ad8f881763084d92e6777ddaa71f302d1",
-        "SHADOW_ASSASSIN_HOT_HEAD: Hot Head Skin: e6358a776e7ef1fda7edc398e8bbec28ba592d950586040e37f2e59533bf636a",
+        "HOT_HEAD: Hot Head Skin: e6358a776e7ef1fda7edc398e8bbec28ba592d950586040e37f2e59533bf636a",
         "PRIMORDIAL_HUNTER: Hunter Skin: c823860eeb68180b991648d021820e4cd81b742a77dda8d125c07e3ad2513665",
         "WATER_HYDRA_HEAD_ICE_HYDRA: Ice Hydra Skin: 73be7ad9ad6933b36bfb368e22e70b096f3455cbd807afb80f8c78d2c5a0b278",
         "FROZEN_BLAZE_ICEBERG: Iceberg Skin: 445b140208ea0b23655f01e9ae7ea0fc7d83a3c0a44c03be2a2a29d292d4ec20",
@@ -129,8 +123,9 @@ final class Skins {
         "PERFECT_PALADIN: Paladin Perfect Helmet Skin: a312968fb8fded612b256b353599ec2abbfb5d65e87e231bdb8be2bd040dc950",
         "SORROW_PALADIN: Paladin Skin: 53c03b60f809a69a3d845f686a758e6576083b06626efcd89565b06e02fc8520",
         "PANDA_SPIRIT: Panda Spirit Skin: 9649fad8b25b7ddaa1b99b7ee86573ea5a948df4453bfde7d1fe016516ee3e34",
+        "PASTEL_SUPERIOR_DRAGON: Pastel Superior Dragon Skin: f19ec2f6f43aeca3a112027ce25bbadec0c7d691bf97b6f0e44fad049ddcf7d",
         "SHARK_SCALE_HOODIE_PENGUIN: Penguin Hoodie Skin: 81b25293befcf336ec9fea082479b7071d3c8a7ab29f94c33d7727712ac729fd",
-        "MAGMA_LORD_POLAR_LORD: Polar Bear Lord Skin: 7db619e9ad3b62f3db20b108f97bc42ae84d97c43941f27d63c04c6d31d79407",
+        "PIG_MASK: Pig Mask: 253f3a1ceae0f9a98320fa21bf2162c5ce692933b6205c47286d78daa2e20732",
         "PROTECTOR_DRAGON_DRAKE: Protector Drake Skin: f9d8d582bd1a94313e5d0000bc3a60b7a96ff65834ce90af9048824192bf4882",
         "DIVER_PUFFER: Puffer Fish Skin: 5c6f54fc06fc388e048d489c049586eaae760101591e3064d0506894482b6b55",
         "BIOHAZARD_PUMPKIN_SPICE: Pumpkin Spice Skin: 18827cfc8c504d00ad676fe7a5ebf70ac4826e6db90a00eb282e5738a6cd558e",
@@ -168,7 +163,6 @@ final class Skins {
         "STARLIGHT_STARKNIGHT: Starknight Skin: bb2171f36b7a71f835ee18f031fa830017edb419e99a656be55807f576ad7c68",
         "STRONG_DRAGON_DRAKE: Strong Drake Skin: 626e13659f0ac7f4f50adaf698d4b632ee0acbd014e17cacaf18e3b1081e786c",
         "SUPERIOR_DRAGON_DRAKE: Superior Drake Skin: ff234183b6964f0593a9b9c8e79807d8c65da210ba3fd06805d71ab895bf8152",
-        "WOLFHOUND_TACTICAL: Tactical Wolfhound Helmet Skin: c9832f775e4a68f2509434be3905737bdea6d6438e0234fd9a71231debaca6d7",
         "BIOHAZARD_SPACE_TEAL: Teal Space Skin: 426e493964bcb91075989e270ea45fa4e2f38b8fc4faf8794e1659716d18955c",
         "THERMAL_THERMODYNAMIC: Thermal Thermodynamic Helmet Skin: a27c4d0ff326d477a052d7fb2f9969828103add67e98500e2b55f7ddb2bec4e4",
         "GOBLIN_HELMET_THIEF: Thief Skin: 29df8b7c806a2a02b0171f8ea28fc3eec0667bc9e8da22b9873827434f84b562",
@@ -190,10 +184,8 @@ final class Skins {
         "YOUNG_DRAGON_DRAKE: Young Drake Skin: fdf709f82e96981665421d753208fb8e7f89d38c41ae5c60dc5b428ff0725f93"
     };
 
-    private static String moving = "";
-    private static String items = "";
-    /** Filled by the threads that ask. */
-    private static volatile List<Skin> all = list("", "");
+    /** Filled by the thread that asks. */
+    private static volatile List<Skin> all = list("");
     /** What the page says while some are missing. */
     static volatile String missing = "";
     private static boolean asked;
@@ -204,14 +196,12 @@ final class Skins {
         return all;
     }
 
-    /** Asks for the lists, once. */
+    /** Asks for the variants, once. */
     static synchronized void load() {
         if (asked) return;
         asked = true;
         missing = "Loading more...";
-        var variants = Market.get(MOVING).thenAccept(answer -> add(answer, ""));
-        var heads = Market.get(ITEMS).thenAccept(answer -> add("", answer));
-        CompletableFuture.allOf(variants, heads).whenComplete((done, error) -> {
+        Market.get(VARIANTS).thenAccept(answer -> all = list(answer)).whenComplete((done, error) -> {
             missing = error == null ? "" : "Some are missing: " + Market.why(error);
             if (error == null) return;
             Eclipse.LOG.warn("Could not read all skins: {}", Market.why(error));
@@ -221,17 +211,9 @@ final class Skins {
         });
     }
 
-    private static synchronized void add(String newMoving, String newItems) {
-        List<Skin> next = list(newMoving.isEmpty() ? moving : newMoving, newItems.isEmpty() ? items : newItems);
-        // Only kept when they could be read.
-        if (!newMoving.isEmpty()) moving = newMoving;
-        if (!newItems.isEmpty()) items = newItems;
-        all = next;
-    }
-
-    /** Skins for helmets, then their variants, then SkyBlock's helmets, then every other head. */
-    static List<Skin> list(String moving, String items) {
-        Map<String, Skin> animated = moving.isEmpty() ? Map.of() : animated(moving);
+    /** Skins for helmets, then their variants. Skins of pets and everything else in the answer are left out. */
+    static List<Skin> list(String variants) {
+        Map<String, Skin> animated = variants.isEmpty() ? Map.of() : animated(variants);
         Map<String, String> helmets = new LinkedHashMap<>();
         List<Skin> skins = new ArrayList<>();
         for (String line : HELMETS) {
@@ -241,25 +223,13 @@ final class Skins {
             skins.add(moves == null ? new Skin(helmet[1], List.of(helmet[2]), 1) : new Skin(helmet[1], moves.pictures, moves.ticks));
         }
         List<Skin> others = new ArrayList<>();
-        List<Skin> variants = new ArrayList<>();
         animated.forEach((id, skin) -> {
             if (helmets.containsKey(id)) return;
             String base = helmets.keySet().stream().filter(helmet -> id.startsWith(helmet + "_")).max(Comparator.comparingInt(String::length)).orElse(null);
-            if (base != null) variants.add(new Skin(helmets.get(base) + " (" + Catalog.words(id.substring(base.length() + 1)) + ")", skin.pictures, skin.ticks));
-            else others.add(new Skin(id.startsWith("PET_SKIN_") ? Catalog.words(id.substring(9)) + " Pet Skin" : Catalog.words(id), skin.pictures, skin.ticks));
+            if (base != null) others.add(new Skin(helmets.get(base) + " (" + Catalog.words(id.substring(base.length() + 1)) + ")", skin.pictures, skin.ticks));
         });
-        List<Skin> worn = new ArrayList<>();
-        if (!items.isEmpty()) for (JsonElement each : JsonParser.parseString(items).getAsJsonObject().getAsJsonArray("items")) {
-            JsonObject item = each.getAsJsonObject();
-            String id = Market.text(item, "id");
-            String picture = item.has("skin") && item.get("skin").isJsonObject() ? picture(Market.text(item.getAsJsonObject("skin"), "value")) : null;
-            if (picture == null || helmets.containsKey(id) || animated.containsKey(id)) continue;
-            (Market.text(item, "category").equals("HELMET") ? worn : others).add(new Skin(Text.plain(Market.text(item, "name")), List.of(picture), 1));
-        }
-        for (List<Skin> group : List.of(variants, worn, others)) {
-            group.sort(Comparator.comparing(Skin::name));
-            skins.addAll(group);
-        }
+        others.sort(Comparator.comparing(Skin::name));
+        skins.addAll(others);
         return List.copyOf(skins);
     }
 

@@ -130,7 +130,7 @@ final class Looks {
     }
 
     /** Where it is worn, or null. */
-    private static EquipmentSlot slot(ItemStack stack) {
+    static EquipmentSlot slot(ItemStack stack) {
         Equippable worn = stack.get(DataComponents.EQUIPPABLE);
         return worn == null ? null : worn.slot();
     }
