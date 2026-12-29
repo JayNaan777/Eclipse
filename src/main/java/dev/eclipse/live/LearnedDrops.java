@@ -16,7 +16,6 @@ import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -46,8 +45,7 @@ final class LearnedDrops {
         String mob = open == null || ticks++ % EVERY != 0 ? "" : mob(open.getTitle().getString());
         if (mob.isEmpty()) return;
         for (Slot slot : open.getMenu().slots) {
-            var lore = slot.container instanceof Inventory || !slot.hasItem() ? null : slot.getItem().get(DataComponents.LORE);
-            String chance = lore == null ? "" : chance(lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
+            String chance = slot.container instanceof Inventory || !slot.hasItem() ? "" : chance(Lore.of(slot.getItem()));
             if (!chance.isEmpty()) changed |= !chance.equals(drops.computeIfAbsent(Prices.name(slot.getItem()), item -> new TreeMap<>()).put(mob, chance));
         }
     }

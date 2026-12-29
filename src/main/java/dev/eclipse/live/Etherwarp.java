@@ -8,7 +8,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.item.ItemStack;
@@ -27,10 +26,7 @@ final class Etherwarp {
 
     void draw(Minecraft mc) {
         if (mc.player == null || !mc.player.isShiftKeyDown() || !Eclipse.CONFIG.on("etherwarp", true)) return;
-        int range = ranges.computeIfAbsent(mc.player.getMainHandItem(), stack -> {
-            var lore = stack.get(DataComponents.LORE);
-            return lore == null ? 0 : range(lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
-        });
+        int range = ranges.computeIfAbsent(mc.player.getMainHandItem(), stack -> range(Lore.of(stack)));
         if (range == 0) return;
         var eye = mc.player.getEyePosition();
         var hit = mc.level.clip(new ClipContext(eye, eye.add(mc.player.getLookAngle().scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));

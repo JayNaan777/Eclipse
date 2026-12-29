@@ -17,7 +17,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -52,8 +51,7 @@ final class Sacks implements TextList {
     }
 
     private static long count(ItemStack stack) {
-        var lore = stack.get(DataComponents.LORE);
-        return lore == null ? -1 : count(lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
+        return count(Lore.of(stack));
     }
 
     /** From an item's description in a sack, or -1 when it is not in one. */

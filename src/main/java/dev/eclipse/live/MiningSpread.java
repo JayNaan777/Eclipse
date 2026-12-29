@@ -16,7 +16,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -158,8 +157,7 @@ final class MiningSpread {
         if (held != asked) {
             asked = held;
             String name = Text.clean(held.getHoverName().getString());
-            var lore = held.get(DataComponents.LORE);
-            tool = held.is(ItemTags.PICKAXES) || name.contains("drill") || name.contains("pickaxe") || name.contains("gauntlet") || lore != null && !Drill.fuel(held, lore).isEmpty();
+            tool = held.is(ItemTags.PICKAXES) || name.contains("drill") || name.contains("pickaxe") || name.contains("gauntlet") || !Drill.fuel(held).isEmpty();
         }
         return tool;
     }

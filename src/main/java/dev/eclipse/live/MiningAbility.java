@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -89,9 +88,16 @@ final class MiningAbility {
         ChatAlerts.play(mc, "hud.drill.sound", "Bell");
     }
 
+    // Asked for every tick, and the server replaces a stack when it changes.
+    private static ItemStack asked;
+    private static Cooldowns.Ability known;
+
     static Cooldowns.Ability of(ItemStack tool) {
-        var lore = tool.get(DataComponents.LORE);
-        return lore == null ? null : read(lore.lines().stream().map(line -> Text.plain(line.getString()).strip()).toList());
+        if (tool != asked) {
+            asked = tool;
+            known = read(Lore.of(tool));
+        }
+        return known;
     }
 
     /** The ability a description gives a cooldown, or null. */

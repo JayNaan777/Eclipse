@@ -13,7 +13,6 @@ import java.util.stream.Collectors;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 /** Counts down right-click abilities, reading name and length from the held item's own description. */
@@ -53,10 +52,7 @@ final class Cooldowns {
     }
 
     private Ability of(ItemStack stack) {
-        return known.computeIfAbsent(stack, item -> {
-            var lore = item.get(DataComponents.LORE);
-            return Optional.ofNullable(lore == null ? null : parse(lore.lines().stream().map(line -> Text.plain(line.getString())).toList()));
-        }).orElse(null);
+        return known.computeIfAbsent(stack, item -> Optional.ofNullable(parse(Lore.of(item)))).orElse(null);
     }
 
     /** A shade over the item that sinks until it is ready, and the seconds. */

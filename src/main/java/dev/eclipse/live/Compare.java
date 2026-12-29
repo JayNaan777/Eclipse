@@ -39,8 +39,7 @@ final class Compare {
     }
 
     private static Map<String, Stat> stats(ItemStack stack) {
-        var lore = stack.get(DataComponents.LORE);
-        return lore == null ? Map.of() : stats(lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
+        return stats(Lore.of(stack));
     }
 
     static Map<String, Stat> stats(List<String> lore) {

@@ -78,6 +78,8 @@ public final class LiveMod implements Live {
     private final PauseButtons pauseButtons = new PauseButtons();
     private final Borderless borderless = new Borderless();
     private int ticks;
+    /** Kept for its list of modules. */
+    private MenuScreen overview;
     private final QuickJoin quickJoin = new QuickJoin();
     private final Freelook freelook = new Freelook();
     /** Milliseconds. A whole frame has 16 of them at 60 FPS. */
@@ -140,7 +142,7 @@ public final class LiveMod implements Live {
         guard("Cooldowns", () -> Widget.COOLDOWNS.tick(mc));
         guard("Mining ability", () -> Widget.MINING_ABILITY.tick(mc, System.nanoTime() / 1_000_000, chatAlerts));
         // Once a second is enough for switches people click.
-        if (ticks++ % 20 == 0 && Widget.ACTIVE.shown()) guard("Active modules", () -> Widget.active = menu().active());
+        if (ticks++ % 20 == 0 && Widget.ACTIVE.shown()) guard("Active modules", () -> Widget.active = (overview == null ? overview = menu() : overview).active());
         guard("Prices", () -> Widget.PRICES.tick(mc));
         guard("Recipes", () -> Widget.RECIPES.tick(mc));
         guard("Bazaar", () -> Widget.BAZAAR.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));

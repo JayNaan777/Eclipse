@@ -290,7 +290,7 @@ final class Bazaar {
     private void read(AbstractContainerScreen<?> screen) {
         String title = Text.clean(screen.getTitle().getString());
         if (title.matches(".*confirm.*(?:buy order|sell offer).*")) {
-            for (Slot slot : screen.getMenu().slots) if (!(slot.container instanceof Inventory) && !price(lore(slot.getItem())).isEmpty()) confirming = price(lore(slot.getItem()));
+            for (Slot slot : screen.getMenu().slots) if (!(slot.container instanceof Inventory) && !price(Lore.of(slot.getItem())).isEmpty()) confirming = price(Lore.of(slot.getItem()));
         }
         if (!isOrders(title)) return;
         List<String> found = new ArrayList<>();
@@ -322,8 +322,8 @@ final class Bazaar {
         var data = stack.get(DataComponents.CUSTOM_DATA);
         String id = data == null ? "" : data.copyTag().getStringOr("entry", data.copyTag().getCompoundOrEmpty("item_data").getStringOr("item_id", ""));
         String name = Text.plain(stack.getHoverName().getString());
-        Order known = order(name, lore(stack), id);
-        return known != null ? known : guess(name, lore(stack), id, Widget.MARKET.bazaar());
+        Order known = order(name, Lore.of(stack), id);
+        return known != null ? known : guess(name, Lore.of(stack), id, Widget.MARKET.bazaar());
     }
 
     /** For an order in words Eclipse does not know: one of its numbers has to be a price in the market's list of orders for that item. Or null. */
@@ -375,10 +375,5 @@ final class Bazaar {
             if (found.matches() && Text.amount(found.group(1)) > 0) return found.group(1);
         }
         return "";
-    }
-
-    private static List<String> lore(ItemStack stack) {
-        var lore = stack.get(DataComponents.LORE);
-        return lore == null ? List.of() : lore.lines().stream().map(line -> Text.plain(line.getString())).toList();
     }
 }

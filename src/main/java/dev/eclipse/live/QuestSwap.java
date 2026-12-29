@@ -6,7 +6,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
@@ -118,8 +117,7 @@ final class QuestSwap {
 
     /** A button that starts a quest says so. */
     private static boolean starts(Slot slot) {
-        var lore = slot.getItem().get(DataComponents.LORE);
-        return lore != null && lore.lines().stream().anyMatch(line -> Text.plain(line.getString()).contains("Click to slay!"));
+        return Lore.of(slot.getItem()).stream().anyMatch(line -> line.contains("Click to slay!"));
     }
 
     /** The tier at the end of a button's name, or 0. */
