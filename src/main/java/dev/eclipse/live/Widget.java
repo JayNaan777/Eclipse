@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +23,8 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -96,6 +99,11 @@ enum Widget {
     private static final int SLOT = 18;
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static List<ItemStack> worn = List.of();
+    /** Lines of the small names above the pieces when they are side by side. */
+    private static List<List<FormattedCharSequence>> names = List.of();
+    private static final int NAME_WIDTH = 64;
+    /** Half of the usual size, or a bit more where half would not end on whole pixels of the screen and blur. */
+    private static float small = 0.5f;
     private static final long PING_EVERY = 2000;
     private static long pinged;
     private static final long STARTED = ManagementFactory.getRuntimeMXBean().getStartTime();
@@ -206,7 +214,8 @@ enum Widget {
 
     /** Before scaling. */
     private int fullHeight() {
-        if (this == ARMOR && !worn.isEmpty()) return (sideways() ? 1 : worn.size()) * armorRow() + (armor("texture") ? 2 : 6);
+        if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
+        if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
         return this == INVENTORY ? 3 * SLOT + 4 : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
     }
 
@@ -215,8 +224,8 @@ enum Widget {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (this == KEYS) return HudKeys.WIDTH;
         if (this == ARMOR && !worn.isEmpty()) {
-            var pieces = worn.stream().mapToInt(piece -> armorWidth(mc, piece));
-            return (armor("texture") ? 9 : 11) + (sideways() ? pieces.sum() + (worn.size() - 1) * armorGap() : pieces.max().getAsInt());
+            var pieces = IntStream.range(0, worn.size()).map(piece -> armorWidth(mc, piece));
+            return (armor("texture") ? 9 : 11) + (sideways() ? pieces.sum() + (worn.size() - 1) * 4 : pieces.max().getAsInt());
         }
         if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
         return mc.font.width(label) + mc.font.width(value) + 16;
@@ -282,6 +291,9 @@ enum Widget {
     /** Empty when nothing is worn, or when neither its text nor its texture is wanted. */
     private static String armor(Minecraft mc) {
         worn = mc.player == null || !armor("text") && !armor("texture") ? List.of() : Stream.of(WORN).map(mc.player::getItemBySlot).filter(piece -> !piece.isEmpty()).toList();
+        int pixels = mc.getWindow().getGuiScale();
+        small = (float) ((pixels + 1) / 2) / pixels;
+        names = sideways() ? worn.stream().map(piece -> armor("text") ? mc.font.split(piece.getHoverName(), NAME_WIDTH) : List.<FormattedCharSequence>of()).toList() : List.of();
         return worn.isEmpty() ? "" : "shown";
     }
 
@@ -297,25 +309,48 @@ enum Widget {
         return Eclipse.CONFIG.get(ARMOR.key + ".direction", "Vertical").equals("Horizontal");
     }
 
-    private static int armorWidth(Minecraft mc, ItemStack piece) {
-        return (armor("texture") ? 16 : 0) + (armor("text") ? mc.font.width(piece.getHoverName()) + (armor("texture") ? 4 : 0) : 0);
+    /** Side by side, a name is as wide as its longest line. */
+    private static int armorWidth(Minecraft mc, int piece) {
+        if (sideways()) return Math.max(armor("texture") ? 16 : 0, names.get(piece).stream().mapToInt(line -> Mth.ceil(mc.font.width(line) * small)).max().orElse(0));
+        return (armor("texture") ? 16 : 0) + (armor("text") ? mc.font.width(worn.get(piece).getHoverName()) + (armor("texture") ? 4 : 0) : 0);
     }
 
-    /** Between two pieces side by side. Names need more of it. */
-    private static int armorGap() {
-        return armor("text") ? 8 : 2;
+    /** How high the names above the pieces are. */
+    private static int namesHeight() {
+        return names.stream().mapToInt(List::size).max().orElse(0) * smallLine();
+    }
+
+    private static int smallLine() {
+        return Mth.ceil(LINE * small);
     }
 
     private static void drawArmor(GuiGraphicsExtractor g, Minecraft mc) {
         boolean texture = armor("texture");
         int x = texture ? 5 : 7;
         int y = texture ? 2 : 4;
-        for (ItemStack piece : worn) {
-            if (texture) g.item(piece, x, y);
-            if (armor("text")) g.text(mc.font, piece.getHoverName(), texture ? x + 20 : x, texture ? y + 4 : y, 0xFFFFFFFF);
-            if (sideways()) x += armorWidth(mc, piece) + armorGap();
-            else y += armorRow();
+        for (int i = 0; i < worn.size(); i++) {
+            if (sideways()) {
+                int wide = armorWidth(mc, i);
+                List<FormattedCharSequence> name = names.get(i);
+                // The last line of each name is right above its piece.
+                for (int line = 0; line < name.size(); line++) smallText(g, mc, name.get(line), x + wide / 2f, 3 + namesHeight() - (name.size() - line) * smallLine());
+                if (texture) g.item(worn.get(i), x + (wide - 16) / 2, y + namesHeight());
+                x += wide + 4;
+                continue;
+            }
+            if (texture) g.item(worn.get(i), x, y);
+            if (armor("text")) g.text(mc.font, worn.get(i).getHoverName(), texture ? x + 20 : x, texture ? y + 4 : y, 0xFFFFFFFF);
+            y += armorRow();
         }
+    }
+
+    private static void smallText(GuiGraphicsExtractor g, Minecraft mc, FormattedCharSequence text, float middle, int y) {
+        g.pose().pushMatrix();
+        int pixels = mc.getWindow().getGuiScale();
+        g.pose().translate((float) Math.round((middle - mc.font.width(text) * small / 2) * pixels) / pixels, y);
+        g.pose().scale(small);
+        g.text(mc.font, text, 0, 0, 0xFFFFFFFF);
+        g.pose().popMatrix();
     }
 
     /** The three rows above the hotbar. */
