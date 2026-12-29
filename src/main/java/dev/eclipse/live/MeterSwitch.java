@@ -44,6 +44,8 @@ final class MeterSwitch {
     private static final String RULES = "rng_switch.rules";
     /** What each meter is on, because DragSim's site does not tell. */
     private static final String ON = "rng_switch.on";
+    /** The switches to undo once the item dropped, as rules. */
+    private static final String LAST = "rng_switch.last";
     /** How long the server has to answer. */
     private static final long ANSWER = 4000;
     /** Between two clicks. */
@@ -100,9 +102,16 @@ final class MeterSwitch {
             Long filled = own.isEmpty() ? null : Widget.METER.filled(mc, now, activity);
             if (filled == null) continue;
             String on = on(activity);
-            Rule rule = next(own, on, settled(switched, activity.id(), filled));
+            Rule last = last(activity);
+            // You picked something else since.
+            if (last != null && !last.to.equals(on)) setLast(activity, last = null);
+            long settled = settled(switched, activity.id(), filled);
+            Rule rule = next(own, on, settled);
+            if (rule == null) rule = back(own, last, on, settled);
+            // A full meter waits, but what you had on it would be lost.
+            if (rule != null && on.isEmpty() && !canReturn(own, rule)) rule = null;
             if (rule == null) {
-                if (on.isEmpty() && asked.add(activity.id())) PriceCheck.say(mc, "Auto RNG meter does not know what your meter for " + activity.name() + " is on. Pick it once in /rng, or in the rules of Auto RNG meter.");
+                if (on.isEmpty() && asked.add(activity.id())) PriceCheck.say(mc, "Auto RNG meter does not know what your meter for " + activity.name() + " is on, so it could not go back to that after the drop. Pick it once in /rng, or in the rules of Auto RNG meter.");
                 continue;
             }
             String state = activity.id() + filled;
@@ -130,6 +139,24 @@ final class MeterSwitch {
             if (rule.from.isEmpty() || rule.from.equals(on)) return rule;
         }
         return null;
+    }
+
+    /** After the drop the meter goes back to what it was on, unless your rules say what it is on then. Null when there is nothing to undo. */
+    static Rule back(List<Rule> rules, Rule last, String on, long filled) {
+        if (last == null || filled >= last.at || !last.to.equals(on) || rules.stream().anyMatch(rule -> rule.at <= filled && rule.to.equals(on))) return null;
+        return new Rule(last.activity, on, 0, last.from);
+    }
+
+    /** Whether your rules say what comes after the drop, so it does not have to know what the meter was on. */
+    static boolean canReturn(List<Rule> rules, Rule rule) {
+        return rule.at == 0 || rules.stream().anyMatch(other -> other.at == 0 && (other.from.isEmpty() || other.from.equals(rule.to) || other.to.equals(rule.to)));
+    }
+
+    /** What to undo later. Several switches in one round go back to where the first one started. */
+    static Rule undo(Rule done, String before, Rule last) {
+        if (done.at == 0 || before.isEmpty() || before.equals(done.to)) return null;
+        String from = last != null && last.to.equals(before) ? last.from : before;
+        return from.equals(done.to) ? null : new Rule(done.activity, from, done.at, done.to);
     }
 
     /** DragSim's site can be a few bosses behind, and that must not undo a switch. A meter that started over has far less. */
@@ -165,6 +192,8 @@ final class MeterSwitch {
         if (passed.contains(page)) return;
         Activity activity = activity(job.activity);
         if (opened || activity.equals(activity(screen, slots))) {
+            look(screen);
+            before = on(activity);
             Target wanted = target(activity, job.to);
             Slot item = slots.stream().filter(slot -> RngMeter.key(slot.getItem()).equals(RngMeter.key(wanted.name()))).findFirst().orElse(null);
             if (item != null && isOn(item)) {
@@ -193,6 +222,7 @@ final class MeterSwitch {
     private void done(Minecraft mc) {
         Activity activity = activity(job.activity);
         setOn(activity, job.to);
+        setLast(activity, undo(job, before, last(activity)));
         switched.put(job.activity, job.at);
         failed.remove(job);
         PriceCheck.say(mc, "RNG meter for " + activity.name() + ": " + (before.isEmpty() || before.equals(job.to) ? "" : target(activity, before).name() + " > ") + target(activity, job.to).name() + ".");
@@ -307,6 +337,15 @@ final class MeterSwitch {
         Map<String, String> all = new TreeMap<>();
         for (Activity activity : RngTargets.ALL) Eclipse.CONFIG.get(ON, "").lines().filter(line -> line.startsWith(activity.id() + "|")).map(line -> line.substring(activity.id().length() + 1)).filter(id -> target(activity, id) != null).forEach(id -> all.put(activity.id(), id));
         return all;
+    }
+
+    private static Rule last(Activity activity) {
+        return Eclipse.CONFIG.get(LAST, "").lines().map(Rule::parse).filter(rule -> rule != null && rule.activity.equals(activity.id())).findFirst().orElse(null);
+    }
+
+    private static void setLast(Activity activity, Rule last) {
+        Eclipse.CONFIG.set(LAST, Stream.concat(Eclipse.CONFIG.get(LAST, "").lines().filter(line -> !line.startsWith(activity.id() + "|")), Stream.ofNullable(last).map(Rule::line)).collect(Collectors.joining("\n")));
+        Settings.save();
     }
 
     List<Rule> rules(Activity activity) {
