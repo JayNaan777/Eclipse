@@ -392,7 +392,7 @@ final class MenuScreen extends Screen {
                 new Option("Banner", "corpses.banner", "", "On", List.of("On", "Off")),
                 sound("corpses", "Off")),
             new Module(Group.END, "Protector waypoint", "Marks it while it is up", "protector_waypoint", true),
-            new Module(Group.MINING, "Orion stars", "Your next fallen star and the way there", "orion_stars", true,
+            new Module(Group.MINING, "Orion stars", "Your next star and the way there", "orion_stars", true,
                 new Option("Waypoint", "orion_stars.mark", "", "On", List.of("On", "Off")),
                 new Option("Path along the ground", "orion_stars.path", "", "On", List.of("On", "Off")),
                 new Option("Straight line", "orion_stars.line", "", "Off", List.of("Off", "On")),
