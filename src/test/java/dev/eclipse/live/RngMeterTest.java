@@ -9,8 +9,10 @@ import dev.eclipse.live.RngMeter.Pick;
 import dev.eclipse.live.RngMeter.Worth;
 import dev.eclipse.live.RngTargets.Activity;
 import dev.eclipse.live.RngTargets.Target;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -110,14 +112,63 @@ final class RngMeterTest {
         Map<String, Worth> prices = Map.of("Judgement Core", new Worth(8e9, "auctions", true), "Null Atom", new Worth(2.8e6, "bazaar", true), "Soulflow Pile", new Worth(1.4e8, "auctions", true), "Void Fang", new Worth(1e12, "auctions", false));
         List<Pick> ranked = RngMeter.ranked(VOIDGLOOM, 4, 0, (activity, target) -> 1, target -> prices.get(target.name()));
         assertEquals(List.of("Void Fang", "Judgement Core", "Soulflow Pile", "Null Atom"), ranked.stream().map(pick -> pick.target().name()).toList());
-        assertEquals("Judgement Core", RngMeter.best(ranked).target().name());
-        assertEquals(1.1e6, RngMeter.best(ranked).coins(), 5e4);
-        assertEquals("Judgement Core +1M, 6h 32m, 8B auctions", Text.uncoloured(RngMeter.line(RngMeter.best(ranked), "6h 32m")));
+        // Nobody knows whether the first one sells for that.
+        assertEquals("Judgement Core", RngMeter.plan(ranked, 0).now().target().name());
+        assertEquals(1.1e6, ranked.get(1).coins(), 5e4);
+        assertEquals("Judgement Core +1M, 6h 32m, 8B auctions", Text.uncoloured(RngMeter.line(ranked.get(1), "6h 32m")));
         // This tier drops neither of the two best.
-        assertEquals("Null Atom", RngMeter.best(RngMeter.ranked(VOIDGLOOM, 3, 0, (activity, target) -> 1, target -> prices.get(target.name()))).target().name());
-        // Two that earn nearly the same do not take turns.
-        assertTrue(RngMeter.isBetter(ranked.get(1), null));
-        assertTrue(!RngMeter.isBetter(new Pick(ranked.get(1).target(), ranked.get(1).worth(), 105, 1, 1), new Pick(ranked.get(2).target(), ranked.get(2).worth(), 100, 1, 1)));
+        assertEquals("Null Atom", RngMeter.plan(RngMeter.ranked(VOIDGLOOM, 3, 0, (activity, target) -> 1, target -> prices.get(target.name())), 0).now().target().name());
+    }
+
+    /** Plays it, to see whether the plan earns what it says. */
+    private static double play(List<Pick> ranked, long bosses) {
+        Random random = new Random(7);
+        double coins = 0;
+        long filled = 0;
+        Map<Long, Pick> plans = new HashMap<>();
+        for (long i = 0; i < bosses; i++) {
+            Pick now = plans.computeIfAbsent(filled, at -> RngMeter.plan(ranked, at).now());
+            boolean drops = random.nextDouble() < now.chance(filled);
+            // What it would have been without a meter does not count.
+            coins += ((drops ? 1 : 0) - now.chance()) * now.value();
+            filled = drops ? 0 : filled + 1;
+        }
+        return coins / bosses;
+    }
+
+    @Test
+    void changesToWhatIsSure() {
+        Target rare = new Target("rare", "Rare", 1000, List.of(1000), false, 1);
+        Target sure = new Target("sure", "Sure", 40, List.of(40), false, 1);
+        Activity activity = new Activity("Both", "boss", "both", List.of(rare, sure));
+        Map<Target, Worth> prices = Map.of(rare, new Worth(100_000, "auctions", true), sure, new Worth(2000, "shop", true));
+        // Without Magic Find a full meter for the rare one is worth more than that.
+        RngMeter.Plan patient = RngMeter.plan(RngMeter.ranked(activity, 1, 0, (all, target) -> 1, prices::get), 0);
+        assertEquals(rare, patient.now().target());
+        assertNull(patient.then());
+        List<Pick> ranked = RngMeter.ranked(activity, 1, 0, (all, target) -> 5, prices::get);
+        RngMeter.Plan plan = RngMeter.plan(ranked, 0);
+        assertEquals(rare, plan.now().target());
+        assertEquals(sure, plan.then().target());
+        assertEquals(39, plan.at());
+        assertTrue(plan.coins() > ranked.getFirst().coins(), plan.coins() + " and " + ranked.getFirst().coins());
+        assertEquals(plan.coins(), play(ranked, 4_000_000), 12);
+        RngMeter.Plan full = RngMeter.plan(ranked, 39);
+        assertEquals(sure, full.now().target());
+        assertNull(full.then());
+        assertTrue(RngMeter.isBetter(full, rare));
+        assertTrue(!RngMeter.isBetter(full, sure));
+        assertTrue(RngMeter.isBetter(plan, null));
+        // With the rare one nearly there, the cheap one would waste it.
+        assertEquals(rare, RngMeter.plan(ranked, 998).now().target());
+        assertNull(RngMeter.plan(List.of(), 0));
+    }
+
+    @Test
+    void seesTheMeterStartOver() {
+        assertEquals("Judgement Core", RngMeter.emptiedBy("   §5§lRNG METER §r§7- §dGuaranteed §fJudgement Core §dfrom the Voidgloom Seraph!"));
+        assertEquals("Null Atom", RngMeter.emptiedBy("RNG METER - Null Atom dropped on its own, the meter starts over."));
+        assertEquals("", RngMeter.emptiedBy("Alex: RNG METER - Guaranteed Null Atom from the Voidgloom Seraph!"));
     }
 
     @Test
