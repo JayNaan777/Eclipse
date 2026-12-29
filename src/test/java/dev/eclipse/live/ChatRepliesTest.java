@@ -41,6 +41,15 @@ final class ChatRepliesTest {
     }
 
     @Test
+    void givesYourOwnAnswers() {
+        var answers = java.util.Map.of("discord", "Our Link", "!ping", "Fast", "long", "x".repeat(300));
+        assertEquals("Our Link", ChatReplies.own("discord", answers));
+        assertEquals("Fast", ChatReplies.own("ping", answers));
+        assertEquals(200, ChatReplies.own("long", answers).length());
+        assertEquals(null, ChatReplies.own("tps", answers));
+    }
+
+    @Test
     void replacesKnownCodes() {
         assertEquals("I ❤ you ★", Emojis.replace("I :heart: you :STAR:"));
         assertEquals("12:30:45 :nope: :", Emojis.replace("12:30:45 :nope: :"));

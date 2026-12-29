@@ -74,8 +74,8 @@ enum Widget {
     TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
     KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
     SAVING("Saving up", 0, 0, false, Widget::saving),
-    HEALTH("Health", 0.3f, 0.66f, false, mc -> Widget.vitals(mc, true)),
-    MANA("Mana", 0.7f, 0.66f, false, mc -> Widget.vitals(mc, false)),
+    HEALTH("Health", 0, 0.93f, false, mc -> Widget.vitals(mc, true)),
+    MANA("Mana", 1, 0.93f, false, mc -> Widget.vitals(mc, false)),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
@@ -145,6 +145,8 @@ enum Widget {
     static final Paid PAID = new Paid();
     static final Sales SALES = new Sales("eclipse-sales.txt", "sales", PAID::won);
     static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
+    /** Your own chat commands, such as "discord > our invite link". They come before those Eclipse knows. */
+    static final Swaps OWN_REPLIES = new Swaps(new PhraseList("own_replies"), (command, answer) -> command.matches("!?\\w+"));
     static final Auctions AUCTIONS = new Auctions();
     static final Bazaar BAZAAR = new Bazaar();
     static final Casino CASINO_GAME = new Casino();

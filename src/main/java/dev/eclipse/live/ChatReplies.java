@@ -5,6 +5,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -21,6 +22,9 @@ final class ChatReplies {
     /** As much of a reason as a banner has room for. */
     private static final int REASON = 60;
 
+    /** The game takes no longer message. */
+    private static final int MOST = 200;
+
     private final ServerSpeed speed;
     private long lastSent = -PAUSE;
 
@@ -33,7 +37,8 @@ final class ChatReplies {
         if (mc.player == null || now - lastSent < PAUSE) return;
         if (!Eclipse.CONFIG.on("chat_commands", false)) return;
         Question question = question(line, Eclipse.CONFIG.get("chat_commands.chats", "Party"));
-        String command = question == null ? null : question.command.matches("inv(ite)?") ? invite(question) : answer(mc, question);
+        String own = question == null ? null : own(question.command, Widget.OWN_REPLIES.pairs());
+        String command = question == null ? null : own != null ? question.answerWith + " " + own : question.command.matches("inv(ite)?") ? invite(question) : answer(mc, question);
         if (command == null) return;
         lastSent = now;
         mc.player.connection.sendCommand(command);
@@ -45,6 +50,12 @@ final class ChatReplies {
         if (player.isEmpty() && !question.answerWith.equals("pc")) player = question.from;
         // Others write this, so nothing but a name gets into the command.
         return player.matches("\\w{1,16}") ? "p invite " + player : null;
+    }
+
+    /** Your own answer to a command, or null. */
+    static String own(String command, Map<String, String> answers) {
+        String answer = answers.getOrDefault(command, answers.get("!" + command));
+        return answer == null || answer.length() <= MOST ? answer : answer.substring(0, MOST);
     }
 
     /** What the banner says when someone writes !dt or !downtime in one of your chats, or an empty text. */
