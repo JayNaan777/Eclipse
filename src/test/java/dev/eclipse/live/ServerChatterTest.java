@@ -30,8 +30,8 @@ final class ServerChatterTest {
     void keepsWhatMatters() {
         for (String line : new String[] {"☠ SLAYER BOSS SPAWNING!", "☠ NICE! SLAYER BOSS SLAIN!", "SLAYER QUEST FAILED!", "[MVP] Alex squeezes the goop into the altar.", "THE DISTURBED DROPPED",
             "RARE DROP! 2x Null Ovoid (+50% Magic Find)", "Alex: OOPS! You don't have enough mana!", "Party > Alex: 1.2 → x (✯ 1 | 1/2)"}) assertEquals(List.of(), kinds(line), line);
-        assertTrue(ServerChatter.hides(1 << ServerChatter.ABILITIES.ordinal(), "This ability is on cooldown for 3s."));
-        assertFalse(ServerChatter.hides(0, "This ability is on cooldown for 3s."));
+        assertTrue(ServerChatter.hides(1 << ServerChatter.ABILITIES.ordinal(), 3, "This ability is on cooldown for 3s."));
+        assertFalse(ServerChatter.hides(0, 3, "This ability is on cooldown for 3s."));
     }
 
     @Test
@@ -41,10 +41,14 @@ final class ServerChatterTest {
         assertEquals(12.5, ServerChatter.missedBy("[Debug] Roll 14.5/100 · Null Ovoid miss · 1/50"));
         assertEquals(2.4, ServerChatter.missedBy("[Debug] Roll 14.5/100 · Null Ovoid miss · To hit 2.4"));
         assertEquals(Double.POSITIVE_INFINITY, ServerChatter.missedBy("12 item odds (hover)"));
-        int close = 1 << 8 | 3 << 16;
-        assertFalse(ServerChatter.hides(close, "4 → Null Ovoid miss (✯ 277.33462 | 1/100)"));
-        assertTrue(ServerChatter.hides(close, "4.1 → Null Ovoid miss (✯ 277.33462 | 1/100)"));
-        assertFalse(ServerChatter.hides(close, "This ability is on cooldown for 3s."));
+        int close = 1 << 8;
+        assertFalse(ServerChatter.hides(close, 3, "4 → Null Ovoid miss (✯ 277.33462 | 1/100)"));
+        assertTrue(ServerChatter.hides(close, 3, "4.1 → Null Ovoid miss (✯ 277.33462 | 1/100)"));
+        // 1 in 50,000 is 0.002.
+        assertFalse(ServerChatter.hides(close, 0.00001, "0.00201 → Warden Heart miss (✯ 277.33462 | 1/50,000)"));
+        assertTrue(ServerChatter.hides(close, 0.00001, "0.00202 → Warden Heart miss (✯ 277.33462 | 1/50,000)"));
+        assertFalse(ServerChatter.hides(close, 0.00001, "0.00199 → Warden Heart (✯ 277.33462 | 1/50,000)"));
+        assertFalse(ServerChatter.hides(close, 3, "This ability is on cooldown for 3s."));
     }
 
     @Test

@@ -298,7 +298,7 @@ final class MenuScreen extends Screen {
             new Module(Group.DROPS, "Hidden drops", "Rare drops you do not care about", () -> new PhraseScreen("Hidden drops", "The name of an item, such as Null Ovoid", Widget.HIDDEN_DROPS)),
             new Module(Group.CHAT_FILTER, "Hide server chatter", "Joins, deaths, boss talk, mana, rolls", "hide_chatter", false,
                 chatter("Who joins and leaves", ServerChatter.JOINS), chatter("Deaths of others", ServerChatter.DEATHS), chatter("Advent calendar", ServerChatter.CALENDAR), chatter("Warden and Disturbed", ServerChatter.BOSSES), chatter("Mana and abilities", ServerChatter.ABILITIES), new Option("Loot rolls", ServerChatter.ROLLS.key, "", "Hidden", List.of("Hidden", "Close ones", "Shown")),
-                new Option("Close means missed by", "hide_chatter.close", "", "3", new Range(1, 100, 1))),
+                new Option("Close means missed by", "hide_chatter.close", "", "3", new Range(0.00001, 100, 0))),
             new Module(Group.MESSAGES, "Own alerts", "Banner and sound for your phrases", () -> new PhraseScreen("Own alerts", "Chat messages with these words show a banner", alerts),
                 sound("chat_alerts", "Level up")),
             new Module(Group.DROPS, "Loot alerts", "Banner and sound for rare drops", "loot_alerts", true,
@@ -1156,7 +1156,7 @@ final class MenuScreen extends Screen {
         public boolean keyPressed(KeyEvent event) {
             if (!event.isLeft() && !event.isRight()) return super.keyPressed(event);
             double number = option.number();
-            double step = option.range.step() > 0 ? option.range.step() : Math.max(1, number / 10);
+            double step = option.range.step() > 0 ? option.range.step() : Math.max(Math.min(1, option.range.least()), number / 10);
             box.setValue(Range.text(option.range.fit(number + (event.isLeft() ? -step : step))));
             return true;
         }
