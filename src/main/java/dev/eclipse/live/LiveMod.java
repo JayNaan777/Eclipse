@@ -325,6 +325,10 @@ public final class LiveMod implements Live {
                 mc.schedule(() -> mc.setScreen(new TrackerScreen()));
                 return null;
             }
+            if (profile.equalsIgnoreCase("friends")) {
+                mc.schedule(() -> mc.setScreen(new FriendsScreen()));
+                return null;
+            }
             if (profile.equalsIgnoreCase("recap")) {
                 mc.schedule(() -> mc.setScreen(recap.screen(chatAlerts.dropLog)));
                 return null;

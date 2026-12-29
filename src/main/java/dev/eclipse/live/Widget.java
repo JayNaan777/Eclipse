@@ -84,6 +84,7 @@ enum Widget {
     static final ServerInfo INFO = new ServerInfo();
     static ChatChannel CHANNEL = new ChatChannel();
     static PartyList PARTY_LIST = new PartyList();
+    static final Friends FRIENDS = new Friends();
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();

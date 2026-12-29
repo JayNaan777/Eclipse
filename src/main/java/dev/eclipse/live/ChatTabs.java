@@ -131,6 +131,7 @@ final class ChatTabs {
             Widget.PARTY_LIST.chat(text, Minecraft.getInstance().getUser().getName());
             return true;
         }
+        if (!isKnown(chat, message) && Widget.FRIENDS.isAnswer(text, System.nanoTime() / 1_000_000)) return true;
         String line = Text.plain(text);
         if (!Widget.CHANNEL.waiting() || ChatChannel.named(line).isEmpty() || isKnown(chat, message)) return false;
         Widget.CHANNEL.chat(line);
