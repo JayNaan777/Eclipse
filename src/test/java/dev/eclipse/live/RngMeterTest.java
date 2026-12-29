@@ -57,15 +57,16 @@ final class RngMeterTest {
     @Test
     void addsMagicFindAndPetLuck() {
         Activity superior = RngTargets.ALL.stream().filter(activity -> activity.name().equals("Superior Dragon")).findFirst().orElseThrow();
-        assertEquals(5.68, RngMeter.find(superior, target(superior, "Golden Gun"), 468, 60, 5), 1e-9);
-        assertEquals(8.68, RngMeter.find(superior, target(superior, "Epic Ender Dragon"), 468, 60, 5), 1e-9);
+        assertEquals(5.68, RngMeter.find(superior, target(superior, "Golden Gun"), 468, 60), 1e-9);
+        assertEquals(8.68, RngMeter.find(superior, target(superior, "Epic Ender Dragon"), 468, 60), 1e-9);
         // An item for pets is no pet.
-        assertEquals(5.68, RngMeter.find(superior, target(superior, "Lucky Clover"), 468, 60, 5), 1e-9);
+        assertEquals(5.68, RngMeter.find(superior, target(superior, "Lucky Clover"), 468, 60), 1e-9);
         Activity obsidian = RngTargets.ALL.stream().filter(activity -> activity.name().equals("Obsidian")).findFirst().orElseThrow();
-        assertEquals(6, RngMeter.find(obsidian, obsidian.targets().getFirst(), 100, 60, 5), 1e-9);
-        assertEquals(1, RngMeter.find(RngTargets.ALL.getLast(), RngTargets.ALL.getLast().targets().getFirst(), 468, 60, 5));
-        assertEquals(120, RngMeter.petLuck(Stream.of("§7Magic Find 468", "§d♣ Pet Luck §f120")));
-        assertEquals(-1, RngMeter.petLuck(Stream.of("§b+15 Pet Luck", "Pet Luck: +10", "§7Grants Pet Luck 5")));
+        assertEquals(6, RngMeter.find(obsidian, obsidian.targets().getFirst(), 100, 60), 1e-9);
+        assertEquals(1, RngMeter.find(RngTargets.ALL.getLast(), RngTargets.ALL.getLast().targets().getFirst(), 468, 60));
+        assertEquals(120, RngMeter.petLuck("4,250/5,000❤   468✯ Magic Find   120♣ Pet Luck", Stream.of()));
+        for (String line : List.of("§d♣ Pet Luck §f120", "§d♣ Pet Luck: 120", "§f120§d♣ Pet Luck")) assertEquals(120, RngMeter.petLuck("468✯ Magic Find", Stream.of("§7Magic Find 468", line)), line);
+        assertEquals(-1, RngMeter.petLuck("468✯ Magic Find", Stream.of("§b+15 Pet Luck", "Pet Luck: +10", "§d+1♣ Pet Luck", "§7Grants Pet Luck 5")));
     }
 
     @Test

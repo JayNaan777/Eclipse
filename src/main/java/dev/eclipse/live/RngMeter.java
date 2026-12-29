@@ -25,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
 
 /** What to set the RNG meter on, so that it earns you the most coins. */
 final class RngMeter {
@@ -38,8 +39,12 @@ final class RngMeter {
 
     static final List<String> WAYS = List.of("The best way", "Shop", "Bazaar, sell now", "Bazaar, sell offer", "Auctions");
     private static final String WAY = "rng_meter.sell";
-    static final String LUCK = "rng_meter.pet_luck";
-    static final String TIMES = "rng_meter.pet_luck_times";
+    /** The last Pet Luck that was read, because it is not always on the screen. */
+    private static final String LUCK = "rng_meter.pet_luck";
+    /** Everyone has this much. */
+    private static final int BASE_LUCK = 20;
+    /** Pet Luck counts this many times as much as Magic Find, but only for pets. */
+    private static final int LUCK_TIMES = 5;
     /** With fewer sales, one odd one would be the price. */
     private static final int SALES = 3;
     private static final int LATEST = 10;
@@ -53,6 +58,10 @@ final class RngMeter {
     /** After the list of everything was last looked at. */
     private static final long LOOKED = 5000;
     private static final int MOST = 3;
+    /** Above the hotbar, like Widget.FIND. */
+    private static final Pattern LUCK_BAR = Pattern.compile("([\\d,.]+)\\s*♣?\\s*Pet Luck");
+    /** A whole line. One of armor says "+10 Pet Luck" or "Pet Luck: +10", which is not all you have. */
+    private static final Pattern LUCK_LINE = Pattern.compile("[^\\w+]*(?:Pet Luck[^\\w+]*([\\d,.]+)|([\\d,.]+)[^\\w+]*Pet Luck)[^\\w+]*");
     private static final Pattern ASKED = Pattern.compile("(?:([\\d,.]+[kmb]?)x? )?(.+?)(?: x?([\\d,.]+[kmb]?))?(?: (?:at )?([\\d,.]+) ?(?:/|per |an ) ?h(?:our)?)?");
 
     /** What sold in the last month, by id, for what the latest sales do not show. */
@@ -61,7 +70,6 @@ final class RngMeter {
     private Activity current;
     private int tier;
     private double magicFind;
-    private static final Pattern PET_LUCK = Pattern.compile("\\W*Pet Luck:? *([\\d,.]+)%?");
     private long nextAsk;
     private long looked = -LOOKED;
     private int ticks;
@@ -98,25 +106,30 @@ final class RngMeter {
         return text;
     }
 
-    /** Your Pet Luck is in the menu of your stats, and maybe in the tab list. A piece of armor says "+10 Pet Luck", which is not it. */
+    /** From the text above the hotbar like your Magic Find, the tab list, or the menu of /stats. */
+    // shortcut: nobody has shown us where DragSim writes it, so it goes by the words Pet Luck. Narrow it down with a screenshot of /stats
     private static void learn(Minecraft mc) {
         Stream<String> lines = Widget.INFO.listed().stream();
-        if (mc.screen instanceof AbstractContainerScreen<?> screen) lines = Stream.concat(lines, screen.getMenu().slots.stream().filter(slot -> slot.hasItem() && !(slot.container instanceof Inventory)).map(slot -> slot.getItem().get(DataComponents.LORE)).filter(Objects::nonNull).flatMap(lore -> lore.lines().stream()).map(Component::getString));
-        double luck = petLuck(lines);
-        if (luck < 0 || luck == Settings.number(LUCK, 20)) return;
+        if (mc.screen instanceof AbstractContainerScreen<?> screen) lines = Stream.concat(lines, screen.getMenu().slots.stream().filter(slot -> slot.hasItem() && !(slot.container instanceof Inventory)).map(Slot::getItem)
+            .flatMap(stack -> Stream.concat(Stream.of(stack.getHoverName()), stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().stream())).map(Component::getString));
+        double luck = petLuck(SkillXp.actionBar(mc), lines);
+        if (luck < 0 || luck == Settings.number(LUCK, -1)) return;
         Eclipse.CONFIG.set(LUCK, luck % 1 == 0 ? String.valueOf((long) luck) : String.valueOf(luck));
         Settings.save();
     }
 
-    static double petLuck(Stream<String> lines) {
-        return lines.map(Text::plain).map(PET_LUCK::matcher).filter(Matcher::matches).mapToDouble(found -> Text.amount(found.group(1))).findFirst().orElse(-1);
+    /** Or -1 when it is nowhere. */
+    static double petLuck(String actionBar, Stream<String> lines) {
+        Matcher bar = LUCK_BAR.matcher(actionBar);
+        if (bar.find()) return Text.amount(bar.group(1));
+        return lines.map(Text::plain).map(LUCK_LINE::matcher).filter(Matcher::matches).mapToDouble(line -> Text.amount(line.group(1) != null ? line.group(1) : line.group(2))).findFirst().orElse(-1);
     }
 
     private void tell(Minecraft mc, String boss, Pick best) {
         Target before = told.get(boss);
         if (best == null || before != null && !isBetter(best, ranked(current, tier).stream().filter(pick -> pick.target.equals(before)).findFirst().orElse(null))) return;
         told.put(boss, best.target);
-        PriceCheck.say(mc, "Best RNG meter for " + boss + ": " + best.target.name() + ". It is worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "), and the meter earns you about " + Market.coins(best.coins) + " a " + current.unit() + ". " + (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills * count(), current) + ". Set it with /rng.");
+        PriceCheck.say(mc, "Best RNG meter for " + boss + ": " + best.target.name() + ". It is worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "), and the meter earns you about " + Market.coins(best.coins) + " a " + current.unit() + ". " + (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills * count(), current) + ". Set it with /rng." + (Eclipse.CONFIG.get(LUCK, "").isEmpty() ? " Open /stats once, so it knows your Pet Luck too." : ""));
     }
 
     static boolean isBetter(Pick best, Pick before) {
@@ -212,13 +225,13 @@ final class RngMeter {
     }
 
     /** What Magic Find does to a chance, and Pet Luck to that of a pet. Mining starts at twice, and dungeons have none of it. */
-    static double find(Activity activity, Target target, double magicFind, double petLuck, double times) {
+    static double find(Activity activity, Target target, double magicFind, double petLuck) {
         if (activity.unit().endsWith("run")) return 1;
-        return (activity.unit().matches("block|node") ? 2 : 1) + (magicFind + (target.isPet() ? times * petLuck : 0)) / 100;
+        return (activity.unit().matches("block|node") ? 2 : 1) + (magicFind + (target.isPet() ? LUCK_TIMES * petLuck : 0)) / 100;
     }
 
     private double find(Activity activity, Target target) {
-        return find(activity, target, magicFind, Settings.number(LUCK, 20), Settings.number(TIMES, 5));
+        return find(activity, target, magicFind, Settings.number(LUCK, BASE_LUCK));
     }
 
     /** How many you want of it, for the time that takes. */
