@@ -20,7 +20,6 @@ import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.minecraft.util.FormattedCharSequence;
@@ -588,11 +587,10 @@ enum Widget {
     }
 
     private static String drill(Minecraft mc) {
-        var lore = mc.player == null || !DRILL.shown() ? null : mc.player.getMainHandItem().get(DataComponents.LORE);
-        if (lore == null) return "";
+        if (mc.player == null || !DRILL.shown()) return "";
         ItemStack held = mc.player.getMainHandItem();
         String shows = Eclipse.CONFIG.get("hud.drill.shows", "Both");
-        String fuel = Drill.fuel(held, lore);
+        String fuel = Drill.fuel(held);
         String ability = shows.equals("Fuel") || fuel.isEmpty() && (!MiningSpread.isTool(held) || MiningAbility.of(held) == null) ? "" : MINING_ABILITY.text(System.nanoTime() / 1_000_000);
         // Below 10% it is time to fill it up.
         if (fuel.matches("\\d\\.\\d%")) fuel = "§c" + fuel;

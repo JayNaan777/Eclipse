@@ -5,7 +5,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
 
 /** How much fuel is left in a drill. */
 final class Drill {
@@ -14,11 +13,17 @@ final class Drill {
 
     private Drill() {}
 
-    static String fuel(ItemStack drill, ItemLore lore) {
+    // Asked for every tick, and the server replaces a stack when it changes.
+    private static ItemStack asked;
+    private static String known = "";
+
+    static String fuel(ItemStack drill) {
+        if (drill == asked) return known;
+        asked = drill;
         var data = drill.get(DataComponents.CUSTOM_DATA);
         // Where DragSim keeps what is left.
         long left = data == null ? -1 : data.copyTag().getCompoundOrEmpty("extra").getCompoundOrEmpty("drill").getLongOr("fuel", -1);
-        return fuel(lore.lines().stream().map(line -> Text.plain(line.getString()).strip()).toList(), left);
+        return known = fuel(Lore.of(drill), left);
     }
 
     /** As a percentage, from the description and what the item itself says is left, which is -1 when it says nothing. */

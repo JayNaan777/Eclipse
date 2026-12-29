@@ -20,7 +20,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -87,8 +86,7 @@ final class Prices {
         for (Slot slot : open.getMenu().slots) {
             newShop |= learn(shops, Pickups.name(slot.getItem().getHoverName()), Upgrades.shop(slot.getItem()));
             if (slot.container instanceof Inventory || !slot.hasItem()) continue;
-            var lore = slot.getItem().get(DataComponents.LORE);
-            double price = lore == null ? -1 : read(lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
+            double price = read(Lore.of(slot.getItem()));
             if (price <= 0) continue;
             String name = name(slot.getItem());
             double each = price / slot.getItem().getCount();

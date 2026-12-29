@@ -2,15 +2,14 @@ package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
 import java.util.List;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -24,8 +23,13 @@ final class AuctionTotal {
 
     private Event<?> attached;
     private String text = "";
+    private Screen summed;
+    private int ticks;
 
     void tick(Minecraft mc, Storage storage) {
+        // Four times a second is enough for a sum of so many items, and at once in another menu.
+        if (mc.screen == summed && ++ticks % 5 != 0) return;
+        summed = mc.screen;
         text = mc.screen instanceof AbstractContainerScreen<?> open ? total(open, storage) : "";
         if (text.isEmpty()) return;
         var screen = (AbstractContainerScreen<?>) mc.screen;
@@ -57,7 +61,7 @@ final class AuctionTotal {
             return trade(give, get, unknown);
         }
         if (!Eclipse.CONFIG.on("auction_total", true) || !isYours(screen)) return "";
-        return text(items.stream().map(item -> item.get(DataComponents.LORE)).filter(Objects::nonNull).map(lore -> lore.lines().stream().map(line -> Text.plain(line.getString())).toList()).toList());
+        return text(items.stream().filter(item -> !item.isEmpty()).map(Lore::of).toList());
     }
 
     /** Whether it is the menu with your own auctions. */

@@ -47,9 +47,8 @@ final class OverpriceGuard {
 
     /** How many times the usual price an auction costs, or 0 when that is fine, unknown or no auction. */
     private static double times(ItemStack stack) {
-        var lore = stack.get(DataComponents.LORE);
-        if (lore == null || !Eclipse.CONFIG.on("overprice", false)) return 0;
-        var lines = lore.lines().stream().map(line -> Text.plain(line.getString())).toList();
+        if (!Eclipse.CONFIG.on("overprice", false)) return 0;
+        var lines = Lore.of(stack);
         // The bazaar has prices in its descriptions too.
         if (lines.stream().noneMatch(line -> line.toLowerCase(Locale.ROOT).startsWith("buy it"))) return 0;
         return times(Prices.read(lines) / stack.getCount(), Widget.PRICES.of(Prices.name(stack)), Settings.number("overprice.percent", 100));

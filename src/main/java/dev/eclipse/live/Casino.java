@@ -7,11 +7,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
 
 /** What the slot machine Huff N' Even More Puff took from you and gave back. */
 final class Casino {
@@ -111,7 +109,7 @@ final class Casino {
 
     static List<String> lines(ItemStack stack) {
         List<String> lines = new ArrayList<>(List.of(Text.plain(stack.getHoverName().getString())));
-        stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().forEach(line -> lines.add(Text.plain(line.getString())));
+        lines.addAll(Lore.of(stack));
         return lines;
     }
 

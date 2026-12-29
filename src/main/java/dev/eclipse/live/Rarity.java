@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 /** An item's SkyBlock rarity, read from the last lines of its description. */
@@ -26,8 +25,7 @@ enum Rarity {
     /** Its colour, or 0 when the item has no rarity. */
     static int colour(ItemStack stack) {
         return KNOWN.computeIfAbsent(stack, item -> {
-            var lore = item.get(DataComponents.LORE);
-            Rarity rarity = lore == null ? null : of(lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
+            Rarity rarity = of(Lore.of(item));
             return rarity == null ? 0 : rarity.colour;
         });
     }

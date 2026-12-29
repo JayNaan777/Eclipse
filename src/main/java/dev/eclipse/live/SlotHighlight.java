@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -55,8 +54,7 @@ final class SlotHighlight {
     }
 
     private static boolean isUndercut(ItemStack stack) {
-        var lore = stack.get(DataComponents.LORE);
-        return lore != null && Widget.AUCTIONS.isUndercut(Prices.name(stack), lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
+        return Widget.AUCTIONS.isUndercut(Prices.name(stack), Lore.of(stack));
     }
 
     /** A line under each hotbar item, because the HUD comes after the items and must not cover them. */

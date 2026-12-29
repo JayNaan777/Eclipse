@@ -5,7 +5,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -23,10 +22,8 @@ final class ForgeTimers {
         if (!Text.clean(screen.getTitle().getString()).contains("forge")) return;
         for (Slot slot : screen.getMenu().slots) {
             if (slot.container instanceof Inventory || !slot.hasItem()) continue;
-            var lore = slot.getItem().get(DataComponents.LORE);
-            if (lore == null) continue;
-            for (var line : lore.lines()) {
-                long left = left(Text.plain(line.getString()));
+            for (String line : Lore.of(slot.getItem())) {
+                long left = left(line);
                 if (left > 0) Widget.TIMES.follow(Text.plain(slot.getItem().getHoverName().getString()), System.currentTimeMillis() + left);
             }
         }
