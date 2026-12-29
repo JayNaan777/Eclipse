@@ -135,7 +135,7 @@ final class Market {
     private final Set<String> told = new HashSet<>();
 
     /** What pays when you buy with an order and sell with an offer. */
-    final TextList flips = new Finds(() -> flips(data.bazaar), "Open");
+    final TextList flips = new Finds(() -> flips(data.bazaar, fee()), "Open");
     /** What is in the auction house for much less than it sells for. */
     final TextList deals = new Finds(() -> deals(data, Settings.number("bargains.percent", 30)), "Open");
 
@@ -366,9 +366,19 @@ final class Market {
     private record Found(String text, double worth) {}
 
     /** Those that move the most coins first. */
-    static List<String> flips(Map<String, Best> bazaar) {
-        return best(bazaar, (id, item) -> item.bid <= 0 || item.ask <= item.bid || item.ask > JOKE * item.bid ? null
-            : new Found(name(id) + ": " + coins(item.bid) + " > " + coins(item.ask) + " (+" + Math.round(100 * (item.ask / item.bid - 1)) + "%), " + DamageNumbers.compact(item.traded) + " traded", (item.ask - item.bid) * item.traded));
+    static List<String> flips(Map<String, Best> bazaar, double fee) {
+        return best(bazaar, (id, item) -> item.bid <= 0 || item.ask * (1 - fee) <= item.bid || item.ask > JOKE * item.bid ? null
+            : new Found(name(id) + ": " + coins(item.bid) + " > " + coins(item.ask) + " (+" + Math.round(100 * (item.ask * (1 - fee) / item.bid - 1)) + "%), " + DamageNumbers.compact(item.traded) + " traded", (item.ask * (1 - fee) - item.bid) * item.traded));
+    }
+
+    /** What the market keeps when you sell, from 0 to 1. Nothing DragSim sends tells it, so you type it in. */
+    static double fee() {
+        return Settings.number("market_fee", 0) / 100;
+    }
+
+    /** "before fees", or "after 1.25% fees" once you typed one in. */
+    static String fees() {
+        return fee() == 0 ? "before fees" : "after " + Eclipse.CONFIG.get("market_fee", "0") + "% fees";
     }
 
     /** The biggest difference first. */

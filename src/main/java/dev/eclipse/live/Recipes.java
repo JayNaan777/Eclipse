@@ -187,7 +187,7 @@ final class Recipes implements TextList {
     };
 
     private double profit(String item) {
-        return profit(worth.applyAsDouble(item), cost(item));
+        return profit(worth.applyAsDouble(item) * (1 - Market.fee()), cost(item));
     }
 
     /** What is left after buying the parts, or 0 when a price is missing. */
