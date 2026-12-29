@@ -98,9 +98,11 @@ final class ChatAlerts {
                 show(Component.literal(dragon + " Dragon").withColor(0xFFC46B));
                 play(mc, "dragon_alert.sound", "Pling");
             }
+            String downtime = Eclipse.CONFIG.on("downtime_alert", true) && !spam.in(text) ? ChatReplies.downtime(text) : "";
             boolean film = scenes.drop(message.content(), mc.getUser().getName());
             boolean unwanted = DropLog.hides(Widget.HIDDEN_DROPS.phrases(), text);
             preview.chat(mc, message.content());
+            ScreenshotCopy.chat(mc, message.content());
             if (isLoot(text)) {
                 if (!film && !unwanted) popup.drop(text, now);
                 dropLog.drop(text, System.currentTimeMillis());
@@ -111,6 +113,9 @@ final class ChatAlerts {
             if (Eclipse.CONFIG.on("loot_alerts", true) && isLoot(text) && !unwanted && !cheap) {
                 show(worth <= 0 ? message.content() : message.content().copy().append(Component.literal(" " + Market.coins(worth)).withColor(0xFFC46B)));
                 play(mc, "loot_alerts.sound", "Level up");
+            } else if (!downtime.isEmpty()) {
+                show(Component.literal(downtime).withColor(0xFFC46B));
+                play(mc, "downtime_alert.sound", "Bell");
             } else if (own.in(text)) {
                 show(message.content());
                 play(mc, "chat_alerts.sound", "Level up");

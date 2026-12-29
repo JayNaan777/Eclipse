@@ -9,13 +9,35 @@ import org.junit.jupiter.api.Test;
 final class ChatRepliesTest {
     @Test
     void findsQuestions() {
-        assertEquals(new Question("ping", "pc", ""), ChatReplies.question("Party > [MVP+] Alex: !ping", "Party"));
-        assertEquals(new Question("8ball", "guildchat", "will it drop?"), ChatReplies.question("Guild > Alex [Member]: !8BALL will it drop?", "Party and guild"));
-        assertEquals(new Question("tps", "msg Alex", ""), ChatReplies.question("From [VIP] Alex: !tps", "All"));
-        assertEquals(new Question("tps", "pc", ""), ChatReplies.question("Party > [DRAGON] Alex : !tps", "Party"));
+        assertEquals(new Question("Alex", "ping", "pc", ""), ChatReplies.question("Party > [MVP+] Alex: !ping", "Party"));
+        assertEquals(new Question("Alex", "8ball", "guildchat", "will it drop?"), ChatReplies.question("Guild > Alex [Member]: !8BALL will it drop?", "Party and guild"));
+        assertEquals(new Question("Alex", "tps", "msg Alex", ""), ChatReplies.question("From [VIP] Alex: !tps", "All"));
+        assertEquals(new Question("Alex", "tps", "pc", ""), ChatReplies.question("Party > [DRAGON] Alex : !tps", "Party"));
         assertNull(ChatReplies.question("Guild > Alex: !ping", "Party"));
         assertNull(ChatReplies.question("From Alex: !ping", "Party and guild"));
         for (String other : new String[] {"Alex: !ping", "Party > Alex: hi !ping", "Party > Alex: ping", "To Alex: !ping"}) assertNull(ChatReplies.question(other, "All"), other);
+    }
+
+    @Test
+    void invitesOnlyNames() {
+        assertEquals("p invite Sam", invite("Party > [MVP+] Alex: !invite Sam please"));
+        assertEquals("p invite Alex", invite("Guild > Alex: !inv"));
+        assertEquals("p invite Alex", invite("From [VIP] Alex: !inv"));
+        assertNull(invite("Party > Alex: !inv"));
+        assertNull(invite("Party > Alex: !invite /kick"));
+    }
+
+    private static String invite(String line) {
+        return ChatReplies.invite(ChatReplies.question(line, "All"));
+    }
+
+    @Test
+    void tellsWhoNeedsDowntimeAndWhy() {
+        assertEquals("Alex needs downtime: brb, food: für 5 min", ChatReplies.downtime("§9Party §8> §b[MVP§c+§b] Alex§f: !dt brb, food: für 5 min"));
+        assertEquals("Alex needs downtime: selling", ChatReplies.downtime("Party > [DRAGON] Alex ✦: !DOWNTIME selling"));
+        assertEquals("Alex needs downtime", ChatReplies.downtime("Guild > Alex: !dt"));
+        assertEquals("Alex needs downtime: " + "a".repeat(60) + "...", ChatReplies.downtime("Party > Alex: !dt " + "a".repeat(90)));
+        for (String other : new String[] {"Alex: !dt", "Party > Alex: !dtx", "Party > Alex: no !dt", "Party > Alex: !ping"}) assertEquals("", ChatReplies.downtime(other), other);
     }
 
     @Test

@@ -14,6 +14,9 @@ final class SightingsTest {
         assertEquals("Umber Corpse", Sightings.corpse("right-click to search\n☠ Umber Corpse"));
         assertTrue(Sightings.isCore("§d§lWORMHOLE CORE"));
         assertFalse(Sightings.isCore("Wormhole"));
+        assertEquals("Star 3/7", Sightings.star("§d✦ Fallen Star §73/7\n§7Mine it with your §dOrion pick".replaceAll("§.", "")));
+        assertEquals("", Sightings.star("Alex's ✦ Fallen Star 3/7"));
+        assertEquals("", Sightings.star("✦ Fallen Star"));
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));
