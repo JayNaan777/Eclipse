@@ -226,6 +226,11 @@ final class Recipes implements TextList {
         return cost(item, all, price, new HashSet<>());
     }
 
+    /** The same when you have some of the parts already. */
+    double cost(String item, Set<String> have) {
+        return cost(item, all, (part, count) -> have.contains(part) ? 0 : price.applyAsDouble(part, count), new HashSet<>());
+    }
+
     Set<String> items() {
         return all.keySet();
     }

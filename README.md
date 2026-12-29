@@ -182,6 +182,8 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **What you paid** remembers what you buy from now on. The item's description then says what you paid last, when, and how much more or less it is worth now, and **Your purchases** in its settings lists everything day by day. **Your sales** then adds what you won or lost with each sale.
 
+**Missing accessories** lists those you do not have yet, the cheapest first, and whether to craft or to buy each one. Of accessories that are made out of each other it shows only the next one. DragSim's site tells what you have, so something new can take a while to count.
+
 **Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **Undercut items** makes them red in Manage Auctions while someone asks less; items with upgrades and pets are left out, because one can be better than the other. **Your sales** keeps what you sold, with a total for each day. **What you own** adds up your inventory, storages and sacks, the most valuable first.
 
 `/eclipse graph null ovoid` draws the price of an item over the last days. The market key can do that too: set what it opens to Price graph.

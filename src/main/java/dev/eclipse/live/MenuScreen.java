@@ -506,6 +506,7 @@ final class MenuScreen extends Screen {
             new Module(Group.STORAGE, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
             new Module(Group.STORAGE, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
+            new Module(Group.INVENTORY, "Missing accessories", "The cheapest first, to craft or to buy", () -> new PhraseScreen("Missing accessories", "Loading. Stays empty when DragSim's site does not answer or hides your items", new Finds(new Accessories()::lines, "Open"))),
             new Module(Group.INVENTORY, "Trade total", "What each of you gives in a trade", "trade_total", true),
             new Module(Group.STORAGE, "Storage total", "What an open storage is worth", "storage_total", true),
             new Module(Group.STORAGE, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
