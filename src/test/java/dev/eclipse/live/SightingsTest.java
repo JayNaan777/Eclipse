@@ -9,8 +9,10 @@ import org.junit.jupiter.api.Test;
 final class SightingsTest {
     @Test
     void knowsWhenYouLeaveTheWormhole() {
-        assertTrue(Sightings.isLeaving("SATCHEL EMPTIED! You banked 3 items worth: 5M"));
-        assertFalse(Sightings.isLeaving("[VIP] Alex: SATCHEL EMPTIED!"));
+        Sightings sightings = new Sightings(null, null);
+        for (String area : new String[] {"The End", "The End", "Wormhole Cave", "", "", "", "Wormhole Cave", "The End"}) assertFalse(sightings.left(area), area);
+        assertTrue(sightings.left("The End"));
+        assertFalse(sightings.left("The End"));
     }
 
     @Test

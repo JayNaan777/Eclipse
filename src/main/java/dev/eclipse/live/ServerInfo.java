@@ -15,7 +15,7 @@ import net.minecraft.world.scores.PlayerTeam;
 /** What the server tells us in the sidebar, the tab list and chat. */
 final class ServerInfo {
     // shortcut: matches the usual SkyBlock wording, adjust if DragSim words it differently
-    private static final Pattern AREA = Pattern.compile("(?:[⏣ф]\\s*|[^\\p{L}]*(?=(?i:the end|the catacombs|catacombs|crypts|void sepulture|dragon['’]?s den|village|hub|spawn)(?:\\s|$)))(.+)");
+    private static final Pattern AREA = Pattern.compile("(?:[⏣ф]\\s*|[^\\p{L}]*(?=(?i:the end|the catacombs|catacombs|crypts|void sepulture|dragon['’]?s den|village|hub|spawn|wormhole cave)(?:\\s|$)))(.+)");
     private static final Pattern AREA_LISTED = Pattern.compile("(?i)\\W*area: (.+)");
     private static final Pattern PURSE = Pattern.compile("(?i)[^\\w]*(?:purse|piggy|coins)\\s*[:»]?\\s*([\\d,.]*\\d(?:[kmb]\\b)?)");
     private static final Pattern PROTECTOR = Pattern.compile("(?i)\\W*(?:end ?stone )?protector: (.+)");
