@@ -39,7 +39,7 @@ Right-click a chat message to copy it.
 
 **Short commands** lets `/w` stand for `/warp`. **Public chat guard** holds a public message back until you send it a second time.
 
-**Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords` only in your party. It is off until you switch it on, and sends at most one message every 2.5 seconds.
+**Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords` and `!location` (or `!loc`) only in your party. `!invite Alex` (or `!inv Alex`) invites Alex to your party, and without a name in guild or private messages whoever wrote it. It is off until you switch it on, and sends at most one message every 2.5 seconds.
 
 Rare drops show a banner and play a sound. Another sound plays when someone says your name in chat.
 
@@ -47,7 +47,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Prices:** Eclipse shows what an item is worth. Your own prices, such as `summoning eye > 1.2m`, come first, then what DragSim's market says: the best buy order in the bazaar, or the lowest price in the auction house. For everything else it is the lowest price of the last day you saw yourself. The Loot tile adds up what you pick up, and the Worth tile what you carry.
 
-**Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone.
+**Corpse waypoints**, **Protector waypoint** and **Wormhole Core** mark a corpse you have seen until it is searched, the Protector while it is up, and the core until it is gone. **Orion stars** marks your next fallen star, with a line to it if you switch on the lines of Waypoints.
 
 **Crafting cost:** Eclipse knows over 500 recipes of `/recipe` and `/forge`. A recipe you open in `/recipe` counts more than the built-in one. The item says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost, before the market's fees. **Goal** next to a recipe puts it on the Goals tile. **From what you own** lists what you can craft right now without buying anything, and what that earns over selling the parts.
 
@@ -93,6 +93,8 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Forge timers:** opening the forge sets a timer for everything in it.
 
+**Downtime alert:** when someone writes `!dt` or `!downtime` in your party, guild or a private message, everyone there with Eclipse sees a banner with their name, and the reason if there is one, such as `!dt selling`. It works without Chat commands.
+
 **Trade alert** shows a banner when someone wants to trade with you. **Broadcasts** does it for giveaways and other news, once you switch it on.
 
 **Hide server chatter** keeps who joins, leaves or dies, the advent calendar, quest lines, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Golden Dragon math** shows the answer to its question.
@@ -137,7 +139,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Ground loot** puts a box, the name and the worth on valuable items that lie around. Items without a known price count when they are epic or better.
 
-**Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Crypt Caches, Zealots and mining bring you, minus quest fees, eyes, goop and what the caches would have sold for. It shows the session or all time, at bazaar, auction or NPC prices. NPC prices come from DragSim's own list, also for pets, and from the items you had or saw in a menu. What has none counts at its market price. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. Click a drop to leave it out of the profit, for what you keep. **Past sessions** keeps the last 200, each ends when you reset it or close the game. **What pays most** compares everything you did by coins per hour. Loot that goes into a sack without a message is counted when you open the sack before and after. Point at a rare drop to see how many you should have had by now, once you opened its drop page in `/bestiary` or `/slayer`. **Kills per drop** says in chat how many kills a rare drop took.
+**Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Crypt Caches, the stars of Orion, Zealots and mining bring you, minus quest fees, eyes, goop and what the caches would have sold for. It shows the session or all time, at bazaar, auction or NPC prices. NPC prices come from DragSim's own list, also for pets, and from the items you had or saw in a menu. What has none counts at its market price. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. Click a drop to leave it out of the profit, for what you keep. **Past sessions** keeps the last 200, each ends when you reset it or close the game. **What pays most** compares everything you did by coins per hour. Loot that goes into a sack without a message is counted when you open the sack before and after. Point at a rare drop to see how many you should have had by now, once you opened its drop page in `/bestiary` or `/slayer`. **Kills per drop** says in chat how many kills a rare drop took.
 
 **Huff N' Puff** is a tile that starts with `/casino`: it keeps your purse from then, takes off the price on the spin button for each spin and adds what chat says you won. **Hidden commands** keeps commands of the server out of the suggestions. **Auto sprint** holds the sprint key for you.
 
@@ -204,7 +206,7 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 
 **Borderless window** fills the screen without a frame. The pause menu has buttons for the Eclipse menu and for quitting the game.
 
-**Screenshots** shows your pictures. Click one to open it. **Screenshot preview** shows a new one for a moment at the side.
+**Screenshots** shows your pictures. Click one to open it. Every new one is also copied to the clipboard, ready to paste, unless you switch that off in its settings. On Linux that needs `wl-copy` or `xclip`. **Screenshot preview** shows a new one for a moment at the side.
 
 **Quick join** puts your last server on the title screen and shows how many are online.
 

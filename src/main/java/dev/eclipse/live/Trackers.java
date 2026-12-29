@@ -27,7 +27,7 @@ import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
-/** What each boss, the Zealots and mining bring you after costs: for this session, and for all time. */
+/** What each boss, the Zealots, the stars of Orion and mining bring you after costs: for this session, and for all time. */
 final class Trackers {
     /** The bosses come before the Zealots, because a drop that both have is the boss's right after it died. */
     enum Kind {
@@ -54,6 +54,11 @@ final class Trackers {
             implosion scroll, necron's handle, habanero pepper"""),
         /** What was in one is always listed in chat. */
         CACHES("Caches", 0, List.of(), ""),
+        /** Between a star and what its monster drops is a fight. Nothing else drops these. */
+        ORION("Orion", 300_000, List.of(), """
+            stardust, dragon's tooth, starhound fang, bronze horn, earthborn sinew, talos ichor, nemean pelt, ariadne's thread, scorpius stinger, lernaean scale, chimeric flame, pythian laurel, storm core,
+            heart of draco, fallen star, aspis of the sown, sirius collar, colchian ember, gegenes bracer, talos' nail, nemean claw, daedalus blade, antares, immortal head, chimera i, ultimate wise i,
+            eye of typhon, hesperian apple"""),
         ZEALOTS("Zealots", 5_000, List.of(), """
             summoning eye, golden eye, divine golden eye, warden catalyst, rift pass, lustrous orb, null ovoid, enderman, warped stone, infinieye, goop, spicy wart, wolf, crypt cache"""),
         MINING("Mining", 0, List.of(), """
@@ -76,6 +81,11 @@ final class Trackers {
 
         boolean drops(String item) {
             return loot.contains(item) || this == DRAGONS && ARMOUR.matcher(item).matches();
+        }
+
+        /** What it counts: "kills" for 2 of most. */
+        String counted(int count) {
+            return (this == CACHES ? "cache" : this == ORION ? "star" : "kill") + (count == 1 ? "" : "s");
         }
 
         /** The slayer a boss belongs to, such as "Atoned Horror". */
@@ -184,6 +194,12 @@ final class Trackers {
     private static final Pattern GOOP = Pattern.compile("\\W*(?:\\[[^]]+] ?)?(\\w{1,16}) squeezes the goop into the altar.*");
     private static final Pattern DISTURBED = Pattern.compile("\\W*THE DISTURBED DROPPED\\b.*");
     private static final Pattern TOP_THREE = Pattern.compile("\\+([\\d,]{1,9}) Crypt Cache, ([\\d,]{1,9}) Rift Goo and ([\\d,]{1,9}) Gelatinous Membranes?\\b.*");
+    /** One of the three things a star can be: loot, a monster, or a bigger one. */
+    private static final Pattern STAR = Pattern.compile("✦ (?:The star held ([\\d,]{1,9}x .+?) and ([\\d,]{1,9}x Stardust)\\.|The star cracks open: .*|.+ erupts from the star!.*)");
+    private static final Pattern STAR_BONUS = Pattern.compile("✦ BONUS! .+ also dropped ([\\d,]{1,9}x .+?)\\.");
+    private static final Pattern HOARD = Pattern.compile("✦ Your share of the hoard: (.+?)\\.?");
+    /** Not "Sam found ...", which is somebody else's. */
+    private static final Pattern STAR_DROP = Pattern.compile("(?:STARFALL|OPHION) DROP! (?!.* found ).+");
     private static final Pattern CACHE = Pattern.compile("[✦☠]\\s*(?:Crypt Cache|Porier's Present)(?: \\(x\\d+\\))?");
     private static final String GOLDEN_LOOT = "Here is your loot from the last dragon:";
     private static final Pattern OBTAINED = Pattern.compile("(?:\\[[^]]+]\\s*)*(\\w{1,16})\\W* has obtained (.+?)!?");
@@ -366,7 +382,7 @@ final class Trackers {
         Stats stats = session.stats;
         double profit = stats.profit(price);
         String hourly = stats.hourly(profit);
-        return DAY.format(Instant.ofEpochMilli(session.ended).atZone(ZoneId.systemDefault())) + "  " + session.kind.label + " " + signed(profit) + (session.kind == Kind.MINING || stats.kills == 0 ? "" : ", " + "%,d".formatted(stats.kills) + (session.kind == Kind.CACHES ? " opened" : stats.kills == 1 ? " kill" : " kills")) + (hourly.isEmpty() ? "" : ", " + SkillXp.time(stats.active / 3_600_000.0) + ", " + hourly);
+        return DAY.format(Instant.ofEpochMilli(session.ended).atZone(ZoneId.systemDefault())) + "  " + session.kind.label + " " + signed(profit) + (session.kind == Kind.MINING || stats.kills == 0 ? "" : ", " + "%,d ".formatted(stats.kills) + (session.kind == Kind.CACHES ? "opened" : session.kind.counted(stats.kills))) + (hourly.isEmpty() ? "" : ", " + SkillXp.time(stats.active / 3_600_000.0) + ", " + hourly);
     }
 
     List<String> log() {
@@ -395,8 +411,17 @@ final class Trackers {
             if (!line.isEmpty()) reading = null;
         }
         Matcher found;
-        if (ChatAlerts.isLoot(line)) {
-            count(DropLog.item(line), null, Source.ANNOUNCED, now);
+        if (ChatAlerts.isLoot(line) || STAR_DROP.matcher(line).matches()) {
+            String item = DropLog.item(line);
+            count(item, STAR_DROP.matcher(line).matches() || Kind.ORION.drops(item(item)) ? Kind.ORION : null, Source.ANNOUNCED, now);
+        } else if ((found = STAR.matcher(line)).matches()) {
+            killed(Kind.ORION, 1, now);
+            for (int i = 1; i <= 2; i++) if (found.group(i) != null) count(found.group(i), Kind.ORION, Source.LISTED, now);
+        } else if ((found = STAR_BONUS.matcher(line)).matches()) {
+            count(found.group(1), Kind.ORION, Source.LISTED, now);
+        } else if ((found = HOARD.matcher(line)).matches()) {
+            // Not at the commas in a number.
+            for (String part : found.group(1).split(", (?:and )?| and (?=\\d)")) count(part, Kind.ORION, Source.LISTED, now);
         } else if ((found = BONUS.matcher(line)).matches()) {
             count(found.group(1), null, Source.ANNOUNCED, now);
         } else if ((found = SURE.matcher(line)).matches()) {
@@ -555,7 +580,7 @@ final class Trackers {
         touch(kind, now);
         if (drop.most() > before) {
             // Before it is counted, because that is when the next wait begins.
-            if (source == Source.ANNOUNCED && kind != Kind.MINING && kind != Kind.CACHES) waited(item, stats(kind, true));
+            if (source == Source.ANNOUNCED && kind != Kind.MINING && kind != Kind.CACHES) waited(kind, item, stats(kind, true));
             add(kind, item, drop.most() - before);
         }
         String rare = source == Source.INVENTORY ? rarities.remove(item) : null;
@@ -573,10 +598,10 @@ final class Trackers {
     }
 
     /** "Null Ovoid after 214 kills", for all time. */
-    private void waited(String item, Stats total) {
+    private void waited(Kind kind, String item, Stats total) {
         boolean first = !total.dropped.containsKey(item);
         int kills = first ? total.kills : total.since(item);
-        if (kills > 0) waited += (waited.isEmpty() ? "" : "\n") + Catalog.words(item) + (first ? ", your first, after " : " after ") + "%,d".formatted(kills) + (kills == 1 ? " kill" : " kills");
+        if (kills > 0) waited += (waited.isEmpty() ? "" : "\n") + Catalog.words(item) + (first ? ", your first, after " : " after ") + "%,d ".formatted(kills) + kind.counted(kills);
     }
 
     /** How long the rare drops just now took, once. Empty without one. */
@@ -655,7 +680,7 @@ final class Trackers {
         List<String> lines = new ArrayList<>();
         lines.add("§7" + kind.label + ", " + (total ? "all time" : "session"));
         lines.add((profit < 0 ? "§c" : "§a") + signed(profit) + (hourly.isEmpty() ? "" : " §7" + hourly));
-        if (kind != Kind.MINING) lines.add("%,d".formatted(stats.kills) + (kind == Kind.CACHES ? " opened" : stats.kills == 1 ? " kill" : " kills") + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
+        if (kind != Kind.MINING) lines.add("%,d ".formatted(stats.kills) + (kind == Kind.CACHES ? "opened" : kind.counted(stats.kills)) + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
         if (spent > 0) lines.add("Costs §c" + signed(-spent));
         stats.best(price).stream().filter(item -> !isLeftOut(item.getKey())).limit(drops).forEach(item -> {
             double each = price.applyAsDouble(item.getKey());

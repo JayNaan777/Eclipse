@@ -37,12 +37,12 @@ final class TrackerScreen extends Screen {
         Trackers.Kind[] kinds = Trackers.Kind.values();
         for (int i = 0; i < kinds.length; i++) {
             Trackers.Kind each = kinds[i];
-            button(each.label, left() + i % 5 * 81, 22 + i / 5 * 20, 77, asked -> {
+            button(each.label, left() + i % 6 * 68, 22 + i / 6 * 20, 61, asked -> {
                 kind = each;
                 first = 0;
             }).active = each != kind;
         }
-        button("Copy", left() + 4 * 81, 42, 77, asked -> minecraft.keyboardHandler.setClipboard(copied()));
+        button("Copy", left() + 5 * 68, 42, 61, asked -> minecraft.keyboardHandler.setClipboard(copied()));
         addRenderableWidget(Button.builder(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
         addRenderableWidget(Button.builder(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", Trackers.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {
             @Override
@@ -145,11 +145,11 @@ final class TrackerScreen extends Screen {
         g.fill(x, TOP, x + 401, TOP + 48, 0xB0101018);
         cell(g, 0, 0, "Profit", Trackers.signed(profit), colour);
         cell(g, 1, 0, "Per hour", stats.hourly(profit).isEmpty() ? "after a minute" : stats.hourly(profit), stats.hourly(profit).isEmpty() ? GREY : colour);
-        cell(g, 2, 0, kind == Trackers.Kind.MINING ? "Kinds of items" : kind == Trackers.Kind.CACHES ? "Opened" : "Kills", "%,d".formatted(kind == Trackers.Kind.MINING ? stats.drops.size() : stats.kills), -1);
+        cell(g, 2, 0, kind == Trackers.Kind.MINING ? "Kinds of items" : kind == Trackers.Kind.CACHES ? "Opened" : kind == Trackers.Kind.ORION ? "Stars" : "Kills", "%,d".formatted(kind == Trackers.Kind.MINING ? stats.drops.size() : stats.kills), -1);
         cell(g, 3, 0, "Time", SkillXp.time(stats.active / 3_600_000.0), -1);
         cell(g, 0, 1, "Loot", Trackers.signed(stats.earned(Trackers::price)), GREEN);
         cell(g, 1, 1, "Costs", spent == 0 ? "0" : Trackers.signed(-spent), spent == 0 ? GREY : RED);
-        cell(g, 2, 1, kind == Trackers.Kind.CACHES ? "Per cache" : "Per kill", stats.kills == 0 ? "-" : Trackers.signed(profit / stats.kills), stats.kills == 0 ? GREY : colour);
+        cell(g, 2, 1, "Per " + kind.counted(1), stats.kills == 0 ? "-" : Trackers.signed(profit / stats.kills), stats.kills == 0 ? GREY : colour);
         cell(g, 3, 1, "Paid", paid(stats), GREY);
         List<Map.Entry<String, Long>> drops = stats.best(Trackers::price);
         if (drops.isEmpty()) g.centeredText(font, "Nothing yet. What it drops shows up here", width / 2, TABLE + 12, GREY);
@@ -164,7 +164,7 @@ final class TrackerScreen extends Screen {
             g.fill(x, y, x + 401, y + ROW - 1, item.equals(pointed) ? 0xB0303040 : 0x80101018);
             g.item(Widget.CATALOG.stack(item), x + 2, y);
             int since = kind == Trackers.Kind.MINING ? -1 : stats.since(item);
-            String ago = since < 1 ? "" : "%,d".formatted(since) + (kind == Trackers.Kind.CACHES ? since == 1 ? " cache ago" : " caches ago" : since == 1 ? " kill ago" : " kills ago");
+            String ago = since < 1 ? "" : "%,d ".formatted(since) + kind.counted(since) + " ago";
             right(g, ago, x + 245, y + 5, GREY);
             g.text(font, font.plainSubstrByWidth("%,dx ".formatted(count) + Widget.CATALOG.title(item), 215 - font.width(ago)), x + 24, y + 5, out ? GREY : -1);
             right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);

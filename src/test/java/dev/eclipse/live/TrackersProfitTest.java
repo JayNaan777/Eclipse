@@ -151,6 +151,22 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void countsTheStarsOfOrionAndWhatTheyHeld() {
+        chat(0, "§d✦ §7The star held §63x §6Talos Ichor §7and §61,012x Stardust§7.", "✦ BONUS! Talos, the Bronze Sentinel also dropped 2x Talos Ichor.");
+        // The same ones land in the inventory.
+        trackers.pickedUp("Talos Ichor", 5, 500);
+        chat(20_000, "✦ The star cracks open: Asterion, the Starborn Minotaur!");
+        // The monster takes a while.
+        chat(140_000, "✦ Your share of the hoard: 1,000x Stardust, 1x Ariadne's Thread and 2x Storm Core.", "STARFALL DROP! Daedalus Blade (+120% ✯ Magic Find)");
+        chat(200_000, "✦ Python of Delphi erupts from the star!");
+        chat(600_000, "CRAZY RARE DROP! Antares (guaranteed)", "Sam: STARFALL DROP! Antares", "OPHION DROP! Sam found Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.");
+        assertEquals(3, trackers.stats(Kind.ORION, false).kills);
+        assertEquals(Map.of("talos ichor", 5L, "stardust", 2_012L, "ariadne's thread", 1L, "storm core", 2L, "daedalus blade", 1L, "antares", 1L), drops(Kind.ORION));
+        assertEquals("Daedalus Blade, your first, after 2 stars\nAntares, your first, after 3 stars", trackers.waited());
+        assertTrue(Trackers.line(new Trackers.Past(0, Kind.ORION, trackers.stats(Kind.ORION, false)), item -> 1).contains(", 3 stars,"));
+    }
+
+    @Test
     void whatRoseInASackIsLootUnlessYouPutItThere() {
         trackers.sack("Revenant Viscera", 100, 0);
         chat(10_000, "SLAYER BOSS SLAIN!", "41.2 → Revenant Viscera (✯ 349.3 | 1/1)");

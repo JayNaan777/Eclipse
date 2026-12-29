@@ -2,8 +2,11 @@ package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -11,16 +14,21 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.level.Level;
 
-/** Marks the corpses you have seen until they are searched, the Endstone Protector while it is up, and the Wormhole Core. */
+/** Marks the corpses you have seen until they are searched, the Endstone Protector while it is up, the Wormhole Core and your next star of Orion. */
 final class Sightings {
     private static final int EVERY = 10;
     private static final String PROTECTOR = "Endstone Protector";
     private static final String CORE = "Wormhole Core";
+    /** "✦ Fallen Star 3/7", and how to mine it on the next line. */
+    private static final Pattern STAR = Pattern.compile("✦ Fallen Star (\\d+/\\d+)");
 
     private final Waypoints waypoints;
     private final ChatAlerts alerts;
     /** Where the Wormhole Core was, or null. */
     private BlockPos core;
+    /** The mark of the next star and where it is, or null. */
+    private String star;
+    private BlockPos starAt;
     private Level level;
     private int ticks;
 
@@ -33,7 +41,13 @@ final class Sightings {
         if (ticks++ % EVERY != 0 || mc.level == null || mc.player == null) return;
         boolean corpses = Eclipse.CONFIG.on("corpses", true);
         boolean protector = Eclipse.CONFIG.on("protector_waypoint", true);
+        if (mc.level != level) {
+            core = null;
+            star = null;
+        }
+        level = mc.level;
         wormhole(mc);
+        star(mc);
         if (!corpses && !protector) return;
         List<Entity> named = new ArrayList<>();
         List<BlockPos> searched = new ArrayList<>();
@@ -61,8 +75,6 @@ final class Sightings {
 
     /** Marked once you have seen it, until you are back there and it is gone. */
     private void wormhole(Minecraft mc) {
-        if (mc.level != level) core = null;
-        level = mc.level;
         if (!Eclipse.CONFIG.on("wormhole_core", true)) return;
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (!isCore(NameTags.text(entity))) continue;
@@ -81,6 +93,27 @@ final class Sightings {
         if (core == null || !core.closerThan(mc.player.blockPosition(), 16)) return;
         core = null;
         waypoints.unmark(CORE);
+    }
+
+    /** The nearest one that has its text. It stays marked until you are there and it is gone, or the next one shows up. */
+    private void star(Minecraft mc) {
+        if (!Eclipse.CONFIG.on("orion_stars", true)) return;
+        List<Entity> stars = new ArrayList<>();
+        for (Entity entity : mc.level.entitiesForRendering()) if (!star(NameTags.text(entity)).isEmpty()) stars.add(entity);
+        Entity next = stars.stream().min(Comparator.comparingDouble(mc.player::distanceToSqr)).orElse(null);
+        if (next == null && (star == null || !starAt.closerThan(mc.player.blockPosition(), 16))) return;
+        if (star != null) waypoints.unmark(star);
+        star = next == null ? null : star(NameTags.text(next));
+        if (star == null) return;
+        // Its text floats above it.
+        starAt = next.blockPosition().below(2);
+        waypoints.markMoving(mc, star, starAt);
+    }
+
+    /** "Star 3/7", or an empty text for anything else. */
+    static String star(String text) {
+        Matcher found = STAR.matcher(text.strip());
+        return found.lookingAt() ? "Star " + found.group(1) : "";
     }
 
     static boolean isCore(String text) {
