@@ -44,7 +44,7 @@ final class ChatAlerts {
         this.replies = replies;
     }
 
-    void tick(Minecraft mc, LastDeath lastDeath, Sightings sightings) {
+    void tick(Minecraft mc, LastDeath lastDeath) {
         List<GuiMessage> history = ChatTabs.history(mc.gui.getChat());
         List<GuiMessage> fresh = fresh(history);
         for (GuiMessage message : fresh) {
@@ -55,7 +55,6 @@ final class ChatAlerts {
             lastDeath.chat(mc, plain);
             long now = System.nanoTime() / 1_000_000;
             Widget.SLAYER_TIMER.chat(plain, now);
-            sightings.chat(plain, now);
             questSwap.chat(plain, now);
             Widget.PAID.chat(plain, System.currentTimeMillis());
             Widget.BAZAAR.chat(mc, plain, this);

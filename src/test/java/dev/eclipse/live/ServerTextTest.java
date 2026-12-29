@@ -33,6 +33,11 @@ final class ServerTextTest {
         assertEquals("voidgloom seraph iv", info.sidebar());
         info.sidebar(List.of("Late Winter 3rd", " ⏣ Dragon's Nest", "Purse: 1,234,567.8 (+5)"));
         assertEquals("Dragon's Nest", info.area());
+        for (String cave : new String[] {" ⏣ Wormhole Cave", "◎ Wormhole Cave"}) {
+            info.sidebar(List.of(cave, "Name: Alex"));
+            assertEquals("Wormhole Cave", info.area());
+        }
+        info.sidebar(List.of(" ⏣ Dragon's Nest", "Purse: 1,234,567.8 (+5)"));
         assertEquals("1,234,567.8", info.purse());
     }
 

@@ -53,6 +53,9 @@ final class Sightings {
     private BlockPos wayFrom;
     private BlockPos wayTo;
     private long wormhole = System.nanoTime() / 1_000_000 - OPEN;
+    private boolean inside;
+    /** How many times in a row it was another area. */
+    private int outside;
     private long leftUntil = System.nanoTime() / 1_000_000;
     private Level level;
     private int ticks;
@@ -78,8 +81,10 @@ final class Sightings {
         opened(mc, tags);
         star(mc, tags);
         protector(mc, tags);
+        long now = System.nanoTime() / 1_000_000;
+        if (left(Widget.INFO.area())) leftUntil = now + LEAVING;
         // The texts of the cave can stay for a moment after you left.
-        if (System.nanoTime() / 1_000_000 < leftUntil) {
+        if (now < leftUntil) {
             leave();
             return;
         }
@@ -90,14 +95,15 @@ final class Sightings {
         corpses(mc, tags);
     }
 
-    /** Your satchel is emptied when you leave the Wormhole Cave, and nothing in there counts any more. */
-    void chat(String line, long now) {
-        if (isLeaving(line)) leftUntil = now + LEAVING;
-    }
-
-    /** Not when a player writes it. */
-    static boolean isLeaving(String line) {
-        return line.split(": ", 2)[0].contains("SATCHEL EMPTIED!");
+    /** True once, when the sidebar names another area than the Wormhole Cave you were in. */
+    boolean left(String area) {
+        boolean cave = area.toLowerCase(Locale.ROOT).contains("wormhole");
+        outside = cave ? 0 : outside + 1;
+        if (cave) inside = true;
+        // The sidebar can be without its area for a moment while it is written anew.
+        if (!inside || outside < (area.isEmpty() ? 6 : 2)) return false;
+        inside = false;
+        return true;
     }
 
     private void leave() {
