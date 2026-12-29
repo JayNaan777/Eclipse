@@ -15,11 +15,11 @@ final class RngTargets {
         }
     }
 
-    /** Each has a meter of its own. The unit is what fills it. */
-    record Activity(String name, String unit, List<Target> targets) {}
+    /** Each has a meter of its own. The unit is what fills it, and the id is what DragSim's site calls it. */
+    record Activity(String name, String unit, String id, List<Target> targets) {}
 
     static final List<Activity> ALL = parse("""
-        # Revenant Horror|boss
+        # Revenant Horror|boss|revenant
         revenant_viscera|Revenant Viscera|1|2,1,2,1,1
         undead_catalyst|Undead Catalyst|50|0,100,100,67,50
         revenant_catalyst|Revenant Catalyst|67|0,67,67,286,167
@@ -30,7 +30,7 @@ final class RngTargets {
         shard_of_the_shredded|Shard Of The Shredded|1667|0,0,0,3333,1667
         scythe_blade|Scythe Blade|3334|0,0,0,5000,3333
         warden_heart|Warden Heart|20000|0,0,0,0,20000
-        # Voidgloom Seraph|boss
+        # Voidgloom Seraph|boss|voidgloom
         summoning_eye|Summoning Eye|5|0,20,10,5,5
         null_atom|Null Atom|20|0,0,33,20,0
         void_talisman|Void Talisman|100|0,0,200,100,100
@@ -43,7 +43,7 @@ final class RngTargets {
         void_fang|Void Fang|1250|0,0,0,1250,875
         void_upgrade_stone|Void Upgrade Stone|2000|0,0,0,2000,2000
         judgement_core|Judgement Core|5000|0,0,0,5000,5000
-        # Riftborn Seraph|boss
+        # Riftborn Seraph|boss|voidgloom_5
         riftstring|Riftstring|584|0,0,0,0,583
         streak_anchor|Streak Anchor|700|0,0,0,0,700
         flesh_fang|Flesh Fang|875|0,0,0,0,875
@@ -55,7 +55,7 @@ final class RngTargets {
         seraph_quill|Seraph Quill|2917|0,0,0,0,2917
         art_of_war|The Art of War|4375|0,0,0,0,4375
         shadow_warp_scroll|Shadow Warp Scroll|29400|0,0,0,0,29400|!
-        # Endermauler|boss
+        # Endermauler|boss|voidbound_4
         mana_soulstone|Mana Soulstone|40
         enquickening|Enquickening|80
         voidstalker_carapace|Voidstalker Carapace|572
@@ -63,7 +63,7 @@ final class RngTargets {
         slimy_engraving|Slimy Engraving|50
         rift_apex|Rift Apex|200
         riftspirit|Riftspirit|100
-        # Nihil|boss
+        # Nihil|boss|voidbound_5
         mana_soulstone|Mana Soulstone|34
         enquickening|Enquickening|50
         rune_etched_blade|Rune-etched Blade|40
@@ -73,7 +73,7 @@ final class RngTargets {
         riftspirit|Riftspirit|67
         empyrean|Empyrean|50
         peak_of_the_void|Peak of the Void|160
-        # The Disturbed|kill
+        # The Disturbed|kill|the_disturbed
         rift_shard|Rift Shard|350
         primordial_ooze|Primordial Ooze|1167
         heart_of_the_disturbed|Heart of the Disturbed|1459
@@ -82,7 +82,7 @@ final class RngTargets {
         art_of_war|The Art of War|3500
         implosion_scroll|Implosion Scroll|13125||!
         necron_handle|Necron's Handle|17500||!
-        # Protector Dragon|kill
+        # Protector Dragon|kill|dragon_protector
         aspect_of_the_dragons|Aspect of the Dragons|15
         dragon_scale|Dragon Scale|34
         dragon_claw|Dragon Claw|34
@@ -95,7 +95,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Old Dragon|kill
+        # Old Dragon|kill|dragon_old
         aspect_of_the_dragons|Aspect of the Dragons|15
         dragon_scale|Dragon Scale|34
         dragon_claw|Dragon Claw|34
@@ -105,7 +105,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Unstable Dragon|kill
+        # Unstable Dragon|kill|dragon_unstable
         scroll_dragon_nest|Travel Scroll to Dragon's Nest|7
         aspect_of_the_dragons|Aspect of the Dragons|15
         dragon_scale|Dragon Scale|34
@@ -116,7 +116,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Young Dragon|kill
+        # Young Dragon|kill|dragon_young
         aspect_of_the_dragons|Aspect of the Dragons|15
         dragon_scale|Dragon Scale|34
         dragon_claw|Dragon Claw|34
@@ -127,7 +127,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Strong Dragon|kill
+        # Strong Dragon|kill|dragon_strong
         aspect_of_the_dragons|Aspect of the Dragons|15
         dragon_scale|Dragon Scale|34
         dragon_claw|Dragon Claw|34
@@ -139,7 +139,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Wise Dragon|kill
+        # Wise Dragon|kill|dragon_wise
         aspect_of_the_dragons|Aspect of the Dragons|15
         dragon_scale|Dragon Scale|34
         dragon_claw|Dragon Claw|34
@@ -153,7 +153,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Superior Dragon|kill
+        # Superior Dragon|kill|dragon_superior
         aspect_of_the_dragons|Aspect of the Dragons|15
         dragon_horn|Dragon Horn|20
         dragon_scale|Dragon Scale|34
@@ -164,13 +164,13 @@ final class RngTargets {
         golden_gun|Golden Gun|1000
         mythic_carrot|Mythic Carrot|2000
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Golden Dragon|kill
+        # Golden Dragon|kill|dragon_golden
         golden_hot_potato_book|Golden Hot Potato Book|30
         midas_jewel|Midas Jewel|50
         recombobulator_3000|Recombobulator 3000|50
         golden_droplet|Golden Droplet|75
         golden_egg|Golden Egg|3000
-        # Arcane Dragon|kill
+        # Arcane Dragon|kill|dragon_arcane
         aspect_of_the_dragons|Aspect of the Dragons|15
         ancestral_scale|Ancestral Scale|15
         hot_potato_book|Hot Potato Book|20
@@ -182,7 +182,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Chaotic Dragon|kill
+        # Chaotic Dragon|kill|dragon_chaotic
         aspect_of_the_dragons|Aspect of the Dragons|15
         ancestral_scale|Ancestral Scale|15
         hot_potato_book|Hot Potato Book|20
@@ -194,7 +194,7 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Berserk Dragon|kill
+        # Berserk Dragon|kill|dragon_berserk
         aspect_of_the_dragons|Aspect of the Dragons|15
         ancestral_scale|Ancestral Scale|15
         hot_potato_book|Hot Potato Book|20
@@ -206,40 +206,40 @@ final class RngTargets {
         mythic_carrot|Mythic Carrot|2000
         mysterious_handle|Mysterious Handle|3334
         ender_dragon_pet_legendary|Legendary Ender Dragon|5000
-        # Ender Node|node
+        # Ender Node|node|mine_node
         endermite_pet_common|Common Endermite|1500
         endermite_pet_uncommon|Uncommon Endermite|3000
         endermite_pet_rare|Rare Endermite|7500
         endermite_pet_epic|Epic Endermite|30000
         endermite_pet_legendary|Legendary Endermite|150000
-        # End Stone|block
+        # End Stone|block|mine_end_stone
         silverfish_pet_common|Common Silverfish|300000
         silverfish_pet_uncommon|Uncommon Silverfish|600000
         silverfish_pet_rare|Rare Silverfish|1500000
         silverfish_pet_epic|Epic Silverfish|6000000
         silverfish_pet_legendary|Legendary Silverfish|30000000
-        # Obsidian|block
+        # Obsidian|block|mine_obsidian
         obsidian_golem_pet_common|Common Obsidian Golem|20000
         obsidian_golem_pet_uncommon|Uncommon Obsidian Golem|40000
         obsidian_golem_pet_rare|Rare Obsidian Golem|100000
         obsidian_golem_pet_epic|Epic Obsidian Golem|400000
         obsidian_golem_pet_legendary|Legendary Obsidian Golem|2000001
-        # Amethyst Block|block
+        # Amethyst Block|block|mine_amethyst_block
         void_fragment|Void Fragment|100000
         scatha_pet_rare|Rare Scatha|600000
         scatha_pet_epic|Epic Scatha|1200000
         scatha_pet_legendary|Legendary Scatha|3600001
-        # Crying Obsidian|block
+        # Crying Obsidian|block|mine_crying_obsidian
         bal_pet_epic|Epic Bal|60000
         bal_pet_legendary|Legendary Bal|150000
-        # Wormhole Runs|core
+        # Wormhole Runs|core|wormhole_run
         flawless_amethyst|Flawless Amethyst|13
         wormhole_cell|Wormhole Cell|9
         void_fragment|Void Fragment|20||1.5
         gemstone_core|Gemstone Core|40
         void_core|Void Core|500
         soul_of_the_void|Soul of the Void|60|100
-        # Floor 1|S+ run
+        # Floor 1|S+ run|dungeon_f1
         awakened_sanctifier|Dawnbreaker|467|714|!
         dungeonbreaker_pickaxe|Dungeonbreaker|300|381|!
         oathguard_helmet|Oathguard Helmet|75|53|!
@@ -254,7 +254,7 @@ final class RngTargets {
         warrior_soul|Warrior Rune|150|95|!
         dungeon_sack|Dungeon Sack|300|429|!
         recall_totem|Recall Totem|225|214|!
-        # Floor 1 Class Items|S run
+        # Floor 1 Class Items|S run|dungeon_class_f1
         skeletal_warrior_totem|Skeletal Warrior Totem|20|0|!
         sanctuary_relic|Sanctuary Relic|20|0|!
         ravaging_dagger|Ravaging Dagger|20|0|!
@@ -271,7 +271,7 @@ final class RngTargets {
         text.lines().forEach(line -> {
             String[] parts = line.split("\\|");
             if (line.startsWith("# ")) {
-                all.add(new Activity(parts[0].substring(2), parts[1], new ArrayList<>()));
+                all.add(new Activity(parts[0].substring(2), parts[1], parts[2], new ArrayList<>()));
                 return;
             }
             int required = Integer.parseInt(parts[2]);

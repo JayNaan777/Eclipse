@@ -333,7 +333,7 @@ public final class LiveMod implements Live {
                 return null;
             }
             if (profile.toLowerCase(Locale.ROOT).startsWith("rng ")) {
-                Widget.METER.estimate(profile.substring(4)).forEach(line -> PriceCheck.say(mc, line));
+                Widget.METER.estimate(mc, profile.substring(4));
                 return null;
             }
             if (profile.equalsIgnoreCase("help")) {

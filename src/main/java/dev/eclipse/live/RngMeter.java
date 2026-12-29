@@ -1,5 +1,7 @@
 package dev.eclipse.live;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.eclipse.Eclipse;
 import dev.eclipse.live.RngTargets.Activity;
 import dev.eclipse.live.RngTargets.Target;
@@ -11,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.ToDoubleBiFunction;
@@ -32,8 +35,12 @@ final class RngMeter {
     /** Coins for one after the market's fee, where that is, and whether enough of them sell to trust it. */
     record Worth(double coins, String where, boolean sure) {}
 
-    /** Coins it brings you for each boss, more than without a meter, and how many bosses one takes with it. */
-    record Pick(Target target, Worth worth, double coins, double kills) {}
+    /** Coins it brings you for each boss, more than without a meter. How many bosses the next one takes with what is on the meter, and how many each one after it. */
+    record Pick(Target target, Worth worth, double coins, double next, double kills) {
+        double kills(double count) {
+            return next + (count - 1) * kills;
+        }
+    }
 
     private record Asked(List<Double> sold, long at) {}
 
@@ -58,6 +65,11 @@ final class RngMeter {
     /** After the list of everything was last looked at. */
     private static final long LOOKED = 5000;
     private static final int MOST = 3;
+    /** How long what is on your meters stays true enough. */
+    // shortcut: bosses since then are not counted, a few minutes of them do not matter. Read the "RNG METER" lines in chat if they do
+    private static final long FILLED = 180_000;
+    /** For someone who asks right now. */
+    private static final long JUST = 20_000;
     /** Above the hotbar, like Widget.FIND. */
     private static final Pattern LUCK_BAR = Pattern.compile("([\\d,.]+)\\s*♣?\\s*Pet Luck");
     /** A whole line. One of armor says "+10 Pet Luck" or "Pet Luck: +10", which is not all you have. */
@@ -67,6 +79,10 @@ final class RngMeter {
     /** What sold in the last month, by id, for what the latest sales do not show. */
     private final Map<String, Asked> history = new ConcurrentHashMap<>();
     private final Map<String, Target> told = new HashMap<>();
+    /** What is on each of your meters, by the site's id. */
+    private Map<String, Long> filled = Map.of();
+    private long filledAt = -FILLED;
+    private CompletableFuture<Void> loading;
     private Activity current;
     private int tier;
     private double magicFind;
@@ -93,12 +109,14 @@ final class RngMeter {
         text = "";
         if (current != null && (on || Widget.RNG.shown())) {
             Widget.CATALOG.want();
-            boolean waiting = ask(current.targets(), now);
+            boolean filling = fill(mc, now);
+            boolean waiting = ask(current.targets(), now) || filling;
             Pick best = best(ranked(current, tier));
-            if (best != null) text = best.target.name() + ", +" + Market.coins(best.coins) + " a " + current.unit();
+            if (best != null) text = best.target.name() + ", +" + Market.coins(best.coins) + " a " + current.unit() + full(best.target, current);
             // Not from half of the prices.
             if (on && !boss.isEmpty() && !waiting && !Widget.MARKET.bazaar().isEmpty()) tell(mc, boss, best);
         }
+        if (now - looked < LOOKED) fill(mc, now);
         if (now - looked < LOOKED) ask(RngTargets.ALL.stream().flatMap(activity -> activity.targets().stream()).toList(), now);
     }
 
@@ -125,11 +143,55 @@ final class RngMeter {
         return lines.map(Text::plain).map(LUCK_LINE::matcher).filter(Matcher::matches).mapToDouble(line -> Text.amount(line.group(1) != null ? line.group(1) : line.group(2))).findFirst().orElse(-1);
     }
 
+    /** Whether the first answer is still on its way. */
+    private boolean fill(Minecraft mc, long now) {
+        if (now - filledAt > FILLED) load(mc, now);
+        return loading != null && filled.isEmpty();
+    }
+
+    /** Asks DragSim's site what is on your meters, once at a time. */
+    private CompletableFuture<Void> load(Minecraft mc, long now) {
+        if (loading != null) return loading;
+        if (!Eclipse.CONFIG.on("market_prices", true) || !Market.isDragSim(mc)) return CompletableFuture.completedFuture(null);
+        filledAt = now;
+        CompletableFuture<Void> asked = Market.get("player/" + mc.getUser().getProfileId()).thenApply(RngMeter::filled).handleAsync((found, error) -> {
+            loading = null;
+            if (error == null) filled = found;
+            else Eclipse.LOG.warn("Could not read your RNG meters: {}", Market.why(error));
+            return null;
+        }, mc);
+        // Without a connection it can be over already.
+        loading = asked.isDone() ? null : asked;
+        return asked;
+    }
+
+    static Map<String, Long> filled(String json) {
+        Map<String, Long> all = new HashMap<>();
+        JsonObject meters = ProfilePage.object(ProfilePage.object(JsonParser.parseString(json).getAsJsonObject(), "profile"), "rng_meters");
+        for (String id : meters.keySet()) all.put(id, Math.round(Market.number(ProfilePage.object(meters, id), "kills")));
+        return all;
+    }
+
+    /** What is on the meter of an activity, or 0 when that is not known. */
+    private long filled(Activity activity) {
+        return filled.getOrDefault(activity.id(), 0L);
+    }
+
+    /** " Your meter is at 277 of 5,000." */
+    private String at(Target target, Activity activity) {
+        return filled.containsKey(activity.id()) ? " Your meter is at %,d of %,d.".formatted(Math.min(filled(activity), target.required()), target.required()) : "";
+    }
+
+    /** ", 5% full". */
+    private String full(Target target, Activity activity) {
+        return filled.containsKey(activity.id()) ? ", " + Math.min(100, 100 * filled(activity) / target.required()) + "% full" : "";
+    }
+
     private void tell(Minecraft mc, String boss, Pick best) {
         Target before = told.get(boss);
         if (best == null || before != null && !isBetter(best, ranked(current, tier).stream().filter(pick -> pick.target.equals(before)).findFirst().orElse(null))) return;
         told.put(boss, best.target);
-        PriceCheck.say(mc, "Best RNG meter for " + boss + ": " + best.target.name() + ". It is worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "), and the meter earns you about " + Market.coins(best.coins) + " a " + current.unit() + ". " + (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills * count(), current) + ". Set it with /rng." + (Eclipse.CONFIG.get(LUCK, "").isEmpty() ? " Open /stats once, so it knows your Pet Luck too." : ""));
+        PriceCheck.say(mc, "Best RNG meter for " + boss + ": " + best.target.name() + ". It is worth " + Market.coins(best.worth.coins) + " (" + best.worth.where + "), and the meter earns you about " + Market.coins(best.coins) + " a " + current.unit() + ". " + (count() == 1 ? "One takes" : "%,d take".formatted(count())) + " about " + takes(best.kills(count()), current) + "." + at(best.target, current) + " Set it with /rng." + (Eclipse.CONFIG.get(LUCK, "").isEmpty() ? " Open /stats once, so it knows your Pet Luck too." : ""));
     }
 
     static boolean isBetter(Pick best, Pick before) {
@@ -208,15 +270,17 @@ final class RngMeter {
         return odds == 0 ? 0 : Math.min(1, find / odds);
     }
 
-    /** How many bosses one takes when it is picked and the meter starts empty. The chance is a tenth higher then, a quarter when the meter is nearly full, and a full meter gives it for sure. One that drops by itself starts it over. */
-    static double wait(Target target, double chance) {
+    /** How many bosses one takes when it is picked, with this many on the meter. The chance is a tenth higher then, a quarter when the meter is nearly full, and a full meter gives it for sure. One that drops by itself starts it over. */
+    static double wait(Target target, double chance, long filled) {
+        if (filled >= target.required()) return 1;
+        double left = target.required() - filled;
         // In at most 500 steps, because some take millions.
-        int steps = Math.min(target.required(), 500);
-        double each = (double) target.required() / steps;
+        int steps = (int) Math.min(left, 500);
+        double each = left / steps;
         double waited = 0;
         double without = 1;
         for (int i = 0; i < steps; i++) {
-            double miss = 1 - Math.min(1, chance * (target.capped() ? 1 : 1.1 + 0.15 * i / steps));
+            double miss = 1 - Math.min(1, chance * (target.capped() ? 1 : 1.1 + 0.15 * (filled + i * each) / target.required()));
             double after = Math.pow(miss, each);
             waited += without * (miss == 1 ? each : (1 - after) / (1 - miss));
             without *= after;
@@ -286,6 +350,11 @@ final class RngMeter {
     }
 
     /** What to say to someone who asks how long that takes. */
+    void estimate(Minecraft mc, String asked) {
+        long now = System.nanoTime() / 1_000_000;
+        (now - filledAt < JUST ? CompletableFuture.completedFuture(null) : load(mc, now)).thenRun(() -> estimate(asked).forEach(line -> PriceCheck.say(mc, line)));
+    }
+
     List<String> estimate(String asked) {
         Asking wanted = Asking.of(asked);
         if (wanted.name.isEmpty()) return List.of("Type how many and what, such as /eclipse rng 5 judgement core. Your own pace goes at the end, such as at 60/h.");
@@ -296,24 +365,24 @@ final class RngMeter {
             double chance = chance(target, tier(activity), find(activity, target));
             if (chance == 0 && !target.capped() || lines.size() == MOST) return;
             double hourly = wanted.pace > 0 ? wanted.pace : hourly(activity);
-            lines.add("%,d ".formatted(Math.round(wanted.count)) + target.name() + " from " + activity.name() + ": about " + takes(wanted.count * wait(target, chance), activity.unit(), hourly) + " with the RNG meter on it" + (chance == 0 ? "" : ", " + takes(wanted.count / chance, activity.unit(), hourly) + " without")
-                + (hourly > 0 ? "." : ". Add your pace for a time, such as at 60/h."));
+            lines.add("%,d ".formatted(Math.round(wanted.count)) + target.name() + " from " + activity.name() + ": about " + takes(wait(target, chance, filled(activity)) + (wanted.count - 1) * wait(target, chance, 0), activity.unit(), hourly) + " with the RNG meter on it" + (chance == 0 ? "" : ", " + takes(wanted.count / chance, activity.unit(), hourly) + " without")
+                + (hourly > 0 ? "." + at(target, activity) : "." + at(target, activity) + " Add your pace for a time, such as at 60/h."));
         }));
         return lines.isEmpty() ? List.of("That tier never drops " + named.name() + ".") : lines;
     }
 
     private List<Pick> ranked(Activity activity, int tier) {
-        return ranked(activity, tier, this::find, this::worth);
+        return ranked(activity, tier, filled(activity), this::find, this::worth);
     }
 
     /** The best first. */
-    static List<Pick> ranked(Activity activity, int tier, ToDoubleBiFunction<Activity, Target> find, Function<Target, Worth> worth) {
+    static List<Pick> ranked(Activity activity, int tier, long filled, ToDoubleBiFunction<Activity, Target> find, Function<Target, Worth> worth) {
         return activity.targets().stream().map(target -> {
             Worth each = worth.apply(target);
             double chance = chance(target, tier, find.applyAsDouble(activity, target));
             if (each == null || chance == 0 && !target.capped()) return null;
-            double wait = wait(target, chance);
-            return new Pick(target, each, each.coins * target.amount() * (1 / wait - chance), wait);
+            double wait = wait(target, chance, 0);
+            return new Pick(target, each, each.coins * target.amount() * (1 / wait - chance), wait(target, chance, filled), wait);
         }).filter(Objects::nonNull).filter(pick -> pick.coins > 0).sorted(Comparator.comparingDouble(pick -> -pick.coins)).toList();
     }
 
@@ -354,14 +423,15 @@ final class RngMeter {
             @Override
             public List<String> phrases() {
                 looked = System.nanoTime() / 1_000_000;
-                return ranked(activity, tier(activity)).stream().map(pick -> line(pick, soon(pick, activity))).toList();
+                Stream<String> picks = ranked(activity, tier(activity)).stream().map(pick -> line(pick, soon(pick, activity)));
+                return (filled.containsKey(activity.id()) ? Stream.concat(Stream.of("§6On your meter: §f%,d".formatted(filled(activity))), picks) : picks).toList();
             }
         });
     }
 
     /** The time when that is known, because both do not fit in a line. */
     private static String soon(Pick pick, Activity activity) {
-        String takes = takes(pick.kills * count(), activity);
+        String takes = takes(pick.kills(count()), activity);
         return takes.substring(takes.lastIndexOf(", ") + 1).strip();
     }
 
