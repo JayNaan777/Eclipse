@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -78,6 +80,7 @@ public final class LiveMod implements Live {
     private final PauseButtons pauseButtons = new PauseButtons();
     private final Borderless borderless = new Borderless();
     private int ticks;
+    private Event<?> dressed;
     /** Kept for its list of modules. */
     private MenuScreen overview;
     private final QuickJoin quickJoin = new QuickJoin();
@@ -130,7 +133,6 @@ public final class LiveMod implements Live {
     @Override
     public void tick() {
         guard("Keep chat", () -> keepChat.tick(mc));
-        guard("Chat tabs", () -> chatTabs.tick(mc));
         guard("Glass inventory", () -> glass.tick(mc));
         guard("Last death", () -> lastDeath.tick(mc));
         guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
@@ -146,9 +148,7 @@ public final class LiveMod implements Live {
         guard("Prices", () -> Widget.PRICES.tick(mc));
         guard("Recipes", () -> Widget.RECIPES.tick(mc));
         guard("Bazaar", () -> Widget.BAZAAR.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
-        guard("Best price", () -> Widget.BAZAAR.sign(mc));
         guard("Sacks", () -> Widget.SACKS.tick(mc));
-        guard("Storage preview", () -> storagePreview.tick(mc));
         guard("Forge timers", () -> forgeTimers.tick(mc));
         for (Widget widget : Widget.values()) guard(widget.label, () -> widget.tick(mc));
         guard("Waypoints", () -> waypoints.tick(mc));
@@ -159,25 +159,20 @@ public final class LiveMod implements Live {
         guard("Storage search", () -> storage.tick(mc));
         guard("Goals", () -> Widget.GOAL_LIST.tick(mc, storage, chatAlerts));
         guard("Tooltip scroll", () -> tooltipScroll.tick(mc));
-        guard("Slot search", () -> slotSearch.tick(mc));
         guard("Route", () -> routes.tick(mc));
-        // First, because Esc in a game must not end the AFK.
-        guard("AFK games", () -> arcade.tick(mc));
+        // Before the AFK, because Esc in a game must not end it.
+        dress();
         guard("Auto AFK", () -> autoAfk.tick(mc));
         guard("Scythe Beam", () -> scytheBeam.tick(mc));
         guard("Auto sprint", () -> autoSprint.tick(mc));
-        guard("Inventory buttons", () -> inventoryButtons.tick(mc));
         guard("Drop sources", () -> Widget.DROPS.tick(mc));
         guard("Zoom", () -> zoom.tick(mc));
-        guard("Chat times", () -> chatTimes.tick(mc));
         guard("Fishing alert", () -> fishingAlert.tick(mc));
-        guard("Slot colours", () -> highlight.tick(mc));
         guard("Freelook", () -> freelook.tick(mc));
         guard("Slot lock", slotLock::tick);
         guard("Slot binds", () -> slotBinds.tick(mc));
         guard("Supplies", () -> supplies.tick(mc));
         guard("Camera", view::skipFront);
-        guard("Quick forge", () -> quickForge.tick(mc, System.nanoTime() / 1_000_000));
         guard("Quest swap", () -> chatAlerts.questSwap.tick(mc, System.nanoTime() / 1_000_000));
         guard("Copy chat", () -> copyChat.tick(mc));
         guard("Auto reconnect", () -> reconnect.tick(mc, autoAfk.on()));
@@ -192,10 +187,7 @@ public final class LiveMod implements Live {
         guard("Rift time", () -> Widget.RIFT_TIME.tick(mc, chatAlerts));
         guard("Slayer alert", () -> slayerSwap.tick(mc));
         guard("Market key", () -> marketKey.tick(mc));
-        guard("Item list", () -> {
-            Widget.CATALOG.tick(mc, System.nanoTime() / 1_000_000);
-            itemPanel.tick(mc);
-        });
+        guard("Item list", () -> Widget.CATALOG.tick(mc, System.nanoTime() / 1_000_000));
         guard("Corpses and Protector", () -> sightings.tick(mc));
         guard("Hide item name", view::hideItemName);
         guard("Mob boxes", () -> mobBoxes.tick(mc));
@@ -205,13 +197,9 @@ public final class LiveMod implements Live {
         guard("Faded souls", () -> souls.tick(mc));
         guard("Drop pop-up", () -> chatAlerts.popup.tick(mc, System.nanoTime() / 1_000_000));
         guard("Drop scenes", () -> chatAlerts.scenes.tick(mc));
-        guard("Recent searches", () -> recentSearches.tick(mc, System.nanoTime() / 1_000_000));
         guard("Marked mobs", () -> markedMobs.tick(mc));
-        guard("Sell price", () -> sellPrice.tick(mc, System.nanoTime() / 1_000_000));
-        guard("Auction total", () -> auctionTotal.tick(mc, storage));
         guard("Networth by day", () -> networthDays.tick(mc, System.nanoTime() / 1_000_000));
         guard("Sign Enter", () -> signKeys.tick(mc));
-        guard("Pause menu buttons", () -> pauseButtons.tick(mc, this::openMenu));
         guard("Borderless window", () -> borderless.tick(mc));
         guard("Quick join", () -> quickJoin.tick(mc));
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
@@ -224,8 +212,29 @@ public final class LiveMod implements Live {
         guard("Ground loot", () -> groundLoot.tick(mc));
     }
 
+    /** What Eclipse adds to a menu. In every tick, and before the first picture of a new one, or it would be missing there for a moment. */
+    private void dress() {
+        dressed = mc.screen == null ? null : ScreenEvents.afterExtract(mc.screen);
+        guard("Chat tabs", () -> chatTabs.tick(mc));
+        guard("Best price", () -> Widget.BAZAAR.sign(mc));
+        guard("Storage preview", () -> storagePreview.tick(mc));
+        guard("Slot search", () -> slotSearch.tick(mc));
+        guard("AFK games", () -> arcade.tick(mc));
+        guard("Inventory buttons", () -> inventoryButtons.tick(mc));
+        guard("Chat times", () -> chatTimes.tick(mc));
+        guard("Slot colours", () -> highlight.tick(mc));
+        guard("Quick forge", () -> quickForge.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Recent searches", () -> recentSearches.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Sell price", () -> sellPrice.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Auction total", () -> auctionTotal.tick(mc, storage));
+        guard("Pause menu buttons", () -> pauseButtons.tick(mc, this::openMenu));
+        guard("Item list", () -> itemPanel.tick(mc));
+    }
+
     @Override
     public void render(GuiGraphicsExtractor g) {
+        // Every new screen, and every resize, comes with a fresh event.
+        if (mc.screen != null && ScreenEvents.afterExtract(mc.screen) != dressed) dress();
         guard("CPS", () -> Widget.lookAtMouse(mc));
         if (mc.options.hideGui || mc.screen instanceof HudScreen) return;
         guard("Warnings", () -> warnings.draw(g));
