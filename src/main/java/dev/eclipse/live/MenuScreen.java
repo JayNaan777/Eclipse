@@ -233,6 +233,8 @@ final class MenuScreen extends Screen {
                 new Option("Texture", Widget.ARMOR.key + ".texture", "", "On", List.of("On", "Off")),
                 new Option("Direction", Widget.ARMOR.key + ".direction", "", "Vertical", List.of("Vertical", "Horizontal"))),
             tile(Group.CHARACTER_TILES, Widget.MAGIC_FIND, "From the text above the hotbar"),
+            tile(Group.CHARACTER_TILES, Widget.HEALTH, "A bar, from the text above the hotbar"),
+            tile(Group.CHARACTER_TILES, Widget.MANA, "A bar, from the text above the hotbar"),
             tile(Group.GAME_TILES, Widget.CPS, "Your clicks per second"),
             tile(Group.GAME_TILES, Widget.KEYS, "Keys and buttons you hold"),
             tile(Group.CHARACTER_TILES, Widget.SKILL, "Progress, XP per hour, time to level"),
@@ -677,7 +679,7 @@ final class MenuScreen extends Screen {
     private static Module tile(Group group, Widget widget, String about, Option... more) {
         List<Option> options = new ArrayList<>(List.of(more));
         options.add(new Option("Only in some areas", () -> new PhraseScreen(widget.label + " only in", "Part of an area's name, such as Crypts" + (Widget.INFO.area().isEmpty() ? "" : ". You are in " + Widget.INFO.area()), new PhraseList(widget.areas))));
-        options.addFirst(new Option("Colour", widget.key + ".colour", "", "Amber", Shade.NAMES));
+        options.addFirst(new Option("Colour", widget.key + ".colour", "", widget.colour(), Shade.NAMES));
         options.addFirst(new Option("Size", widget.key + ".size", "%", "100", new Range(50, 200, 5)));
         return new Module(group, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
     }

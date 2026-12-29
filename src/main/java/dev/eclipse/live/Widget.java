@@ -74,6 +74,8 @@ enum Widget {
     TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
     KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
     SAVING("Saving up", 0, 0, false, Widget::saving),
+    HEALTH("Health", 0.3f, 0.66f, false, mc -> Widget.vitals(mc, true)),
+    MANA("Mana", 0.7f, 0.66f, false, mc -> Widget.vitals(mc, false)),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
     ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
 
@@ -81,7 +83,7 @@ enum Widget {
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     private static final int HEIGHT = 15;
     private static final int LINE = 10;
     private static final int CHAT_LINES = 5;
@@ -95,6 +97,9 @@ enum Widget {
     private static final long FIND_LASTS = 8000;
     private static String find = "";
     private static long foundAt;
+    private static final Vitals LIFE = new Vitals(Vitals.HEALTH);
+    private static final Vitals MAGIC = new Vitals(Vitals.MANA);
+    private static final int BAR = 110;
     private static final int MARGIN = 4;
     private static final int SLOT = 18;
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -203,13 +208,18 @@ enum Widget {
         if (!shown()) return;
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
-        shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", ""));
+        shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
         lines = this == SECOND_CHAT || this == THIRD_CHAT || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = Math.clamp(Settings.number(key + ".size", 100) / 100, 0.5f, 2f);
         wide = fullWidth(mc);
         width = Math.round(wide * scale);
         height = Math.round(fullHeight() * scale);
+    }
+
+    /** What it has until you pick another one. */
+    String colour() {
+        return this == HEALTH ? "Red" : this == MANA ? "Blue" : "Amber";
     }
 
     /** Before scaling. */
@@ -223,6 +233,7 @@ enum Widget {
     private int fullWidth(Minecraft mc) {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (this == KEYS) return HudKeys.WIDTH;
+        if (this == HEALTH || this == MANA) return BAR;
         if (this == ARMOR && !worn.isEmpty()) {
             var pieces = IntStream.range(0, worn.size()).map(piece -> armorWidth(mc, piece));
             return (armor("texture") ? 9 : 11) + (sideways() ? pieces.sum() + (worn.size() - 1) * 4 : pieces.max().getAsInt());
@@ -274,6 +285,9 @@ enum Widget {
             drawInventory(g, mc);
         } else if (this == KEYS) {
             HudKeys.draw(g, mc, from);
+        } else if (this == HEALTH || this == MANA) {
+            g.fillGradient(4, 2, 4 + Math.round((width - 6) * (this == HEALTH ? LIFE : MAGIC).share()), height - 2, from, to);
+            g.centeredText(mc.font, value.isEmpty() ? label : value, width / 2 + 1, 4, 0xFFFFFFFF);
         } else if (this == ARMOR && !worn.isEmpty()) {
             drawArmor(g, mc);
         } else if (!lines.isEmpty()) {
@@ -587,6 +601,10 @@ enum Widget {
             foundAt = now;
         }
         return now - foundAt > FIND_LASTS ? "" : find;
+    }
+
+    private static String vitals(Minecraft mc, boolean health) {
+        return (health ? LIFE : MAGIC).update(SkillXp.actionBar(mc), System.nanoTime() / 1_000_000);
     }
 
     private static String skill(Minecraft mc) {
