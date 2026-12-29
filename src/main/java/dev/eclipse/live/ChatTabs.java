@@ -3,7 +3,9 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
@@ -77,6 +79,8 @@ final class ChatTabs {
     private final PhraseList spam;
     private Connection server;
     private Tab selected = Tab.ALL;
+    /** Tabs with a message that came while you had another one open. */
+    private final Set<Tab> unread = EnumSet.noneOf(Tab.class);
     private String search = "";
     private Tab applied;
     private String searched = "";
@@ -109,6 +113,7 @@ final class ChatTabs {
         if (!channel.isEmpty()) mc.player.connection.sendCommand(command(mc, channel));
         String failed = Widget.CHANNEL.failed();
         if (!failed.isEmpty()) mc.gui.setOverlayMessage(Component.literal("You do not write in the " + failed + " chat, the server did not switch").withColor(0xFF5555), false);
+        if (selected == Tab.ALL) unread.clear();
         applyFilter(mc);
         if (on && mc.screen instanceof ChatScreen screen) addButtons(mc, screen);
     }
@@ -159,7 +164,7 @@ final class ChatTabs {
             // shortcut: hidden messages still count towards the 100 Minecraft keeps, drop them if that cuts off useful chat
             filter = allowed.and(message -> {
                 String text = message.content().getString();
-                return !isAnswer(chat, message, text) && (tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message));
+                return !isAnswer(chat, message, text) && (tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message, text));
             });
         }
         try {
@@ -171,9 +176,10 @@ final class ChatTabs {
     }
 
     /** Minecraft forgets a message its filter rejects on arrival, so keep it for the other tabs and the log. */
-    private static boolean hide(ChatComponent chat, GuiMessage message) {
+    private boolean hide(ChatComponent chat, GuiMessage message, String text) {
         try {
             if (isKnown(chat, message)) return false;
+            if (!spam.in(text)) for (Tab tab : Tab.values()) if (tab != Tab.ALL && tab != selected && tab.shows(text)) unread.add(tab);
             LOG.invoke(chat, message);
             REMEMBER.invoke(chat, message);
         } catch (ReflectiveOperationException e) {
@@ -247,11 +253,13 @@ final class ChatTabs {
             g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? 0xD0303040 : 0xB0101018);
             if (active) g.fill(getX(), getBottom() - 1, getRight(), getBottom(), 0xFFFFC46B);
             g.text(mc.font, tab.label, getX() + 4, getY() + 2, active ? 0xFFFFFFFF : 0xFF9A9AAE);
+            if (unread.contains(tab)) g.fill(getRight() - 4, getY() + 1, getRight() - 1, getY() + 4, 0xFFFF5555);
         }
 
         @Override
         public void onClick(MouseButtonEvent event, boolean doubled) {
             selected = tab;
+            unread.remove(tab);
             if (!tab.channel.isEmpty()) Widget.CHANNEL.want(tab.channel);
             if (mc.screen instanceof ChatScreen screen) startReply(screen);
             mc.gui.getChat().resetChatScroll();
