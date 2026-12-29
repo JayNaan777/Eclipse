@@ -129,7 +129,7 @@ public final class LiveMod implements Live {
         guard("Keep chat", () -> keepChat.tick(mc));
         guard("Chat tabs", () -> chatTabs.tick(mc));
         guard("Last death", () -> lastDeath.tick(mc));
-        guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
+        guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath, sightings));
         guard("Chat commands", () -> replies.tick(mc));
         guard("Server info", () -> Widget.INFO.tick(mc));
         guard("Hidden commands", () -> CommandOwner.hide(mc));

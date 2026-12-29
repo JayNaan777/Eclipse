@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 final class Sightings {
     private static final int EVERY = 10;
     private static final int OPEN = 20_000;
+    private static final int LEAVING = 5000;
     private static final double AROUND = 4;
     private static final int COLOUR = 0xFF55FF;
     private static final String PROTECTOR = "Endstone Protector";
@@ -52,6 +53,7 @@ final class Sightings {
     private BlockPos wayFrom;
     private BlockPos wayTo;
     private long wormhole = System.nanoTime() / 1_000_000 - OPEN;
+    private long leftUntil = System.nanoTime() / 1_000_000;
     private Level level;
     private int ticks;
 
@@ -62,7 +64,11 @@ final class Sightings {
 
     void tick(Minecraft mc) {
         if (ticks++ % EVERY != 0 || mc.level == null || mc.player == null) return;
-        if (mc.level != level) forget(mc);
+        if (mc.level != level) {
+            leave();
+            if (star != null) waypoints.unmark(star);
+            star = null;
+        }
         level = mc.level;
         Map<Entity, String> tags = new LinkedHashMap<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
@@ -70,24 +76,38 @@ final class Sightings {
             if (!text.isEmpty()) tags.put(entity, text);
         }
         opened(mc, tags);
+        star(mc, tags);
+        protector(mc, tags);
+        // The texts of the cave can stay for a moment after you left.
+        if (System.nanoTime() / 1_000_000 < leftUntil) {
+            leave();
+            return;
+        }
         core = follow(mc, tags, "wormhole_core", CORE, Sightings::isCore, 2, core, "On", "Pling");
         portal = follow(mc, tags, "return_portal", PORTAL, text -> text.toLowerCase(Locale.ROOT).contains("return portal"), 3, portal, "Off", "Off");
         boolean marked = Eclipse.CONFIG.on("return_portal", true) && !Eclipse.CONFIG.get("return_portal.tendrils", "On").equals("Off");
         tendrils = marked ? tags.keySet().stream().filter(tag -> isTendril(tags.get(tag)) && (tendrils.contains(tag) || sees(mc, tag))).toList() : List.of();
-        star(mc, tags);
-        protector(mc, tags);
         corpses(mc, tags);
     }
 
-    private void forget(Minecraft mc) {
-        corpses.keySet().forEach(at -> waypoints.unmark(mc, at));
+    /** Your satchel is emptied when you leave the Wormhole Cave, and nothing in there counts any more. */
+    void chat(String line, long now) {
+        if (isLeaving(line)) leftUntil = now + LEAVING;
+    }
+
+    /** Not when a player writes it. */
+    static boolean isLeaving(String line) {
+        return line.split(": ", 2)[0].contains("SATCHEL EMPTIED!");
+    }
+
+    private void leave() {
+        // By name, because you can be in another world by now.
+        corpses.values().forEach(waypoints::unmark);
         corpses.clear();
         waypoints.unmark(CORE);
         waypoints.unmark(PORTAL);
-        if (star != null) waypoints.unmark(star);
         core = null;
         portal = null;
-        star = null;
         tendrils = List.of();
     }
 

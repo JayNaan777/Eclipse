@@ -8,6 +8,12 @@ import org.junit.jupiter.api.Test;
 
 final class SightingsTest {
     @Test
+    void knowsWhenYouLeaveTheWormhole() {
+        assertTrue(Sightings.isLeaving("SATCHEL EMPTIED! You banked 3 items worth: 5M"));
+        assertFalse(Sightings.isLeaving("[VIP] Alex: SATCHEL EMPTIED!"));
+    }
+
+    @Test
     void readsNameTags() {
         assertTrue(Sightings.isWaiting("§eRIGHT-CLICK to search"));
         assertFalse(Sightings.isWaiting("Umber Corpse (searched)"));
