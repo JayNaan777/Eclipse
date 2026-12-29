@@ -52,6 +52,11 @@ final class DropLog implements TextList {
         return drops.stream().map(DropLog::line).toList();
     }
 
+    /** The newest first. */
+    List<String> since(long time) {
+        return drops.stream().filter(drop -> drop.time >= time).map(DropLog::line).toList();
+    }
+
     private static String line(Drop drop) {
         double price = Widget.PRICES.of(Prices.name(drop.item));
         return WHEN.format(Instant.ofEpochMilli(drop.time).atZone(ZoneId.systemDefault())) + "  " + drop.item + (price < 0 ? "" : ", " + DamageNumbers.compact(Math.round(price)));

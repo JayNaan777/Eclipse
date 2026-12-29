@@ -371,6 +371,14 @@ final class Trackers {
         save();
     }
 
+    /** Everything counted since then, also what you reset in between. */
+    Map<Kind, List<Stats>> since(long time) {
+        Map<Kind, List<Stats>> all = new EnumMap<>(Kind.class);
+        saved.session.forEach((kind, stats) -> all.computeIfAbsent(kind, key -> new ArrayList<>()).add(stats));
+        saved.past.stream().filter(session -> session.ended >= time).forEach(session -> all.computeIfAbsent(session.kind, key -> new ArrayList<>()).add(session.stats));
+        return all;
+    }
+
     private static void end(List<Past> past, Kind kind, Stats stats, long now) {
         if (stats == null || stats.isEmpty()) return;
         past.addFirst(new Past(now, kind, stats));
