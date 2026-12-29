@@ -56,8 +56,18 @@ final class AuctionTotal {
             }
             return trade(give, get, unknown);
         }
-        if (!Eclipse.CONFIG.on("auction_total", true) || !Text.clean(screen.getTitle().getString()).startsWith("manage auctions")) return "";
+        if (!Eclipse.CONFIG.on("auction_total", true) || !isYours(screen)) return "";
         return text(items.stream().map(item -> item.get(DataComponents.LORE)).filter(Objects::nonNull).map(lore -> lore.lines().stream().map(line -> Text.plain(line.getString())).toList()).toList());
+    }
+
+    /** Whether it is the menu with your own auctions. */
+    static boolean isYours(AbstractContainerScreen<?> screen) {
+        return Text.clean(screen.getTitle().getString()).startsWith("manage auctions");
+    }
+
+    /** "status: active" for an auction that does not say. */
+    static String status(List<String> lore) {
+        return lore.stream().filter(line -> line.startsWith("Status:")).findFirst().orElse("Status: Active").toLowerCase();
     }
 
     private static double worth(ItemStack item) {
@@ -90,7 +100,7 @@ final class AuctionTotal {
         double listed = 0;
         for (List<String> lore : auctions) {
             double price = Prices.read(lore);
-            String status = lore.stream().filter(line -> line.startsWith("Status:")).findFirst().orElse("Status: Active").toLowerCase();
+            String status = status(lore);
             if (price < 0) continue;
             if (status.contains("sold")) sold += price;
             else if (status.contains("active")) listed += price;

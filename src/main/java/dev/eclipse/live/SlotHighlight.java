@@ -2,14 +2,18 @@ package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
 import java.lang.reflect.Field;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-/** Colours slots: by rarity, and after a storage search what you searched for. */
+/** Colours slots: by rarity, red in your auctions where someone undercut you, and after a storage search what you searched for. */
 final class SlotHighlight {
     private static final long LASTS = 120_000;
     // Reflection, because a mixin accessor could not be updated live.
@@ -30,6 +34,8 @@ final class SlotHighlight {
     private Event<?> attached;
     private String search = "";
     private long ends;
+    /** By number, because the server renews the items while you look at them. */
+    private Set<Integer> undercut = Set.of();
 
     void look(String text) {
         search = text.strip();
@@ -38,11 +44,17 @@ final class SlotHighlight {
 
     void tick(Minecraft mc) {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
+        undercut = Eclipse.CONFIG.on("undercut_slots", true) && AuctionTotal.isYours(screen) ? screen.getMenu().slots.stream().filter(slot -> !(slot.container instanceof Inventory) && isUndercut(slot.getItem())).map(slot -> slot.index).collect(Collectors.toSet()) : Set.of();
         // Every new screen, and every resize, comes with a fresh event.
         var event = ScreenEvents.afterBackground(screen);
         if (event == attached) return;
         attached = event;
         event.register((current, g, mouseX, mouseY, delta) -> LiveMod.guard("Slot colours", () -> draw(screen, g)));
+    }
+
+    private static boolean isUndercut(ItemStack stack) {
+        var lore = stack.get(DataComponents.LORE);
+        return lore != null && Widget.AUCTIONS.isUndercut(Prices.name(stack), lore.lines().stream().map(line -> Text.plain(line.getString())).toList());
     }
 
     /** A line under each hotbar item, because the HUD comes after the items and must not cover them. */
@@ -63,14 +75,14 @@ final class SlotHighlight {
     private void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
         boolean searching = !search.isEmpty() && System.nanoTime() / 1_000_000 <= ends;
         boolean rarity = Eclipse.CONFIG.on("rarity", true);
-        if (!searching && !rarity) return;
+        if (!searching && !rarity && undercut.isEmpty()) return;
         try {
             int left = LEFT.getInt(screen);
             int top = TOP.getInt(screen);
             for (var slot : screen.getMenu().slots) {
                 if (!slot.hasItem()) continue;
                 boolean found = searching && Text.hasWords(Text.uncoloured(slot.getItem().getHoverName().getString()), search);
-                int colour = found ? 0xFFFFC46B : rarity ? shade(slot.getItem(), 0x70) : 0;
+                int colour = found ? 0xFFFFC46B : undercut.contains(slot.index) ? 0xFFE03030 : rarity ? shade(slot.getItem(), 0x70) : 0;
                 if (colour != 0) g.fill(left + slot.x, top + slot.y, left + slot.x + 16, top + slot.y + 16, colour);
             }
         } catch (IllegalAccessException e) {

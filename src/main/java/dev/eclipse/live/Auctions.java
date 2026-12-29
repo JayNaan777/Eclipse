@@ -3,6 +3,7 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import dev.eclipse.live.Market.Auction;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -14,6 +15,9 @@ import net.minecraft.network.chat.Component;
 
 /** Watches your own auctions in DragSim's market, which lists every seller by name. */
 final class Auctions {
+    /** A description can say 1.5M for 1,503,000. */
+    private static final double ROUNDED = 0.01;
+
     /** Yours at the last look, by id. */
     private Map<String, Auction> before = new HashMap<>();
     private final Set<String> undercut = new HashSet<>();
@@ -90,6 +94,15 @@ final class Auctions {
     private static double cheaper(Auction mine, List<Auction> all, String me) {
         if (!mine.bin() || !mine.plain()) return 0;
         return all.stream().filter(other -> other.bin() && other.plain() && other.item().equals(mine.item()) && !other.seller().equalsIgnoreCase(me) && other.each() < mine.each()).mapToDouble(Auction::each).min().orElse(0);
+    }
+
+    /** Whether someone asks less than you for the item with this description in your auctions menu. */
+    boolean isUndercut(String item, List<String> lore) {
+        double price = Prices.read(lore);
+        if (price <= 0 || !AuctionTotal.status(lore).contains("active")) return false;
+        // The menu does not say which auction it is, so it is the one with the closest price.
+        return before.values().stream().filter(auction -> auction.item().equals(item) && Math.abs(auction.price() - price) <= price * ROUNDED)
+            .min(Comparator.comparingDouble(auction -> Math.abs(auction.price() - price))).filter(auction -> undercut.contains(auction.id())).isPresent();
     }
 
     private static List<Auction> yours(List<Auction> all, String me) {

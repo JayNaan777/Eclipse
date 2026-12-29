@@ -1,7 +1,9 @@
 package dev.eclipse.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.eclipse.live.Market.Auction;
 import dev.eclipse.live.PriceGraph.Point;
@@ -32,6 +34,21 @@ class AuctionsTest {
         // Taken back early.
         auctions.news(data(1, List.of(auction("d", "Me", 5, true, 0)), List.of()), "me");
         assertEquals(List.of(), auctions.news(data(2, List.of(), List.of()), "me"));
+    }
+
+    @Test
+    void findsTheUndercutOnesInTheMenu() {
+        Auctions auctions = new Auctions();
+        auctions.news(data(0, List.of(auction("a", "Me", 1_503_000, true, 0), auction("b", "Me", 1_500_000, true, 0), auction("c", "Alex", 1_501_000, true, 0)), List.of()), "me");
+        assertTrue(auctions.isUndercut("golden gun", List.of("Buy it now: 1,503,000 coins", "Status: Active")));
+        assertFalse(auctions.isUndercut("golden gun", List.of("Buy it now: 1,500,000 coins", "Status: Active")));
+        assertFalse(auctions.isUndercut("golden gun", List.of("Buy it now: 1,503,000 coins", "Status: Sold!")));
+        assertFalse(auctions.isUndercut("golden gun", List.of("Buy it now: 9,000,000 coins")));
+        assertFalse(auctions.isUndercut("goop", List.of("Buy it now: 1,503,000 coins")));
+        assertFalse(auctions.isUndercut("golden gun", List.of("Click to go back")));
+        // The cheaper one is gone.
+        auctions.news(data(1, List.of(auction("a", "Me", 1_503_000, true, 0)), List.of()), "me");
+        assertFalse(auctions.isUndercut("golden gun", List.of("Buy it now: 1,503,000 coins", "Status: Active")));
     }
 
     @Test
