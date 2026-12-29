@@ -17,10 +17,21 @@ import net.minecraft.client.Minecraft;
 final class Profiles implements TextList {
     private static final String KEY = "profiles";
     private static final Gson GSON = new Gson();
+    /** The profile for areas without one of their own. */
+    static final String ELSEWHERE = "Everywhere else";
+    /** What the area asked for last, and what is in use, which you can change by hand. */
+    private static final String ASKED = "profiles.asked";
+    private static final String USED = "profiles.used";
+    /** Ticks an area has to stay the same, because the sidebar is empty or old for a moment after a warp. */
+    private static final int SETTLED = 40;
 
     /** What belongs to a profile. Nothing else is saved in one, above all not the GitHub token. */
     private final Supplier<Set<String>> keys;
     private final Map<String, Map<String, String>> saved;
+    /** Which one to use in which area. */
+    final Swaps areas = new Swaps(new PhraseList("profiles.areas"), (area, profile) -> true);
+    private String next = "";
+    private int settled;
 
     Profiles(Supplier<Set<String>> keys) {
         this.keys = keys;
@@ -39,6 +50,49 @@ final class Profiles implements TextList {
         TreeMap<String, Map<String, String>> read = GSON.fromJson(json, new TypeToken<TreeMap<String, Map<String, String>>>() {});
         if (read == null || read.values().stream().anyMatch(values -> values == null || values.containsValue(null))) throw new JsonParseException("incomplete profile");
         return read;
+    }
+
+    /** The profile for an area, by the words that say the most about it. */
+    static String wanted(String area, Map<String, String> areas) {
+        String fits = Looks.fits(area, areas.keySet());
+        return fits == null ? ELSEWHERE : areas.get(fits);
+    }
+
+    /** Changes to the profile of the area you are in. How everything was is saved in the one before it, so nothing you changed is lost. */
+    void tick(Minecraft mc) {
+        String area = Widget.INFO.area();
+        // Not while you are changing settings.
+        if (areas.pairs().isEmpty() || area.isEmpty() || mc.screen != null) return;
+        String wanted = wanted(area, areas.pairs());
+        settled = wanted.equals(next) ? settled + 1 : 0;
+        next = wanted;
+        if (settled != SETTLED || wanted.equalsIgnoreCase(Eclipse.CONFIG.get(ASKED, ELSEWHERE))) return;
+        String name = named(wanted);
+        if (name == null) {
+            PriceCheck.say(mc, wanted.equals(ELSEWHERE) ? "Your settings stay as they are, because there is no profile " + ELSEWHERE + "." : "There is no profile called " + wanted + " for this area.");
+            // Said once.
+            if (wanted.equals(ELSEWHERE)) Eclipse.CONFIG.set(ASKED, ELSEWHERE);
+            settled = SETTLED + 1;
+            return;
+        }
+        String used = Eclipse.CONFIG.get(USED, ELSEWHERE);
+        change(values(), saved, used, name, keys.get());
+        Eclipse.CONFIG.set(ASKED, wanted);
+        Eclipse.CONFIG.set(USED, name);
+        save();
+        PriceCheck.say(mc, "Using your settings " + name + ".");
+    }
+
+    static void change(Properties values, Map<String, Map<String, String>> saved, String from, String to, Set<String> keys) {
+        Map<String, String> now = pick(values, keys);
+        saved.put(from, now);
+        // Someone can have used a profile by hand before the first change.
+        saved.putIfAbsent(ELSEWHERE, now);
+        apply(values, saved.get(to), keys);
+    }
+
+    private String named(String name) {
+        return saved.keySet().stream().filter(name.strip()::equalsIgnoreCase).findFirst().orElse(null);
     }
 
     @Override
@@ -71,9 +125,10 @@ final class Profiles implements TextList {
     /** False when there is no such profile. */
     @Override
     public boolean use(String text) {
-        String name = saved.keySet().stream().filter(text.strip()::equalsIgnoreCase).findFirst().orElse(null);
+        String name = named(text);
         if (name == null) return false;
         apply(values(), saved.get(name), keys.get());
+        Eclipse.CONFIG.set(USED, name);
         save();
         // To see what changed.
         Minecraft.getInstance().setScreen(null);

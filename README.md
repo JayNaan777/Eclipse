@@ -218,7 +218,7 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 
 **Zoom:** hold C to look closer. Switch it on in the menu first.
 
-**Profiles** save everything that is on, its settings and the places of the tiles under a name. `/eclipse mining` uses the profile called mining, and Command keys can send that for you. Your own lists are the same in all profiles. You can copy your settings to share them, or paste those of someone else as a new profile.
+**Profiles** save everything that is on, its settings and the places of the tiles under a name. `/eclipse mining` uses the profile called mining, and Command keys can send that for you. Your own lists are the same in all profiles. You can copy your settings to share them, or paste those of someone else as a new profile. **By area** in its settings uses a profile by itself while you are somewhere, such as `mines > mining`. What you change there stays in that profile, and your usual settings come back when you leave: they are the profile called Everywhere else.
 
 **Last death** marks where you died for two minutes.
 
