@@ -194,15 +194,22 @@ abstract class HorrorFilm extends Film {
         float[] off = {3, -1.5f, 5};
         for (int axis = 0; axis < 3; axis++) head[axis] = mix(head[axis], at[axis] + off[axis], strike);
         pose(t);
-        float[] shoulder = seen(stage, 17, -21, 15);
+        wield(stage, t, shown, head, seen(stage, 17, -21, 15), 0.2f, i -> {});
+        stage.still();
+    }
+
+    /** Your axe with its head at one place and its handle towards another, and your arm that holds it. Afterwards everything is where the axe is. */
+    protected void wield(Stage stage, float t, float shown, float[] head, float[] shoulder, float turned, Move move) {
         float size = 0.62f;
         float far = (float) Math.sqrt((shoulder[0] - head[0]) * (shoulder[0] - head[0]) + (shoulder[1] - head[1]) * (shoulder[1] - head[1]) + (shoulder[2] - head[2]) * (shoulder[2] - head[2]));
-        point(stage, head, shoulder, 0.2f, size);
-        axe(stage, yourAxe, t, 1, i -> colour = alpha(colour, shown));
         float grip = 22 * size / far;
         point(stage, new float[] {mix(head[0], shoulder[0], grip), mix(head[1], shoulder[1], grip), mix(head[2], shoulder[2], grip)}, seen(stage, 24, -30, 8), 0.4f, size);
         show(stage, arm, 0.15f, i -> colour = alpha(colour, shown));
-        stage.still();
+        point(stage, head, shoulder, turned, size);
+        axe(stage, yourAxe, t, 1, i -> {
+            move.at(i);
+            colour = alpha(colour, shown);
+        });
     }
 
     /** Sparks and light where the axes meet. */
