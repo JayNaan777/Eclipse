@@ -192,6 +192,24 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void listsWhatIsMissingAndTheLongestWait() {
+        trackers.killed(Kind.ZEALOTS, 9, 0);
+        trackers.pickedUp("Summoning Eye", 1, 100);
+        trackers.killed(Kind.ZEALOTS, 3, 20_000);
+        trackers.pickedUp("Summoning Eye", 1, 20_100);
+        trackers.killed(Kind.ZEALOTS, 1, 40_000);
+        List<String> lines = Trackers.collection(Kind.ZEALOTS, trackers.stats(Kind.ZEALOTS, true), item -> item.equals("wolf") ? 5 : 1).stream().map(Text::uncoloured).toList();
+        assertEquals("Found 1 of 14", lines.getFirst());
+        assertEquals("✘ Wolf not in 13 kills", lines.get(1));
+        assertEquals("✔ Summoning Eye 2x, every 7 kills, longest 9", lines.getLast());
+        assertEquals(15, lines.size());
+        // One wait that is longer than all before it, a pet by how rare it is, and a file from before waits were kept.
+        var old = Trackers.parse("{'start':1,'session':{},'total':{'ZEALOTS':{'kills':30,'drops':{'epic wolf':1,'golden eye':1},'dropped':{'epic wolf':10}}}}", 1, 50).total().get(Kind.ZEALOTS);
+        lines = Trackers.collection(Kind.ZEALOTS, old, item -> 1).stream().map(Text::uncoloured).toList();
+        assertEquals(List.of("✔ Golden Eye 1x, every 30 kills", "✔ Wolf 1x, every 30 kills, longest 20"), lines.subList(13, 15));
+    }
+
+    @Test
     void keepsPastSessions() {
         var saved = Trackers.parse("{'start':1,'session':{'ZEALOTS':{'kills':3,'active':3600000,'drops':{'null ovoid':2}},'MINING':{'kills':0}},'total':{}}", 2, 50);
         assertEquals(1, saved.past().size());

@@ -42,6 +42,8 @@ final class TrackerScreen extends Screen {
                 first = 0;
             }).active = each != kind;
         }
+        addRenderableWidget(Button.builder(Component.literal("Collection"), button -> minecraft.setScreen(new PhraseScreen(kind.label + " collection, all time", "", new Finds(() -> Trackers.collection(kind, Widget.TRACKERS.stats(kind, true), Trackers::price), null))))
+            .bounds(left() + 4 * 68, 42, 61, 18).build()).active = kind.collects();
         button("Copy", left() + 5 * 68, 42, 61, asked -> minecraft.keyboardHandler.setClipboard(copied()));
         addRenderableWidget(Button.builder(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
         addRenderableWidget(Button.builder(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", Trackers.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {
