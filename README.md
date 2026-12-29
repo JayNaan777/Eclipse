@@ -67,6 +67,8 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Fishing alert** shows a banner and plays a sound when something bites.
 
+**Glass inventory** makes your inventory, chests and the menus of the server see-through. Its settings change how dark it is, the outline and whether you see the slots.
+
 **Slot search:** press Ctrl+F in a chest or menu and type. Everything that does not fit goes dark, also on the next pages. Esc ends it.
 
 **Tooltip scroll:** the mouse wheel moves an item description that is too long for the screen.

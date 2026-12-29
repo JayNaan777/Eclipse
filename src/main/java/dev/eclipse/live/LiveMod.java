@@ -38,6 +38,7 @@ public final class LiveMod implements Live {
     private final KeepChat keepChat = new KeepChat();
     private final GroundLoot groundLoot = new GroundLoot();
     private final ChatTabs chatTabs = new ChatTabs(spam);
+    private final GlassInventory glass = new GlassInventory();
     private final Waypoints waypoints = new Waypoints();
     private final Storage storage = new Storage();
     private final SlotHighlight highlight = new SlotHighlight();
@@ -128,6 +129,7 @@ public final class LiveMod implements Live {
     public void tick() {
         guard("Keep chat", () -> keepChat.tick(mc));
         guard("Chat tabs", () -> chatTabs.tick(mc));
+        guard("Glass inventory", () -> glass.tick(mc));
         guard("Last death", () -> lastDeath.tick(mc));
         guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
         guard("Chat commands", () -> replies.tick(mc));
@@ -422,6 +424,7 @@ public final class LiveMod implements Live {
 
     @Override
     public void slot(GuiGraphicsExtractor g, Slot slot) {
+        guard("Glass inventory", () -> glass.draw(mc, g, slot));
         guard("Slot lock", () -> slotLock.draw(g, slot));
         guard("Slot binds", () -> slotBinds.draw(mc, g, slot));
         guard("Cheap offers", () -> Widget.PRICES.draw(g, slot));
