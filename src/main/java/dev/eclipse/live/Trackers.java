@@ -277,11 +277,11 @@ final class Trackers {
         return "";
     }
 
-    /** What one is worth there. Most items are sold in only one of the two markets, so the other one fills the gap, and then the shops. */
+    /** What one is worth there. Most items are sold in only one of the two markets, so the other one fills the gap, and then the shops. What no shop buys has its market price. */
     static double price(String item) {
         String from = Eclipse.CONFIG.get(PRICES, MARKETS.getFirst());
         double shop = Widget.PRICES.shop(item);
-        if (from.equals("NPC")) return shop;
+        if (from.equals("NPC") && shop > 0) return shop;
         for (String name : List.of(item, species(item))) if (Widget.PRICES.own.pairs().containsKey(name)) return Widget.PRICES.of(name);
         Market.Best best = Widget.MARKET.bazaar().get(Market.id(item));
         double bazaar = best == null || best.bid() <= 0 ? -1 : best.bid();

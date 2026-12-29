@@ -167,7 +167,7 @@ final class TrackerScreen extends Screen {
             String ago = since < 1 ? "" : "%,d".formatted(since) + (kind == Trackers.Kind.CACHES ? since == 1 ? " cache ago" : " caches ago" : since == 1 ? " kill ago" : " kills ago");
             right(g, ago, x + 245, y + 5, GREY);
             g.text(font, font.plainSubstrByWidth("%,dx ".formatted(count) + Widget.CATALOG.title(item), 215 - font.width(ago)), x + 24, y + 5, out ? GREY : -1);
-            right(g, each < 0 ? Eclipse.CONFIG.get(Trackers.PRICES, "").equals("NPC") ? "no NPC price" : "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
+            right(g, each < 0 ? "no price" : Market.coins(each) + " each", x + 310, y + 5, GREY);
             right(g, out ? "not counted" : each < 0 ? "?" : Market.coins(each * count), x + 395, y + 5, out ? GREY : GOLD);
         }
         String expected = pointed == null ? "" : Trackers.expected(kind, stats.kills, Widget.DROPS.of(Trackers.species(pointed)));
