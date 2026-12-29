@@ -41,6 +41,7 @@ final class PaidTest {
     void addsUpTrades() {
         assertEquals(1_500_000, AuctionTotal.coins("1.5M coins"));
         assertEquals(10_000, AuctionTotal.coins("10,000 Coins"));
+        assertEquals(6_720_000_000L, AuctionTotal.coins("Coins: 6,720,000,000"));
         assertEquals(-1, AuctionTotal.coins("Coins transaction"));
         assertEquals("You give 12M, you get §c5M", AuctionTotal.trade(12e6, 5e6, 0));
         assertEquals("You give 0, you get §a5M§7, 2 without a price", AuctionTotal.trade(0, 5e6, 2));

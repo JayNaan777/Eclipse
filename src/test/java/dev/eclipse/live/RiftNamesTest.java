@@ -15,6 +15,7 @@ final class RiftNamesTest {
         assertEquals("[Lv55] Zealot 3000/3000", RiftNames.turn(Component.literal("0003/0003 tolaeZ ]55vL[")).getString());
         assertEquals("😀 [Lv55] Obsidian Defender 10/20", RiftNames.turn(Component.literal("😀 [Lv55] rednefeD naidisbO 10/20")).getString());
         assertNull(RiftNames.turn(Component.literal("[Lv55] Zealot 3000/3000")));
+        assertEquals("[Lv25] Gate Tendril 10/10", RiftNames.turn(Component.literal("[Lv25] lirdneT etaG 10/10")).getString());
         assertNull(RiftNames.turn(Component.literal("Alex")));
     }
 

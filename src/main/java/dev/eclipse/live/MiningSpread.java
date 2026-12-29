@@ -16,6 +16,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -34,8 +35,10 @@ final class MiningSpread {
     private static final String FORGET = "mining_spread.forget";
     private static final String KEEP = "Keep";
     private static final Gson GSON = new Gson();
-    /** Blocks that go with it can follow a moment later. */
-    private static final int WAIT = 4;
+    /** Your game takes the block away first. The server answers with bedrock a ping later, and the others go with that. */
+    private static final int SETTLED = 3;
+    /** Where it leaves no bedrock, long enough for a bad ping. */
+    private static final int WAIT = 10;
 
     /** How often a neighbour was there, and how often it went too. */
     static final class Seen {
@@ -67,6 +70,7 @@ final class MiningSpread {
     private BlockPos mined;
     private Direction side;
     private int broken;
+    private int settled;
 
     void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null || !Eclipse.CONFIG.on("mining_spread", true)) {
@@ -83,9 +87,13 @@ final class MiningSpread {
         }
         if (changed && !mc.options.keyAttack.isDown()) save();
         if (Eclipse.CONFIG.get("mining_spread.learn", "On").equals("Off")) mined = null;
-        if (mined != null && gone(mc.level.getBlockState(mined)) && ++broken > WAIT) {
-            learn(mc);
-            mined = null;
+        if (mined != null && gone(mc.level.getBlockState(mined))) {
+            broken++;
+            if (mc.level.getBlockState(mined).is(Blocks.BEDROCK)) settled++;
+            if (settled > SETTLED || broken > WAIT) {
+                learn(mc);
+                mined = null;
+            }
         }
         BlockHitResult aimed = Eclipse.CONFIG.get("mining_spread.learn", "On").equals("Off") ? null : aimed(mc);
         // While the last one is still settling, its neighbours must stay as they were noted.
@@ -93,6 +101,7 @@ final class MiningSpread {
         mined = aimed.getBlockPos().immutable();
         side = aimed.getDirection();
         broken = 0;
+        settled = 0;
         before.clear();
         for (BlockPos near : BlockPos.withinManhattan(mined, REACH, REACH, REACH)) {
             BlockState state = mc.level.getBlockState(near);
@@ -141,9 +150,18 @@ final class MiningSpread {
         return isTool(mc.player.getMainHandItem()) ? hit : null;
     }
 
+    private static ItemStack asked;
+    private static boolean tool;
+
     static boolean isTool(ItemStack held) {
-        String name = Text.clean(held.getHoverName().getString());
-        return held.is(ItemTags.PICKAXES) || name.contains("drill") || name.contains("pickaxe") || name.contains("gauntlet");
+        // Asked for every frame, and the server replaces a stack when it changes.
+        if (held != asked) {
+            asked = held;
+            String name = Text.clean(held.getHoverName().getString());
+            var lore = held.get(DataComponents.LORE);
+            tool = held.is(ItemTags.PICKAXES) || name.contains("drill") || name.contains("pickaxe") || name.contains("gauntlet") || lore != null && !Drill.fuel(held, lore).isEmpty();
+        }
+        return tool;
     }
 
     /** What would break together with the block you point at. */
@@ -159,7 +177,7 @@ final class MiningSpread {
         if (spread.isEmpty()) return;
         int colour = 0xFF000000 | Shade.named(Eclipse.CONFIG.get("mining_spread.colour", "Green")).from;
         try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
-            for (BlockPos at : spread) Gizmos.cuboid(at, 0.002f, GizmoStyle.stroke(colour, 2));
+            for (BlockPos at : spread) Gizmos.cuboid(at, 0.01f, GizmoStyle.strokeAndFill(colour, 3, 0x40000000 | colour & 0xFFFFFF));
         }
     }
 }

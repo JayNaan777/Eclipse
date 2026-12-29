@@ -12,17 +12,24 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Marks what you have seen: corpses until they are searched, the Wormhole Core, the portal out, your next star of Orion and the way to it, and the Protector while it is up. */
 final class Sightings {
     private static final int EVERY = 10;
     private static final int OPEN = 20_000;
+    private static final double AROUND = 4;
+    private static final int COLOUR = 0xFF55FF;
     private static final String PROTECTOR = "Endstone Protector";
     private static final String CORE = "Wormhole Core";
     private static final String PORTAL = "Return Portal";
@@ -36,6 +43,8 @@ final class Sightings {
     /** Where they were seen, or null. */
     private BlockPos core;
     private BlockPos portal;
+    /** The texts of the tendrils you have seen. */
+    private List<Entity> tendrils = List.of();
     /** The mark of the next star and where it is, or null. */
     private String star;
     private BlockPos starAt;
@@ -61,13 +70,10 @@ final class Sightings {
             if (!text.isEmpty()) tags.put(entity, text);
         }
         opened(mc, tags);
-        BlockPos before = core;
-        core = follow(mc, tags, "wormhole_core", CORE, Sightings::isCore, 2, core);
-        if (core != null && (before == null || !before.closerThan(core, 6))) {
-            if (!Eclipse.CONFIG.get("wormhole_core.banner", "On").equals("Off")) alerts.show(Component.literal(CORE + " found").withColor(0xFF55FF));
-            ChatAlerts.play(mc, "wormhole_core.sound", "Pling");
-        }
-        portal = follow(mc, tags, "return_portal", PORTAL, text -> text.toLowerCase(Locale.ROOT).contains("return portal"), 3, portal);
+        core = follow(mc, tags, "wormhole_core", CORE, Sightings::isCore, 2, core, "On", "Pling");
+        portal = follow(mc, tags, "return_portal", PORTAL, text -> text.toLowerCase(Locale.ROOT).contains("return portal"), 3, portal, "Off", "Off");
+        boolean marked = Eclipse.CONFIG.on("return_portal", true) && !Eclipse.CONFIG.get("return_portal.tendrils", "On").equals("Off");
+        tendrils = marked ? tags.keySet().stream().filter(tag -> isTendril(tags.get(tag)) && (tendrils.contains(tag) || sees(mc, tag))).toList() : List.of();
         star(mc, tags);
         protector(mc, tags);
         corpses(mc, tags);
@@ -82,6 +88,7 @@ final class Sightings {
         core = null;
         portal = null;
         star = null;
+        tendrils = List.of();
     }
 
     private void protector(Minecraft mc, Map<Entity, String> tags) {
@@ -111,7 +118,7 @@ final class Sightings {
             if (!isWaiting(text) || searched.stream().anyMatch(done -> Waypoints.near(done, at))) return;
             BlockPos known = corpses.keySet().stream().filter(other -> Waypoints.near(other, at)).findFirst().orElse(null);
             // Only what you could see yourself.
-            if (known == null && !mc.player.hasLineOfSight(entity)) return;
+            if (known == null && !sees(mc, entity)) return;
             // The name can be on a line of its own, right above.
             String name = tags.entrySet().stream().filter(other -> other.getValue().contains("☠") && Waypoints.near(other.getKey().blockPosition(), entity.blockPosition()))
                 .map(other -> corpse(other.getValue())).findFirst().orElse("Corpse");
@@ -130,12 +137,19 @@ final class Sightings {
         boolean fresh = now - wormhole > OPEN;
         wormhole = now;
         if (!fresh || !Eclipse.CONFIG.on("wormhole_alert", true)) return;
-        alerts.show(Component.literal("Wormhole opened").withColor(0xFF55FF));
+        alerts.show(Component.literal("Wormhole opened").withColor(COLOUR));
         ChatAlerts.play(mc, "wormhole_alert.sound", "Pling");
     }
 
+    /** Whether nothing but what it belongs to is in the way. The text itself can hang in the blocks of a portal. */
+    private static boolean sees(Minecraft mc, Entity tag) {
+        Vec3 to = tag.position();
+        var hit = mc.level.clip(new ClipContext(mc.player.getEyePosition(), to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.MISS || hit.getLocation().closerThan(to, AROUND);
+    }
+
     /** Marked once you have seen its text, which floats above it, until you are back there and it is gone. */
-    private BlockPos follow(Minecraft mc, Map<Entity, String> tags, String key, String name, Predicate<String> is, int above, BlockPos known) {
+    private BlockPos follow(Minecraft mc, Map<Entity, String> tags, String key, String name, Predicate<String> is, int above, BlockPos known, String banner, String sound) {
         if (!Eclipse.CONFIG.on(key, true)) {
             if (known != null) waypoints.unmark(name);
             return null;
@@ -143,7 +157,10 @@ final class Sightings {
         for (var tag : tags.entrySet()) {
             if (!is.test(tag.getValue())) continue;
             BlockPos at = tag.getKey().blockPosition().below(above);
-            if ((known == null || !known.closerThan(at, 6)) && !mc.player.hasLineOfSight(tag.getKey())) continue;
+            boolean fresh = known == null || !known.closerThan(at, 6);
+            if (fresh && !sees(mc, tag.getKey())) continue;
+            if (fresh && Eclipse.CONFIG.get(key + ".banner", banner).equals("On")) alerts.show(Component.literal(name + " found").withColor(COLOUR));
+            if (fresh) ChatAlerts.play(mc, key + ".sound", sound);
             waypoints.markMoving(mc, name, at);
             return at;
         }
@@ -183,6 +200,26 @@ final class Sightings {
         return !Eclipse.CONFIG.get("orion_stars.path", "On").equals("Off");
     }
 
+    /** Boxes, seen through walls, around what you found in a wormhole. */
+    void drawBoxes(Minecraft mc) {
+        if (mc.player == null || mc.level != level || mc.options.hideGui || core == null && portal == null && tendrils.isEmpty()) return;
+        try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
+            if (core != null) box(new AABB(core).inflate(0.3), COLOUR);
+            if (portal != null) box(new AABB(portal).inflate(1), COLOUR);
+            for (Entity tag : tendrils) if (!tag.isRemoved()) box(tendril(tag), 0xFF5555);
+        }
+    }
+
+    private static void box(AABB around, int colour) {
+        Gizmos.cuboid(around, GizmoStyle.strokeAndFill(0xFF000000 | colour, 3, 0x30000000 | colour)).setAlwaysOnTop();
+    }
+
+    // shortcut: without a mob under the text its box is a guess, measure one when its size is known
+    private static AABB tendril(Entity tag) {
+        Entity mob = NameTags.mob(tag, any -> !(any instanceof Player));
+        return mob != null ? mob.getBoundingBox().inflate(0.1) : new AABB(tag.position().add(-1, -2.5, -1), tag.position().add(1, -0.3, 1));
+    }
+
     /** The way along the ground to the star, and a straight line to it. */
     void draw(Minecraft mc) {
         boolean line = Eclipse.CONFIG.get("orion_stars.line", "Off").equals("On");
@@ -202,6 +239,12 @@ final class Sightings {
             }
             Gizmos.line(last, end, colour, 4).setAlwaysOnTop();
         }
+    }
+
+    /** Also when Rift names is off, and it is written backwards. */
+    static boolean isTendril(String text) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        return lower.contains("gate tendril") || lower.contains("lirdnet etag");
     }
 
     static boolean isOpen(String text) {

@@ -42,7 +42,8 @@ public final class LiveMod implements Live {
     private final Storage storage = new Storage();
     private final SlotHighlight highlight = new SlotHighlight();
     private final WardrobeKeys wardrobeKeys = new WardrobeKeys();
-    private final ChatAlerts chatAlerts = new ChatAlerts(spam, alerts, waypoints, new ChatReplies(Widget.SERVER));
+    private final ChatReplies replies = new ChatReplies(Widget.SERVER);
+    private final ChatAlerts chatAlerts = new ChatAlerts(spam, alerts, waypoints, replies);
     private final CopyChat copyChat = new CopyChat();
     private final Reconnect reconnect = new Reconnect();
     private final Emojis emojis = new Emojis();
@@ -129,6 +130,7 @@ public final class LiveMod implements Live {
         guard("Chat tabs", () -> chatTabs.tick(mc));
         guard("Last death", () -> lastDeath.tick(mc));
         guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
+        guard("Chat commands", () -> replies.tick(mc));
         guard("Server info", () -> Widget.INFO.tick(mc));
         guard("Hidden commands", () -> CommandOwner.hide(mc));
         guard("Suggestions", () -> suggestions.tick(mc, shortCommands, () -> menu().switches(), profiles::phrases));
@@ -250,6 +252,7 @@ public final class LiveMod implements Live {
         guard("Mob boxes", () -> mobBoxes.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
         guard("Mining spread", () -> miningSpread.draw(mc));
+        guard("Portals", () -> sightings.drawBoxes(mc));
         guard("Way to the star", () -> sightings.draw(mc));
         guard("Ground loot", () -> groundLoot.draw(mc));
         guard("Block outline", () -> BlockOutline.draw(mc));
