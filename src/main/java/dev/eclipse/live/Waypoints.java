@@ -181,6 +181,18 @@ final class Waypoints {
         save();
     }
 
+    /** Those of another mod, without the ones you have. How many were new. A spot without a world is in the one you are in. */
+    int add(Minecraft mc, List<Import.Spot> spots) {
+        int before = all.size();
+        for (Import.Spot spot : spots) {
+            if (spot.place().isEmpty() && mc.level == null) continue;
+            String place = spot.place().isEmpty() ? place(mc) : spot.place();
+            if (all.stream().noneMatch(old -> old.place.equalsIgnoreCase(place) && old.x == spot.x() && old.y == spot.y() && old.z == spot.z())) all.add(new Waypoint(place, spot.name(), spot.x(), spot.y(), spot.z(), Shade.AMBER));
+        }
+        if (all.size() > before) save();
+        return all.size() - before;
+    }
+
     void nextColour(Waypoint waypoint) {
         Shade[] shades = Shade.values();
         all.set(all.indexOf(waypoint), waypoint.withColour(shades[(waypoint.colour.ordinal() + 1) % shades.length]));

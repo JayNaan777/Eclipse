@@ -138,6 +138,19 @@ final class Trackers {
             return drops.entrySet().stream().sorted(Comparator.comparingDouble((Map.Entry<String, Long> item) -> -worth.get(item.getKey())).thenComparing(Map.Entry.comparingByKey())).toList();
         }
 
+        /** What another mod counted, on top of this or where it counted more. */
+        void take(Stats other, boolean add) {
+            int before = kills;
+            kills = add ? (int) Math.min(Integer.MAX_VALUE, (long) kills + other.kills) : Math.max(kills, other.kills);
+            // Those kills were earlier, so nothing you wait for takes longer.
+            int more = kills - before;
+            dropped.replaceAll((item, at) -> at + more);
+            fees = add ? fees + other.fees : Math.max(fees, other.fees);
+            active = add ? active + other.active : Math.max(active, other.active);
+            other.drops.forEach((item, count) -> drops.merge(item, count, add ? Long::sum : Math::max));
+            other.costs.forEach((item, count) -> costs.merge(item, count, add ? Long::sum : Math::max));
+        }
+
         /** Kills since the last one, or -1 when that was not counted yet. */
         int since(String item) {
             return dropped.containsKey(item) ? kills - dropped.get(item) : -1;
@@ -361,6 +374,13 @@ final class Trackers {
         end(saved.past, kind, saved.session.remove(kind), System.currentTimeMillis());
         changed = true;
         ticks = 0;
+        save();
+    }
+
+    /** Into all time. How it was before stays in a file beside it. */
+    void take(Map<Kind, Stats> counted, boolean add) {
+        if (file != null) Disk.write(file.resolveSibling("eclipse-profit.before-import-" + System.currentTimeMillis() + ".json"), GSON.toJson(saved));
+        counted.forEach((kind, stats) -> stats(kind, true).take(stats, add));
         save();
     }
 

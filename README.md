@@ -224,6 +224,8 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 
 **Zoom:** hold C to look closer. Switch it on in the menu first.
 
+**Import from another mod** (Game, Profiles) takes over what another mod kept, so you can remove it. Press **Look in config folder** for Zenith, Dragsim Utils and Endsight, drop any `.json`, `.txt` or `.csv` file into the window, or copy a drop list such as `Voidgloom kills: 214`, `Null Ovoid x3` and press **Paste**. It shows what it found before it changes anything: drop totals and kills, hidden chat messages, command keys, short commands, inventory buttons, own replies and prices, and waypoints. What you have already stays. **Keep the higher number** is right when Eclipse and the other mod ran at the same time, **Add to my numbers** when Eclipse came later. How your totals were before is kept beside `config/eclipse-profit.json`.
+
 **Profiles** save everything that is on, its settings and the places of the tiles under a name. `/eclipse mining` uses the profile called mining, and Command keys can send that for you. Your own lists are the same in all profiles. You can copy your settings to share them, or paste those of someone else as a new profile. **By area** in its settings uses a profile by itself while you are somewhere, such as `mines > mining`. What you change there stays in that profile, and your usual settings come back when you leave: they are the profile called Everywhere else.
 
 **Last death** marks where you died for two minutes.
