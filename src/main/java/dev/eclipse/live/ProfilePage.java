@@ -120,7 +120,7 @@ final class ProfilePage extends Screen {
         rebuildWidgets();
     }
 
-    private static boolean isHidden(JsonObject profile) {
+    static boolean isHidden(JsonObject profile) {
         return Market.text(profile, "inventory_hidden").equals("true");
     }
 
