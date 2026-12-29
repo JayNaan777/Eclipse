@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 final class AuctionTotal {
     // shortcut: the usual SkyBlock trade menu with your side on the left, adjust if DragSim has another
     private static final Pattern TRADE = Pattern.compile("You\\s+\\w{1,16}");
-    private static final Pattern COINS = Pattern.compile("(?i)([\\d,.]+[kmb]?) coins?");
+    private static final Pattern COINS = Pattern.compile("(?i)coins?: ?([\\d,.]+[kmb]?)|([\\d,.]+[kmb]?) coins?");
     private static final int MIDDLE = 4;
 
     private Event<?> attached;
@@ -75,10 +75,10 @@ final class AuctionTotal {
         return coins >= 0 ? coins : Widget.PRICES.of(item);
     }
 
-    /** Coins in a trade are an item with a name such as "1.5M coins". Anything else is -1. */
+    /** Coins in a trade are an item with a name such as "Coins: 6,720,000,000" or "1.5M coins". Anything else is -1. */
     static double coins(String name) {
         Matcher found = COINS.matcher(name.strip());
-        return found.matches() ? Text.amount(found.group(1)) : -1;
+        return found.matches() ? Text.amount(found.group(1) == null ? found.group(2) : found.group(1)) : -1;
     }
 
     static String trade(double give, double get, int unknown) {

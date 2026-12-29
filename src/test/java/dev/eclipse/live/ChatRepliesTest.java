@@ -9,13 +9,18 @@ import org.junit.jupiter.api.Test;
 final class ChatRepliesTest {
     @Test
     void findsQuestions() {
-        assertEquals(new Question("Alex", "ping", "pc", ""), ChatReplies.question("Party > [MVP+] Alex: !ping", "Party"));
-        assertEquals(new Question("Alex", "8ball", "guildchat", "will it drop?"), ChatReplies.question("Guild > Alex [Member]: !8BALL will it drop?", "Party and guild"));
-        assertEquals(new Question("Alex", "tps", "msg Alex", ""), ChatReplies.question("From [VIP] Alex: !tps", "All"));
-        assertEquals(new Question("Alex", "tps", "pc", ""), ChatReplies.question("Party > [DRAGON] Alex : !tps", "Party"));
-        assertNull(ChatReplies.question("Guild > Alex: !ping", "Party"));
-        assertNull(ChatReplies.question("From Alex: !ping", "Party and guild"));
-        for (String other : new String[] {"Alex: !ping", "Party > Alex: hi !ping", "Party > Alex: ping", "To Alex: !ping"}) assertNull(ChatReplies.question(other, "All"), other);
+        assertEquals(new Question("Alex", "ping", "pc", ""), ChatReplies.question("Party > [MVP+] Alex: !ping", "Party", "Me"));
+        assertEquals(new Question("Alex", "8ball", "guildchat", "will it drop?"), ChatReplies.question("Guild > Alex [Member]: !8BALL will it drop?", "Party and guild", "Me"));
+        assertEquals(new Question("Alex", "tps", "msg Alex", ""), ChatReplies.question("From [VIP] Alex: !tps", "All", "Me"));
+        assertEquals(new Question("Alex", "tps", "pc", ""), ChatReplies.question("Party > [DRAGON] Alex : !tps", "Party", "Me"));
+        assertNull(ChatReplies.question("Guild > Alex: !ping", "Party", "Me"));
+        // Your own, wherever you type them.
+        assertEquals(new Question("Me", "loc", "pc", ""), ChatReplies.question("Party > [DRAGON] Me: !loc", "Party", "Me"));
+        assertEquals(new Question("Me", "loc", "", ""), ChatReplies.question("[DRAGON] Me: !loc", "Party", "Me"));
+        assertEquals(new Question("Me", "loc", "guildchat", ""), ChatReplies.question("Guild > Me: !loc", "Party", "Me"));
+        assertEquals(new Question("Me", "loc", "msg Alex", ""), ChatReplies.question("To [VIP] Alex: !loc", "Party", "Me"));
+        assertNull(ChatReplies.question("From Alex: !ping", "Party and guild", "Me"));
+        for (String other : new String[] {"Alex: !ping", "Party > Alex: hi !ping", "Party > Alex: ping"}) assertNull(ChatReplies.question(other, "All", "Me"), other);
     }
 
     @Test
@@ -28,7 +33,7 @@ final class ChatRepliesTest {
     }
 
     private static String invite(String line) {
-        return ChatReplies.invite(ChatReplies.question(line, "All"));
+        return ChatReplies.invite(ChatReplies.question(line, "All", "Me"));
     }
 
     @Test

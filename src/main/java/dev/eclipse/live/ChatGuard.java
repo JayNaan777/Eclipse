@@ -13,14 +13,19 @@ final class ChatGuard {
 
     private ChatGuard() {}
 
+    /** For a message that you asked for already. */
+    static void confirm(String message) {
+        confirmed = message;
+        until = System.nanoTime() / 1_000_000 + CONFIRM;
+    }
+
     static boolean allow(Minecraft mc, String message) {
         if (!Eclipse.CONFIG.on("chat_guard", false)) return true;
         if (message.equals(confirmed) && System.nanoTime() / 1_000_000 < until) {
             confirmed = "";
             return true;
         }
-        confirmed = message;
-        until = System.nanoTime() / 1_000_000 + CONFIRM;
+        confirm(message);
         mc.gui.getChat().addClientSystemMessage(Component.literal("Not sent. For the public chat, send it again (arrow up, then Enter).").withStyle(ChatFormatting.GOLD));
         return false;
     }

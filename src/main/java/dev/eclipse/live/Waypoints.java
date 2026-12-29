@@ -47,12 +47,14 @@ final class Waypoints {
     void tick(Minecraft mc) {
         long now = System.nanoTime() / 1_000_000;
         shared.removeIf(spot -> spot.ends <= now);
-        if (mc.level == null || mc.player == null || Eclipse.CONFIG.get("waypoints.show", "").equals("Hidden")) {
+        if (mc.level == null || mc.player == null) {
             markers = List.of();
             return;
         }
         String place = place(mc);
-        markers = Stream.concat(all.stream(), shared.stream().map(Shared::waypoint)).filter(waypoint -> waypoint.place.equals(place)).map(waypoint -> {
+        // What a module of its own marks has a switch there.
+        boolean hidden = Eclipse.CONFIG.get("waypoints.show", "").equals("Hidden");
+        markers = Stream.concat(hidden ? Stream.empty() : all.stream(), shared.stream().filter(spot -> spot.found || !hidden).map(Shared::waypoint)).filter(waypoint -> waypoint.place.equals(place)).map(waypoint -> {
             Vec3 spot = new Vec3(waypoint.x + 0.5, waypoint.y + 1, waypoint.z + 0.5);
             String text = waypoint.name + " " + Math.round(spot.distanceTo(mc.player.position())) + "m";
             return new Marker(spot, text, mc.font.width(text), 0xFF000000 | waypoint.colour.from);

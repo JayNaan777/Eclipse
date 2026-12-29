@@ -19,7 +19,7 @@ import net.minecraft.world.entity.Entity;
 final class RiftNames {
     /** "]55vL[", so the whole text is backwards. */
     private static final Pattern LEVEL = Pattern.compile("\\]\\d+vL\\[");
-    private static final Pattern NAMES = Pattern.compile("(?<![A-Za-z])(?:" + Stream.of("Zealot Bruiser", "Zealot", "Enderman", "Endstone Protector", "Obsidian Defender", "Watcher").map(RiftNames::backwards).collect(Collectors.joining("|")) + ")(?![A-Za-z])");
+    private static final Pattern NAMES = Pattern.compile("(?<![A-Za-z])(?:" + Stream.of("Zealot Bruiser", "Zealot", "Enderman", "Endstone Protector", "Obsidian Defender", "Watcher", "Gate Tendril").map(RiftNames::backwards).collect(Collectors.joining("|")) + ")(?![A-Za-z])");
 
     /** The text every mob had when it was last looked at. */
     private static final Map<Entity, Component> SEEN = new WeakHashMap<>();

@@ -14,6 +14,7 @@ final class SightingsTest {
         assertEquals("Umber Corpse", Sightings.corpse("right-click to search\n☠ Umber Corpse"));
         assertTrue(Sightings.isCore("§d§lWORMHOLE CORE"));
         assertFalse(Sightings.isCore("Wormhole"));
+        assertTrue(Sightings.isTendril("[Lv25] lirdneT etaG 10/10") && Sightings.isTendril("[Lv25] Gate Tendril 3/10"));
         assertTrue(Sightings.isOpen("Wormhole\nStep in! Closes in 20s"));
         assertEquals("Star 3/7", Sightings.star("§d✦ Fallen Star §73/7\n§7Mine it with your §dOrion pick".replaceAll("§.", "")));
         assertEquals("", Sightings.star("Alex's ✦ Fallen Star 3/7"));
