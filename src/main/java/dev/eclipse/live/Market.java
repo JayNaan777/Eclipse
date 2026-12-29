@@ -330,6 +330,11 @@ final class Market {
         if (odd != null && !any) throw odd;
     }
 
+    /** The sales in what the site says about one item. */
+    static List<Auction> sold(String json) {
+        return auctions(JsonParser.parseString(json).getAsJsonObject(), "sales");
+    }
+
     private static List<Auction> auctions(JsonObject all, String list) {
         List<Auction> auctions = new ArrayList<>();
         if (!all.has(list)) return auctions;

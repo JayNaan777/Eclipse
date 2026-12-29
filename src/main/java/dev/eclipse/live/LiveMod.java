@@ -207,6 +207,7 @@ public final class LiveMod implements Live {
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
         guard("Sky", () -> sky.tick(mc));
         guard("Runes", () -> runes.tick(mc));
+        guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Ground loot", () -> groundLoot.tick(mc));
     }
 
@@ -318,6 +319,14 @@ public final class LiveMod implements Live {
             }
             if (profile.toLowerCase(Locale.ROOT).startsWith("who ")) {
                 CommandOwner.tell(mc, profile.substring(4));
+                return null;
+            }
+            if (profile.equalsIgnoreCase("rng")) {
+                mc.schedule(() -> mc.setScreen(Widget.METER.screen()));
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).startsWith("rng ")) {
+                Widget.METER.estimate(profile.substring(4)).forEach(line -> PriceCheck.say(mc, line));
                 return null;
             }
             if (profile.equalsIgnoreCase("help")) {
