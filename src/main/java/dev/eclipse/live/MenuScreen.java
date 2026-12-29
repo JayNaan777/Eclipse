@@ -932,7 +932,9 @@ final class MenuScreen extends Screen {
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             boolean chosen = opens == category && search.isBlank();
-            if (chosen || isHoveredOrFocused()) Plate.under(g, this, scheme, scheme.card, chosen);
+            float glow = Plate.glow(this);
+            if (chosen) Plate.draw(g, getX(), getY(), getRight(), getBottom(), scheme, scheme.card, glow, true);
+            else g.fill(getX(), getY(), getRight(), getBottom(), Math.round((scheme.over >>> 24) * glow) << 24 | scheme.over & 0xFFFFFF);
             int size = Math.min(12, getHeight() - 2);
             g.pose().pushMatrix();
             g.pose().translate(getX() + 4, getY() + (getHeight() - size) / 2f).scale(size / 16f);
@@ -1069,7 +1071,7 @@ final class MenuScreen extends Screen {
                 write(g, "Open", getRight() - 8 - font.width("Open"), getY() + 8, accent);
                 return;
             }
-            Plate.toggle(g, getRight() - 30, getY() + 7, scheme, module.on());
+            Plate.toggle(g, getRight() - 30, getY() + 7, scheme, module.key, module.on());
         }
 
         @Override
@@ -1203,7 +1205,7 @@ final class MenuScreen extends Screen {
 
         @Override
         public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-            Plate.draw(g, left + SIDEBAR + 20, row, right - 8, row + ROW - 2, scheme, scheme.inner, Plate.glow(Plate.key(getX(), row, getWidth(), ROW), isHoveredOrFocused()), false);
+            Plate.draw(g, left + SIDEBAR + 20, row, right - 8, row + ROW - 2, scheme, scheme.inner, Plate.glow(this), false);
             write(g, option.name, getX() + 4, row + 3, scheme.faint);
             write(g, option.unit, right - 12 - font.width(option.unit), row + 8, scheme.faint);
             int from = getX() + 4;
@@ -1212,7 +1214,7 @@ final class MenuScreen extends Screen {
             int middle = getY() + 6;
             g.fill(from, middle - 1, to, middle + 1, scheme.track);
             g.fill(from, middle - 1, at, middle + 1, accent);
-            g.fill(at - 2, middle - 4, at + 2, middle + 4, isHoveredOrFocused() ? scheme.text : accent);
+            g.fill(at - 2, middle - 4, at + 2, middle + 4, Plate.isHot(this) ? scheme.text : accent);
             handleCursor(g);
         }
     }
