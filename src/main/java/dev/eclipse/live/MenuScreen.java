@@ -603,6 +603,7 @@ final class MenuScreen extends Screen {
                 new Option("Paste a route", () -> told("Paste a route", routes.paste(minecraft))),
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
             new Module(Group.WINDOW, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
+            new Module(Group.PROFILES, "Import from another mod", "Drop totals, lists, keys and waypoints", () -> new ImportScreen(Map.of(Import.HIDDEN, spam, Import.KEYS, commandKeys, Import.SHORT, shortCommands, Import.BUTTONS, inventoryButtons, Import.REPLIES, Widget.OWN_REPLIES, Import.PRICES, Widget.PRICES.own), waypoints)),
             new Module(Group.PROFILES, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
                 new Option("By area", () -> new PhraseScreen("Profiles by area", "A place and a profile, such as mines > mining", profiles.areas)),
                 new Option("Copy your settings", () -> told("Copy your settings", profiles.copy(minecraft))),
