@@ -71,6 +71,8 @@ public final class LiveMod implements Live {
     private final Souls souls = new Souls();
     private final RecentSearches recentSearches = new RecentSearches();
     private final MarkedMobs markedMobs = new MarkedMobs();
+    private final PartyOutline partyOutline = new PartyOutline();
+    private final News news = new News();
     private final SellPrice sellPrice = new SellPrice();
     private final AuctionTotal auctionTotal = new AuctionTotal();
     private final NetworthDays networthDays = new NetworthDays();
@@ -198,6 +200,8 @@ public final class LiveMod implements Live {
         guard("Drop pop-up", () -> chatAlerts.popup.tick(mc, System.nanoTime() / 1_000_000));
         guard("Drop scenes", () -> chatAlerts.scenes.tick(mc));
         guard("Marked mobs", () -> markedMobs.tick(mc));
+        guard("Party outline", () -> partyOutline.tick(mc));
+        guard("What's new", () -> news.tick(mc, chatAlerts));
         guard("Networth by day", () -> networthDays.tick(mc, System.nanoTime() / 1_000_000));
         guard("Sign Enter", () -> signKeys.tick(mc));
         guard("Borderless window", () -> borderless.tick(mc));
@@ -491,6 +495,7 @@ public final class LiveMod implements Live {
         guard("Player looks", () -> view.look(entity, state));
         // First, so the outline of your boss stays the one it is.
         guard("Marked mobs", () -> markedMobs.look(entity, state));
+        guard("Party outline", () -> partyOutline.look(entity, state));
         guard("Slayer boss", () -> slayerBoss.look(entity, state));
         guard("Faded souls", () -> souls.look(entity, state));
     }

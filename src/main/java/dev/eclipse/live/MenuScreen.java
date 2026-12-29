@@ -92,7 +92,7 @@ final class MenuScreen extends Screen {
         AFK(Category.GAME, "AFK and reconnect", "Auto AFK, games, joining again"),
         WINDOW(Category.GAME, "Window and screenshots", "Borderless, pause menu, pop-ups"),
         SOUNDS(Category.GAME, "Sounds", "Mute them or swap them"),
-        PROFILES(Category.GAME, "Profiles", "Save all settings under a name"),
+        PROFILES(Category.GAME, "Profiles and news", "Save settings, import them, what's new"),
         DEVELOPER(Category.DEVELOPER, "Developer", "Live updates and server text");
 
         final Category category;
@@ -575,6 +575,9 @@ final class MenuScreen extends Screen {
             new Module(Group.HIDE, "Hide explosions", "No explosion clouds", "no_explosions", false),
             new Module(Group.HIDE, "Hide armor", "Shows players without armor", "hide_armor", false,
                 new Option("For", "hide_armor.who", "", "You", List.of("You", "Everyone"))),
+            new Module(Group.PLAYER, "Party outline", "Finds your party and friends in a crowd", PartyOutline.KEY, false,
+                new Option("Party colour", PartyOutline.KEY + ".colour", "", "Blue", Shade.NAMES),
+                new Option("Friends", PartyOutline.KEY + ".friends", "", "Off", List.of("Off", "Amber", "Red", "Pink", "Blue", "Green"))),
             new Module(Group.HIDE, "Hide close players", "When they stand in your view", "hide_players", false,
                 new Option("Closer than", "hide_players.range", " blocks", "2", new Range(0.5, 50, 0.5))),
             new Module(Group.HIDE, "Hide item name", "No name above the hotbar", "hide_item_name", false),
@@ -610,6 +613,8 @@ final class MenuScreen extends Screen {
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
             new Module(Group.WINDOW, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
             new Module(Group.PROFILES, "Import from another mod", "Drop totals, lists, keys and waypoints", () -> new ImportScreen(Map.of(Import.HIDDEN, spam, Import.KEYS, commandKeys, Import.SHORT, shortCommands, Import.BUTTONS, inventoryButtons, Import.REPLIES, Widget.OWN_REPLIES, Import.PRICES, Widget.PRICES.own), waypoints)),
+            new Module(Group.PROFILES, "What's new", "What the last builds brought", () -> new PhraseScreen("What's new", "", new Finds(() -> News.LINES, null)),
+                new Option("Banner after an update", News.KEY + ".banner", "", "On", List.of("On", "Off"))),
             new Module(Group.PROFILES, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
                 new Option("By area", () -> new PhraseScreen("Profiles by area", "A place and a profile, such as mines > mining", profiles.areas)),
                 new Option("Copy your settings", () -> told("Copy your settings", profiles.copy(minecraft))),

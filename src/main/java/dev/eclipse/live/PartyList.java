@@ -98,6 +98,10 @@ final class PartyList {
         return lines();
     }
 
+    Set<String> members() {
+        return members;
+    }
+
     String lines() {
         return members.stream().map(name -> name.equals(leader) ? name + " (leader)" : name).collect(Collectors.joining("\n"));
     }
