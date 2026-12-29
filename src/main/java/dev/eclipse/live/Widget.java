@@ -145,6 +145,8 @@ enum Widget {
     static final Paid PAID = new Paid();
     static final Sales SALES = new Sales("eclipse-sales.txt", "sales", PAID::won);
     static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
+    /** Your own chat commands, such as "discord > our invite link". They come before those Eclipse knows. */
+    static final Swaps OWN_REPLIES = new Swaps(new PhraseList("own_replies"), (command, answer) -> command.matches("!?\\w+"));
     static final Auctions AUCTIONS = new Auctions();
     static final Bazaar BAZAAR = new Bazaar();
     static final Casino CASINO_GAME = new Casino();
