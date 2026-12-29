@@ -570,6 +570,7 @@ final class MenuScreen extends Screen {
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
             new Module(Group.WINDOW, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
             new Module(Group.PROFILES, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
+                new Option("By area", () -> new PhraseScreen("Profiles by area", "A place and a profile, such as mines > mining", profiles.areas)),
                 new Option("Copy your settings", () -> told("Copy your settings", profiles.copy(minecraft))),
                 new Option("Paste settings", () -> told("Paste settings", profiles.paste(minecraft)))),
             new Module(Group.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),

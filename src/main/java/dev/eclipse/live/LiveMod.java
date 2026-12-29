@@ -208,6 +208,7 @@ public final class LiveMod implements Live {
         guard("Sky", () -> sky.tick(mc));
         guard("Runes", () -> runes.tick(mc));
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Profiles", () -> profiles.tick(mc));
         guard("Ground loot", () -> groundLoot.tick(mc));
     }
 

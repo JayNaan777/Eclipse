@@ -29,6 +29,27 @@ final class ProfilesTest {
     }
 
     @Test
+    void changesByAreaWithoutLosingAnything() {
+        Map<String, String> areas = Map.of("mines", "Mining", "deep mines", "Deep");
+        assertEquals("Mining", Profiles.wanted("Gold Mines", areas));
+        assertEquals("Deep", Profiles.wanted("Deep Gold Mines", areas));
+        assertEquals(Profiles.ELSEWHERE, Profiles.wanted("Village", areas));
+
+        Set<String> keys = Set.of("aura", "no_fog");
+        Properties values = new Properties();
+        values.setProperty("aura", "true");
+        Map<String, Map<String, String>> saved = new java.util.HashMap<>(Map.of("Mining", Map.of("no_fog", "true"), "Party", Map.of()));
+        // "Party" was used by hand and has changed since.
+        Profiles.change(values, saved, "Party", "Mining", keys);
+        assertEquals(Map.of("no_fog", "true"), values);
+        assertEquals(Map.of("aura", "true"), saved.get("Party"));
+        values.setProperty("aura", "false");
+        Profiles.change(values, saved, "Mining", Profiles.ELSEWHERE, keys);
+        assertEquals(Map.of("aura", "true"), values);
+        assertEquals(Map.of("aura", "false", "no_fog", "true"), saved.get("Mining"));
+    }
+
+    @Test
     void addsUpAFight() {
         Dps fight = new Dps();
         assertEquals("", fight.text(0));
