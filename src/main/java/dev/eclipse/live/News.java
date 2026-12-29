@@ -1,0 +1,45 @@
+package dev.eclipse.live;
+
+import dev.eclipse.Eclipse;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+/** What the last builds brought. They load while you play, so nobody would notice. */
+final class News {
+    static final String KEY = "news";
+    /** The newest first. A new line goes on top, short enough for one row. */
+    static final List<String> LINES = List.of(
+        "Party outline: finds your party in a crowd",
+        "What's new: this list, and a banner after an update",
+        "Snake and 2048 in the arcade",
+        "Menus without flicker",
+        "Less work for the game in full chests",
+        "Block Miner: layers, gems, tools, goals and stars",
+        "New look for buttons, menu and arcade",
+        "Import drops, keys and waypoints of other mods",
+        "Kills and collections on the player page",
+        "Friends: who is online, message or invite them",
+        "Party invite alert, and a key to accept",
+        "Glass inventory");
+    /** Not in the first moment, when everything else comes up too. */
+    private static final int WAIT = 100;
+
+    private int ticks;
+
+    void tick(Minecraft mc, ChatAlerts alerts) {
+        if (mc.player == null || mc.screen != null || ticks > WAIT || ++ticks <= WAIT) return;
+        String text = told((int) Settings.number(KEY + ".seen", 0), LINES);
+        if (text.isEmpty()) return;
+        Eclipse.CONFIG.set(KEY + ".seen", String.valueOf(LINES.size()));
+        Settings.save();
+        if (!Eclipse.CONFIG.get(KEY + ".banner", "").equals("Off")) alerts.show(Component.literal(text).withColor(0xFFC46B));
+    }
+
+    /** Empty when there is nothing new. Who never saw any is only told the newest. */
+    static String told(int seen, List<String> lines) {
+        int more = lines.size() - seen;
+        if (more <= 0) return "";
+        return "New in Eclipse: " + lines.getFirst().replaceFirst(":.*", "") + (seen == 0 || more == 1 ? "" : " and " + (more - 1) + " more");
+    }
+}
