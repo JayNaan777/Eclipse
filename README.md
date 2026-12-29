@@ -131,7 +131,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Hotbar cooldowns** shades an item on the hotbar until its ability is ready, with the seconds on it.
 
-**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute, and your potion effects too if you want. **Break reminder** speaks up after an hour of play, or whatever you set. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on.
+**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute, and your potion effects too if you want. **Low mana**, once you switch it on, shows a banner when your mana falls below 20%, or whatever you set. **Break reminder** speaks up after an hour of play, or whatever you set. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on.
 
 **Kill times** tells in chat how long a boss took and what your best is. `/eclipse help` lists the commands.
 
