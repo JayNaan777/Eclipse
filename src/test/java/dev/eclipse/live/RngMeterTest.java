@@ -113,11 +113,11 @@ final class RngMeterTest {
         List<Pick> ranked = RngMeter.ranked(VOIDGLOOM, 4, 0, (activity, target) -> 1, target -> prices.get(target.name()));
         assertEquals(List.of("Void Fang", "Judgement Core", "Soulflow Pile", "Null Atom"), ranked.stream().map(pick -> pick.target().name()).toList());
         // Nobody knows whether the first one sells for that.
-        assertEquals("Judgement Core", RngMeter.plan(ranked, 0).now().target().name());
+        assertEquals("Judgement Core", RngMeter.plan(ranked, 0, null).now().target().name());
         assertEquals(1.1e6, ranked.get(1).coins(), 5e4);
         assertEquals("Judgement Core +1M, 6h 32m, 8B auctions", Text.uncoloured(RngMeter.line(ranked.get(1), "6h 32m")));
         // This tier drops neither of the two best.
-        assertEquals("Null Atom", RngMeter.plan(RngMeter.ranked(VOIDGLOOM, 3, 0, (activity, target) -> 1, target -> prices.get(target.name())), 0).now().target().name());
+        assertEquals("Null Atom", RngMeter.plan(RngMeter.ranked(VOIDGLOOM, 3, 0, (activity, target) -> 1, target -> prices.get(target.name())), 0, null).now().target().name());
     }
 
     /** Plays it, to see whether the plan earns what it says. */
@@ -127,7 +127,7 @@ final class RngMeterTest {
         long filled = 0;
         Map<Long, Pick> plans = new HashMap<>();
         for (long i = 0; i < bosses; i++) {
-            Pick now = plans.computeIfAbsent(filled, at -> RngMeter.plan(ranked, at).now());
+            Pick now = plans.computeIfAbsent(filled, at -> RngMeter.plan(ranked, at, null).now());
             boolean drops = random.nextDouble() < now.chance(filled);
             // What it would have been without a meter does not count.
             coins += ((drops ? 1 : 0) - now.chance()) * now.value();
@@ -143,25 +143,51 @@ final class RngMeterTest {
         Activity activity = new Activity("Both", "boss", "both", List.of(rare, sure));
         Map<Target, Worth> prices = Map.of(rare, new Worth(100_000, "auctions", true), sure, new Worth(2000, "shop", true));
         // Without Magic Find a full meter for the rare one is worth more than that.
-        RngMeter.Plan patient = RngMeter.plan(RngMeter.ranked(activity, 1, 0, (all, target) -> 1, prices::get), 0);
+        RngMeter.Plan patient = RngMeter.plan(RngMeter.ranked(activity, 1, 0, (all, target) -> 1, prices::get), 0, null);
         assertEquals(rare, patient.now().target());
         assertNull(patient.then());
         List<Pick> ranked = RngMeter.ranked(activity, 1, 0, (all, target) -> 5, prices::get);
-        RngMeter.Plan plan = RngMeter.plan(ranked, 0);
+        RngMeter.Plan plan = RngMeter.plan(ranked, 0, null);
         assertEquals(rare, plan.now().target());
         assertEquals(sure, plan.then().target());
         assertEquals(39, plan.at());
         assertTrue(plan.coins() > ranked.getFirst().coins(), plan.coins() + " and " + ranked.getFirst().coins());
         assertEquals(plan.coins(), play(ranked, 4_000_000), 12);
-        RngMeter.Plan full = RngMeter.plan(ranked, 39);
+        RngMeter.Plan full = RngMeter.plan(ranked, 39, null);
         assertEquals(sure, full.now().target());
         assertNull(full.then());
-        assertTrue(RngMeter.isBetter(full, rare));
-        assertTrue(!RngMeter.isBetter(full, sure));
-        assertTrue(RngMeter.isBetter(plan, null));
+        // It does not wait for what you were told before.
+        assertEquals(sure, RngMeter.plan(ranked, 39, rare).now().target());
+        // To leave it on the cheap one would earn a lot less.
+        assertEquals(rare, RngMeter.plan(ranked, 0, sure).now().target());
         // With the rare one nearly there, the cheap one would waste it.
-        assertEquals(rare, RngMeter.plan(ranked, 998).now().target());
-        assertNull(RngMeter.plan(List.of(), 0));
+        assertEquals(rare, RngMeter.plan(ranked, 998, null).now().target());
+        assertNull(RngMeter.plan(List.of(), 0, null));
+    }
+
+    @Test
+    void takesThreeCatalystsBeforeOneHorror() {
+        Map<String, Double> prices = Map.of("Revenant Catalyst", 45e6, "Beheaded Horror", 85e6, "Rose of Lies", 50e6, "Flesh Fang", 150e6, "Shard Of The Shredded", 375e6, "Scythe Blade", 500e6, "Warden Heart", 3.8e9);
+        for (double find : new double[] {1, 2, 5.68}) {
+            List<Pick> ranked = RngMeter.ranked(RngTargets.slayer("Atoned Horror"), 5, 0, (activity, target) -> find, target -> prices.containsKey(target.name()) ? new Worth(prices.get(target.name()), "auctions", true) : null);
+            // 67 bosses for one and 200 for the other, and three of them are worth more.
+            assertEquals("Revenant Catalyst", ranked.getFirst().target().name());
+            RngMeter.Plan plan = RngMeter.plan(ranked, 0, null);
+            assertEquals("Revenant Catalyst", plan.then().target().name());
+            assertEquals(66, plan.at());
+            assertTrue(plan.coins() > 1.2 * ranked.getFirst().coins(), plan.toString());
+            assertTrue(!plan.sure());
+            assertTrue(RngMeter.plan(ranked, 66, null).sure());
+            assertEquals("Revenant Catalyst", RngMeter.plan(ranked, 66, null).now().target().name());
+            // Close to a full meter for the Horror, that is worth the last few bosses.
+            assertEquals("Beheaded Horror", RngMeter.plan(ranked, 199, null).now().target().name());
+            // Both are nearly as good while it fills, so it stays what it was.
+            for (String name : List.of("Shard Of The Shredded", "Warden Heart")) {
+                RngMeter.Plan same = RngMeter.plan(ranked, 10, target(RngTargets.slayer("Atoned Horror"), name));
+                assertEquals(name, same.now().target().name());
+                assertEquals("Revenant Catalyst", same.then().target().name());
+            }
+        }
     }
 
     @Test
