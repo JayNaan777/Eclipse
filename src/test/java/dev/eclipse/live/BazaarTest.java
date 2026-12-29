@@ -101,7 +101,9 @@ class BazaarTest {
         assertEquals(Map.of("dragon sword", 60.0), data.lowest());
         assertEquals(List.of("dragon sword: 60, sells for 100"), Market.deals(data, 30));
         assertEquals(List.of(), Market.deals(data, 50));
-        assertEquals(List.of("Null Ovoid: 1k > 2k (+100%), 10 traded"), Market.flips(Map.of("null_ovoid", best(1000, 2000), "obsidian", best(3, 999_991), "goop", best(5, 0))));
+        assertEquals(List.of("Null Ovoid: 1k > 2k (+100%), 10 traded"), Market.flips(Map.of("null_ovoid", best(1000, 2000), "obsidian", best(3, 999_991), "goop", best(5, 0)), 0));
+        // The fee is taken from what you sell for, and what no longer pays is left out.
+        assertEquals(List.of("Null Ovoid: 1k > 2k (+80%), 10 traded"), Market.flips(Map.of("null_ovoid", best(1000, 2000), "goop", best(95, 100)), 0.1));
     }
 
     @Test
