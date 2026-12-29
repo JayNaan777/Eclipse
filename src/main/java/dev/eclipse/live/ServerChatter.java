@@ -5,20 +5,16 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Kinds of server messages that can stay out of the chat. Everything in Eclipse that reads the chat still sees them. */
+/** Kinds of server messages that can stay out of the chat, besides those of SlayerLine. Everything in Eclipse that reads the chat still sees them. */
 enum ServerChatter {
-    /** What a quest says on the way. Spawning, slain and failed stay. */
-    SLAYER("SLAYER QUEST (?:STARTED|COMPLETE)!", "Slay [\\d,]+ Combat XP worth of ", "Earn [\\d,]+ Quest XP ", "Collecting reward", "\\w+ Slayer LVL \\d+ - ",
-        "Malevolent Hitshield!", "The hitshield shatters!", "Soulcry! ", "(?:All )?Nukekubi heads? destroyed!", "The Voidgloom Seraph.* has spawned!",
-        "(?:Deformed Revenant|(?:Revenant|Voidling|Voidcrazed|Duskfang|Voidscale) \\w+) has appeared!"),
     /** The Warden and the Disturbed. Loot and who placed goop stay. */
     BOSSES("The Warden (?:unleashes a|summons \\d+) ", "DARKNESS The Warden", "SONIC BOOM You took ", "MANA DRAIN You lost ",
-        "(?:\\[[A-Z ]+] )?(?:Rift (?:Slime|Colony|Corruptor|Devourer)|The Disturbed) ?[:>]", "GOO TIDE ", "IT RISES under you!", "It (?:sheds a|pulls itself back|bursts into pieces|is coming up|drags you under|stops moving|spits you back)",
+        "(?:\\[[A-Z ]+] )?(?:Rift (?:Slime|Colony|Corruptor|Devourer)|The Disturbed) ?[:>]", "Rift (?:Slime|Colony|Corruptor|Devourer)\\b", "GOO TIDE ", "IT RISES under you!", "It (?:sheds a|pulls itself back|bursts into pieces|is coming up|drags you under|stops moving|spits you back)",
         "The (?:rift (?:is crumbling|slime swells|swallows everything|throws you|falls silent)|ground (?:is shaking|begins to shake|bulges under|softens under)|slime (?:hurls you|sinks into)|island (?:itself starts|pulls itself)|corruption (?:begins|tide)|lance runs you)",
         "Corruption rains from the sky!", "Stones tear loose and ", "Something is coming up through the altar!", "What was left of it dissolves", "A (?:dreg crawls back|glob reaches the core)", "\\d+ pieces? of it (?:is|are) still ", "Your bowstring turns to smoke", "\\?\\?\\? \\.\\.\\.under you"),
     ABILITIES("(?:OOPS! )?You (?:don't|do not) have enough mana", "This ability is on cooldown", "Your .+ hit [\\d,]+ enem(?:y|ies) for ", "Salvation found nothing "),
     /** Chances, with or without a drop. The drop has a message of its own. */
-    ROLLS("\\[Debug] ", "MOST WANTED +Roll ", "[\\d.]+ +.+\\( *[\\d.]+ \\| [^)]*\\)", ".+ rolled like .+! Loot number: ", "\\d+ item odds \\(hover\\)"),
+    ROLLS("\\[Debug] ", "(?:MOST WANTED|RIFT OVERFLOW) +Roll ", "[\\d.]+ +.+\\( *[\\d.]+ \\| [^)]*\\)", ".+ rolled like .+! Loot number: ", "\\d+ item odds \\(hover\\)"),
     JOINS("\\[[+-]] (?:\\[[A-Z+]+] )?\\w{1,16}\\s*$"),
     /** Yours has your name too, but you know that one. */
     DEATHS("(?:\\[[A-Z+]+] )?\\w{1,16} was killed by "),

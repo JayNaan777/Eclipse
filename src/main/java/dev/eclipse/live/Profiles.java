@@ -43,6 +43,7 @@ final class Profiles implements TextList {
             Eclipse.LOG.error("Could not read the saved profiles, kept them as profiles_broken", e);
             Eclipse.CONFIG.set("profiles_broken", json);
         }
+        read.values().forEach(SlayerLine::move);
         saved = read;
     }
 
