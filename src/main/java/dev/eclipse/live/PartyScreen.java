@@ -69,22 +69,27 @@ final class PartyScreen extends Screen {
         addRenderableWidget(Sleek.of(Component.literal("Invite"), button -> invite()).bounds(width / 2 + half - 60, 34, 60, 20).build());
         String me = minecraft.getUser().getName();
         boolean leads = Widget.PARTY_LIST.isLeader(me);
+        if (!Widget.PARTY_LIST.members().isEmpty()) {
+            button("Leave", "leave", 10, 0, true, true);
+            button("Disband", "disband", 10, 1, leads, true);
+        }
         for (int i = first; i < Math.min(rows.size(), first + fit); i++) {
             Row row = rows.get(i);
+            int y = LIST_TOP + (i - first) * ROW;
             if (row.rank.isEmpty()) {
-                button("Invite", "invite " + row.name, i, 0, true, false);
+                button("Invite", "invite " + row.name, y, 0, true, false);
             } else if (!row.name.equals(me)) {
-                button("Promote", "promote " + row.name, i, 3, leads && row.rank.equals("Member"), false);
-                button("Demote", "demote " + row.name, i, 2, leads && row.rank.equals("Moderator"), false);
-                button("Transfer", "transfer " + row.name, i, 1, leads && !row.rank.equals("Leader"), true);
+                button("Promote", "promote " + row.name, y, 3, leads && row.rank.equals("Member"), false);
+                button("Demote", "demote " + row.name, y, 2, leads && row.rank.equals("Moderator"), false);
+                button("Transfer", "transfer " + row.name, y, 1, leads && !row.rank.equals("Leader"), true);
                 // The server decides what a moderator may do.
-                button("Kick", "kick " + row.name, i, 0, !row.rank.equals("Leader") && (leads || Widget.PARTY_LIST.rank(me).equals("Moderator")), true);
+                button("Kick", "kick " + row.name, y, 0, !row.rank.equals("Leader") && (leads || Widget.PARTY_LIST.rank(me).equals("Moderator")), true);
             }
         }
     }
 
     /** The one with place 0 is at the right end. */
-    private void button(String label, String command, int row, int place, boolean active, boolean asks) {
+    private void button(String label, String command, int y, int place, boolean active, boolean asks) {
         var made = Sleek.of(Component.literal(sure.equals(command) ? "Sure?" : label), button -> {
             if (asks && !sure.equals(command)) {
                 sure = command;
@@ -94,7 +99,7 @@ final class PartyScreen extends Screen {
             sure = "";
             Widget.PARTY_LIST.run(minecraft, command);
             button.active = false;
-        }).bounds(width / 2 + half - (place + 1) * (BUTTON + 2) + 2, LIST_TOP + (row - first) * ROW, BUTTON, 20).build();
+        }).bounds(width / 2 + half - (place + 1) * (BUTTON + 2) + 2, y, BUTTON, 20).build();
         made.active = active;
         addRenderableWidget(made);
     }
