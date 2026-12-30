@@ -38,8 +38,9 @@ final class Skins {
     private static final Pattern PICTURE = Pattern.compile("textures\\.minecraft\\.net/texture/([0-9a-f]{32,64})");
     private static final Pattern VALUE = Pattern.compile("[A-Za-z0-9+/]{60,}={0,2}");
     private static final Pattern SAVED = Pattern.compile("([0-9a-f]{32,64}(?: [0-9a-f]{32,64})*)(?:/([1-9]\\d{0,3}))?");
-    // Every helmet skin of SkyTrim, which has them from NotEnoughUpdates-REPO.
+    // Every helmet skin of SkyTrim, which has them from NotEnoughUpdates-REPO. The first is from minecraft-heads.com and goes with the Devil Clover Dye.
     private static final String[] HELMETS = {
+        "GREEN_DEMON: Green Demon: 7f2deb3020e96317c521671ff0fb1fe1184316f9bdafaf8907c0fde0ec91276d",
         "JERRY_NEW_YEAR_26: A Very Jerry New Year 2026: 96370bd0502bf31d8e2ee34a926a9a43a74778720d9b53415b0809c253cb46c0",
         "YOG_ABLAZE: Ablaze Skin: ac23b0bfa4e0393d6a598b3990c916507bbbf477d7ee20dca0c9b7625165b4f2",
         "SHADOW_ASSASSIN_ADMIRAL: Admiral Skin: d7fcfa5b0af855f314606a5cd2b597475286a152d1ee08d9949a6386cbc46a8e",
