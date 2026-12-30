@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import java.util.List;
 import java.util.Properties;
 import net.minecraft.world.item.Item;
 
@@ -17,6 +18,9 @@ abstract class MiniGame {
     }
 
     abstract void draw(Pad pad, long now);
+
+    /** For its tile, two short lines. */
+    abstract List<String> info();
 
     /** 20 times a second, also while nobody looks. */
     void tick(long now) {}

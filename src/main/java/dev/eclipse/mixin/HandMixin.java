@@ -1,11 +1,15 @@
 package dev.eclipse.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.eclipse.Eclipse;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -37,9 +41,14 @@ abstract class HandMixin {
     @Unique
     private final Matrix4f eclipse$before = new Matrix4f();
 
-    @Inject(method = "renderHandsWithItems", at = @At("HEAD"))
-    private void eclipse$start(CallbackInfo ci, @Local(argsOnly = true) PoseStack pose) {
+    // Around the whole method, because some mods draw the hands themselves at its start.
+    @WrapMethod(method = "renderHandsWithItems")
+    private void eclipse$hands(float delta, PoseStack pose, SubmitNodeCollector nodes, LocalPlayer player, int light, Operation<Void> draw) {
         eclipse$before.set(pose.last().pose());
+        pose.pushPose();
+        Eclipse.run(live -> live.hands(pose));
+        draw.call(delta, pose, nodes, player, light);
+        pose.popPose();
     }
 
     @Inject(method = "tick", at = @At("TAIL"))

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.eclipse.Eclipse;
 import java.lang.reflect.Field;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -39,23 +40,47 @@ final class View {
         }
     }
 
-    /** To where the viewmodel is, or back with -1. The left hand is moved as in a mirror. */
+    /** To where the viewmodel puts the item in the hand, or back with -1. */
     static void move(PoseStack pose, boolean left, int way) {
-        if (!Eclipse.CONFIG.on("viewmodel", false)) return;
+        if (!whole && Eclipse.CONFIG.on("viewmodel", false)) shift(pose, left, way);
+    }
+
+    /** The left hand is moved as in a mirror. */
+    private static void shift(PoseStack pose, boolean left, int way) {
         float cm = way / 100F;
         pose.translate((left ? -cm : cm) * Settings.number("viewmodel.x", 0), cm * Settings.number("viewmodel.y", 0), -cm * Settings.number("viewmodel.z", 0));
     }
 
+    /** Punchy draws the hands in its own way, so all of it has to move at once. */
+    static void hands(PoseStack pose, boolean left) {
+        String moves = Eclipse.CONFIG.get(WHAT_MOVES, "Auto");
+        whole = moves.equals("Arms and item") || moves.equals("Auto") && FabricLoader.getInstance().isModLoaded("punchy");
+        if (!whole) return;
+        // Around the place where Minecraft holds an item.
+        float side = left ? -0.56f : 0.56f;
+        pose.translate(side, -0.52f, -0.72f);
+        place(pose, left);
+        pose.translate(-side, 0.52f, 0.72f);
+    }
+
     static void hand(PoseStack pose, boolean left) {
+        if (!whole) place(pose, left);
+    }
+
+    private static void place(PoseStack pose, boolean left) {
         if (!Eclipse.CONFIG.on("viewmodel", false)) return;
         int side = left ? -1 : 1;
-        move(pose, left, 1);
+        shift(pose, left, 1);
         pose.mulPose(Axis.XP.rotationDegrees(Settings.number("viewmodel.tilt", 0)));
         pose.mulPose(Axis.YP.rotationDegrees(side * Settings.number("viewmodel.turn", 0)));
         pose.mulPose(Axis.ZP.rotationDegrees(side * Settings.number("viewmodel.roll", 0)));
         float size = Settings.number("viewmodel.size", 100) / 100;
         pose.scale(size, size, size);
     }
+
+    static final String WHAT_MOVES = "viewmodel.moves";
+    /** Stays off with an older jar, which only knows the item. */
+    private static boolean whole;
 
     private final Minecraft mc;
 

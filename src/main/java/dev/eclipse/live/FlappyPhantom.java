@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import java.util.List;
 import java.util.Properties;
 import java.util.Random;
 import net.minecraft.sounds.SoundEvents;
@@ -92,6 +93,11 @@ final class FlappyPhantom extends MiniGame {
     @Override
     void key(int key) {
         if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_W) flap();
+    }
+
+    @Override
+    List<String> info() {
+        return List.of("Best " + best, (dead || score == 0 ? "Last " : "Waits at ") + score);
     }
 
     @Override

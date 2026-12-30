@@ -319,6 +319,11 @@ final class BlockMiner extends MiniGame {
     }
 
     @Override
+    List<String> info() {
+        return List.of(big(blocks) + " blocks, +" + big(perSecond()) + "/s", goldDue != 0 && goldFrom == 0 && last >= goldDue ? "A gold vein waits for you!" : "Layer " + depth + ", " + big(gems) + " gems");
+    }
+
+    @Override
     void draw(Pad pad, long now) {
         block(pad, now);
         Page[] pages = Page.values();

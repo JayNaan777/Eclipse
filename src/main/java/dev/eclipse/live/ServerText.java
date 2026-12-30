@@ -26,7 +26,7 @@ final class ServerText {
 
     /** Titles of the last chests, because none is open while the menu is. */
     private final List<String> titles = new ArrayList<>();
-    /** What is in the last bazaar, casino, recipe and /rng menus, by title. Recipes without descriptions, or it would be too much to read. */
+    /** What is in the last bazaar, recipe and /rng menus, by title. Recipes without descriptions, or it would be too much to read. */
     private final Map<String, List<String>> menus = new LinkedHashMap<>();
     private int ticks;
 
@@ -34,8 +34,7 @@ final class ServerText {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
         String title = screen.getTitle().getString();
         // Only these menus, because what is in your chests is private. The items come a moment after the menu.
-        boolean casino = Widget.CASINO_GAME.isPlaying();
-        if (ticks++ % 10 == 0 && (casino || Text.clean(title).matches(".*(?:order|bazaar|offer|recipe|how much|how many).*") || Widget.RECIPES.isListed(title) || Widget.METER_SWITCH.inMenus(System.nanoTime() / 1_000_000))) {
+        if (ticks++ % 10 == 0 && (Text.clean(title).matches(".*(?:order|bazaar|offer|recipe|how much|how many).*") || Widget.RECIPES.isListed(title) || Widget.METER_SWITCH.inMenus(System.nanoTime() / 1_000_000))) {
             List<String> items = new ArrayList<>();
             boolean orders = !Text.clean(title).contains("recipe");
             for (Slot slot : screen.getMenu().slots) {
@@ -44,10 +43,8 @@ final class ServerText {
                 items.add(slot.index + ": " + slot.getItem().getCount() + "x " + name);
                 if (orders) slot.getItem().getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().forEach(line -> items.add("  " + line.getString()));
             }
-            // Its title is a picture.
-            String known = casino ? "Casino" : title;
-            menus.remove(known);
-            menus.put(known, items);
+            menus.remove(title);
+            menus.put(title, items);
             if (menus.size() > MENUS) menus.remove(menus.keySet().iterator().next());
         }
         if (titles.contains(title)) return;
@@ -79,7 +76,6 @@ final class ServerText {
         parts.put("Chest titles", titles);
         menus.forEach((title, items) -> parts.put("Menu " + title, items));
         parts.put("Profit log", Widget.TRACKERS.log());
-        parts.put("Casino log", Widget.CASINO_GAME.log());
         parts.put("Bazaar messages", ChatTabs.history(mc.gui.getChat()).stream().map(message -> message.content().getString()).filter(line -> Text.uncoloured(line).startsWith("[Bazaar]")).limit(LINES).toList());
         parts.put("Chat", ChatTabs.history(mc.gui.getChat()).stream().map(message -> message.content().getString()).filter(ServerText::fromServer).limit(LINES).toList());
         return write(parts);

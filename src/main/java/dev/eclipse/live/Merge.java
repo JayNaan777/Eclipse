@@ -148,6 +148,11 @@ final class Merge extends MiniGame {
     }
 
     @Override
+    List<String> info() {
+        return List.of("Score " + Market.coins(score) + (isOver() ? ", no more moves" : ""), "Best " + Market.coins(best));
+    }
+
+    @Override
     void draw(Pad pad, long now) {
         if (pushed) {
             pushedAt = now;
