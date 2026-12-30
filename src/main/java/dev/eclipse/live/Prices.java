@@ -189,7 +189,7 @@ final class Prices {
     }
 
     static String name(String item) {
-        return COUNT.matcher(Text.clean(item)).replaceAll("").strip();
+        return COUNT.matcher(Text.clean(item).replace("™", "")).replaceAll("").strip();
     }
 
     /** The price in an item's description, or -1. */

@@ -21,6 +21,14 @@ final class DropLogTest {
     }
 
     @Test
+    void findsTheDatesOfOneItem() {
+        List<Drop> drops = DropLog.parse("9 2x Goop Bait\n8 Goop\n7 Legendary Ender Dragon\n6 Ender Dragon Pet\n5 Necron Aegis");
+        assertEquals(List.of(8L), DropLog.of(drops, "goop").stream().map(Drop::time).toList());
+        assertEquals(List.of(7L, 6L), DropLog.of(drops, "ender dragon").stream().map(Drop::time).toList());
+        assertEquals(List.of(5L), DropLog.of(drops, "necron's aegis").stream().map(Drop::time).toList());
+    }
+
+    @Test
     void hidesDrops() {
         List<String> hidden = List.of("Goop");
         assertEquals(true, DropLog.hides(hidden, "§6§lRARE DROP! §r§9Goop §b(+120% ✯ Magic Find)"));

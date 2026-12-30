@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParseException;
 import dev.eclipse.live.Trackers.Kind;
+import dev.eclipse.live.Trackers.Piece;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -198,15 +199,23 @@ final class TrackersProfitTest {
         trackers.killed(Kind.ZEALOTS, 3, 20_000);
         trackers.pickedUp("Summoning Eye", 1, 20_100);
         trackers.killed(Kind.ZEALOTS, 1, 40_000);
-        List<String> lines = Trackers.collection(Kind.ZEALOTS, trackers.stats(Kind.ZEALOTS, true), item -> item.equals("wolf") ? 5 : 1).stream().map(Text::uncoloured).toList();
-        assertEquals("Found 1 of 14", lines.getFirst());
-        assertEquals("✘ Wolf not in 13 kills", lines.get(1));
-        assertEquals("✔ Summoning Eye 2x, every 7 kills, longest 9", lines.getLast());
-        assertEquals(15, lines.size());
+        List<Piece> pieces = Trackers.collection(Kind.ZEALOTS, trackers.stats(Kind.ZEALOTS, true));
+        assertEquals(14, pieces.size());
+        assertEquals(1, CollectionScreen.found(pieces));
+        Piece eye = new Piece(Kind.ZEALOTS, "summoning eye", 2, 13, 9, 1);
+        assertEquals(List.of(eye), CollectionScreen.shown(pieces, "Found", "Value", "", item -> 1, item -> 0));
+        List<Piece> missing = CollectionScreen.shown(pieces, "Missing", "Value", "", item -> item.equals("wolf") ? 5 : 1, item -> 0);
+        assertEquals(13, missing.size());
+        assertEquals("wolf", missing.getFirst().item());
+        for (String order : List.of("Newest", "Rarest")) assertEquals(eye, CollectionScreen.shown(pieces, "All", order, "", item -> 1, item -> 7).getFirst());
+        assertEquals(List.of("golden eye", "divine golden eye"), CollectionScreen.shown(pieces, "Missing", "Value", "golden eye", item -> item.length() == 10 ? 2 : 1, item -> 0).stream().map(Piece::item).toList());
+        assertEquals(List.of("✘ Not in 13 kills", "From Zealots", "Worth 5"), CollectionScreen.about(missing.getFirst(), 5, "", List.of("1 Jan 10:00")).stream().map(Text::uncoloured).toList());
+        assertEquals(List.of("✔ 2x, every 7 kills", "Longest wait 9 kills", "Last one 1 kill ago", "From Zealots", "1 Jan 10:00"), CollectionScreen.about(eye, -1, "", List.of("1 Jan 10:00")).stream().map(Text::uncoloured).toList());
+        assertEquals("HD", CollectionScreen.initials("heart of draco"));
+        assertEquals("C", CollectionScreen.initials("chimera i"));
         // One wait that is longer than all before it, a pet by how rare it is, and a file from before waits were kept.
         var old = Trackers.parse("{'start':1,'session':{},'total':{'ZEALOTS':{'kills':30,'drops':{'epic wolf':1,'golden eye':1},'dropped':{'epic wolf':10}}}}", 1, 50).total().get(Kind.ZEALOTS);
-        lines = Trackers.collection(Kind.ZEALOTS, old, item -> 1).stream().map(Text::uncoloured).toList();
-        assertEquals(List.of("✔ Golden Eye 1x, every 30 kills", "✔ Wolf 1x, every 30 kills, longest 20"), lines.subList(13, 15));
+        assertEquals(List.of(new Piece(Kind.ZEALOTS, "golden eye", 1, 30, 0, -1), new Piece(Kind.ZEALOTS, "wolf", 1, 30, 20, 20)), CollectionScreen.shown(Trackers.collection(Kind.ZEALOTS, old), "Found", "Name", "", item -> 1, item -> 0));
     }
 
     @Test
