@@ -52,7 +52,7 @@ final class ItemPage extends Screen {
 
         int x = width / 2 - 162;
         boolean bazaar = Widget.MARKET.bazaar().containsKey(Market.id(item));
-        x = button(bazaar ? "Bazaar" : "Auction house", x, () -> minecraft.player.connection.sendCommand(MarketKey.command(title.getString(), bazaar ? "Bazaar" : "")));
+        x = button(bazaar ? "Bazaar" : "Auction house", x, () -> Widget.SEARCH.open(minecraft, title.getString(), bazaar));
         x = button("Price graph", x, () -> minecraft.setScreen(new PriceGraph(item)));
         x = button("Add goal", x, () -> {
             if (Recipes.collect(item)) PriceCheck.say(minecraft, title.getString() + " is on the Goals tile.");

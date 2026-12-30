@@ -13,6 +13,7 @@ import java.util.function.ToDoubleFunction;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,11 +41,14 @@ final class CollectionScreen extends Screen {
     /** Null is all of them. */
     private Kind kind;
     private final DropLog log;
-    private final Storage storage;
     /** What you have in a storage. DragSim's list has no pictures for the drops of Orion and the Voidbound. */
     private final Map<String, ItemStack> owned = new HashMap<>();
     private final Screen back;
     private Map<Kind, List<Piece>> all = Map.of();
+    /** The same, one after the other. */
+    private List<Piece> every = List.of();
+    /** Found ones by kind, for the bars. Null is all of them. */
+    private final Map<Kind, Long> had = new HashMap<>();
     private List<Piece> pieces = List.of();
     private String query = "";
     private int first;
@@ -54,9 +58,10 @@ final class CollectionScreen extends Screen {
         super(Component.literal("Collection log"));
         this.kind = kind;
         this.log = log;
-        this.storage = storage;
         this.back = back;
         Widget.CATALOG.want();
+        // Once, not again with every button you press.
+        storage.pages(Minecraft.getInstance()).values().forEach(page -> page.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> owned.putIfAbsent(Trackers.item(stack.getHoverName().getString()), stack)));
     }
 
     /** Whatever the filters leave, in that order. What you do not have comes last, except by value and name. */
@@ -103,8 +108,8 @@ final class CollectionScreen extends Screen {
 
     @Override
     protected void init() {
-        storage.pages(minecraft).values().forEach(page -> page.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> owned.putIfAbsent(Trackers.item(stack.getHoverName().getString()), stack)));
-        read();
+        if (all.isEmpty()) read();
+        else arrange();
         EditBox box = new EditBox(font, left(), 22, SIDE - 8, 18, Component.literal("Item name"));
         box.setHint(Component.literal("Item name"));
         box.setValue(query);
@@ -130,7 +135,7 @@ final class CollectionScreen extends Screen {
 
     private void source(String label, Kind source, int row) {
         List<Piece> of = of(source);
-        Sleek.choose(addRenderableWidget(Sleek.of(Component.literal(label + " " + found(of) + "/" + of.size()), button -> {
+        Sleek.choose(addRenderableWidget(Sleek.of(Component.literal(label + " " + had.getOrDefault(source, 0L) + "/" + of.size()), button -> {
             kind = source;
             first = 0;
             rebuildWidgets();
@@ -142,18 +147,24 @@ final class CollectionScreen extends Screen {
     }
 
     private List<Piece> of(Kind source) {
-        return source == null ? all.values().stream().flatMap(List::stream).toList() : all.getOrDefault(source, List.of());
+        return source == null ? every : all.getOrDefault(source, List.of());
     }
 
     private void read() {
         Map<Kind, List<Piece>> now = new EnumMap<>(Kind.class);
         for (Kind each : KINDS) now.put(each, Trackers.collection(each, Widget.TRACKERS.stats(each, true)));
+        // Nothing dropped since, so only a price can have changed.
+        if (now.equals(all) && ticks % 200 != 0) return;
         all = now;
+        every = KINDS.stream().map(all::get).flatMap(List::stream).toList();
+        had.clear();
+        had.put(null, found(every));
+        all.forEach((each, of) -> had.put(each, found(of)));
         arrange();
     }
 
     private void arrange() {
-        pieces = shown(of(kind), which, order, query, Trackers::price, item -> log.of(item).stream().mapToLong(DropLog.Drop::time).findFirst().orElse(0));
+        pieces = shown(of(kind), which, order, query, Trackers::price, item -> order.equals("Newest") ? log.of(item).stream().mapToLong(DropLog.Drop::time).findFirst().orElse(0) : 0);
     }
 
     /** Prices and drops can come while it is open. */
@@ -182,7 +193,7 @@ final class CollectionScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.centeredText(font, title, width / 2, 8, Scheme.title());
-        for (int row = 0; row <= KINDS.size(); row++) bar(g, of(row == 0 ? null : KINDS.get(row - 1)), TOP + row * ROW + ROW - 4);
+        for (int row = 0; row <= KINDS.size(); row++) bar(g, row == 0 ? null : KINDS.get(row - 1), TOP + row * ROW + ROW - 4);
         int x0 = left() + SIDE;
         if (pieces.isEmpty()) g.centeredText(font, query.isBlank() ? which.equals("Found") ? "Nothing yet" : "You have all of them!" : "Nothing with that name", x0 + COLUMNS * SLOT / 2, TOP + 12, GREY);
         first = Math.clamp(first, 0, Math.max(0, (pieces.size() + COLUMNS - 1) / COLUMNS - rows()));
@@ -218,9 +229,10 @@ final class CollectionScreen extends Screen {
         g.pose().popMatrix();
     }
 
-    private void bar(GuiGraphicsExtractor g, List<Piece> of, int y) {
+    private void bar(GuiGraphicsExtractor g, Kind source, int y) {
+        List<Piece> of = of(source);
         int wide = SIDE - 12;
-        long found = found(of);
+        long found = had.getOrDefault(source, 0L);
         g.fill(left() + 2, y, left() + 2 + wide, y + 1, 0x60FFFFFF);
         g.fill(left() + 2, y, left() + 2 + Math.round((float) wide * found / Math.max(1, of.size())), y + 1, found == of.size() ? GREEN : Scheme.title());
     }

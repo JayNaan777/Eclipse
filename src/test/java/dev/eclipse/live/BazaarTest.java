@@ -76,6 +76,32 @@ class BazaarTest {
     }
 
     @Test
+    void readsTheConfirmation() {
+        assertEquals("250", Bazaar.confirmed(List.of("Quantity: 64", "Total price: 16,000 coins")));
+        assertEquals("250.5", Bazaar.confirmed(List.of("Amount: 64x", "Price per unit: 250.5", "Total: 16,032")));
+        assertEquals("16,000", Bazaar.confirmed(List.of("Price: 16,000 coins")));
+        assertEquals("", Bazaar.confirmed(List.of("Click to confirm")));
+        for (String buy : List.of("Create Buy Order", "Buy Order", "Place a buy order")) assertEquals(true, Bazaar.side(buy), buy);
+        assertEquals(false, Bazaar.side("Create Sell Offer"));
+        for (String other : List.of("Manage Orders", "Your buy orders", "Cancel Buy Order", "Buy Instantly", "Top Buy Order")) assertNull(Bazaar.side(other), other);
+    }
+
+    @Test
+    void noticesFilledOrders() {
+        Map<Order, Integer> missing = new java.util.HashMap<>();
+        List<Order> orders = List.of(buy("12.1"));
+        Map<String, Best> there = Map.of("null_ovoid", best(12.2, 0));
+        Map<String, Best> gone = Map.of("null_ovoid", new Best(11, 0, List.of(11.0), List.of(), 10));
+        // Not in the market yet, so not filled.
+        for (int i = 0; i < 3; i++) assertEquals(List.of(), Bazaar.gone(orders, gone, missing));
+        assertEquals(List.of(), Bazaar.gone(orders, there, missing));
+        assertEquals(List.of(), Bazaar.gone(orders, gone, missing));
+        assertEquals(List.of(), Bazaar.gone(orders, Map.of(), missing));
+        assertEquals(orders, Bazaar.gone(orders, gone, missing));
+        assertEquals(List.of(), Bazaar.gone(orders, gone, missing));
+    }
+
+    @Test
     void tellsOnce() {
         Set<Order> told = new HashSet<>();
         Map<String, Best> better = Market.parse("{\"products\":[{\"id\":\"null_ovoid\",\"best_bid\":12.2,\"best_ask\":null,\"buys\":[{\"price\":12.2},{\"price\":12.1}],\"sells\":[]}]}").bazaar();
@@ -99,8 +125,9 @@ class BazaarTest {
         String sales = String.join(",", sale("Dragon Sword", 100, ""), sale("Dragon Sword", 90, ""), sale("Dragon Sword", 900, ""));
         Market.Data data = Market.parse("{\"products\":[],\"auctions\":[" + list + "],\"sales\":[" + sales + "]}");
         assertEquals(Map.of("dragon sword", 60.0), data.lowest());
-        assertEquals(List.of("dragon sword: 60, sells for 100"), Market.deals(data, 30));
-        assertEquals(List.of(), Market.deals(data, 50));
+        assertEquals(List.of(), Market.deals(data));
+        assertEquals(List.of("immortal head: 800M, sells for 1.4B, +550.9M"), Market.deals(new Market.Data(Map.of(), Map.of("immortal head", 800e6), Map.of("immortal head", 1.4e9))));
+        assertEquals(300_350, Market.auctionFees(10_000_000));
         assertEquals(List.of("Null Ovoid: 1k > 2k (+100%), 10 traded"), Market.flips(Map.of("null_ovoid", best(1000, 2000), "obsidian", best(3, 999_991), "goop", best(5, 0)), 0));
         // The fee is taken from what you sell for, and what no longer pays is left out.
         assertEquals(List.of("Null Ovoid: 1k > 2k (+80%), 10 traded"), Market.flips(Map.of("null_ovoid", best(1000, 2000), "goop", best(95, 100)), 0.1));

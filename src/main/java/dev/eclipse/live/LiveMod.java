@@ -148,6 +148,7 @@ public final class LiveMod implements Live {
         guard("Prices", () -> Widget.PRICES.tick(mc));
         guard("Recipes", () -> Widget.RECIPES.tick(mc));
         guard("Recipe learner", () -> Widget.RECIPE_LEARNER.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Market search", () -> Widget.SEARCH.tick(mc, System.nanoTime() / 1_000_000));
         guard("Bazaar", () -> Widget.BAZAAR.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
         guard("Sacks", () -> Widget.SACKS.tick(mc));
         guard("Forge timers", () -> forgeTimers.tick(mc));

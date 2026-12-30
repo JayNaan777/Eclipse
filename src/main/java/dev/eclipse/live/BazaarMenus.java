@@ -12,9 +12,9 @@ import net.minecraft.world.item.ItemStack;
 final class BazaarMenus {
     private enum Step { ORDERS, CANCEL, WAIT, CANCELLED, ITEM }
 
-    // shortcut: the usual SkyBlock names of the buttons, adjust if DragSim has others
-    private static final String MANAGE = "(?:manage|view|my|your)(?: bazaar)? orders";
-    private static final String CANCEL = "cancel (?:buy |sell )?(?:order|offer)";
+    // shortcut: any button with these words, name them once someone has copied the menus of DragSim's bazaar
+    private static final String MANAGE = ".*\\b(?:orders|offers)\\b.*";
+    private static final String CANCEL = "cancel|.*\\bcancel\\b.*\\b(?:order|offer)\\b.*";
     private static final long PATIENCE = 6000;
     /** So a menu has its items before the next click. */
     private static final long PAUSE = 400;
@@ -41,7 +41,8 @@ final class BazaarMenus {
 
     private void send(Minecraft mc, Step next, long now) {
         opened = false;
-        mc.player.connection.sendCommand(next == Step.ITEM ? MarketKey.command(order.item(), "Bazaar") : "bazaar");
+        if (next == Step.ITEM) Widget.SEARCH.open(mc, order.item(), true);
+        else mc.player.connection.sendCommand("bazaar");
         go(next, now);
     }
 
@@ -67,6 +68,11 @@ final class BazaarMenus {
             }
             return;
         }
+        // It is on its way to the item.
+        if (step == Step.ITEM && Widget.SEARCH.isBusy()) {
+            until = now + PATIENCE;
+            return;
+        }
         if (now > until) {
             PriceCheck.say(mc, step == Step.ITEM ? "Could not open a new order for " + order.item() + "." : "Could not cancel your order for " + order.item() + ", please look yourself.");
             order = null;
@@ -82,21 +88,21 @@ final class BazaarMenus {
         boolean orders = Bazaar.isOrders(screen.getTitle().getString());
         switch (step) {
             case ORDERS -> {
-                if (orders && click(mc, screen, stack -> order.equals(Bazaar.order(stack)))) {
+                if (orders && MarketSearch.click(mc, screen, stack -> order.equals(Bazaar.order(stack)))) {
                     go(Step.CANCEL, now);
                     again = now + AGAIN;
-                } else if (!orders && click(mc, screen, named(MANAGE))) {
+                } else if (!orders && MarketSearch.click(mc, screen, named(MANAGE))) {
                     go(Step.ORDERS, now);
                 }
             }
             case CANCEL -> {
-                if (!orders && click(mc, screen, named(CANCEL))) go(Step.WAIT, now);
-                else if (orders && now > again && click(mc, screen, stack -> order.equals(Bazaar.order(stack)))) again = now + AGAIN;
+                if (!orders && MarketSearch.click(mc, screen, named(CANCEL))) go(Step.WAIT, now);
+                else if (orders && now > again && MarketSearch.click(mc, screen, stack -> order.equals(Bazaar.order(stack)))) again = now + AGAIN;
             }
             case ITEM -> {
-                if (click(mc, screen, named("(?:create |place |new )?" + (order.buy() ? "buy order" : "sell offer")))) order = null;
+                if (MarketSearch.click(mc, screen, stack -> Bazaar.side(stack.getHoverName().getString()) instanceof Boolean buy && buy == order.buy())) order = null;
                 // A search shows the item among others first.
-                else if (click(mc, screen, stack -> Prices.name(stack).equalsIgnoreCase(order.item()))) go(Step.ITEM, now);
+                else if (MarketSearch.click(mc, screen, stack -> Prices.name(stack).equalsIgnoreCase(order.item()))) go(Step.ITEM, now);
             }
             // Back among your orders, where it is gone.
             case WAIT -> {
@@ -112,14 +118,5 @@ final class BazaarMenus {
 
     private static boolean has(AbstractContainerScreen<?> screen, Predicate<ItemStack> wanted) {
         return screen.getMenu().slots.stream().anyMatch(slot -> !(slot.container instanceof Inventory) && slot.hasItem() && wanted.test(slot.getItem()));
-    }
-
-    private static boolean click(Minecraft mc, AbstractContainerScreen<?> screen, Predicate<ItemStack> wanted) {
-        for (Slot slot : screen.getMenu().slots) {
-            if (slot.container instanceof Inventory || !slot.hasItem() || !wanted.test(slot.getItem())) continue;
-            mc.gameMode.handleContainerInput(screen.getMenu().containerId, slot.index, 0, ContainerInput.PICKUP, mc.player);
-            return true;
-        }
-        return false;
     }
 }
