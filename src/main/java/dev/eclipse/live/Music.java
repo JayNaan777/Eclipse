@@ -16,22 +16,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
 /** The tile with the song you listen to. */
 final class Music {
-    /** A part of the lyrics that fits on the tile, and the line it is from. */
-    private record Row(int line, FormattedCharSequence text) {}
+    static final String BY_LETTER = "Letter by letter";
+    static final String BY_WORD = "Word by word";
+    static final String BY_LINE = "Line by line";
 
     private static final Identifier COVER = Identifier.fromNamespaceAndPath("eclipse", "cover");
     private static final int PIXELS = 128;
@@ -42,6 +40,10 @@ final class Music {
     private static final int WIDE = 190;
     private static final int LINE = 11;
     private static final int GREY = 0xFFB4B4C4;
+    /** How long a word or a letter takes to light up, in ms. */
+    private static final int GLOW = 200;
+    /** From here on the song was moved. Below it, the player only does not tell the time quite evenly. */
+    private static final int JUMP = 700;
 
     private final NowPlaying player = new NowPlaying();
     private Song song;
@@ -50,8 +52,7 @@ final class Music {
     private Song pictured;
     private boolean hasCover;
     private int tint;
-    private List<Lyrics.Line> lyrics = List.of();
-    private List<Row> rows = List.of();
+    private List<Lyrics.Row> rows = List.of();
     /** So that they are asked for only once, also when they are switched on later. */
     private boolean asked;
     private boolean showCover;
@@ -59,11 +60,14 @@ final class Music {
     private boolean showArtist;
     private boolean showTime;
     private int lyricRows;
+    private String reading = BY_WORD;
+    /** Where the lyrics are, in ms of the song, and when that was. */
+    private double flowing;
+    private long flowed;
 
     String tick(Minecraft mc) {
         Song now = player.song();
         if (now != null && !now.isSameAs(song)) {
-            lyrics = List.of();
             rows = List.of();
             asked = false;
             since = NowPlaying.now();
@@ -74,17 +78,16 @@ final class Music {
         showArtist = has("artist");
         showTime = has("time");
         lyricRows = has("lyrics") ? (int) Settings.number(Widget.MUSIC.key + ".rows", 4) : 0;
+        reading = Eclipse.CONFIG.get(Widget.MUSIC.key + ".reading", BY_WORD);
         if (now == null) return player.problem();
         boolean known = now.isSameAs(pictured) && (now.cover().equals(pictured.cover()) || now.cover().isEmpty());
         if (showCover && !known && (!now.cover().isEmpty() || NowPlaying.now() - since > LATE)) load(mc, now);
-        // The length can come a moment after the name.
-        if (lyricRows > 0 && !asked && (now.length() > 0 || now.position(NowPlaying.now()) > 3000)) {
+        // The length can come a moment after the name. While it loads, the game does not know how wide letters are.
+        if (mc.getOverlay() == null && lyricRows > 0 && !asked && (now.length() > 0 || now.position(NowPlaying.now()) > 3000)) {
             asked = true;
             Lyrics.find(now, found -> mc.execute(() -> {
                 if (!now.isSameAs(song)) return;
-                lyrics = found;
-                rows = new ArrayList<>();
-                for (int i = 0; i < found.size(); i++) for (var row : mc.font.split(FormattedText.of(found.get(i).text().isEmpty() ? "♪" : found.get(i).text()), WIDE - 12)) rows.add(new Row(i, row));
+                rows = Lyrics.rows(found, WIDE - 12, text -> mc.font.width(text));
             }));
         }
         return now.playing() || has("paused") ? "shown" : "";
@@ -147,15 +150,63 @@ final class Music {
             }
         }
         if (rows.isEmpty() || lyricRows == 0) return;
-        int line = Lyrics.at(lyrics, position + Math.round(Settings.number(Widget.MUSIC.key + ".shift", 0) * 1000));
-        int first = 0;
-        while (first < rows.size() && rows.get(first).line < line) first++;
+        flow(position, now);
+        double ms = flowing + Settings.number(Widget.MUSIC.key + ".shift", 0) * 1000;
+        double sung = Lyrics.at(rows, ms);
         // What was just sung stays for a moment where there is room for it.
-        if (lyricRows > 2 && first > 0) first--;
-        for (int i = 0; i < lyricRows && first + i < rows.size(); i++) {
-            Row row = rows.get(first + i);
-            g.text(mc.font, row.text, 7, 3 + head + 4 + i * LINE, row.line == line ? 0xFFFFFFFF : row.line < line ? 0x60FFFFFF : 0x90FFFFFF);
+        double top = Math.max(0, sung - (lyricRows > 2 ? 1 : 0));
+        g.enableScissor(2, 3 + head + 2, WIDE, 3 + head + 4 + lyricRows * LINE);
+        for (int i = (int) top; i <= top + lyricRows && i < rows.size(); i++) {
+            // How much of it is still there at the top, or already at the bottom.
+            float there = Stage.clamp((float) Math.min(1 + i - top, lyricRows - (i - top)));
+            g.pose().pushMatrix();
+            g.pose().translate(7, 3 + head + 4 + (float) (i - top) * LINE);
+            row(g, mc, i, ms, sung, there);
+            g.pose().popMatrix();
         }
+        g.disableScissor();
+    }
+
+    /** So that the lyrics do not go back and forth a little whenever the player tells the time. */
+    private void flow(long position, long now) {
+        long passed = now - flowed;
+        flowed = now;
+        if (song.playing()) flowing += passed;
+        double off = position - flowing;
+        flowing += Math.abs(off) > JUMP ? off : off * Math.min(1, passed / 400.0);
+    }
+
+    private void row(GuiGraphicsExtractor g, Minecraft mc, int i, double ms, double sung, float there) {
+        Lyrics.Row row = rows.get(i);
+        // A line can go over more than one row, and those belong together.
+        int first = i;
+        while (first > 0 && rows.get(first - 1).line() == row.line()) first--;
+        int last = i;
+        while (last + 1 < rows.size() && rows.get(last + 1).line() == row.line()) last++;
+        float over = Stage.clamp((float) (sung - last));
+        int x = 0;
+        for (Lyrics.Part part : row.parts()) {
+            if (!reading.equals(BY_LETTER) || Lyrics.isRightToLeft(part.text())) {
+                piece(g, mc, part.text(), x, lit(ms, reading.equals(BY_LINE) ? rows.get(first).at() : part.at()), over, there);
+                x += mc.font.width(part.text());
+                continue;
+            }
+            for (int c = 0; c < part.text().length(); ) {
+                String letter = Character.toString(part.text().codePointAt(c));
+                piece(g, mc, letter, x, lit(ms, part.at() + (part.end() - part.at()) * c / part.text().length()), over, there);
+                x += mc.font.width(letter);
+                c += letter.length();
+            }
+        }
+    }
+
+    private static float lit(double ms, long at) {
+        return Stage.smooth((float) (ms - at), -GLOW / 2f, GLOW / 2f);
+    }
+
+    private static void piece(GuiGraphicsExtractor g, Minecraft mc, String text, int x, float lit, float over, float there) {
+        int alpha = Math.round(there * Stage.mix(Stage.mix(0x70, 0xFF, lit), 0x50, over));
+        if (alpha > 3) g.text(mc.font, text, x, 0, alpha << 24 | 0xFFFFFF);
     }
 
     /** Goes to and fro when it is too long. */
@@ -211,7 +262,7 @@ final class Music {
     /** Where Apple has the cover, for players that do not give one. */
     private static String find(Song song) {
         try {
-            byte[] answer = bytes(search + URLEncoder.encode((song.plainTitle() + " " + song.artist()).strip(), StandardCharsets.UTF_8));
+            byte[] answer = answered(search + URLEncoder.encode((song.plainTitle() + " " + song.artist()).strip(), StandardCharsets.UTF_8));
             return cover(JsonParser.parseString(new String(answer, StandardCharsets.UTF_8)), song);
         } catch (IOException | RuntimeException e) {
             Eclipse.LOG.warn("Could not look for the cover: {}", e.toString());
@@ -219,6 +270,18 @@ final class Music {
             Thread.currentThread().interrupt();
         }
         return "";
+    }
+
+    /** Apple refuses now and then, and answers the same question a moment later. */
+    private static byte[] answered(String question) throws IOException, InterruptedException {
+        for (int wait = 3; wait <= 12; wait *= 2) {
+            try {
+                return bytes(question);
+            } catch (IOException e) {
+                Thread.sleep(Duration.ofSeconds(wait));
+            }
+        }
+        return bytes(question);
     }
 
     /** The cover of the first song that is really this one, or an empty text. */

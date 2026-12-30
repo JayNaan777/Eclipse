@@ -305,6 +305,7 @@ final class MenuScreen extends Screen {
                 new Option("Artist", Widget.MUSIC.key + ".artist", "", "On", List.of("On", "Off")),
                 new Option("Time and bar", Widget.MUSIC.key + ".time", "", "On", List.of("On", "Off")),
                 new Option("Lyrics", Widget.MUSIC.key + ".lyrics", "", "On", List.of("On", "Off")),
+                new Option("Lyrics light up", Widget.MUSIC.key + ".reading", "", Music.BY_WORD, List.of(Music.BY_LETTER, Music.BY_WORD, Music.BY_LINE)),
                 new Option("Rows of lyrics", Widget.MUSIC.key + ".rows", "", "4", new Range(1, 10, 1)),
                 new Option("Lyrics earlier or later", Widget.MUSIC.key + ".shift", " s", "0", new Range(-10, 10, 0.5f)),
                 new Option("Show while paused", Widget.MUSIC.key + ".paused", "", "On", List.of("On", "Off"))),

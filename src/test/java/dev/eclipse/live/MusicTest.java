@@ -77,23 +77,80 @@ final class MusicTest {
         assertEquals("", Music.cover(answer, Song.of("spotify", "Red Door", "Some Band", "", true, 0, 0, 0)));
     }
 
+    private static List<String> texts(List<Lyrics.Line> lines) {
+        return lines.stream().map(line -> line.at() + " " + String.join("|", line.words().stream().map(Lyrics.Word::text).toList())).toList();
+    }
+
     @Test
-    void followsTheLyrics() {
-        List<Lyrics.Line> lines = Lyrics.read("[ti:Blue Door]\n[00:10.50] One\n[00:20.00][01:00.00] Again\n[00:30.123]\n");
-        assertEquals(List.of(new Lyrics.Line(10_500, "One"), new Lyrics.Line(20_000, "Again"), new Lyrics.Line(30_123, ""), new Lyrics.Line(60_000, "Again")), lines);
-        assertEquals(-1, Lyrics.at(lines, 10_000));
-        assertEquals(0, Lyrics.at(lines, 10_500));
-        assertEquals(3, Lyrics.at(lines, 90_000));
+    void readsTheTimesOfLines() {
+        List<Lyrics.Line> lines = Lyrics.read("[ti:Blue Door]\n[00:10.50] One two\n[00:20.00][01:00.00] Again\n[00:30.123]\n");
+        assertEquals(List.of("10500 One |two", "20000 Again", "30123 ♪", "60000 Again"), texts(lines));
+        // The second word starts after its share of the letters, and not only when the next line does.
+        assertEquals(10_500 + 970 * 4 / 7, lines.getFirst().words().get(1).at());
+        assertEquals(11_470, lines.getFirst().end());
+    }
+
+    @Test
+    void readsTheTimesOfWords() {
+        List<Lyrics.Line> lines = Lyrics.words("""
+            version: '1.0'
+            metadata:
+              title: Blue Door
+            lines:
+            - text: It's 'one'
+              start_ms: 1000
+              end_ms: 2000
+              words:
+              - text: 'It''s '
+                start_ms: 1100
+              - text: '''one'''
+                start_ms: 1500
+                end_ms: 1900
+            - text: ''
+              start_ms: 2000
+              end_ms: 5000
+            - text: last
+              start_ms: 5000
+            plain: |-
+              text: no
+            """);
+        assertEquals(List.of("1000 It's |'one'", "2000 ♪", "5000 last"), texts(lines));
+        assertEquals(List.of(1100L, 1500L), lines.getFirst().words().stream().map(Lyrics.Word::at).toList());
+        assertEquals(List.of(), Lyrics.words(""));
+    }
+
+    @Test
+    void movesFromRowToRow() {
+        List<Lyrics.Row> rows = Lyrics.rows(Lyrics.read("[00:10.00] one two three\n[00:20.00] abcdefghijkl\n[00:30.00] end"), 8, String::length);
+        assertEquals(List.of("one two ", "three", "abcdefgh", "ijkl", "end"), rows.stream().map(row -> String.join("", row.parts().stream().map(Lyrics.Part::text).toList())).toList());
+        assertEquals(List.of(0, 0, 1, 1, 2), rows.stream().map(Lyrics.Row::line).toList());
+        assertEquals(-1, Lyrics.at(rows, 9_000));
+        assertEquals(-0.5, Lyrics.at(rows, 10_000), 0.01);
+        assertEquals(3.5, Lyrics.at(rows, 30_000), 0.01);
+        assertEquals(4, Lyrics.at(rows, 90_000));
         assertEquals(-1, Lyrics.at(List.of(), 90_000));
+        double before = -1;
+        for (int ms = 9_000; ms < 31_000; ms += 5) {
+            double at = Lyrics.at(rows, ms);
+            assertTrue(at >= before && at - before < 0.1, "Jumps at " + ms);
+            before = at;
+        }
+    }
+
+    private static String best(String answer, double seconds) {
+        return String.join(" ", texts(Lyrics.best(JsonParser.parseString(answer), seconds)));
     }
 
     @Test
     void picksTheRightRecording() {
-        var answer = JsonParser.parseString("""
-            [{"duration":300,"syncedLyrics":"long"},{"duration":181,"syncedLyrics":null},{"duration":186,"syncedLyrics":"near"},{"duration":183,"syncedLyrics":"nearest"},{"duration":null,"syncedLyrics":"unknown"}]""");
-        assertEquals("nearest", Lyrics.best(answer, 180));
-        assertEquals("long", Lyrics.best(answer, 0));
-        assertEquals("unknown", Lyrics.best(answer, 240));
-        assertEquals("", Lyrics.best(JsonParser.parseString("{\"code\":404}"), 180));
+        String answer = """
+            [{"duration":300,"syncedLyrics":"[00:01.00]long"},{"duration":181,"syncedLyrics":null},{"duration":186,"syncedLyrics":"[00:01.00]near"},{"duration":183,"syncedLyrics":"[00:01.00]nearest"},{"duration":null,"syncedLyrics":"[00:01.00]unknown"},
+            {"duration":184,"hasWordSync":true,"syncedLyrics":"[00:01.00]words","lyricsfile":"lines:\\n- text: words\\n  start_ms: 1000\\n  words:\\n  - text: wo\\n    start_ms: 1000\\n  - text: rds\\n    start_ms: 1200"}]""";
+        assertEquals("1000 nearest", best(answer, 180));
+        assertEquals("1000 wo|rds", best(answer, 182.5));
+        assertEquals("1000 wo|rds", best(answer, 0));
+        assertEquals("1000 long", best(answer, 299));
+        assertEquals("1000 unknown", best(answer, 240));
+        assertEquals("", best("{\"code\":404}", 180));
     }
 }
