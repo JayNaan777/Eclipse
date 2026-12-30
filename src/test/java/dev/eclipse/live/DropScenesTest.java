@@ -31,6 +31,9 @@ class DropScenesTest {
     void knowsWhatAStarDropped() {
         assertEquals("Eye of Typhon", film("STARFALL DROP! Eye of Typhon (+653% \u272f Magic Find)"));
         assertEquals("Fang of Lerna", film("\u00a7d\u00a7lCRAZY RARE DROP! \u00a7dFang of Lerna \u00a77(guaranteed)"));
+        assertEquals("Fallen Star", film("STARFALL DROP! Fallen Star (+120% \u272f Magic Find)"));
+        // Only the drop, not every star that you mine.
+        for (String line : new String[] {"\u2726 Fallen Star 3/7", "\u2726 Star 3/7 - 24m away", "\u2726 The star cracks open: Typhon!", "OPHION DROP! Sam found Fallen Star"}) assertEquals("", film(line), line);
         // What a star holds every time.
         for (String item : new String[] {"Storm Core", "Pythian Laurel", "Heart of Draco", "Chimeric Flame", "Lernaean Scale"}) {
             for (String line : new String[] {"STARFALL DROP! " + item, "\u2726 The star held 3x " + item + " and 1,012x Stardust.", "\u2726 BONUS! Typhon, Father of Monsters also dropped 2x " + item + "."}) assertEquals("", film(line));
