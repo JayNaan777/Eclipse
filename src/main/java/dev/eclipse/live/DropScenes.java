@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
@@ -25,6 +26,7 @@ final class DropScenes {
 
     private record Showing(Film film, String label) {}
 
+    private static final String STARFALL = "STARFALL DROP!";
     static final List<Film> FILMS = List.of(
         new Film("Phoenix", name("phoenix"), "PET DROP!", false, PhoenixScene::new),
         item("Warden Heart", "warden heart", WardenHeartScene::new),
@@ -84,7 +86,7 @@ final class DropScenes {
     }
 
     private static Film star(String title, String name, Supplier<DropScene> make) {
-        return new Film(title, name(name), "STARFALL DROP!", false, make);
+        return new Film(title, name(name), STARFALL, false, make);
     }
 
     private static Film pet(String title, Supplier<DropScene> make) {
@@ -99,6 +101,15 @@ final class DropScenes {
     /** The film for your drop in this message, or null. */
     static Film filmOf(Component message, String player) {
         String text = message.getString();
+        for (Pattern star : List.of(Trackers.STAR, Trackers.STAR_BONUS, Trackers.HOARD)) {
+            Matcher found = star.matcher(Text.uncoloured(text).strip());
+            if (!found.matches()) continue;
+            for (int i = 1; i <= found.groupCount(); i++) {
+                // Not at the commas in a number.
+                for (String part : found.group(i) == null ? new String[0] : found.group(i).split(", (?:and )?| and (?=\\d)")) if (ofStar(part) != null) return ofStar(part);
+            }
+            return null;
+        }
         // shortcut: how Hypixel words other rolls, and only a 7 gives the dye. Adjust it when somebody has seen DragSim's
         String item = Text.clean(text).matches("your (?:high class )?archfiend dice rolled an? 7\\b.*") ? "archfiend dye" : Text.clean(ChatAlerts.isLoot(text) || Trackers.STAR_DROP.matcher(Text.plain(text).strip()).matches() ? DropLog.item(text) : found(Text.clean(text), player));
         for (Film film : FILMS) {
@@ -110,6 +121,21 @@ final class DropScenes {
             return lower ? null : film;
         }
         return null;
+    }
+
+    /** The film for something of Orion's stars, such as "1x Fallen Star", or null. */
+    private static Film ofStar(String item) {
+        return FILMS.stream().filter(film -> film.label.equals(STARFALL) && film.name.matcher(Text.clean(item)).lookingAt()).findFirst().orElse(null);
+    }
+
+    /** The film for what DragSim tells mods, see SackFeed. What goes into a sack at once has no other message. With a menu open, you put it there yourself. */
+    static Film filmOf(SackFeed.Told line, boolean menu, UnaryOperator<String> name) {
+        if (Market.number(line.data(), "count") <= 0) return null;
+        return switch (line.type()) {
+            case "drop" -> ofStar(Market.text(line.data(), "name"));
+            case "sack" -> menu ? null : ofStar(name.apply(Market.text(line.data(), "item")));
+            default -> null;
+        };
     }
 
     /** What you found in "WOW! [MVP+] Steve found a Warden Heart from the Atoned Horror!", or nothing. */
@@ -149,10 +175,19 @@ final class DropScenes {
     /** Whether there is a film for this message. It starts now, or after the one that is on. */
     boolean drop(Component message, String player) {
         Film next = filmOf(message, player);
+        return start(next, next == null ? "" : label(message.getString(), next.label));
+    }
+
+    void told(SackFeed.Told line, boolean menu, UnaryOperator<String> name) {
+        Film next = filmOf(line, menu, name);
+        start(next, next == null ? "" : next.label);
+    }
+
+    private boolean start(Film next, String label) {
         if (next == null || !Eclipse.CONFIG.on("drop_scenes", true)) return false;
         // The server can tell you twice about the same drop.
         if (next == film || waiting.stream().anyMatch(one -> one.film == next)) return true;
-        waiting.add(new Showing(next, label(message.getString(), next.label)));
+        waiting.add(new Showing(next, label));
         return true;
     }
 

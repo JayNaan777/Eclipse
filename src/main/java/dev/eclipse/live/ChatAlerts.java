@@ -184,7 +184,7 @@ final class ChatAlerts {
 
     private final ScreenshotPreview preview = new ScreenshotPreview();
     final DropPopup popup = new DropPopup();
-    final DropScenes scenes = new DropScenes();
+    final DropScenes scenes = Widget.SCENES;
 
     static boolean isLoot(String message) {
         return LOOT.matcher(Text.clean(message)).lookingAt();

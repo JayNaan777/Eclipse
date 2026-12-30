@@ -231,7 +231,7 @@ final class Trackers {
     /** One of the three things a star can be: loot, a monster, or a bigger one. */
     static final Pattern STAR = Pattern.compile("✦ (?:The star held ([\\d,]{1,9}x .+?) and ([\\d,]{1,9}x Stardust)\\.|The star cracks open: .*|.+ erupts from the star!.*)");
     static final Pattern STAR_BONUS = Pattern.compile("✦ BONUS! .+ also dropped ([\\d,]{1,9}x .+?)\\.");
-    private static final Pattern HOARD = Pattern.compile("✦ Your share of the hoard: (.+?)\\.?");
+    static final Pattern HOARD = Pattern.compile("✦ Your share of the hoard: (.+?)\\.?");
     /** Not "Sam found ...", which is somebody else's. */
     static final Pattern STAR_DROP = Pattern.compile("(?:STARFALL|OPHION) DROP! (?!.* found ).+");
     private static final Pattern CACHE = Pattern.compile("[✦☠]\\s*(?:Crypt Cache|Porier's Present)(?: \\(x\\d+\\))?");
