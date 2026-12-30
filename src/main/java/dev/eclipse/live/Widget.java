@@ -702,7 +702,9 @@ enum Widget {
 
     private static String dragon() {
         long now = System.nanoTime() / 1_000_000;
-        return Eclipse.CONFIG.get("hud.dragon.who", "On").equals("On") ? DRAGONS.list(now) : DRAGONS.text(now);
+        DRAGONS.sidebar(INFO.sidebar(), now);
+        String fight = Eclipse.CONFIG.get("hud.dragon.fight", "On").equals("On") ? DRAGONS.fight(now) : "";
+        return Stream.of(Eclipse.CONFIG.get("hud.dragon.who", "On").equals("On") ? DRAGONS.list(now) : DRAGONS.text(now), fight).filter(text -> !text.isEmpty()).collect(Collectors.joining("\n"));
     }
 
     private static String speedText() {

@@ -97,7 +97,7 @@ final class ChatAlerts {
                 show(Component.literal(news).withColor(0xFFC46B));
                 play(mc, "broadcast_alert.sound", "Bell");
             }
-            String dragon = Widget.DRAGONS.chat(plain, mc.getUser().getName(), now);
+            String dragon = Widget.DRAGONS.chat(text, mc.getUser().getName(), now);
             if (!dragon.isEmpty() && Eclipse.CONFIG.on("dragon_alert", true)) {
                 show(Component.literal(dragon + " Dragon").withColor(0xFFC46B));
                 play(mc, "dragon_alert.sound", "Pling");

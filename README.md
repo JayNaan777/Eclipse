@@ -115,7 +115,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Slayer boss outline** marks the boss you spawned, with a line to it if you like, **Yang Glyphs** the beacons a Seraph puts down, and **Radiation beams** its beams and the ring you have to stay in. **Event alerts** shows a banner for a dragon's fireball, "don't move", heart radiation, the Endstone Protector, a special Zealot, a restart and a fire sale. **Rift alert** tells you to use your Phoenix 30 seconds before the Rift closes. **Chat timers** counts down to the next Dragon Egg and the end of your Goop Bait.
 
-**Slayer alert** and **Dragon alert** show a banner when a boss spawns. The slayer alert can also pick a hotbar slot for the boss and another one afterwards. The Boss tile keeps your best kill times.
+**Slayer alert** and **Dragon alert** show a banner when a boss spawns. The slayer alert can also pick a hotbar slot for the boss and another one afterwards. The Boss tile keeps your best kill times. The Dragon tile counts the eyes, and during the fight it shows how much health the dragon has left, how long it takes at this pace, and your part of the damage. Afterwards it tells your place and, when you were there from the start, your reward score.
 
 **Pet keys:** type a pet, click the button next to it and press a key. That key then opens the pet menu and picks the pet. It goes through the pages until it finds it.
 

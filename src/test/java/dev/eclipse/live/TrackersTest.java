@@ -54,6 +54,40 @@ final class TrackersTest {
     }
 
     @Test
+    void tellsHowTheDragonFightGoes() {
+        DragonInfo dragon = new DragonInfo();
+        dragon.chat("You placed a Summoning Eye! (8/8)", "Steve", 0);
+        dragon.chat("The Superior Dragon has spawned!", "Steve", 0);
+        dragon.sidebar("dragon hp: 10,000,000\nyour damage: 0", 0);
+        assertEquals("10M, 100%\nYou 0", dragon.fight(0));
+        dragon.sidebar("the end\ndragon hp: 7.5m\nyour damage: 1,000,000", 10_000);
+        assertEquals("7.5M, 75%, 0:30 to go\nYou 1M, 40%", dragon.fight(10_000));
+        assertEquals("", dragon.chat("Alex: Your Damage: 5 (Position #1)", "Steve", 10_000));
+        // All in one message, and the sidebar still has the last numbers for a moment.
+        dragon.chat("§6SUPERIOR DRAGON DOWN!\n Alex dealt the final blow.\n §eYour Damage: §a2,500,000 §7(Position #2)", "Steve", 40_000);
+        dragon.sidebar("dragon hp: 12,000\nyour damage: 2,500,000", 40_100);
+        assertEquals("#2 with 2.5M, score 450", dragon.fight(40_100));
+        assertEquals("", dragon.text(40_100));
+        assertEquals("", dragon.fight(101_000));
+        // Came late: what it had at first is not known, and neither are the eyes.
+        dragon.chat("The Dragon Egg is respawning in 2 minutes.", "Steve", 102_000);
+        dragon.chat("The Egg has Spawned!", "Steve", 103_000);
+        dragon.sidebar("dragon hp: 4,000,000\nyour damage: 10", 200_000);
+        assertEquals("4M\nYou 10", dragon.fight(200_000));
+        dragon.chat("OLD DRAGON DOWN!", "Steve", 210_000);
+        dragon.chat("  Your Damage: 10 (Position #9)", "Steve", 210_001);
+        dragon.sidebar("", 210_002);
+        assertEquals("#9 with 10", dragon.fight(210_002));
+        // Away for a while, and back at another one.
+        dragon.chat("The Old Dragon has spawned!", "Steve", 300_000);
+        dragon.sidebar("dragon hp: 9,000,000", 300_100);
+        dragon.sidebar("", 301_000);
+        dragon.sidebar("dragon hp: 5,000,000", 400_000);
+        assertEquals("5M\nYou 0", dragon.fight(400_000));
+        assertEquals(0, DragonInfo.number("."));
+    }
+
+    @Test
     void readsPets() {
         assertTrue(PetKeys.isPet("§7[Lvl 100] §6Golden Dragon", "golden dragon"));
         assertFalse(PetKeys.isPet("Golden Dragon Egg", "golden dragon"));
