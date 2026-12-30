@@ -11,6 +11,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.component.ResolvableProfile;
 
 /** Everybody in your party with what its leader can do to them, and friends to invite. */
 final class PartyScreen extends Screen {
@@ -160,15 +162,12 @@ final class PartyScreen extends Screen {
         }
     }
 
-    /** A plain square for somebody on another server. */
+    /** The game knows the skins of this server only. Others it looks up by their name and keeps for a while, with a default one until then. */
     static void face(GuiGraphicsExtractor g, String name, int x, int y, int size) {
         var connection = Minecraft.getInstance().getConnection();
         PlayerInfo player = connection == null ? null : connection.getPlayerInfo(name);
-        if (player == null) {
-            g.fill(x, y, x + size, y + size, 0x30FFFFFF);
-            return;
-        }
-        PlayerFaceExtractor.extractRenderState(g, player.getSkin(), x, y, size);
+        PlayerSkin skin = player != null ? player.getSkin() : Minecraft.getInstance().playerSkinRenderCache().getOrDefault(ResolvableProfile.createUnresolved(name)).playerSkin();
+        PlayerFaceExtractor.extractRenderState(g, skin, x, y, size);
     }
 
     @Override
