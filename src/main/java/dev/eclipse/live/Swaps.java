@@ -54,6 +54,12 @@ final class Swaps implements TextList {
         changed.run();
     }
 
+    void replace(List<String> wanted) {
+        saved.replace(wanted);
+        read();
+        changed.run();
+    }
+
     private void read() {
         Map<String, String> next = new LinkedHashMap<>();
         for (String phrase : phrases()) {
