@@ -94,8 +94,9 @@ final class Recipes implements TextList {
             if (!items.isEmpty()) listed = items.stream().map(Placed::name).collect(Collectors.toSet());
             return;
         }
-        if (listed.isEmpty()) return;
-        var found = read(items, listed);
+        Set<String> wanted = Widget.RECIPE_LEARNER.expected().isEmpty() ? listed : Widget.RECIPE_LEARNER.expected();
+        if (wanted.isEmpty()) return;
+        var found = read(items, wanted);
         if (found == null || found.getValue().equals(known.get(found.getKey()))) return;
         known.put(found.getKey(), found.getValue());
         save();
