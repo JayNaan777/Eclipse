@@ -20,6 +20,9 @@ final class ServerChatterTest {
         assertEquals(List.of(), kinds("§8[§a+§8] [DRAGON] Alex joined your party"));
         assertEquals(List.of(ServerChatter.DEATHS), kinds("§c ☠ §b[MVP§c+§b] JustWalter_§7 was killed by §4Atoned Horror §8[§dstreak 5§8]§7."));
         assertEquals(List.of(), kinds("§b[MVP] Alex§f: Steve was killed by me"));
+        assertEquals(List.of(ServerChatter.DEATHS), kinds(" ☠ [DRAGON] 7Someone ♲ was killed by Scorpius, Bane of Orion."));
+        assertEquals(List.of(), kinds(" ☠ You died and lost 5,000 coins!"));
+        assertEquals(List.of(), kinds("[VIP] Sam: Alex was killed by a Zealot"));
         assertEquals(List.of(ServerChatter.CALENDAR), kinds("§c❄ §6§lADVENT CALENDAR §a❄ §r§b[MVP§c+§b] Alex §eopened a present and found §a§l24x Frozen Fragment§e! §c🎁"));
         assertEquals(List.of(ServerChatter.ROLLS), kinds("MOST WANTED · Roll 21.49/100"));
         assertEquals(List.of(ServerChatter.ROLLS), kinds("RIFT OVERFLOW · Roll 4.38/100"));

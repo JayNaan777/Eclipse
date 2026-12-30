@@ -447,6 +447,7 @@ enum Widget {
             if (slot == mc.player.getInventory().getSelectedSlot() && !Eclipse.CONFIG.get(SELECTED, "On").equals("Off")) g.fill(x - 1, y - 1, x + SLOT - 1, y + SLOT - 1, 0xFF000000 | INVENTORY.shade.from);
             g.fill(x, y, x + SLOT - 2, y + SLOT - 2, slot == mc.player.getInventory().getSelectedSlot() ? 0xA0202028 : 0x20FFFFFF);
             if (stack.isEmpty()) continue;
+            Rarity.draw(g, stack, x, y);
             g.item(stack, x, y);
             g.itemDecorations(mc.font, stack, x, y);
         }

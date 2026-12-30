@@ -10,6 +10,9 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Rarity colours: every item, also in /ah and /pv",
+        "Death hider: no more who was killed by what",
+        "Orion texts: hides Ophion and the Hydra's stumps",
         "/eclipse player: a new page with the player on it",
         "Films for five more dyes of Orion's stars",
         "Runes: eleven auras, wings too, for your armour",

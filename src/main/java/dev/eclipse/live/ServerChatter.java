@@ -16,10 +16,11 @@ enum ServerChatter {
     /** Chances, with or without a drop. The drop has a message of its own. */
     ROLLS("\\[Debug] ", "(?:MOST WANTED|RIFT OVERFLOW) +Roll ", "[\\d.]+ +.+\\( *[\\d.]+ \\| [^)]*\\)", ".+ rolled like .+! Loot number: ", "\\d+ item odds \\(hover\\)"),
     JOINS("\\[[+-]] (?:\\[[A-Z+]+] )?\\w{1,16}\\s*$"),
-    /** Yours has your name too, but you know that one. */
-    DEATHS("(?:\\[[A-Z+]+] )?\\w{1,16} was killed by "),
+    /** Those of others, which are a module of their own. The game says "You" about yours. */
+    DEATHS("(?:\\[[A-Z+]+] *)?(?!You\\b)\\w{1,16} +(?:was (?:killed|slain) by |died\\b|(?:burned|froze|starved) to death|fell (?:into|from|out|to) |drowned\\b|suffocated\\b)"),
     CALENDAR("ADVENT CALENDAR +(?:\\[[A-Z+]+] )?\\w{1,16} opened a present ");
 
+    static final String DEATH_HIDER = "death_hider";
     private static final int CLOSE = 1 << 8;
     /** So that missed by exactly as much still counts as close. */
     private static final double ROUNDING = 1e-9;
@@ -40,7 +41,7 @@ enum ServerChatter {
     }
 
     private boolean hidden() {
-        return Eclipse.CONFIG.on("hide_chatter", false) && Eclipse.CONFIG.get(key, "Hidden").equals("Hidden");
+        return this == DEATHS ? Eclipse.CONFIG.on(DEATH_HIDER, true) : Eclipse.CONFIG.on("hide_chatter", false) && Eclipse.CONFIG.get(key, "Hidden").equals("Hidden");
     }
 
     /** What is switched on, as bits, so a change is easy to notice. */

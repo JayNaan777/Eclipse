@@ -29,9 +29,10 @@ final class OrionTexts {
         ".held", Pattern.compile("✦ The star held [\\d,]+x "),
         ".bonus", Pattern.compile("✦ BONUS! .+ also dropped [\\d,]+x "),
         ".defeated", Pattern.compile("✦ You defeated "),
+        ".ophion", Pattern.compile("✦ OPHION(?:, THE WORLD SERPENT)?(?: HAS FALLEN| descends at |! .+ woke Ophion)|(?:Anyone with|Only) a [A-Z][a-z]+ Ladon or better can "),
         // shortcut: only the bosses seen so far, add the lines of others when they show up
         ".tips", Pattern.compile("Monsters of myth take only "
-            + "|The Lernaean Hydra is shielded by |The Hydra grows |The immortal head rises\\."
+            + "|The Lernaean Hydra is shielded by |The Hydra grows |The immortal head rises\\.|A head falls! Sear the stump |You sear the stump shut\\."
             + "|Scorpius\\W? stings stack |Scorpius digs in\\.|Scorpius goes for the kill "
             + "|Asterion raises the Labyrinth\\.|Asterion takes up the bronze guard |From the front he takes |The Labyrinth swallows the light\\."
             + "|Typhon calls the storm\\.|Typhon summons the hurricane\\.|Typhon wakes Etna\\.|Typhon calls his children!|[^:\\[]+ calls its servants\\. It takes "
