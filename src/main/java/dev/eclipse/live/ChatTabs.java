@@ -111,19 +111,12 @@ final class ChatTabs {
         }
         server = now;
         String channel = Widget.CHANNEL.next(System.nanoTime() / 1_000_000);
-        if (!channel.isEmpty()) mc.player.connection.sendCommand(command(mc, channel));
+        if (!channel.isEmpty()) mc.player.connection.sendCommand("chat " + channel);
         String failed = Widget.CHANNEL.failed();
         if (!failed.isEmpty()) mc.gui.setOverlayMessage(Component.literal("You do not write in the " + failed + " chat, the server did not switch").withColor(0xFF5555), false);
         if (selected == Tab.ALL) unread.clear();
         applyFilter(mc);
         if (on && mc.screen instanceof ChatScreen screen) addButtons(mc, screen);
-    }
-
-    private static String command(Minecraft mc, String channel) {
-        if (channel.equals("global")) return "allchat";
-        // shortcut: nobody has confirmed /instancechat, only /ic, drop the other one once it is known
-        if (channel.equals("instance") && mc.player.connection.getCommands().getRoot().getChild("instancechat") == null) return "ic";
-        return channel + "chat";
     }
 
     /** Whether it just came as the server's answer to a command of Eclipse, which the tab or the party tile shows already. Not kept, so nothing can bring it back. */

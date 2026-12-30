@@ -53,7 +53,7 @@ final class ChatChannel {
         boolean ignored = asked.equals(wanted);
         asked = "";
         if (wanted.isEmpty()) return "";
-        // The commands switch back when you were in that chat already, so the second try puts that right.
+        // The answer can be that of a switch before this one, so there is a second try.
         if (current.equals(wanted) || ignored || tries == 2) {
             if (!current.equals(wanted)) failed = wanted;
             wanted = "";
