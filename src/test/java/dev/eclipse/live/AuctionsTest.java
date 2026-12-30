@@ -70,18 +70,18 @@ class AuctionsTest {
     @Test
     void tellsOnlyNewDeals() {
         Auctions market = new Auctions();
-        Map<String, Double> usual = Map.of("golden gun", 100.0);
-        Auction old = new Auction("1", "golden_gun", "Golden Gun", "golden gun", 1, "Steve", 50, 50, true, 0, 100, true);
-        assertEquals(List.of(), market.bargains(new Market.Data(Map.of(), Map.of(), usual, List.of(old), List.of(), 1), 30, 10, "Alex"));
+        Map<String, Double> usual = Map.of("golden gun", 100e6);
+        Auction old = new Auction("1", "golden_gun", "Golden Gun", "golden gun", 1, "Steve", 50e6, 50e6, true, 0, 100, true);
+        assertEquals(List.of("Golden Gun for 50M, earns 46.9M"), market.bargains(new Market.Data(Map.of(), Map.of(), usual, List.of(old), List.of(), 1), 10_000_000, "Alex"));
         List<Auction> now = List.of(old,
-            new Auction("2", "golden_gun", "Golden Gun", "golden gun", 2, "Steve", 120, 60, true, 0, 100, true),
-            new Auction("3", "golden_gun", "Golden Gun", "golden gun", 1, "Alex", 10, 10, true, 0, 100, true),
-            new Auction("4", "golden_gun", "Golden Gun", "golden gun", 1, "Steve", 95, 95, true, 0, 100, true),
-            new Auction("5", "golden_gun", "Golden Gun", "golden gun", 1, "Steve", 10, 10, false, 0, 100, true));
+            new Auction("2", "golden_gun", "Golden Gun", "golden gun", 2, "Steve", 120e6, 60e6, true, 0, 100, true),
+            new Auction("3", "golden_gun", "Golden Gun", "golden gun", 1, "Alex", 10e6, 10e6, true, 0, 100, true),
+            new Auction("4", "golden_gun", "Golden Gun", "golden gun", 1, "Steve", 95e6, 95e6, true, 0, 100, true),
+            new Auction("5", "golden_gun", "Golden Gun", "golden gun", 1, "Steve", 10e6, 10e6, false, 0, 100, true));
         Market.Data data = new Market.Data(Map.of(), Map.of(), usual, now, List.of(), 2);
-        assertEquals(List.of("Golden Gun x2 for 120, sells for 200"), market.bargains(data, 30, 10, "Alex"));
-        assertEquals(List.of(), market.bargains(data, 30, 10, "Alex"));
-        assertEquals(List.of(), new Auctions().bargains(data, 30, 10, "Alex"));
+        assertEquals(List.of("2x Golden Gun for 120M, earns 73.9M"), market.bargains(data, 10_000_000, "Alex"));
+        assertEquals(List.of(), market.bargains(data, 10_000_000, "Alex"));
+        assertEquals(2, new Auctions().bargains(data, 10_000_000, "Alex").size());
     }
 
 }

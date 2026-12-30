@@ -115,7 +115,7 @@ final class Market {
     /** With fewer sales, one odd one would be the usual price. */
     private static final int SALES = 3;
     /** Asking for more than this many times what is offered is a joke, not a price. */
-    private static final int JOKE = 4;
+    private static final int JOKE = 20;
     private static final int MOST = 40;
     private static final int TOP = 5;
     /** Only a test changes these two. */
@@ -137,12 +137,13 @@ final class Market {
     /** What pays when you buy with an order and sell with an offer. */
     final TextList flips = new Finds(() -> flips(data.bazaar, fee()), "Open");
     /** What is in the auction house for much less than it sells for. */
-    final TextList deals = new Finds(() -> deals(data, Settings.number("bargains.percent", 30)), "Open");
+    final TextList deals = new Finds(() -> deals(data), "Open");
 
     /** Whether there is something new. */
-    boolean tick(Minecraft mc, long now, boolean urgent) {
+    boolean tick(Minecraft mc, long now, boolean urgent, boolean deals) {
         if (!urgent && !Eclipse.CONFIG.on("market_prices", true) || !isDragSim(mc)) return false;
-        long every = urgent ? (long) (Settings.number("bazaar.every", 60) * 1000) : SLOW;
+        // The site itself looks every 30 seconds, and a deal is gone in a moment.
+        long every = deals ? 30_000 : urgent ? (long) (Settings.number("bazaar.every", 60) * 1000) : SLOW;
         if (now >= next || next - now > every) {
             next = now + every;
             ask();
@@ -386,10 +387,24 @@ final class Market {
         return fee() == 0 ? "before fees" : "after " + Eclipse.CONFIG.get("market_fee", "0") + "% fees";
     }
 
-    /** The biggest difference first. */
-    static List<String> deals(Data data, double percent) {
-        return best(data.lowest, (item, price) -> !Prices.isCheap(price, data.usual.getOrDefault(item, -1.0), percent) ? null
-            : new Found(item + ": " + coins(price) + ", sells for " + coins(data.usual.get(item)), data.usual.get(item) - price));
+    /** What an auction for that price costs you in the end: listing it for a day and the tax when it sells. From DragSim's wiki. */
+    // shortcut: without the Auction Broker, which takes up to half of it off
+    static double auctionFees(double price) {
+        return price * (price < 10_000_000 ? 0.01 : price <= 100_000_000 ? 0.02 : 0.025) + 350 + Math.clamp(price - 1_000_000, 0, price * 0.01);
+    }
+
+    /** What is left when you buy one and sell it for what others paid. */
+    static double earns(double price, double usual) {
+        return usual - auctionFees(usual) - price;
+    }
+
+    /** What earns the most first. */
+    static List<String> deals(Data data) {
+        return best(data.lowest, (item, price) -> {
+            double usual = data.usual.getOrDefault(item, -1.0);
+            double earns = earns(price, usual);
+            return usual <= 0 || earns <= 0 ? null : new Found(item + ": " + coins(price) + ", sells for " + coins(usual) + ", +" + coins(earns), earns);
+        });
     }
 
     private static <T> List<String> best(Map<String, T> items, BiFunction<String, T, Found> find) {

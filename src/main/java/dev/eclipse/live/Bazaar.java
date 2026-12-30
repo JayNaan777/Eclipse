@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -78,8 +79,14 @@ final class Bazaar {
     private static final Pattern SETUP = Pattern.compile("(?i)\\[bazaar] (?:(buy) order|sell offer) setup\\W+(?:([\\d,]+)x )?(.+?) for ([\\d,.]*\\d) coins.*");
     private static final Pattern DONE = Pattern.compile("(?i)\\[bazaar] your (?:(buy) order|sell offer) for (?:[\\d,]+x )?(.+?) was .*filled.*");
     private static final Pattern CANCELLED = Pattern.compile("(?i)\\[bazaar] .*(?:cancel|refund).*");
-    private static final Pattern CREATE = Pattern.compile("(?:create |place |new )?(?:(buy) order|sell offer)");
+    /** On the button that starts one, but not on the one that lists yours. */
+    private static final Pattern CREATE = Pattern.compile("(?!.*\\b(?:orders|offers|cancel|top|best)\\b).*\\b(?:(buy)|sell) (?:order|offer)\\b.*");
+    private static final Pattern CONFIRM = Pattern.compile(".*\\b(?:confirm|create|submit|place|buy order|sell offer)\\b.*");
+    private static final Pattern MINE = Pattern.compile("(?:.*\\b(?:manage|my|your|view|active|open|current)\\b.*)?\\b(?:orders|offers)\\b.*");
+    private static final Pattern TOTAL = Pattern.compile("(?i)\\W*(?:total )?(?:price|cost|coins)\\W+(\\d[\\d,.]*(?<=\\d)[kmb]?).*");
+    private static final Pattern AMOUNT = Pattern.compile("(?i)\\W*(?:quantity|amount|items?)\\W+(\\d[\\d,]*).*");
     private static final int EVERY = 5;
+    private static final long JUST = 120_000;
 
     private final PhraseList saved = new PhraseList("bazaar.orders");
     private final Set<Order> told = new HashSet<>();
@@ -97,6 +104,14 @@ final class Bazaar {
     private boolean buying;
     private boolean priceNext;
     private Button button;
+    /** What the menu with your orders is called, once a button like "Manage Orders" has opened it. */
+    private static String listed = "";
+    private String from = "";
+    private boolean toList;
+    /** Orders the market had, and how often in a row it was without them since. */
+    private final Map<Order, Integer> missing = new HashMap<>();
+    /** When you last had your orders open, where you could cancel one. */
+    private long looked;
 
     /** What the menu lists, with what the market says about each. */
     final TextList watched = new TextList() {
@@ -155,7 +170,7 @@ final class Bazaar {
         if (mc.player == null) return;
         boolean shows = Widget.ORDERS.shown();
         if (ticks++ % EVERY == 0) {
-            if (mc.screen instanceof AbstractContainerScreen<?> screen) read(screen);
+            if (mc.screen instanceof AbstractContainerScreen<?> screen) LiveMod.guard("Bazaar menu", () -> read(screen, now));
             // The same order again is a new one.
             told.retainAll(orders());
             tile = shows ? orders().stream().map(this::tile).collect(Collectors.joining("\n")) : "";
@@ -169,11 +184,12 @@ final class Bazaar {
             if (orders().contains(order) && (cancel || renew)) menus.start(mc, order, cancel, renew, now);
         }
         boolean watching = (cancel || renew || shows || Eclipse.CONFIG.on("bazaar.alert", true)) && !saved.phrases().isEmpty();
-        boolean news = Widget.MARKET.tick(mc, now, watching || Widget.AUCTIONS.any() || Eclipse.CONFIG.on("deal_alert", false));
+        boolean news = Widget.MARKET.tick(mc, now, watching || Widget.AUCTIONS.any() || Eclipse.CONFIG.on("deal_alert", false), Eclipse.CONFIG.on("deal_alert", false));
         if (news) {
-            Widget.MARKET.watch(mc, alerts);
-            Widget.AUCTIONS.bargains(mc, alerts);
-            Widget.AUCTIONS.look(mc, alerts);
+            // Each by itself, so that one that fails does not take the prices from the others.
+            LiveMod.guard("Price alerts", () -> Widget.MARKET.watch(mc, alerts));
+            LiveMod.guard("Deal alert", () -> Widget.AUCTIONS.bargains(mc, alerts));
+            LiveMod.guard("Auction alerts", () -> Widget.AUCTIONS.look(mc, alerts));
         }
         if (!watching) return;
         String problem = Widget.MARKET.problem();
@@ -183,6 +199,12 @@ final class Bazaar {
         }
         if (!news) return;
         Map<String, Market.Best> known = Widget.MARKET.bazaar();
+        for (Order order : gone(orders(), known, missing)) {
+            // You were just there, so you cancelled it yourself.
+            if (now - looked < JUST || !Eclipse.CONFIG.on("bazaar.filled", true)) continue;
+            alerts.show(Component.literal((order.buy ? "Bought: " : "Sold: ") + order.item).withColor(0x55FF55));
+            ChatAlerts.play(mc, "bazaar.filled.sound", "Orb");
+        }
         for (Order order : beaten(orders(), known, told)) {
             Market.Best best = known.get(order.id);
             if (cancel || renew) toChange.add(order);
@@ -191,6 +213,19 @@ final class Bazaar {
             ChatAlerts.play(mc, "bazaar.sound", "Bell");
             PriceCheck.say(mc, "Someone beat your " + (order.buy ? "buy order" : "sell offer") + " for " + order.item + ": " + coins(order.buy ? best.bid() : best.ask()) + ", yours is " + order.price + ".");
         }
+    }
+
+    /** Those that were in the market and are not any more, at two looks in a row. */
+    static List<Order> gone(List<Order> orders, Map<String, Market.Best> market, Map<Order, Integer> missing) {
+        missing.keySet().retainAll(orders);
+        List<Order> gone = new ArrayList<>();
+        for (Order order : orders) {
+            Market.Best best = market.get(order.id);
+            if (best == null) continue;
+            if (best.has(order)) missing.put(order, 0);
+            else if (missing.computeIfPresent(order, (each, times) -> times + 1) instanceof Integer times && times == 2) gone.add(order);
+        }
+        return gone;
     }
 
     /** The orders that were beaten since the last look. */
@@ -248,10 +283,25 @@ final class Bazaar {
         ItemStack stack = screen.getMenu().getSlot(slot).getItem();
         String title = screen.getTitle().getString();
         if (isOrders(title)) picked = order(stack);
-        Matcher side = CREATE.matcher(Text.clean(stack.getHoverName().getString()));
-        if (!side.matches()) return;
-        buying = side.group(1) != null;
+        String name = Text.clean(stack.getHoverName().getString());
+        toList = !(screen.getMenu().getSlot(slot).container instanceof Inventory) && MINE.matcher(name).matches();
+        from = title;
+        if (Text.clean(title).contains("confirm") && !confirming.isEmpty() && !making.isEmpty() && CONFIRM.matcher(name).matches()) {
+            // Whatever the server answers in chat, it is in the market from now on.
+            saved.add(new Order(buying, Market.name(making), confirming, making).toString());
+            confirming = "";
+            return;
+        }
+        Boolean buy = side(name);
+        if (buy == null) return;
+        buying = buy;
         making = product(title, screen.getMenu().slots.stream().filter(each -> !(each.container instanceof Inventory) && each.hasItem()).map(each -> Prices.name(each.getItem())).toList(), Widget.MARKET.bazaar());
+    }
+
+    /** Whether a button makes a buy order or a sell offer, or null for any other. */
+    static Boolean side(String name) {
+        Matcher side = CREATE.matcher(Text.clean(name));
+        return side.matches() ? side.group(1) != null : null;
     }
 
     /** The bazaar item a menu is about: the longest one in its title, or else the first one in it. Its id, or an empty text. */
@@ -287,12 +337,17 @@ final class Bazaar {
     }
 
     /** Your orders, or the price of the one you are about to put in. */
-    private void read(AbstractContainerScreen<?> screen) {
+    private void read(AbstractContainerScreen<?> screen, long now) {
         String title = Text.clean(screen.getTitle().getString());
-        if (title.matches(".*confirm.*(?:buy order|sell offer).*")) {
-            for (Slot slot : screen.getMenu().slots) if (!(slot.container instanceof Inventory) && !price(Lore.of(slot.getItem())).isEmpty()) confirming = price(Lore.of(slot.getItem()));
+        if (toList && !title.equals(Text.clean(from))) {
+            listed = title;
+            toList = false;
+        }
+        if (title.contains("confirm")) {
+            for (Slot slot : screen.getMenu().slots) if (!(slot.container instanceof Inventory) && !confirmed(Lore.of(slot.getItem())).isEmpty()) confirming = confirmed(Lore.of(slot.getItem()));
         }
         if (!isOrders(title)) return;
+        looked = now;
         List<String> found = new ArrayList<>();
         boolean loaded = false;
         boolean pages = false;
@@ -315,7 +370,8 @@ final class Bazaar {
     }
 
     static boolean isOrders(String title) {
-        return Text.clean(title).matches(".*\\borders\\b.*");
+        String clean = Text.clean(title);
+        return clean.matches(".*\\borders\\b.*") || !clean.isEmpty() && clean.equals(listed);
     }
 
     static Order order(ItemStack stack) {
@@ -367,6 +423,17 @@ final class Bazaar {
             if (found.matches()) return new Order(found.group(1).equalsIgnoreCase("buy"), name, price, Market.id(id.isEmpty() ? name : id));
         }
         return null;
+    }
+
+    /** The price of one. DragSim's confirmation has the quantity and the price of all together. */
+    static String confirmed(List<String> lore) {
+        String count = lore.stream().map(AMOUNT::matcher).filter(Matcher::matches).map(found -> found.group(1)).findFirst().orElse(null);
+        String total = lore.stream().map(TOTAL::matcher).filter(Matcher::matches).map(found -> found.group(1)).findFirst().orElse("");
+        for (Pattern wording : PRICES.subList(0, 2)) for (String line : lore) {
+            Matcher found = wording.matcher(line);
+            if (found.matches() && Text.amount(found.group(1)) > 0) return found.group(1);
+        }
+        return total.isEmpty() ? "" : count == null ? total : each(total, count);
     }
 
     private static String price(List<String> lore) {

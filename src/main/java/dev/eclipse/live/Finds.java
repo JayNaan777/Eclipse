@@ -56,7 +56,7 @@ final class Finds implements TextList {
     public boolean use(String line) {
         var player = Minecraft.getInstance().player;
         String item = line.substring(0, line.indexOf(':'));
-        if (player != null) player.connection.sendCommand(MarketKey.command(item, Widget.MARKET.bazaar().containsKey(Market.id(item)) ? "Bazaar" : ""));
+        if (player != null) Widget.SEARCH.open(Minecraft.getInstance(), item);
         return player != null;
     }
 }

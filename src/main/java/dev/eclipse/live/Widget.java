@@ -169,6 +169,7 @@ enum Widget {
     /** Your own chat commands, such as "discord > our invite link". They come before those Eclipse knows. */
     static final Swaps OWN_REPLIES = new Swaps(new PhraseList("own_replies"), (command, answer) -> command.matches("!?\\w+"));
     static final Auctions AUCTIONS = new Auctions();
+    static final MarketSearch SEARCH = new MarketSearch();
     static final Bazaar BAZAAR = new Bazaar();
     static Arcade ARCADE;
     static final PhraseList MINED = new PhraseList("tracker.mining");

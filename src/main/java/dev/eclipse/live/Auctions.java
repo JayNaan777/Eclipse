@@ -15,6 +15,8 @@ import net.minecraft.network.chat.Component;
 
 /** Watches your own auctions in DragSim's market, which lists every seller by name. */
 final class Auctions {
+    /** At once, or the first look would fill the chat. */
+    private static final int DEALS = 3;
     /** A description can say 1.5M for 1,503,000. */
     private static final double ROUNDED = 0.01;
 
@@ -23,8 +25,8 @@ final class Auctions {
     private final Set<String> undercut = new HashSet<>();
     private final Set<String> sold = new HashSet<>();
     private boolean started;
-    /** Ids of the cheap auctions at the last look, or null before the first one. */
-    private Set<String> offered;
+    /** Ids of the cheap auctions at the last look. */
+    private Set<String> offered = Set.of();
 
     final TextList yours = new Finds(() -> list(Widget.MARKET.data(), Minecraft.getInstance().getUser().getName()), "Open");
 
@@ -33,26 +35,26 @@ final class Auctions {
         return !before.isEmpty() && Eclipse.CONFIG.on("auction_alerts", true);
     }
 
-    /** What is listed much cheaper than it sells for since the last look, and saves enough. Not your own, and nothing at the first look. */
-    List<String> bargains(Market.Data data, double percent, double least, String me) {
-        List<String> news = new ArrayList<>();
-        Set<String> cheap = new HashSet<>();
+    /** What earns at least that much when you sell it on, and was not there at the last look. The best ones first, and not your own. */
+    List<String> bargains(Market.Data data, double least, String me) {
+        Map<String, Double> earns = new HashMap<>();
         for (Auction auction : data.auctions()) {
             double usual = data.usual().getOrDefault(auction.item(), -1.0);
-            if (!auction.bin() || !auction.plain() || auction.seller().equalsIgnoreCase(me) || !Prices.isCheap(auction.each(), usual, percent) || (usual - auction.each()) * auction.count() < least) continue;
-            cheap.add(auction.id());
-            if (offered != null && !offered.contains(auction.id())) news.add(auction.name() + (auction.count() > 1 ? " x" + auction.count() : "") + " for " + Market.coins(auction.price()) + ", sells for " + Market.coins(usual * auction.count()));
+            double each = Market.earns(auction.each(), usual) * auction.count();
+            if (auction.bin() && auction.plain() && !auction.seller().equalsIgnoreCase(me) && usual > 0 && each >= least) earns.put(auction.id(), each);
         }
-        offered = cheap;
+        List<String> news = data.auctions().stream().filter(auction -> earns.containsKey(auction.id()) && !offered.contains(auction.id())).sorted(Comparator.comparingDouble(auction -> -earns.get(auction.id()))).limit(DEALS)
+            .map(auction -> name(auction) + " for " + Market.coins(auction.price()) + ", earns " + Market.coins(earns.get(auction.id()))).toList();
+        offered = earns.keySet();
         return news;
     }
 
     void bargains(Minecraft mc, ChatAlerts alerts) {
         if (!Eclipse.CONFIG.on("deal_alert", false)) {
-            offered = null;
+            offered = Set.of();
             return;
         }
-        for (String line : bargains(Widget.MARKET.data(), Settings.number("bargains.percent", 30), Settings.number("deal_alert.least", 10_000_000), mc.getUser().getName())) {
+        for (String line : bargains(Widget.MARKET.data(), Settings.number("deal_alert.least", 10_000_000), mc.getUser().getName())) {
             alerts.show(Component.literal(line).withColor(0x55FF55));
             ChatAlerts.play(mc, "deal_alert.sound", "Pling");
             PriceCheck.say(mc, "Deal: " + line + ".");

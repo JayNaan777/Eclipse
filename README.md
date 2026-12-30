@@ -99,7 +99,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **End nodes** draws boxes around the shiny nodes in the End. **Mining spread** outlines the blocks that break together with the one you mine, once it has seen it happen a few times. It remembers that after a restart; pick Forget in its settings when you change your gear.
 
-**Market key:** point at an item and press O to look it up in the auction house (`/ahs`) or the bazaar (`/bazaar`).
+**Market key:** point at an item and press O to look it up in the auction house or the bazaar. DragSim has no command for that, so Eclipse opens the menu, clicks the search and types the name for you.
 
 **Forge timers:** opening the forge sets a timer for everything in it. **Box on the screen** in its settings shows all of it with the time left. The **Inventory** tile can show your hotbar too, with the selected slot marked.
 
@@ -182,7 +182,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 ## Bazaar
 
-**Outbid alert:** Eclipse asks DragSim's market once a minute whether someone pays more than your buy order or asks less than your sell offer, and tells you with a banner, a sound and a line in chat. It learns your orders when you open them in the bazaar, or when you put one in. DragSim updates its market every 30 seconds, so a new order counts after that. **Watched orders** in its settings lists them and says whether each one is still at the top. Nothing but the question itself is sent.
+**Outbid alert:** Eclipse asks DragSim's market once a minute whether someone pays more than your buy order or asks less than your sell offer, and tells you with a banner, a sound and a line in chat. It learns your orders when you open them in the bazaar, or when you put one in, and notices when one is gone from the market because it was filled. DragSim updates its market every 30 seconds, so a new order counts after that. **Watched orders** in its settings lists them and says whether each one is still at the top. Nothing but the question itself is sent.
 
 **Cancel when outbid** opens your orders and cancels the one that was beaten. **Open a new order** then goes to the page where you put in the next one, and leaves the amount and the price to you. Both are off at first, wait until you have no menu open, and stop when you close one. Together they cancel first and open the new one after that.
 
@@ -190,7 +190,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Stack price** warns in red when the buyers of the bazaar do not want a whole stack for the best price. **Price movers** lists what rose or fell since the last day you played.
 
-**DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer. Type what the market keeps into **Market fee** in its settings, and Flips and Worth crafting count it in. **Deal alert**, once you switch it on, tells you when such an auction is new and saves enough coins. **Auction deals** lists what is much cheaper than it usually sells for. Items with upgrades and pets are left out of the auction prices, because they cost something else.
+**DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer. Type what the market keeps into **Market fee** in its settings, and Flips and Worth crafting count it in. **Deal alert**, once you switch it on, tells you when something is listed that earns enough coins when you sell it on, and then asks the market every 30 seconds. **Auction deals** lists everything that does. Both take off the listing fee and the tax of the auction house. Items with upgrades and pets are left out of the auction prices, because they cost something else.
 
 **Overprice guard** makes an auction ask for a second click when it costs far more than its item usually does; the item's description then says how many times. Upgrades on the item do not count, so some of those are fair.
 

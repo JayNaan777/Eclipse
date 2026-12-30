@@ -15,6 +15,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -324,14 +325,22 @@ final class Trackers {
         // Two names of the same item differ only by the 's.
         Map<String, String> all = new HashMap<>();
         for (String item : kind.loot) all.merge(item.replace("'s", ""), item, (a, b) -> a.length() > b.length() ? a : b);
-        return all.entrySet().stream().map(item -> {
-            // A pet is counted by how rare it is.
-            Predicate<String> same = name -> name.replace("'s", "").equals(item.getKey()) || species(name).equals(item.getKey());
-            long count = stats.drops.entrySet().stream().filter(drop -> same.test(drop.getKey())).mapToLong(Map.Entry::getValue).sum();
-            int since = stats.dropped.keySet().stream().filter(same).mapToInt(stats::since).min().orElse(-1);
-            int longest = Stream.concat(stats.longest.entrySet().stream().filter(drop -> same.test(drop.getKey())).map(Map.Entry::getValue), stats.dropped.keySet().stream().filter(same).map(stats::since)).max(Comparator.naturalOrder()).orElse(0);
-            return new Piece(kind, item.getValue(), count, stats.kills, longest, since);
-        }).toList();
+        // By name first, as asking every drop for every item takes long with a few hundred of both.
+        Map<String, Long> counts = new HashMap<>();
+        Map<String, Integer> since = new HashMap<>();
+        Map<String, Integer> longest = new HashMap<>();
+        stats.drops.forEach((drop, count) -> names(drop).forEach(name -> counts.merge(name, count, Long::sum)));
+        stats.dropped.keySet().forEach(drop -> names(drop).forEach(name -> {
+            since.merge(name, stats.since(drop), Math::min);
+            longest.merge(name, stats.since(drop), Math::max);
+        }));
+        stats.longest.forEach((drop, kills) -> names(drop).forEach(name -> longest.merge(name, kills, Math::max)));
+        return all.entrySet().stream().map(item -> new Piece(kind, item.getValue(), counts.getOrDefault(item.getKey(), 0L), stats.kills, longest.getOrDefault(item.getKey(), 0), since.getOrDefault(item.getKey(), -1))).toList();
+    }
+
+    /** What a drop counts as. A pet is counted by how rare it is. */
+    private static Set<String> names(String drop) {
+        return new HashSet<>(List.of(drop.replace("'s", ""), species(drop)));
     }
 
     /** "1.7 expected in 340 kills at 0.5%", or empty when the chance is not known. Common drops come several at once, so they have none. */

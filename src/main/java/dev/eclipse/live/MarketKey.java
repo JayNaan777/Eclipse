@@ -29,7 +29,7 @@ final class MarketKey {
             } else if (opens.equals("Item page")) {
                 ItemPanel.open(mc, new ItemPage(name(slot.getItem()), null));
             } else {
-                mc.player.connection.sendCommand(command(name(slot.getItem()), opens));
+                Widget.SEARCH.open(mc, name(slot.getItem()), opens.equals("Bazaar"));
             }
             return false;
         }));
@@ -37,12 +37,5 @@ final class MarketKey {
 
     private static String name(ItemStack stack) {
         return Text.plain(stack.getHoverName().getString());
-    }
-
-    // shortcut: the usual SkyBlock commands, adjust if DragSim has others
-    static String command(String item, String opens) {
-        // A pet's level and the stars of an upgrade are not part of its name on the market.
-        String name = item.replaceFirst("^\\[Lvl \\d+] ", "").replaceFirst("^\\d+x | x\\d+$", "").strip();
-        return (opens.equals("Bazaar") ? "bazaar " : "ahs ") + name;
     }
 }

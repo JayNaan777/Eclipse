@@ -30,8 +30,8 @@ final class EventsTest {
 
     @Test
     void looksItemsUp() {
-        assertEquals("ahs Golden Dragon", MarketKey.command("[Lvl 100] Golden Dragon", ""));
-        assertEquals("bazaar Enchanted Diamond", MarketKey.command("Enchanted Diamond x64", "Bazaar"));
+        assertEquals("Golden Dragon", MarketSearch.plain("[Lvl 100] Golden Dragon"));
+        assertEquals("Enchanted Diamond", MarketSearch.plain("Enchanted Diamond x64"));
     }
 
     @Test
