@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Gone: Auto RNG meter and zero ping etherwarp",
         "Auto clicker: at most 10 clicks, as the rules say",
         "Recipes: Eclipse learns the missing ones itself",
         "Party menu: leave or disband your party",
@@ -18,7 +19,6 @@ final class News {
         "Drop scenes: an Archfiend Dice that rolls a 7",
         "Profit tracker counts with DragSim's own data",
         "Sacks: known without opening them",
-        "Zero ping etherwarp: land at once",
         "Dark Auction: a countdown with reminders",
         "Music: lyrics light up word by word",
         "Long chat: scroll back 20,000 messages",

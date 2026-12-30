@@ -34,7 +34,7 @@ final class ServerText {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
         String title = screen.getTitle().getString();
         // Only these menus, because what is in your chests is private. The items come a moment after the menu.
-        if (ticks++ % 10 == 0 && (Text.clean(title).matches(".*(?:order|bazaar|offer|recipe|how much|how many).*") || Widget.RECIPES.isListed(title) || Widget.METER_SWITCH.inMenus(System.nanoTime() / 1_000_000))) {
+        if (ticks++ % 10 == 0 && (Text.clean(title).matches(".*(?:order|bazaar|offer|recipe|how much|how many|rng).*") || Widget.RECIPES.isListed(title))) {
             List<String> items = new ArrayList<>();
             boolean orders = !Text.clean(title).contains("recipe");
             for (Slot slot : screen.getMenu().slots) {

@@ -64,7 +64,7 @@ final class RecipeLearner implements TextList {
             work(mc, now);
             return;
         }
-        if (mc.screen != null || !mc.player.position().equals(spot) || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown() || Widget.SLAYER_TIMER.fighting() || Widget.METER_SWITCH.inMenus(now)) {
+        if (mc.screen != null || !mc.player.position().equals(spot) || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown() || Widget.SLAYER_TIMER.fighting()) {
             spot = mc.player.position();
             since = now;
             return;
