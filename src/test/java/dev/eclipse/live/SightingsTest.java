@@ -42,6 +42,7 @@ final class SightingsTest {
     void hidesTheChatOfOrion() {
         var lines = Map.of(
             ".sky", List.of("✦ You read the night sky. A constellation of 8 stars falls around you."),
+            ".failed", List.of("A starfall needs at least 25 open end stone you can walk to, 8 to 22 blocks around you. Find a wider patch and try again.", "Stars only fall below Y 27. Head lower and read the sky again."),
             ".next", List.of("§d✦ §7Star §e1/8 §7- §e11m §7away", "✦ Star 5/8 – 16m away"),
             ".cracks", List.of("§d✦ §7The star cracks open: §aSpartoi Hoplite§7! x3"),
             ".erupts", List.of("✦ Alex's star woke Typhon, Father of Monsters!", "✦ Your star woke Draco, the Starbound Wyrm!", "✦ Talos, the Bronze Sentinel erupts from the star!", "§d✦ §5§lAsterion, the Starborn Minotaur §7erupts from the star!"),
@@ -87,7 +88,7 @@ final class SightingsTest {
                 """.lines().toList());
         lines.forEach((which, texts) -> texts.forEach(line -> lines.keySet().forEach(other -> assertEquals(which.equals(other), OrionTexts.hides(Set.of(other), line), line))));
         assertTrue(OrionTexts.hides(lines.keySet(), "Talos pulls the nail from his heel.\n§eStay off him, and strike when the nail glows."));
-        for (String line : List.of("CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "[VIP] Sam: Scorpius digs in.", "Sam: my star woke Typhon!", "RARE DROP! Antares, the red heart", "Sam: Draco lands!", "Sam: Typhon calls its servants. It takes 90% less damage", "BONUS! You received 2x Stardust!", "You defeated x!", "✦ You defeated Talos!\nYour reward", "")) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
+        for (String line : List.of("CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "[VIP] Sam: Scorpius digs in.", "Sam: Stars only fall below Y 27.", "Sam: my star woke Typhon!", "RARE DROP! Antares, the red heart", "Sam: Draco lands!", "Sam: Typhon calls its servants. It takes 90% less damage", "BONUS! You received 2x Stardust!", "You defeated x!", "✦ You defeated Talos!\nYour reward", "")) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));
