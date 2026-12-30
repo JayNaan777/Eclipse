@@ -1,6 +1,8 @@
 package dev.eclipse.live;
 
+import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -16,11 +18,13 @@ final class PartyList {
     private static final Pattern JOINED = Pattern.compile(WHO + " joined the party\\.?");
     private static final Pattern LEFT = Pattern.compile(WHO + " (?:has left|left|(?:has been|was) (?:removed|kicked) from) the party\\b.*");
     private static final Pattern MOVED = Pattern.compile("The party was transferred to " + WHO + " (?:by|because) .*");
+    private static final Pattern RANKED = Pattern.compile(WHO + " has (?:promoted|demoted) .*");
     private static final Pattern OVER = Pattern.compile("You (?:left the party\\b|(?:have been|were) (?:kicked|removed) from the party\\b|are not in a party\\b).*|(?:" + WHO + "|The party) (?:has disbanded the party|was disbanded|has been disbanded)\\b.*");
     private static final long SETTLE = 2000;
     private static final long REPLY = 4000;
 
     private final Set<String> members = new LinkedHashSet<>();
+    private final Set<String> moderators = new HashSet<>();
     private String leader = "";
     private boolean listing;
     /** The list has to be asked for. */
@@ -44,6 +48,7 @@ final class PartyList {
             for (String name : found.group(2).replaceAll("\\[[^\\]]*]", " ").split("\\W+")) if (!name.isEmpty()) {
                 members.add(name);
                 if (found.group(1).equals("Leader")) leader = name;
+                if (found.group(1).startsWith("Moderator")) moderators.add(name);
             }
             return;
         }
@@ -63,12 +68,16 @@ final class PartyList {
             else members.remove(found.group(1));
         } else if ((found = MOVED.matcher(line)).matches()) {
             leader = found.group(1);
-            unsure |= !members.contains(leader);
+            // The old leader has another rank now, and only the list tells which.
+            unsure = true;
+        } else if (RANKED.matcher(line).matches()) {
+            unsure = true;
         }
     }
 
     private void clear() {
         members.clear();
+        moderators.clear();
         leader = "";
         unsure = false;
     }
@@ -98,11 +107,33 @@ final class PartyList {
         return lines();
     }
 
+    /** The server says what came of it, but not always who has which rank now. */
+    void run(Minecraft mc, String command) {
+        if (mc.player == null) return;
+        mc.player.connection.sendCommand("p " + command);
+        ask();
+    }
+
+    void ask() {
+        unsure = true;
+        askFrom = -1;
+    }
+
     Set<String> members() {
         return members;
     }
 
+    /** Leader, Moderator or Member. */
+    String rank(String name) {
+        return name.equals(leader) ? "Leader" : moderators.contains(name) ? "Moderator" : "Member";
+    }
+
+    /** Whether this player may change the party, as far as Eclipse knows. */
+    boolean isLeader(String name) {
+        return leader.isEmpty() || leader.equals(name);
+    }
+
     String lines() {
-        return members.stream().map(name -> name.equals(leader) ? name + " (leader)" : name).collect(Collectors.joining("\n"));
+        return members.stream().map(name -> rank(name).equals("Member") ? name : name + " (" + rank(name).toLowerCase(Locale.ROOT) + ")").collect(Collectors.joining("\n"));
     }
 }

@@ -13,9 +13,9 @@ final class PartyListTest {
     @Test
     void readsTheList() {
         party.chat(LIST, "Me");
-        assertEquals("Steve (leader)\nEve\nAlex\nMe", party.lines());
+        assertEquals("Steve (leader)\nEve (moderator)\nAlex\nMe", party.lines());
         for (String line : LIST.split("\n")) party.chat(line, "Me");
-        assertEquals("Steve (leader)\nEve\nAlex\nMe", party.lines());
+        assertEquals("Steve (leader)\nEve (moderator)\nAlex\nMe", party.lines());
     }
 
     @Test
@@ -29,6 +29,18 @@ final class PartyListTest {
         assertEquals("Steve\nMe (leader)\nBob", party.lines());
         party.chat("[MVP+] Steve has disbanded the party!", "Me");
         assertEquals("", party.lines());
+    }
+
+    @Test
+    void asksAgainWhenRanksChange() {
+        party.chat(LIST, "Me");
+        assertFalse(party.asks(10_000));
+        party.chat("[MVP+] Steve has promoted Alex to Party Moderator", "Me");
+        party.asks(20_000);
+        assertTrue(party.asks(22_000));
+        party.chat(LIST.replace("§7Eve §c●", "§7Eve §c● §a[VIP] Alex §a●").replace("Members: §a[VIP] Alex §a●", "Members:"), "Me");
+        assertEquals("Moderator", party.rank("Alex"));
+        assertTrue(party.isLeader("Steve") && !party.isLeader("Me"));
     }
 
     @Test
@@ -46,6 +58,6 @@ final class PartyListTest {
         assertTrue(party.isAnswer(LIST, 63_100));
         party.chat(LIST, "Me");
         assertFalse(party.asks(70_000));
-        assertEquals("Steve (leader)\nEve\nAlex\nMe", party.lines());
+        assertEquals("Steve (leader)\nEve (moderator)\nAlex\nMe", party.lines());
     }
 }

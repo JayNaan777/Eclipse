@@ -38,7 +38,7 @@ final class Suggestions {
         eclipse.then(with("rng", () -> RngTargets.ALL.stream().flatMap(activity -> activity.targets().stream()).map(RngTargets.Target::name).distinct().sorted().toList()));
         eclipse.then(with("timer", List::of));
         eclipse.then(with("who", List::of));
-        for (String word : List.of("worth", "recap", "friends", "help")) eclipse.then(LiteralArgumentBuilder.<ClientSuggestionProvider>literal(word).executes(sent -> 0));
+        for (String word : List.of("worth", "recap", "friends", "party", "help")) eclipse.then(LiteralArgumentBuilder.<ClientSuggestionProvider>literal(word).executes(sent -> 0));
         root.addChild(eclipse.build());
         for (String name : shortCommands.pairs().keySet()) {
             String word = name.replaceFirst("^/", "");
