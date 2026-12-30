@@ -22,6 +22,7 @@ final class OrionTexts {
     /** What the chat says about the stars and their bosses, by its switch. Rare drops have a message of their own, which stays. */
     private static final Map<String, Pattern> CHAT = Map.of(
         ".sky", Pattern.compile("✦ You read the night sky\\."),
+        ".failed", Pattern.compile("(?:✦ )?(?:A starfall needs at least |Stars only fall (?:below|above) Y )"),
         ".next", Pattern.compile("✦ Star \\d+/\\d+ .*away"),
         ".cracks", Pattern.compile("✦ The star cracks open: "),
         ".erupts", Pattern.compile("✦ .+ (?:from the star|star woke .+)!"),
