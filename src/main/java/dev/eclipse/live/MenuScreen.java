@@ -634,14 +634,6 @@ final class MenuScreen extends Screen {
             new Module(Group.PLAYER, "Player size", "Draws players smaller or bigger", "player_size", false,
                 new Option("Size", "player_size.size", "%", "75", new Range(10, 300, 5)),
                 new Option("For", "player_size.who", "", "You", List.of("You", "Everyone"))),
-            new Module(Group.PLAYER, "Kill effects", "An animation where a mob dies", KillEffects.KEY, false,
-                new Option("Effect", KillEffects.KEY + ".effect", "", "Random", KillEffects.NAMES),
-                new Option("With sound", KillEffects.KEY + ".sound", "", "Off", List.of("Off", "On")),
-                new Option("Show me one", () -> {
-                    Widget.KILL_EFFECTS.show(minecraft);
-                    // The menu closes, so you see it.
-                    return null;
-                })),
             new Module(Group.PLAYER, "Aura", "Lights around you in third person", "aura", false,
                 new Option("Shape", "aura.shape", "", "Halo", List.of("Halo", "Orbit", "Helix")),
                 new Option("Colour", "aura.colour", "", "Amber", Shade.NAMES)),

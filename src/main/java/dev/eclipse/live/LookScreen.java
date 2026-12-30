@@ -49,7 +49,7 @@ final class LookScreen extends Screen {
                 case ITEMS -> all;
                 case DYES -> Dyes.ALL.entrySet().stream().map(dye -> new Choice(Looks.DYE + dye.getKey(), dye.getKey() + " Dye" + (dye.getValue().colours().length > 1 ? " (animated)" : ""), null, dye.getValue())).toList();
                 case SKINS -> Skins.all().stream().map(skin -> new Choice(Looks.SKIN + skin.text(), skin.name() + (skin.pictures().size() > 1 ? " (animated)" : ""), Suppliers.memoize(() -> unnamed(Skins.head(Skins.profile(Skins.value(skin.pictures().getFirst()))))), null)).toList();
-                case RUNES -> Arrays.stream(Runes.Rune.values()).map(rune -> new Choice(rune.label, rune.label + " Rune - " + rune.about, Suppliers.memoize(() -> unnamed(new ItemStack(Looks.find(BuiltInRegistries.ITEM, rune.icon).orElse(Items.NAME_TAG)))), null)).toList();
+                case RUNES -> Arrays.stream(Runes.Rune.values()).map(rune -> new Choice(rune.label, rune.label + " Rune (" + rune.places() + ") - " + rune.about, Suppliers.memoize(() -> unnamed(new ItemStack(Looks.find(BuiltInRegistries.ITEM, rune.icon).orElse(Items.NAME_TAG)))), null)).toList();
             };
         }
 
@@ -142,7 +142,8 @@ final class LookScreen extends Screen {
         return switch (page) {
             case ITEMS, DYES -> true;
             case SKINS -> page.fits(chosenStack);
-            case RUNES -> Runes.Rune.named(choice.id).on.contains(kind);
+            // The set does not take null.
+            case RUNES -> kind != null && Runes.Rune.named(choice.id).on.contains(kind);
         };
     }
 

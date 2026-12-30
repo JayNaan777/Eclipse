@@ -34,13 +34,26 @@ class RunesTest {
     }
 
     @Test
+    void aPlainRarityDoesNotHideArmour() {
+        for (String line : List.of("LEGENDARY", "a LEGENDARY a", "VERY SPECIAL", "EPIC DUNGEON", "EPIC HELMET", "Wear it")) assertFalse(Runes.Kind.isSomethingElse(List.of(line, "Soulbound")), line);
+        for (String line : List.of("EPIC ACCESSORY", "RARE PET ITEM", "EPIC DUNGEON ACCESSORY")) assertTrue(Runes.Kind.isSomethingElse(List.of(line)), line);
+    }
+
+    @Test
+    void ourKillRunesHaveTheirAnimations() {
+        for (KillEffects.Effect effect : KillEffects.Effect.values()) assertTrue(Runes.Rune.valueOf(effect.name()).on.contains(Runes.Kind.SWORD));
+        assertEquals("sword, bow, wand", Runes.Rune.COINS.places());
+        assertEquals("boots", Runes.Rune.ICE.places());
+    }
+
+    @Test
     void everyRuneHasItsOwnNameAndSomethingItGoesOn() {
         for (Runes.Rune rune : Runes.Rune.values()) {
             assertFalse(rune.on.isEmpty(), rune.label);
             assertEquals(rune, Runes.Rune.named(rune.label));
         }
-        // All 69 of SkyBlock and three of our own.
-        assertEquals(72, Runes.Rune.values().length);
+        // All 69 of SkyBlock and eleven of our own.
+        assertEquals(80, Runes.Rune.values().length);
     }
 
     @Test

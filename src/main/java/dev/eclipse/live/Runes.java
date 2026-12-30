@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -39,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 /** Every rune of DragSim and some of our own, on any item you hold or wear. Only you see them. */
 final class Runes {
     enum Kind {
-        SWORD, BOW, AXE, HOE, HELMET, CHESTPLATE, LEGGINGS, BOOTS;
+        SWORD, BOW, AXE, HOE, WAND, HELMET, CHESTPLATE, LEGGINGS, BOOTS;
 
         /** What the last line of a description says, such as "LEGENDARY DUNGEON SWORD", or else what the item is. Null when no rune goes on it. */
         static Kind of(ItemStack stack) {
@@ -50,15 +51,20 @@ final class Runes {
             if (stack.is(ItemTags.SWORDS)) return SWORD;
             if (stack.is(ItemTags.AXES)) return AXE;
             if (stack.is(ItemTags.HOES)) return HOE;
-            // Every accessory with a head as its picture could be worn, too.
-            if (Rarity.of(lore) != null) return null;
             return switch (Looks.slot(stack)) {
-                case HEAD -> HELMET;
+                // Every accessory with a head as its picture could be worn, too.
+                case HEAD -> isSomethingElse(lore) ? null : HELMET;
                 case CHEST -> CHESTPLATE;
                 case LEGS -> LEGGINGS;
                 case FEET -> BOOTS;
                 case null, default -> null;
             };
+        }
+
+        /** Whether a description ends with a type no rune goes on, such as "EPIC ACCESSORY". A plain "EPIC" says nothing. */
+        static boolean isSomethingElse(List<String> lore) {
+            for (String line : lore.reversed()) if (Rarity.of(List.of(line)) != null) return of(lore) == null && line.matches(".*\\b(?!VERY\\b|DUNGEON\\b|" + Arrays.stream(Rarity.values()).map(Rarity::name).collect(Collectors.joining("\\b|")) + "\\b)[A-Z]{2,}.*");
+            return false;
         }
 
         static Kind of(List<String> lore) {
@@ -150,7 +156,17 @@ final class Runes {
         ANTLERS("Antlers", "dead_bush", "Stand still to grow antlers.", Kind.HELMET),
         SUN("Blazing Sun", "blaze_powder", "Stand still and the sun blazes above you.", Kind.HELMET),
         SMITTEN("Smitten", "red_dye", "Stand still and a heart is drawn above you.", Kind.HELMET),
-        SPELLBOUND("Spellbound", "lapis_lazuli", "Stand still under a halo of runes.", Kind.HELMET);
+        SPELLBOUND("Spellbound", "lapis_lazuli", "Stand still under a halo of runes.", Kind.HELMET),
+
+        // Our own, named as in KillEffects.
+        BLACK_HOLE("Black Hole", "obsidian", "A black hole swallows what you slay.", Kind.SWORD, Kind.BOW, Kind.WAND),
+        TORNADO("Tornado", "wind_charge", "A tornado carries off what you slay.", Kind.SWORD, Kind.BOW, Kind.WAND),
+        FIREWORK("Firework", "firework_rocket", "Slain enemies go up as a firework.", Kind.SWORD, Kind.BOW, Kind.WAND),
+        DISSOLVE("Dissolve", "diamond", "Slain enemies float away as pixels.", Kind.SWORD, Kind.BOW, Kind.WAND),
+        THUNDER("Thunder", "trident", "Lightning and a shock wave hit what you slay.", Kind.SWORD, Kind.BOW, Kind.WAND),
+        FROZEN("Frozen", "packed_ice", "Slain enemies freeze and shatter.", Kind.SWORD, Kind.BOW, Kind.WAND),
+        COINS("Coins", "gold_nugget", "Slain enemies are a fountain of gold.", Kind.SWORD, Kind.BOW, Kind.WAND),
+        SOULS("Souls", "soul_campfire", "Blue fire winds up from slain enemies.", Kind.SWORD, Kind.BOW, Kind.WAND);
 
         private static final Set<Rune> ALIKE = EnumSet.of(END, EMBER, GHOST);
         /** What arrows leave behind. */
@@ -159,13 +175,13 @@ final class Runes {
         // shortcut: an axe you throw has its trail on the swing, because it looks like any other entity to the game
         private static final Set<Rune> STRIKES = Arrays.stream(values()).filter(rune -> ALIKE.contains(rune) || rune.on.contains(Kind.AXE) || rune.on.contains(Kind.HOE)).collect(Collectors.toCollection(() -> EnumSet.noneOf(Rune.class)));
         /** What happens to those you slay. */
-        private static final Set<Rune> KILLS = EnumSet.of(MEOW, HEARTS, BARK, BLOOD, LOVE, JERRY, LIGHTNING, MUSIC, SNOWY, SOULTWIST, SPIRIT, PESTILENCE);
+        private static final Set<Rune> KILLS = EnumSet.of(MEOW, HEARTS, BARK, BLOOD, LOVE, JERRY, LIGHTNING, MUSIC, SNOWY, SOULTWIST, SPIRIT, PESTILENCE, BLACK_HOLE, TORNADO, FIREWORK, DISSOLVE, THUNDER, FROZEN, COINS, SOULS);
 
         final String label;
         /** The item that stands for it in the menu. */
         final String icon;
         final String about;
-        /** What it goes on. Only the page asks, so what is saved already keeps its rune. */
+        /** What it goes on. */
         final Set<Kind> on;
 
         Rune(String label, String icon, String about, Kind... on) {
@@ -173,6 +189,11 @@ final class Runes {
             this.icon = icon;
             this.about = about;
             this.on = Set.of(on);
+        }
+
+        /** "sword, bow". */
+        String places() {
+            return on.stream().sorted().map(kind -> kind.name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(", "));
         }
 
         static Rune named(String name) {
@@ -222,6 +243,7 @@ final class Runes {
     private final Map<AbstractArrow, Flight> arrows = new HashMap<>();
     private final Set<Mob> alive = new HashSet<>();
     private final List<Print> prints = new ArrayList<>();
+    private final KillEffects effects = new KillEffects();
     private Object level;
     private long ticks;
     private Vec3 last;
@@ -243,8 +265,7 @@ final class Runes {
         Set<Rune> on = EnumSet.noneOf(Rune.class);
         if (runes.pairs().isEmpty()) return on;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
-            var stack = player.getItemBySlot(slot);
-            Rune rune = stack.isEmpty() ? null : on(stack.getHoverName().getString(), runes.pairs());
+            Rune rune = on(player.getItemBySlot(slot), runes.pairs());
             if (rune != null) on.add(rune);
         }
         return on;
@@ -256,7 +277,14 @@ final class Runes {
         return both;
     }
 
-    /** The rune on an item, or null. */
+    /** The rune on an item, or null. One for something else, such as a boots rune on a sword, does nothing. When it is not clear what an item is, its rune stays. */
+    static Rune on(ItemStack stack, Map<String, String> pairs) {
+        Rune rune = stack.isEmpty() ? null : on(stack.getHoverName().getString(), pairs);
+        if (rune == null) return null;
+        Kind kind = Kind.of(stack);
+        return kind == null || rune.on.contains(kind) ? rune : null;
+    }
+
     static Rune on(String item, Map<String, String> pairs) {
         String fits = pairs.isEmpty() ? null : Looks.fits(item, pairs.keySet());
         return fits == null ? null : Rune.named(pairs.get(fits));
@@ -268,6 +296,7 @@ final class Runes {
             arrows.clear();
             alive.clear();
             prints.clear();
+            effects.clear();
             last = null;
         }
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
@@ -279,6 +308,7 @@ final class Runes {
         strike(mc, both(on, Rune.STRIKES));
         fly(mc, both(on, Rune.ARROWS));
         slay(mc, on);
+        effects.tick(mc);
     }
 
     private void walk(Minecraft mc, Set<Rune> on) {
@@ -543,15 +573,12 @@ final class Runes {
 
     private void slay(Minecraft mc, Set<Rune> on) {
         Set<Rune> kills = both(on, Rune.KILLS);
-        if (kills.isEmpty() && !KillEffects.on()) {
+        if (kills.isEmpty()) {
             alive.clear();
             return;
         }
         alive.removeIf(mob -> {
-            if (mob.isDeadOrDying() && isMine(mc, mob)) {
-                for (Rune rune : kills) burst(mc, rune, mob);
-                Widget.KILL_EFFECTS.killed(mob);
-            }
+            if (mob.isDeadOrDying() && isMine(mc, mob)) for (Rune rune : kills) burst(mc, rune, mob);
             return mob.isDeadOrDying() || mob.isRemoved();
         });
         for (Entity entity : mc.level.entitiesForRendering()) if (entity instanceof Mob mob && mob.isAlive()) alive.add(mob);
@@ -564,7 +591,7 @@ final class Runes {
         return by == null ? mob.closerThan(mc.player, NEAR) : by == mc.player;
     }
 
-    private static void burst(Minecraft mc, Rune rune, Mob mob) {
+    private void burst(Minecraft mc, Rune rune, Mob mob) {
         Vec3 middle = mob.position().add(0, mob.getBbHeight() * 0.6, 0);
         double wide = 0.3 + mob.getBbWidth() / 2;
         switch (rune) {
@@ -607,7 +634,7 @@ final class Runes {
                 burst(mc, new DustParticleOptions(0x4E8A1E, 1.6f), 20, middle, wide);
                 burst(mc, ParticleTypes.SNEEZE, 6, middle, wide);
             }
-            default -> { }
+            default -> effects.start(KillEffects.Effect.valueOf(rune.name()), mob.position(), mob.getBbHeight(), mob.getBbWidth() / 2);
         }
     }
 

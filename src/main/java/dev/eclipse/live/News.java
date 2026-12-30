@@ -10,7 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
-        "Kill effects: eight animations where a mob dies",
+        "Runes: eight kill effects, and armour runes work",
         "Dragon tile: health, time left and your damage",
         "Gone: Auto RNG meter and zero ping etherwarp",
         "Auto clicker: at most 10 clicks, as the rules say",

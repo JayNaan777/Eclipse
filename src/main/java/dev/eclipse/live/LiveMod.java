@@ -214,7 +214,6 @@ public final class LiveMod implements Live {
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
         guard("Sky", () -> sky.tick(mc));
         guard("Runes", () -> runes.tick(mc));
-        guard("Kill effects", () -> Widget.KILL_EFFECTS.tick(mc));
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Profiles", () -> profiles.tick(mc));
         guard("Recap", recap::tick);
@@ -473,7 +472,7 @@ public final class LiveMod implements Live {
             if (note != null) lines.add(Component.literal("✎ " + note).withColor(0xFFC46B));
         });
         guard("Runes", () -> {
-            Runes.Rune rune = stack.isEmpty() ? null : Runes.on(stack.getHoverName().getString(), looks.runes.pairs());
+            Runes.Rune rune = Runes.on(stack, looks.runes.pairs());
             if (rune != null) lines.add(Component.literal("◆ " + rune.label + " Rune").withColor(0xCDB4FF));
         });
         guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
