@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 final class SightingsTest {
@@ -33,9 +36,37 @@ final class SightingsTest {
         for (String dash : new String[] {"-", "–", "—"}) assertTrue(OrionTexts.isBoss("§7Asterion, the Starborn Minotaur " + dash + " Phase II of III"));
         assertFalse(OrionTexts.isBoss("Right-click your pick to read the sky again"));
         assertFalse(OrionTexts.isBoss(""));
-        var lines = java.util.Map.of(".cracks", "§d✦ §7The star cracks open: §aSpartoi Hoplite§7! x3", ".held", "✦ The star held 2x Ariadne's Thread and 1,012x Stardust.", ".bonus", "✦ BONUS! Talos, the Bronze Sentinel also dropped 2x Talos Ichor.");
-        lines.forEach((which, line) -> lines.keySet().forEach(other -> assertEquals(which.equals(other), OrionTexts.hides(java.util.Set.of(other), line), line)));
-        for (String line : new String[] {"✦ Star 1/8 - 11m away", "CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "BONUS! You received 2x Stardust!"}) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
+    }
+
+    @Test
+    void hidesTheChatOfOrion() {
+        var lines = Map.of(
+            ".next", List.of("§d✦ §7Star §e1/8 §7- §e11m §7away", "✦ Star 5/8 – 16m away"),
+            ".cracks", List.of("§d✦ §7The star cracks open: §aSpartoi Hoplite§7! x3"),
+            ".erupts", List.of("§d✦ §5§lAsterion, the Starborn Minotaur §7erupts from the star!"),
+            ".held", List.of("✦ The star held 2x Ariadne's Thread and 1,012x Stardust."),
+            ".bonus", List.of("✦ BONUS! Talos, the Bronze Sentinel also dropped 2x Talos Ichor."),
+            ".defeated", List.of("✦ You defeated Scorpius!"),
+            ".tips", """
+                Monsters of myth take only 40% damage from your weapon and 5% from its magic. Orion swords strike them at full force and more. x2
+                The Lernaean Hydra is shielded by its heads. Cut a head, then stand on the stump to sear it.
+                The Hydra grows two more heads and spits acid. Stumps now regrow in 5 seconds.
+                The immortal head rises. It leaves no stump, and the Hydra is shielded while it lives.
+                Scorpius' stings stack venom. Dodge its tail strike: it stacks three at once.
+                Scorpius’ stings stack venom. Dodge its tail strike: it stacks three at once.
+                Scorpius digs in. Watch the ground for where it bursts out.
+                Scorpius goes for the kill and its stings stack twice as fast. Its shell cracks (x1.5 damage).
+                Asterion raises the Labyrinth. Lure his charge into a pillar to stun him, and get behind his cleave.
+                Asterion takes up the bronze guard of King Minos.
+                From the front he takes 40% damage. Strike his back for 160%.
+                The Labyrinth swallows the light. Stay near Ariadne's spool or lose your way.
+                Talos guards Crete. He hurls boulders, glows before a heat pulse, and runs a lap around you.
+                Talos pulls the nail from his heel and his ichor runs red hot.
+                Stay off him, and strike when the nail glows. He now runs two laps.
+                """.lines().toList());
+        lines.forEach((which, texts) -> texts.forEach(line -> lines.keySet().forEach(other -> assertEquals(which.equals(other), OrionTexts.hides(Set.of(other), line), line))));
+        assertTrue(OrionTexts.hides(lines.keySet(), "Talos pulls the nail from his heel.\n§eStay off him, and strike when the nail glows."));
+        for (String line : List.of("CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "[VIP] Sam: Scorpius digs in.", "BONUS! You received 2x Stardust!", "You defeated x!", "✦ You defeated Talos!\nYour reward", "")) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));

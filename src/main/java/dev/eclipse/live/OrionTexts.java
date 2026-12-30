@@ -1,6 +1,7 @@
 package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -18,11 +19,20 @@ final class OrionTexts {
     /** Under the name of a star's boss, and under what its next phase is called. */
     private static final Pattern BOSS = Pattern.compile("has woken from the stars|.+ phase [ivx]+ of [ivx]+");
 
-    /** What the chat says about a star, by its switch. Rare drops have a message of their own, which stays. */
+    /** What the chat says about the stars and their bosses, by its switch. Rare drops have a message of their own, which stays. */
     private static final Map<String, Pattern> CHAT = Map.of(
-        ".cracks", Pattern.compile("The star cracks open: "),
-        ".held", Pattern.compile("The star held [\\d,]+x "),
-        ".bonus", Pattern.compile("BONUS! .+ also dropped [\\d,]+x "));
+        ".next", Pattern.compile("✦ Star \\d+/\\d+ .*away"),
+        ".cracks", Pattern.compile("✦ The star cracks open: "),
+        ".erupts", Pattern.compile("✦ .+ from the star!"),
+        ".held", Pattern.compile("✦ The star held [\\d,]+x "),
+        ".bonus", Pattern.compile("✦ BONUS! .+ also dropped [\\d,]+x "),
+        ".defeated", Pattern.compile("✦ You defeated "),
+        // shortcut: only the bosses seen so far, add the lines of others when they show up
+        ".tips", Pattern.compile("Monsters of myth take only "
+            + "|The Lernaean Hydra is shielded by |The Hydra grows |The immortal head rises\\."
+            + "|Scorpius\\W? stings stack |Scorpius digs in\\.|Scorpius goes for the kill "
+            + "|Asterion raises the Labyrinth\\.|Asterion takes up the bronze guard |From the front he takes |The Labyrinth swallows the light\\."
+            + "|Talos guards Crete\\.|Talos pulls the nail |Stay off him, and strike when the nail glows"));
 
     private OrionTexts() {}
 
@@ -35,9 +45,10 @@ final class OrionTexts {
         return CHAT.keySet().stream().filter(OrionTexts::hidden).collect(Collectors.toSet());
     }
 
+    /** A message with anything else in it stays. */
     static boolean hides(Set<String> chosen, String message) {
-        String line = chosen.isEmpty() ? "" : Text.plain(message);
-        return chosen.stream().anyMatch(which -> CHAT.get(which).matcher(line).lookingAt());
+        List<String> lines = chosen.isEmpty() ? List.of() : Text.uncoloured(message).lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+        return !lines.isEmpty() && lines.stream().allMatch(line -> chosen.stream().anyMatch(which -> CHAT.get(which).matcher(line).lookingAt()));
     }
 
     /** Every frame, so it does not even flash. */
