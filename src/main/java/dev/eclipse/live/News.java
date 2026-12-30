@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Profit tracker counts with DragSim's own data",
         "Sacks: known without opening them",
         "Zero ping etherwarp: land at once",
         "Dark Auction: a countdown with reminders",

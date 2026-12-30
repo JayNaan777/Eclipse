@@ -39,7 +39,8 @@ final class Sacks implements TextList {
     private int ticks;
 
     void tick(Minecraft mc) {
-        if (asks() && mc.player != null && Market.isDragSim(mc)) ask(mc, System.nanoTime() / 1_000_000);
+        if (!asks()) join(null, 0);
+        else if (mc.player != null && Market.isDragSim(mc)) ask(mc, System.nanoTime() / 1_000_000);
         if (mc.screen != open) {
             if (changed) save();
             changed = false;
@@ -56,18 +57,23 @@ final class Sacks implements TextList {
     }
 
     private static boolean asks() {
-        return Eclipse.CONFIG.on("sacks", true) && Eclipse.CONFIG.get("sacks.ask", "On").equals("On");
+        return (Eclipse.CONFIG.on("sacks", true) || Widget.TRACKER.shown()) && Eclipse.CONFIG.get("sacks.ask", "On").equals("On");
     }
 
     private void ask(Minecraft mc, long now) {
-        if (server != mc.player.connection) {
-            server = mc.player.connection;
-            feed = new SackFeed(now);
-        }
+        join(mc.player.connection, now);
         // It tells the ids, and the names are in there.
         Widget.CATALOG.want();
         String command = Widget.CATALOG.isEmpty() ? "" : feed.next(now);
         if (!command.isEmpty()) server.sendCommand(command);
+    }
+
+    private void join(ClientPacketListener next, long now) {
+        if (server == next) return;
+        server = next;
+        feed = new SackFeed(now);
+        Widget.TRACKERS.toldNothing();
+        Widget.ZEALOT_KILLS.toldNothing();
     }
 
     /** Whether the line is for mods and not for you. */
@@ -76,7 +82,12 @@ final class Sacks implements TextList {
     }
 
     void chat(String line) {
-        changed |= feed.chat(line, System.nanoTime() / 1_000_000, stored, Widget.CATALOG::name);
+        long now = System.nanoTime() / 1_000_000;
+        changed |= feed.chat(line, now, stored, Widget.CATALOG::name);
+        SackFeed.Told told = SackFeed.read(line);
+        if (told == null) return;
+        LiveMod.guard("Profit tracker", () -> Widget.TRACKERS.told(told, now));
+        if (told.type().equals("kill")) LiveMod.guard("Zealots", () -> Widget.ZEALOT_KILLS.told(Market.text(told.data(), "mob"), now));
     }
 
     private static long count(ItemStack stack) {

@@ -15,6 +15,7 @@ final class Zealots {
     private static final int EVERY = 4;
     private static final double NEAR = 16;
     private static final long IDLE = 300_000;
+    private static final long GUESSED = 1_500;
     private static final long SAVE_EVERY = 10_000;
 
     /** Living ones near you, and whether they are special. */
@@ -25,11 +26,36 @@ final class Zealots {
     private boolean unsaved;
     private long saved;
     private int ticks;
+    /** Whether DragSim itself tells the kills, so nobody has to guess. */
+    private boolean told;
 
     String update(Minecraft mc, long now) {
         if (mc.level == null || mc.player == null) alive.clear();
         else if (ticks++ % EVERY == 0) look(mc, now);
         return kills == 0 || now - last > IDLE ? "" : kills + ", " + since + " since special";
+    }
+
+    void toldNothing() {
+        told = false;
+    }
+
+    /** DragSim says that you killed this one. */
+    void told(String mob, long now) {
+        if (!mob.contains("zealot")) return;
+        boolean first = !told;
+        told = true;
+        // The first one could be counted already.
+        if (first && kills > 0 && now - last < GUESSED) return;
+        killed(mob.contains("special"), now);
+        Widget.TRACKERS.killed(Trackers.Kind.ZEALOTS, 1, now);
+    }
+
+    private void killed(boolean special, long now) {
+        kills++;
+        since = special ? 0 : since + 1;
+        last = now;
+        Eclipse.CONFIG.set(SINCE, since);
+        unsaved = true;
     }
 
     private void look(Minecraft mc, long now) {
@@ -40,19 +66,13 @@ final class Zealots {
             var zealot = each.next();
             if (zealot.getKey().isDeadOrDying()) {
                 each.remove();
-                if (!fighting || zealot.getKey().distanceToSqr(mc.player) > NEAR * NEAR) continue;
-                kills++;
-                since = zealot.getValue() ? 0 : since + 1;
-                last = now;
+                if (told || !fighting || zealot.getKey().distanceToSqr(mc.player) > NEAR * NEAR) continue;
+                killed(zealot.getValue(), now);
             } else if (zealot.getKey().isRemoved()) {
                 each.remove();
             }
         }
-        if (kills > before) {
-            Widget.TRACKERS.killed(Trackers.Kind.ZEALOTS, kills - before, now);
-            Eclipse.CONFIG.set(SINCE, since);
-            unsaved = true;
-        }
+        if (kills > before) Widget.TRACKERS.killed(Trackers.Kind.ZEALOTS, kills - before, now);
         // Not at every kill, because the game waits for the disk.
         if (unsaved && now - saved > SAVE_EVERY) {
             unsaved = false;

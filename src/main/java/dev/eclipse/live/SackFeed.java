@@ -13,6 +13,9 @@ import java.util.regex.Pattern;
  * [Zenith] sacks {"sacks":{"null_ovoid":12}}, and then [Zenith] sack {"item":"null_ovoid","count":1,"source":"loot_drop"}.
  */
 final class SackFeed {
+    /** One line, such as "kill" and who died. */
+    record Told(String type, JsonObject data) {}
+
     private static final Pattern DATA = Pattern.compile("\\[Zenith] (\\w+) ([{\\[].*)", Pattern.DOTALL);
     /** In ms, from joining a server to the first command. */
     private static final long SETTLE = 1500;
@@ -55,22 +58,27 @@ final class SackFeed {
         return DATA.matcher(line).matches() || !on && tries > 0 && now < due && line.startsWith("Unknown command");
     }
 
+    /** Null when it is something else, or broken. */
+    static Told read(String line) {
+        Matcher found = DATA.matcher(line);
+        try {
+            return found.matches() && JsonParser.parseString(found.group(2)) instanceof JsonObject data ? new Told(found.group(1), data) : null;
+        } catch (JsonParseException e) {
+            return null;
+        }
+    }
+
     /** Brings what you have up to date. Whether anything changed. */
     boolean chat(String line, long now, Map<String, Long> stored, UnaryOperator<String> name) {
-        Matcher found = DATA.matcher(line);
-        if (!found.matches()) {
+        if (!DATA.matcher(line).matches()) {
             // The server does not know the command.
             tries = TRIES;
             return false;
         }
-        JsonObject data;
-        try {
-            if (!(JsonParser.parseString(found.group(2)) instanceof JsonObject object)) return false;
-            data = object;
-        } catch (JsonParseException e) {
-            return false;
-        }
-        switch (found.group(1)) {
+        Told told = read(line);
+        if (told == null) return false;
+        JsonObject data = told.data;
+        switch (told.type) {
             case "status" -> {
                 boolean was = on;
                 on = Market.text(data, "on").equals("true");

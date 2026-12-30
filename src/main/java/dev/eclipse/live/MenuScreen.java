@@ -497,7 +497,7 @@ final class MenuScreen extends Screen {
                 new Option("Market fee", "market_fee", "%", "0", new Range(0, 20, 0.05)),
                 new Option("From what you own", () -> new PhraseScreen("You can craft", "Open your storages and sacks once. What earns the most is first", new Finds(() -> PriceCheck.craftable(minecraft, storage), "Open")))),
             new Module(Group.STORAGE, "Sacks", "Shows how much of an item is in them", "sacks", true,
-                new Option("Ask DragSim", "sacks.ask", "", "On", List.of("On", "Off")),
+                new Option("Ask DragSim, also for profit", "sacks.ask", "", "On", List.of("On", "Off")),
                 new Option("What is in them", () -> new PhraseScreen("Sacks", "They come a moment after you join. Or open a sack", Widget.SACKS))),
             new Module(Group.DESCRIPTIONS, "Item notes", "Your own text in a description", () -> new PhraseScreen("Item notes", "An item and your text, such as null ovoid > keep ten", Widget.ITEM_NOTES)),
             new Module(Group.DESCRIPTIONS, "Also stored in", "Where you have more of an item", "stored_in", true),
