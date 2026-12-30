@@ -398,13 +398,13 @@ final class Runes {
     }
 
     /** Zigzag down to a place. */
-    private static void bolt(Minecraft mc, Vec3 to, double height, int colour) {
+    static void bolt(Minecraft mc, Vec3 to, double height, int colour) {
         double x = 0;
         double z = 0;
         for (double y = 0; y < height; y += 0.12) {
             x = Math.clamp(x + spread(0.12), -0.4, 0.4);
             z = Math.clamp(z + spread(0.12), -0.4, 0.4);
-            dust(mc, to.add(x, y, z), colour, 0.8f);
+            pure(put(mc, new DustParticleOptions(colour, 0.8f), to.add(x, y, z)), colour);
         }
     }
 
@@ -543,12 +543,15 @@ final class Runes {
 
     private void slay(Minecraft mc, Set<Rune> on) {
         Set<Rune> kills = both(on, Rune.KILLS);
-        if (kills.isEmpty()) {
+        if (kills.isEmpty() && !KillEffects.on()) {
             alive.clear();
             return;
         }
         alive.removeIf(mob -> {
-            if (mob.isDeadOrDying() && isMine(mc, mob)) for (Rune rune : kills) burst(mc, rune, mob);
+            if (mob.isDeadOrDying() && isMine(mc, mob)) {
+                for (Rune rune : kills) burst(mc, rune, mob);
+                Widget.KILL_EFFECTS.killed(mob);
+            }
             return mob.isDeadOrDying() || mob.isRemoved();
         });
         for (Entity entity : mc.level.entitiesForRendering()) if (entity instanceof Mob mob && mob.isAlive()) alive.add(mob);
@@ -675,6 +678,11 @@ final class Runes {
 
     static void dust(Minecraft mc, Vec3 at, int colour, float size) {
         put(mc, new DustParticleOptions(colour, size), at);
+    }
+
+    /** The game darkens each speck of dust at random, which makes white look like dirt. */
+    static void pure(Particle dust, int colour) {
+        if (dust instanceof SingleQuadParticle speck) speck.setColor((colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f);
     }
 
     static Particle put(Minecraft mc, ParticleOptions particle, Vec3 at) {

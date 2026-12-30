@@ -214,6 +214,7 @@ public final class LiveMod implements Live {
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
         guard("Sky", () -> sky.tick(mc));
         guard("Runes", () -> runes.tick(mc));
+        guard("Kill effects", () -> Widget.KILL_EFFECTS.tick(mc));
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Profiles", () -> profiles.tick(mc));
         guard("Recap", recap::tick);
