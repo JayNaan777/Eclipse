@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -24,6 +25,7 @@ import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -92,6 +94,17 @@ final class Trackers {
         /** What it counts: "kills" for 2 of most. */
         String counted(int count) {
             return (this == CACHES ? "cache" : this == ORION ? "star" : "kill") + (count == 1 ? "" : "s");
+        }
+
+        /** Whose drop it is when DragSim says "voidgloom_seraph_mob", or null for one that is not tracked. */
+        static Kind of(String mob) {
+            String name = mob.toLowerCase(Locale.ROOT).replace('_', ' ').replaceFirst(" mob$", "");
+            if (name.contains("zealot")) return ZEALOTS;
+            if (name.startsWith("starfall ")) return ORION;
+            if (name.contains("horror") || name.contains("seraph")) return slayer(name);
+            if (name.matches("nihil.*|voidbound dragon|umbral wyrmling|dreadfang drake|abyssal harbinger|endermauler")) return VOIDBOUND;
+            if (name.endsWith(" dragon")) return DRAGONS;
+            return name.matches("warden|endstone protector") ? WARDENS : name.equals("the disturbed") ? DISTURBED : null;
         }
 
         /** The slayer a boss belongs to, such as "Atoned Horror". */
@@ -172,8 +185,8 @@ final class Trackers {
     /** The session belongs to one start of the game, and a live update must not end it. */
     record Saved(long start, Map<Kind, Stats> session, Map<Kind, Stats> total, List<Past> past) {}
 
-    /** The same drop can be announced, be in a list of rewards and land in your inventory. */
-    enum Source { ANNOUNCED, LISTED, INVENTORY }
+    /** The same drop can be announced, be in a list of rewards, land in your inventory and be told by DragSim for mods. */
+    enum Source { ANNOUNCED, LISTED, INVENTORY, DRAGSIM }
 
     private static final class Seen {
         Kind kind;
@@ -181,7 +194,7 @@ final class Trackers {
         long at;
 
         long most() {
-            return Math.max(counts[0], Math.max(counts[1], counts[2]));
+            return LongStream.of(counts).max().getAsLong();
         }
 
         /** Those that did not reach your inventory, so they are in a sack. */
@@ -271,6 +284,9 @@ final class Trackers {
     private String waited = "";
     private long awake = -FIGHT;
     private long fetched = -EARLY;
+    /** Those whose drops DragSim tells one by one. What else you pick up is no loot of theirs. */
+    private final Set<Kind> told = EnumSet.noneOf(Kind.class);
+    private boolean rare;
     /** What was counted and why, for "Copy server text". */
     private final List<String> log = new ArrayList<>();
 
@@ -520,6 +536,7 @@ final class Trackers {
             // You could have sold it instead.
             paid(Kind.CACHES, "crypt cache", now);
         } else if ((found = TOP_THREE.matcher(line)).matches()) {
+            if (told.contains(Kind.DISTURBED)) return;
             // On top of what it dropped, so the same item twice is no repeat.
             add(Kind.DISTURBED, "crypt cache", Text.whole(found.group(1)));
             add(Kind.DISTURBED, "rift goo", Text.whole(found.group(2)));
@@ -534,6 +551,27 @@ final class Trackers {
             sacks.clear();
             sacked.clear();
         }
+    }
+
+    /** What DragSim itself tells mods, see SackFeed. */
+    void told(SackFeed.Told line, long now) {
+        if (line.type().equals("status") && Market.text(line.data(), "bossDrops").equals("true")) told.addAll(EnumSet.of(Kind.DRAGONS, Kind.WARDENS, Kind.DISTURBED, Kind.ORION));
+        int count = (int) Market.number(line.data(), "count");
+        String item = item(Market.text(line.data(), "name"));
+        if (!line.type().equals("drop") || count <= 0 || item.isEmpty()) return;
+        Kind kind = Kind.of(Market.text(line.data(), "mob"));
+        if (kind != null) told.add(kind);
+        else kind = owner(item, now);
+        // An ordinary Enderman has Null Ovoids too. Only goop does not say that it is from a Zealot.
+        if (kind == null || Kind.of(Market.text(line.data(), "mob")) == null && told.contains(kind) && !item.equals("goop")) return;
+        rare = !Market.text(line.data(), "drop").matches("(?:NONE)?");
+        gained(item, count, kind, Source.DRAGSIM, now);
+        rare = false;
+    }
+
+    /** On another server, or when you switched it off. */
+    void toldNothing() {
+        told.clear();
     }
 
     private static int tier(long xp, long first, long second, long third, long fourth, long alsoFourth) {
@@ -633,6 +671,10 @@ final class Trackers {
     private void add(Kind kind, String item, int count, Source source, long now) {
         Seen drop = seen.get(item);
         if (drop == null || now - drop.at > (kind == Kind.DRAGONS && isGolden(now) ? GOLDEN : SAME)) seen.put(item, drop = new Seen());
+        if (source == Source.INVENTORY && told.contains(kind)) {
+            count = (int) Math.min(count, drop.inSack());
+            if (count == 0) return;
+        }
         long before = drop.most();
         long sack = drop.inSack();
         drop.kind = kind;
@@ -642,11 +684,12 @@ final class Trackers {
         touch(kind, now);
         if (drop.most() > before) {
             // Before it is counted, because that is when the next wait begins.
-            if (source == Source.ANNOUNCED && kind != Kind.MINING && kind != Kind.CACHES) waited(kind, item, stats(kind, true));
+            if ((source == Source.ANNOUNCED || rare) && kind != Kind.MINING && kind != Kind.CACHES) waited(kind, item, stats(kind, true));
             add(kind, item, drop.most() - before);
         }
-        String rare = source == Source.INVENTORY ? rarities.remove(item) : null;
-        if (rare != null) both(kind).forEach(stats -> rename(stats, item, rare, count));
+        String pet = source == Source.INVENTORY ? rarities.remove(item) : null;
+        int landed = count;
+        if (pet != null) both(kind).forEach(stats -> rename(stats, item, pet, landed));
         if (kind != Kind.MINING) log(now, kind + " " + source + " " + count + " " + item + (drop.most() > before ? "" : ", known"));
     }
 
@@ -693,7 +736,7 @@ final class Trackers {
         if (before == null || now - before.at < EARLY) return;
         long more = count - before.count - Math.max(0, told);
         Kind kind = Stream.of(Kind.values()).filter(each -> each != Kind.MINING && each.drops(item) && last.getOrDefault(each, before.at - 1) >= before.at).max(Comparator.comparing(last::get)).orElse(isMined(item) ? Kind.MINING : null);
-        if (more <= 0 || kind == null) return;
+        if (more <= 0 || kind == null || this.told.contains(kind)) return;
         add(kind, item, more);
         log(now, kind + " sack " + more + " " + item);
     }

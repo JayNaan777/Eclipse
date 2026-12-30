@@ -273,4 +273,54 @@ final class TrackersProfitTest {
         // The folder is deleted next, and nothing may write into it then.
         CompletableFuture.runAsync(() -> { }, Disk.WRITER).join();
     }
+
+    private void told(long now, String type, String data) {
+        trackers.told(SackFeed.read("[Zenith] " + type + " " + data), now);
+    }
+
+    private void drop(long now, String mob, String name, int count, String tier) {
+        told(now, "drop", "{\"mob\":\"" + mob + "\",\"item\":\"x\",\"name\":\"" + name + "\",\"count\":" + count + ",\"drop\":\"" + tier + "\"}");
+    }
+
+    @Test
+    void whatDragSimTellsCountsOnceAndNothingElseDoes() {
+        chat(0, "  NICE! SLAYER BOSS SLAIN!", "RARE DROP! (2x Undead Catalyst) (✯ 20%)");
+        drop(50, "revenant_horror_mob", "Undead Catalyst", 2, "RARE_DROP");
+        drop(50, "revenant_horror_mob", "Rotten Flesh", 30, "NONE");
+        trackers.pickedUp("Undead Catalyst", 2, 100);
+        trackers.pickedUp("Rotten Flesh", 30, 100);
+        assertEquals(Map.of("undead catalyst", 2L, "rotten flesh", 30L), drops(Kind.REVENANT));
+        // Taken from a chest or a sack while its loot still counts.
+        trackers.pickedUp("Undead Catalyst", 64, 200);
+        trackers.pickedUp("Scythe Blade", 1, 200);
+        trackers.sack("Beheaded Horror", 1, 0);
+        trackers.sack("Beheaded Horror", 9, 9_000);
+        // Picked up late.
+        trackers.pickedUp("Undead Catalyst", 2, 9_000);
+        assertEquals(Map.of("undead catalyst", 2L, "rotten flesh", 30L), drops(Kind.REVENANT));
+        // On a server without the data it is as before.
+        trackers.toldNothing();
+        chat(60_000, "  NICE! SLAYER BOSS SLAIN!");
+        trackers.pickedUp("Undead Catalyst", 1, 60_100);
+        assertEquals(3, drops(Kind.REVENANT).get("undead catalyst"));
+    }
+
+    @Test
+    void dragSimTellsWhoseItIs() {
+        trackers.killed(Kind.ZEALOTS, 4, 0);
+        drop(10, "special_zealot", "Summoning Eye", 1, "RARE_DROP");
+        assertEquals("Summoning Eye, your first, after 4 kills", trackers.waited());
+        drop(20, "enderman", "Null Ovoid", 1, "NONE");
+        drop(20, "unknown", "Goop", 2, "NONE");
+        drop(20, "zealot", "", 2, "NONE");
+        assertEquals(Map.of("summoning eye", 1L, "goop", 2L), drops(Kind.ZEALOTS));
+        told(30, "status", "{\"on\":true,\"bossDrops\":true}");
+        drop(40, "the_disturbed", "Rift Goo", 14, "NONE");
+        drop(40, "the_disturbed", "Rift Goo", 10, "NONE");
+        chat(50, "+1 Crypt Cache, 10 Rift Goo and 5 Gelatinous Membranes (top three)");
+        assertEquals(Map.of("rift goo", 24L), drops(Kind.DISTURBED));
+        assertEquals(List.of(Kind.VOIDGLOOM, Kind.VOIDBOUND, Kind.VOIDBOUND, Kind.DRAGONS, Kind.WARDENS, Kind.ORION),
+            java.util.stream.Stream.of("riftborn_seraph", "nihil_the_eclipsed_one", "voidbound_dragon", "superior_dragon", "endstone_protector", "starfall_typhon").map(Kind::of).toList());
+        assertNull(Kind.of("enderman"));
+    }
 }

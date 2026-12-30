@@ -146,7 +146,7 @@ enum Widget {
     static final DragonInfo DRAGONS = new DragonInfo();
     static final RiftTime RIFT_TIME = new RiftTime();
     static final Disturbed DISTURBED_FORMS = new Disturbed();
-    private static final Zealots ZEALOT_KILLS = new Zealots();
+    static final Zealots ZEALOT_KILLS = new Zealots();
     static final Checklist TASKS = new Checklist();
     static final PhraseList NOTED = new PhraseList("notes");
     static final PhraseList TAB_WANTED = new PhraseList("hud.tab_lines.wanted");
