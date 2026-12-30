@@ -476,11 +476,13 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean allowSound(SoundInstance sound) {
+        guard("Recent sounds", () -> Recent.SOUNDS.add(sound.getIdentifier()));
         return ask("Muted sounds", true, () -> !muted.in(sound.getIdentifier().toString())) && ask("Swapped sounds", true, () -> SoundSwaps.allow(mc, sound));
     }
 
     @Override
     public boolean allowParticle(ParticleOptions particle) {
+        guard("Recent particles", () -> Recent.PARTICLES.add(BuiltInRegistries.PARTICLE_TYPE.getKey(particle.getType())));
         return ask("Hide particles", true, () -> !hiddenParticles.in(BuiltInRegistries.PARTICLE_TYPE.getKey(particle.getType()).getPath())) && ask("Hide explosions", true, () -> view.allows(particle));
     }
 

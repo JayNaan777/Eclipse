@@ -214,7 +214,7 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 
 **Viewmodel** moves, turns and sizes the item in your hand. The line of **Scythe Beam** follows it. **Animation** sets how fast you swing, how far your hand goes in each direction and how it turns, on top of the normal swing or in place of it. Click **Add** next to **The item you hold** to give an item its own settings. Your hand swings while you change them. **No re-equip** changes the item at once when you swap. Only what you see changes, not your clicks or damage.
 
-**Freelook**, **Camera**, **No fog**, **Hide explosions**, **Hide armor**, **Hide item name**, **Hide close players**, **Player size**, **Aura** (a halo, orbit or helix around you in third person), **Block looks** (click a block in the list, then what it should look like), **Hide particles** (such as `snowflake`) **Muted sounds** (such as `anvil`) and **Swapped sounds** (such as `anvil.place > note_block.bell`) only change what you see and hear.
+**Freelook**, **Camera**, **No fog**, **Hide explosions**, **Hide armor**, **Hide item name**, **Hide close players**, **Player size**, **Aura** (a halo, orbit or helix around you in third person), **Block looks** (click a block in the list, then what it should look like), **Hide particles** (pick from those you just saw, or type part of a name such as `snowflake`) **Muted sounds** (pick from those you just heard, or type part of a name such as `anvil`) and **Swapped sounds** (such as `anvil.place > note_block.bell`) only change what you see and hear.
 
 **Borderless window** fills the screen without a frame. The pause menu has buttons for the Eclipse menu and for quitting the game.
 
