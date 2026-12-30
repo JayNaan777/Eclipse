@@ -184,6 +184,7 @@ public final class LiveMod implements Live {
         guard("Emoji codes", () -> emojis.tick(mc));
         guard("Chat calculator", () -> calculator.tick(mc));
         guard("Command keys", () -> commandKeys.tick(mc));
+        guard("Custom executables", () -> Widget.EXECUTABLES.tick(mc, System.nanoTime() / 1_000_000));
         guard("Accept key", () -> chatAlerts.invites.tick(mc));
         guard("Pet keys", () -> petKeys.tick(mc));
         guard("Slayer boss", () -> slayerBoss.tick(mc));
