@@ -16,7 +16,7 @@ class LookPagesTest {
 
     @Test
     void everyDyeCanBeReadAndSaved() {
-        assertEquals(79, Dyes.ALL.size());
+        assertEquals(80, Dyes.ALL.size());
         Dyes.ALL.forEach((name, dye) -> {
             assertFalse(name.contains(">"), name);
             assertArrayEquals(dye.colours(), Dyes.read(dye.text()).colours(), name);
@@ -46,7 +46,7 @@ class LookPagesTest {
     @Test
     void helmetSkinsComeFirst() {
         int known = Skins.list("").size();
-        assertEquals(142, known);
+        assertEquals(143, known);
         String moving = "{\"skins\":{\"SUPERIOR_SHIMMER\":{\"ticks\":2,\"textures\":[\"a-b:" + VALUE.replace("=", "") + "\",\"a-c:" + VALUE + "\"]},\"GEMSTONE_DIVAN_RUBY__WHITE\":{\"textures\":[\"a:" + VALUE + "\"]},\"PET_SKIN_X\":{\"ticks\":1,\"textures\":[\"a:" + VALUE + "\"]}}}";
         List<Skins.Skin> skins = Skins.list(moving);
         assertEquals(List.of("Gemstone Divan Helmet Skin (Ruby White)"), skins.stream().skip(known).map(Skins.Skin::name).toList());
