@@ -21,6 +21,7 @@ final class OrionTexts {
 
     /** What the chat says about the stars and their bosses, by its switch. Rare drops have a message of their own, which stays. */
     private static final Map<String, Pattern> CHAT = Map.of(
+        ".sky", Pattern.compile("✦ You read the night sky\\."),
         ".next", Pattern.compile("✦ Star \\d+/\\d+ .*away"),
         ".cracks", Pattern.compile("✦ The star cracks open: "),
         ".erupts", Pattern.compile("✦ .+ from the star!"),
@@ -32,6 +33,7 @@ final class OrionTexts {
             + "|The Lernaean Hydra is shielded by |The Hydra grows |The immortal head rises\\."
             + "|Scorpius\\W? stings stack |Scorpius digs in\\.|Scorpius goes for the kill "
             + "|Asterion raises the Labyrinth\\.|Asterion takes up the bronze guard |From the front he takes |The Labyrinth swallows the light\\."
+            + "|Typhon calls the storm\\.|Typhon summons the hurricane\\.|Typhon wakes Etna\\.|Typhon calls his children!|[^:\\[]+ calls its servants\\. It takes "
             + "|Talos guards Crete\\.|Talos pulls the nail |Stay off him, and strike when the nail glows"));
 
     private OrionTexts() {}

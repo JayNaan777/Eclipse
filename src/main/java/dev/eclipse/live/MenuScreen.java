@@ -417,6 +417,7 @@ final class MenuScreen extends Screen {
                 new Option("Constellation complete", OrionTexts.KEY + ".title", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Bosses and their phases", OrionTexts.KEY + ".boss", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Fallen Star, over the star", OrionTexts.KEY + ".sign", "", "Hidden", List.of("Hidden", "Shown")),
+                new Option("Chat: You read the night sky", OrionTexts.KEY + ".sky", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: Next star and its distance", OrionTexts.KEY + ".next", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: The star cracks open", OrionTexts.KEY + ".cracks", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: Boss erupts from the star", OrionTexts.KEY + ".erupts", "", "Hidden", List.of("Hidden", "Shown")),
