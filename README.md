@@ -29,6 +29,8 @@ Chat tabs above the chat box show only party, guild or private messages. What yo
 
 Type a sum such as `=1.5m*3` in the chat box to see the result. Enter puts the result in the box instead of sending the sum.
 
+**Custom executables** sends a command of yours when something happens: chat says something, a mob appears or dies near you, you enter or leave an area, equip a pet, hold an item, open a menu, your health falls under a percentage, or the sidebar says something. Each waits a few seconds before it can run again. Chat includes what other players write, so choose words only the server uses. DragSim has rules against automated gameplay, and what you let run is up to you.
+
 **Chat customizer** sets how wide the chat is, and how high while you type and while you play, also far beyond the limits of the game.
 
 **Long chat** keeps the last 20,000 messages instead of 100, so you can scroll and search much further back. Closing the game forgets them.

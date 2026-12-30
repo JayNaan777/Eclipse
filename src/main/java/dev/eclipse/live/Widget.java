@@ -177,6 +177,7 @@ enum Widget {
     static final PhraseList LEFT_OUT = new PhraseList("tracker.left_out");
     static final Trackers TRACKERS = new Trackers(Trackers.file(), MINED::phrases);
     static final Timers TIMES = new Timers();
+    static final Executables EXECUTABLES = new Executables(new PhraseList("executables"));
     static final DarkAuction REMINDERS = new DarkAuction();
     static final PhraseList BOSSES = new PhraseList("hud.boss.names");
     private static final BossTimer BOSS_TIMER = new BossTimer(BOSSES, Widget::timed);
@@ -646,7 +647,7 @@ enum Widget {
     }
 
     /** What the sidebar says, and without it what chat said last. */
-    private static String pet() {
+    static String pet() {
         String pet = INFO.pet().isEmpty() ? Eclipse.CONFIG.get(ACTIVE_PET, "") : INFO.pet();
         return pet.equalsIgnoreCase("none") ? "" : pet;
     }
@@ -675,6 +676,11 @@ enum Widget {
 
     private static String vitals(Minecraft mc, boolean health) {
         return (health ? LIFE : MAGIC).update(SkillXp.actionBar(mc), System.nanoTime() / 1_000_000);
+    }
+
+    /** In percent, or an empty text while the server does not say it. */
+    static String healthLeft(Minecraft mc) {
+        return vitals(mc, true).isEmpty() ? "" : "%.1f".formatted(Locale.ROOT, LIFE.share() * 100);
     }
 
     private static String skill(Minecraft mc) {

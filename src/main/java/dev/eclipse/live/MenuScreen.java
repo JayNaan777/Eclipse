@@ -554,6 +554,8 @@ final class MenuScreen extends Screen {
             new Module(Group.KEYS, "Accept key", "Say yes to a party invite or trade", Invites.KEY, false,
                 new Option("Key", Invites.KEY + ".key", "Y")),
             new Module(Group.KEYS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "/warp hub or /eclipse toggle zoom", commandKeys, " ")),
+            new Module(Group.KEYS, "Custom executables", "Mobs, chat, areas, pets: they send your command", ExecutableScreen::new,
+                new Option("Each at most every", Executables.WAIT, " s", "3", new Range(1, 600, 1))),
             new Module(Group.STORAGE, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
             new Module(Group.STORAGE, "Storage overview", "All your storages side by side", () -> new StorageOverview(storage, highlight, waypoints)),
