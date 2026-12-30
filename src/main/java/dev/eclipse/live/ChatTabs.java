@@ -89,6 +89,7 @@ final class ChatTabs {
     private int chatter;
     private double close;
     private int slayer;
+    private Set<String> orion = Set.of();
     private Predicate<GuiMessage> allowed;
     private Predicate<GuiMessage> filter;
 
@@ -150,7 +151,8 @@ final class ChatTabs {
         int chosen = ServerChatter.chosen();
         double near = ServerChatter.close();
         int lines = SlayerLine.chosen();
-        if (chosen != chatter || near != close || lines != slayer || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed) {
+        Set<String> stars = OrionTexts.chosen();
+        if (chosen != chatter || near != close || lines != slayer || !stars.equals(orion) || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed) {
             Tab tab = selected;
             applied = tab;
             String words = search;
@@ -161,11 +163,12 @@ final class ChatTabs {
             chatter = chosen;
             close = near;
             slayer = lines;
+            orion = stars;
             allowed = nowAllowed;
             // shortcut: hidden messages still count towards the 100 Minecraft keeps, drop them if that cuts off useful chat
             filter = allowed.and(message -> {
                 String text = message.content().getString();
-                return !isAnswer(chat, message, text) && (tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message, text));
+                return !isAnswer(chat, message, text) && (tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && !OrionTexts.hides(stars, text) && Text.hasWords(Text.uncoloured(text), words) || hide(chat, message, text));
             });
         }
         try {

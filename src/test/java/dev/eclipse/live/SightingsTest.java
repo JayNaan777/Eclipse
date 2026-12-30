@@ -33,6 +33,9 @@ final class SightingsTest {
         for (String dash : new String[] {"-", "–", "—"}) assertTrue(OrionTexts.isBoss("§7Asterion, the Starborn Minotaur " + dash + " Phase II of III"));
         assertFalse(OrionTexts.isBoss("Right-click your pick to read the sky again"));
         assertFalse(OrionTexts.isBoss(""));
+        var lines = java.util.Map.of(".cracks", "§d✦ §7The star cracks open: §aSpartoi Hoplite§7! x3", ".held", "✦ The star held 2x Ariadne's Thread and 1,012x Stardust.", ".bonus", "✦ BONUS! Talos, the Bronze Sentinel also dropped 2x Talos Ichor.");
+        lines.forEach((which, line) -> lines.keySet().forEach(other -> assertEquals(which.equals(other), OrionTexts.hides(java.util.Set.of(other), line), line)));
+        for (String line : new String[] {"✦ Star 1/8 - 11m away", "CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "BONUS! You received 2x Stardust!"}) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));
