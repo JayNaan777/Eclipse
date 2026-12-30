@@ -29,8 +29,7 @@ final class Timers implements TextList {
         }
 
         String left(long now) {
-            long seconds = Math.max(0, ends - now + 999) / 1000;
-            return title() + (seconds < 3600 ? " %d:%02d".formatted(seconds / 60, seconds % 60) : " %dh %02dm".formatted(seconds / 3600, seconds / 60 % 60));
+            return title() + " " + time(ends - now);
         }
     }
 
@@ -116,6 +115,12 @@ final class Timers implements TextList {
 
     private static List<Timer> sorted(List<Timer> timers) {
         return timers.stream().sorted(Comparator.comparingLong(Timer::ends)).toList();
+    }
+
+    /** What is left, from milliseconds. */
+    static String time(long left) {
+        long seconds = Math.max(0, left + 999) / 1000;
+        return seconds < 3600 ? "%d:%02d".formatted(seconds / 60, seconds % 60) : "%dh %02dm".formatted(seconds / 3600, seconds / 60 % 60);
     }
 
     /** "1h 30m Forge", "45s" or "20 Forge", where a bare number means minutes. Null when there is no time in it. */

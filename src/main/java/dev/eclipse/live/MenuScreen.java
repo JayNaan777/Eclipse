@@ -313,6 +313,10 @@ final class MenuScreen extends Screen {
             tile(Group.PLAN_TILES, Widget.TIMERS, "Your own countdowns",
                 new Option("Set timers", () -> new PhraseScreen("Timers", "A time and a name, such as 20m Forge or every 30m Potion", Widget.TIMES)),
                 sound("timers", "Bell")),
+            tile(Group.PLAN_TILES, Widget.DARK_AUCTION, "Time to the next one, with reminders",
+                reminder(60), reminder(30), reminder(15), reminder(5), reminder(1),
+                new Option("Your own reminders", () -> new PhraseScreen("Dark Auction reminders", "Minutes before it starts, such as 45 or 1h 30m", Widget.REMINDERS)),
+                sound(Widget.DARK_AUCTION.key, "Bell")),
             new Module(Group.CHAT_WINDOW, "Chat tabs", "Read and write in one chat, and search", "chat_tabs", true),
             new Module(Group.CHAT_WINDOW, "Long chat", "Scroll back 20,000 messages instead of 100", "long_chat", true),
             new Module(Group.CHAT_WINDOW, "Chat stacking", "Repeats become one line", "chat_stacking", true,
@@ -783,6 +787,10 @@ final class MenuScreen extends Screen {
 
     private static Option sound(String key, String fallback) {
         return new Option("Sound", key + ".sound", "", fallback, ChatAlerts.SOUNDS);
+    }
+
+    private static Option reminder(int minutes) {
+        return new Option("Remind " + DarkAuction.before(minutes) + " before", DarkAuction.key(minutes), "", "On", List.of("On", "Off"));
     }
 
     private static Option chatter(String name, ServerChatter kind) {
