@@ -35,7 +35,7 @@ final class OrionTexts {
             + "|Scorpius\\W? stings stack |Scorpius digs in\\.|Scorpius goes for the kill "
             + "|Asterion raises the Labyrinth\\.|Asterion takes up the bronze guard |From the front he takes |The Labyrinth swallows the light\\."
             + "|Typhon calls the storm\\.|Typhon summons the hurricane\\.|Typhon wakes Etna\\.|Typhon calls his children!|[^:\\[]+ calls its servants\\. It takes "
-            + "|Draco takes the sky\\.|Edasich wakes: |Thuban, the pole star, wakes |Draco lands!"
+            + "|Draco takes the sky\\.|Edasich wakes: |Altais wakes: |Thuban, the pole star, wakes |Draco lands!"
             + "|The Nemean Lion\\W?s hide |The Nemean Lion drags you |The Nemean Lion is dragged |Dodge a pounce and it is winded|Antares, the red heart, beats "
             + "|Python of Delphi speaks in prophecy\\.|The Delphic fumes rise\\.|Its spokes now turn on their own"
             + "|The Chimera\\W?s (?:lion|goat|serpent|snake) head |All three heads wake "

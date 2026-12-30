@@ -69,6 +69,7 @@ final class SightingsTest {
                 Typhon, Father of Monsters calls its servants. It takes 90% less damage until they fall.
                 Draco takes the sky. It is vulnerable when it lands. Its star shards burst in a cross.
                 Edasich wakes: shards fall in waves of four and Draco flies less.
+                Altais wakes: Draco lands and sweeps its tail all the way round. Jump the tail or outrun it.
                 Thuban, the pole star, wakes in Draco's eye. Look away when it flares!
                 Draco lands! (x1.5 damage)
                 The Nemean Lion's hide turns aside arrows and magic. Only blades cut it. Jump over its roar.

@@ -1,23 +1,15 @@
 package dev.eclipse.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 final class KillEffectsTest {
     @Test
-    void picksWhatYouChose() {
-        for (KillEffects.Effect effect : KillEffects.Effect.values()) assertEquals(effect, KillEffects.Effect.of(effect.label));
-        assertNotNull(KillEffects.Effect.of("Random"));
-        assertEquals(KillEffects.Effect.values().length + 1, KillEffects.NAMES.size());
-    }
-
-    @Test
     void neverPlaysTooManyAtOnce() {
         KillEffects effects = new KillEffects();
-        for (int i = 0; i < 50; i++) effects.start("Coins", Vec3.ZERO, 2, 0.3);
+        for (int i = 0; i < 50; i++) effects.start(KillEffects.Effect.COINS, Vec3.ZERO, 2, 0.3);
         assertEquals(KillEffects.MOST, effects.running());
     }
 

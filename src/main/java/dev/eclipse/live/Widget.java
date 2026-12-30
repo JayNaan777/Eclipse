@@ -159,7 +159,6 @@ enum Widget {
     static final Sacks SACKS = new Sacks();
     static final Recipes RECIPES = new Recipes(PRICES::cost, PRICES::of);
     static final RecipeLearner RECIPE_LEARNER = new RecipeLearner();
-    static final KillEffects KILL_EFFECTS = new KillEffects();
     static final RngMeter METER = new RngMeter();
     static final KillTimes KILLS = new KillTimes();
     static final SlayerTimer SLAYER_TIMER = new SlayerTimer();
