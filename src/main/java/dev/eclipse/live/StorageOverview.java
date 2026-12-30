@@ -85,6 +85,7 @@ final class StorageOverview extends Screen {
             int y = top + i / 9 * SLOT;
             g.fill(x, y, x + SLOT - 1, y + SLOT - 1, marked.test(stack) ? Scheme.title() : 0x30FFFFFF);
             if (stack.isEmpty() || !pictures.allows(stack)) continue;
+            if (!marked.test(stack)) Rarity.draw(g, stack, x, y);
             g.fakeItem(stack, x, y);
             g.itemDecorations(font, stack, x, y);
         }

@@ -311,6 +311,7 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
                     g.fill(itemX, itemY, itemX + 16, itemY + 16, 0x50FFFFFF);
                 }
                 if (itemY >= bottom || itemY + 16 <= top || !pictures.allows(stack)) continue;
+                Rarity.draw(g, stack, itemX, itemY);
                 g.fakeItem(stack, itemX, itemY);
                 g.itemDecorations(font, stack, itemX, itemY);
                 if (!isFound(stack)) g.fill(itemX, itemY, itemX + 16, itemY + 16, 0xC0101018);

@@ -19,6 +19,11 @@ final class Upgrades {
         return tag(stack).getCompoundOrEmpty("item_data").getDoubleOr("npc_sell_price", 0);
     }
 
+    /** In capitals, or an empty text. */
+    static String rarity(ItemStack stack) {
+        return tag(stack).getCompoundOrEmpty("item_data").getStringOr("rarity", "").replace('_', ' ');
+    }
+
     /** What everything put into it costs, as far as the prices are known. */
     static double worth(ItemStack stack, ToDoubleFunction<String> price) {
         CompoundTag in = tag(stack).getCompoundOrEmpty("item_modifiers");

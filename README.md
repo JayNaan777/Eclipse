@@ -109,7 +109,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Party invite alert** and **Trade alert** show a banner when someone invites you or wants to trade. With **Accept key** on, press Y within a minute to say yes to the newest one. **Broadcasts** does it for giveaways and other news, once you switch it on.
 
-**Hide server chatter** keeps who joins, leaves or dies, the advent calendar, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Hide slayer messages** does the same for what your slayer says, from the boss spawning to its streak, each message with its own switch. **Golden Dragon math** shows the answer to its question.
+**Hide server chatter** keeps who joins and leaves, the advent calendar, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Hide slayer messages** does the same for what your slayer says, from the boss spawning to its streak, each message with its own switch. **Death hider** hides who was killed by what, except yourself. **Golden Dragon math** shows the answer to its question.
 
 **Nukekubi heads** draws boxes that walls hide. **Dragon hitboxes** shows the parts of a dragon that you can hit, and nothing on other mobs.
 
@@ -131,7 +131,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Scythe Beam** draws a line where a Frozen or Glacial Scythe shoots, in place of its clouds and snowflakes. Yours starts at the head of the scythe, wherever a texture pack or another mod puts it. Set how wide and high it is, and its colour.
 
-Slots are coloured by the rarity in the item description.
+Slots are coloured by the rarity of the item, in your inventory, every menu, the auction house and all pages of the storage view.
 
 **Damage numbers** are shortened (`1,234,567` becomes `1.2M`, or one of five other ways), left as they are or hidden, and you can keep only the critical hits, which stand out in a colour you choose. The DPS tile counts the hidden ones too.
 

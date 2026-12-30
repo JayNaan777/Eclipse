@@ -14,6 +14,8 @@ final class RarityTest {
         assertEquals(Rarity.LEGENDARY, Rarity.of(List.of("Damage: +100", "", "LEGENDARY DUNGEON SWORD")));
         assertEquals(Rarity.UNCOMMON, Rarity.of(List.of("UNCOMMON", "", "Click to equip!")));
         assertEquals(Rarity.SPECIAL, Rarity.of(List.of("VERY SPECIAL HELMET")));
+        assertEquals(Rarity.MYTHIC, Rarity.of(List.of("Damage: +100", "a MYTHIC DUNGEON SWORD a", "", "Seller: Sam", "Buy it now: 5,000,000 coins", "", "Ends in: 2h", "", "Click to inspect!")));
+        assertNull(Rarity.of(List.of("The RARE one of five", "1", "2", "3", "4", "5")));
         assertNull(Rarity.of(List.of("Drops a rare item", "Common sense")));
         assertNull(Rarity.of(List.of()));
     }

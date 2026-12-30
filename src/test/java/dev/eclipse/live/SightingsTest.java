@@ -48,12 +48,15 @@ final class SightingsTest {
             ".erupts", List.of("✦ Alex's star woke Typhon, Father of Monsters!", "✦ Your star woke Draco, the Starbound Wyrm!", "✦ Talos, the Bronze Sentinel erupts from the star!", "§d✦ §5§lAsterion, the Starborn Minotaur §7erupts from the star!"),
             ".held", List.of("✦ The star held 2x Ariadne's Thread and 1,012x Stardust."),
             ".bonus", List.of("✦ BONUS! Talos, the Bronze Sentinel also dropped 2x Talos Ichor."),
+            ".ophion", List.of("✦ OPHION, THE WORLD SERPENT HAS FALLEN! Your damage: 12.3M (4.5%)", "✦ OPHION! Alex's constellation woke Ophion, the World Serpent. Anyone with a Legendary Ladon or better can fight it.", "✦ OPHION, THE WORLD SERPENT descends at Alex's call! Only a Legendary Ladon or better can hurt it. The top 5 damage dealers with at least 1%, and whoever woke it, share the hoard. It leaves after 10 minutes."),
             ".defeated", List.of("✦ You defeated Scorpius!"),
             ".tips", """
                 Monsters of myth take only 40% damage from your weapon and 5% from its magic. Orion swords strike them at full force and more. x2
                 The Lernaean Hydra is shielded by its heads. Cut a head, then stand on the stump to sear it.
                 The Hydra grows two more heads and spits acid. Stumps now regrow in 5 seconds.
                 The immortal head rises. It leaves no stump, and the Hydra is shielded while it lives.
+                A head falls! Sear the stump before two grow back.
+                You sear the stump shut.
                 Scorpius' stings stack venom. Dodge its tail strike: it stacks three at once.
                 Scorpius’ stings stack venom. Dodge its tail strike: it stacks three at once.
                 Scorpius digs in. Watch the ground for where it bursts out.
