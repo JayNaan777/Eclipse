@@ -372,6 +372,7 @@ final class MenuScreen extends Screen {
             new Module(Group.GUARDS, "Sneak to swap armor", "Stops accidental right-clicks", "armor_swap", false),
             new Module(Group.GUARDS, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
             new Module(Group.WEAPONS, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
+            new Module(Group.WEAPONS, "Zero ping etherwarp", "Land at once, without waiting for the server", "zero_ping_etherwarp", false),
             new Module(Group.PLAYER, "Item looks", "Another item, a dye, a skin or a rune", () -> new LookScreen(looks),
                 new Option("Outfits", () -> Outfits.screen(looks)),
                 new Option("As a list", () -> new PhraseScreen("Item looks", "Its name and an item, dye or skin: hyperion > iron_sword", looks.items)),
