@@ -37,12 +37,25 @@ final class CatalogTest {
         assertEquals(new Skill("Mining", 0, 0, 1, 900), ProfilePage.skill("Mining", 900, new double[0], 50));
         JsonObject profile = JsonParser.parseString("""
             {"coins": 5000, "skills": {"combat": 60}, "slayer": {"zombie_level": 9, "zombie_xp": 5}, "storage": {"0": {"items": {"3": {"entry": "a"}}}, "1": [null, {"entry": "b"}]}}""").getAsJsonObject();
-        assertEquals(List.of("Coins: 5k", "Revenant Horror 9"), ProfilePage.facts(profile));
+        assertEquals(List.of(new ProfilePage.Line("Coins", "5k"), new ProfilePage.Line("Revenant", "9")), ProfilePage.facts(profile));
         JsonObject kills = JsonParser.parseString("{\"bestiary\":{\"GOOP\":{\"kills\":3},\"REVENANT_HORROR_MOB\":{\"kills\":2526},\"NIHIL\":{\"kills\":0}},\"collections\":{\"obsidian\":2405924}}").getAsJsonObject();
         assertEquals("Kills , Revenant Horror 2,526, Goop 3, Collections , Obsidian 2,405,924", ProfilePage.lines(kills).stream().map(line -> line.name() + " " + line.number()).collect(java.util.stream.Collectors.joining(", ")));
         assertEquals(List.of(), ProfilePage.lines(new JsonObject()));
         assertEquals(55, ProfilePage.skills(profile, name -> new double[100]).getFirst().max());
         assertEquals(2, ProfilePage.items(profile.get("storage")).size());
+    }
+
+    @Test
+    void keepsItemsWhereTheyAre() {
+        JsonObject profile = JsonParser.parseString("""
+            {"inventory": {"0": {"entry": "a"}, "9": {"entry": "b"}, "41": {"entry": "c"}}, "storage": {"0": {}, "2": {"40": {"entry": "d"}}, "3": [null, {"entry": "e"}]},
+             "wardrobe": {"equipped": 11, "slots": {"2": {"boots": {"entry": "f"}}, "11": {"helmet": {"entry": "g"}}}}}""").getAsJsonObject();
+        assertEquals("Armor [0] / Inventory 4 [0, 27]", "Armor " + ProfilePage.grids(profile, "Inventory").get(0).slots().keySet() + " / Inventory " + ProfilePage.grids(profile, "Inventory").get(1).rows() + " " + ProfilePage.grids(profile, "Inventory").get(1).slots().keySet());
+        assertEquals(List.of("Page 3 5 [40]", "Page 4 3 [0]"), ProfilePage.grids(profile, "Storage").stream().map(grid -> grid.title() + " " + grid.rows() + " " + grid.slots().keySet()).toList());
+        assertEquals(List.of("Page 1 -1 [28]", "Page 2 1 [1]"), ProfilePage.grids(profile, "Wardrobe").stream().map(grid -> grid.title() + " " + grid.marked() + " " + grid.slots().keySet()).toList());
+        assertEquals(List.of(), ProfilePage.grids(new JsonObject(), "Storage"));
+        assertEquals(" \u00a76\u272a\u272a\u272a\u272a\u272a\u00a7c\u278a", ProfilePage.stars(6));
+        assertEquals(List.of("\u00a77Sticky.", ""), Catalog.about(List.of("\u00a77Critical Damage: \u00a7a+50", "", "\u00a77Sticky.", "", "\u00a75\u00a7lEPIC BOOTS")));
     }
 
     @Test

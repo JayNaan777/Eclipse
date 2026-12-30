@@ -212,7 +212,7 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 Cancel when outbid and Open a new order click in menus for you, so check DragSim's rules before you use them.
 
-`/eclipse player` opens your player page from DragSim's site, and with a name behind it that of someone else. A player with several profiles has a button to switch between them.
+`/eclipse player` opens your player page from DragSim's site, and with a name behind it that of someone else. It shows the player in their armor, their networth and how old all of it is, and has tabs for skills and progress, the inventory, the wardrobe with the set in use, the ender chest, every storage page, accessories, pets, and kills and collections. Items are in the slots they really are in, with their stats, stars, upgrades, dyes and prices. A player with several profiles has a button to switch between them.
 
 ## World
 

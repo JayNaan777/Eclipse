@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -281,13 +282,15 @@ final class Market {
         JsonObject all = JsonParser.parseString(json).getAsJsonObject();
         if (all.has("hidden") && all.get("hidden").getAsBoolean()) return player + " hides their networth.";
         if (!all.has("total") || all.get("total").isJsonNull()) return "No networth for " + player + ".";
-        Map<String, Double> items = new HashMap<>();
-        if (all.has("rows")) for (JsonElement row : all.getAsJsonArray("rows")) {
-            JsonObject each = row.getAsJsonObject();
-            if (each.has("name")) items.merge(Text.plain(each.get("name").getAsString()), number(each, "value"), Double::sum);
-        }
-        String top = items.entrySet().stream().filter(item -> item.getValue() > 0).sorted(Map.Entry.<String, Double>comparingByValue().reversed()).limit(TOP).map(item -> item.getKey() + " " + coins(item.getValue())).collect(Collectors.joining(", "));
+        String top = most(all, TOP).stream().map(item -> item.getKey() + " " + coins(item.getValue())).collect(Collectors.joining(", "));
         return player + " has " + coins(number(all, "total")) + (top.isEmpty() ? "." : ", most of it: " + top + ".");
+    }
+
+    /** What makes most of a networth, the same items together. */
+    static List<Map.Entry<String, Double>> most(JsonObject networth, int limit) {
+        Map<String, Double> items = new HashMap<>();
+        if (networth.get("rows") instanceof JsonArray rows) for (JsonElement row : rows) if (row instanceof JsonObject each && each.has("name")) items.merge(Text.plain(text(each, "name")), number(each, "value"), Double::sum);
+        return items.entrySet().stream().filter(item -> item.getValue() > 0).sorted(Map.Entry.<String, Double>comparingByValue().reversed()).limit(limit).toList();
     }
 
     /** Compressed, it is an eighth of the size. */
