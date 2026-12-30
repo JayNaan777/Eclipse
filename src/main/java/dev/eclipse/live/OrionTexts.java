@@ -34,6 +34,8 @@ final class OrionTexts {
             + "|Scorpius\\W? stings stack |Scorpius digs in\\.|Scorpius goes for the kill "
             + "|Asterion raises the Labyrinth\\.|Asterion takes up the bronze guard |From the front he takes |The Labyrinth swallows the light\\."
             + "|Typhon calls the storm\\.|Typhon summons the hurricane\\.|Typhon wakes Etna\\.|Typhon calls his children!|[^:\\[]+ calls its servants\\. It takes "
+            + "|Draco takes the sky\\.|Edasich wakes: |Thuban, the pole star, wakes |Draco lands!"
+            + "|The Nemean Lion\\W?s hide |The Nemean Lion drags you |The Nemean Lion is dragged |Dodge a pounce and it is winded|Antares, the red heart, beats "
             + "|Talos guards Crete\\.|Talos pulls the nail |Stay off him, and strike when the nail glows"));
 
     private OrionTexts() {}
