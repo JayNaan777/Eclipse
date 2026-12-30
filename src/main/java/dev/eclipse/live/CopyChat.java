@@ -57,7 +57,7 @@ final class CopyChat {
     }
 
     // Reflection, because a mixin accessor could not be updated live.
-    private static Object read(ChatComponent chat, String name) {
+    static Object read(ChatComponent chat, String name) {
         try {
             Method method = ChatComponent.class.getDeclaredMethod(name);
             method.setAccessible(true);

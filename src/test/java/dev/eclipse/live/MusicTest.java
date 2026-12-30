@@ -70,6 +70,14 @@ final class MusicTest {
     }
 
     @Test
+    void findsTheRightCover() {
+        var answer = JsonParser.parseString("""
+            {"results":[{"artistName":"Another Band","trackName":"Blue Door","artworkUrl100":"https://a/100x100bb.jpg"},{"artistName":"Some Band & Ann","trackName":"Blue Door (feat. Ann)","artworkUrl100":"https://b/100x100bb.jpg"}]}""");
+        assertEquals("https://b/300x300bb.jpg", Music.cover(answer, Song.of("spotify", "Blue Door", "Some Band", "", true, 0, 0, 0)));
+        assertEquals("", Music.cover(answer, Song.of("spotify", "Red Door", "Some Band", "", true, 0, 0, 0)));
+    }
+
+    @Test
     void followsTheLyrics() {
         List<Lyrics.Line> lines = Lyrics.read("[ti:Blue Door]\n[00:10.50] One\n[00:20.00][01:00.00] Again\n[00:30.123]\n");
         assertEquals(List.of(new Lyrics.Line(10_500, "One"), new Lyrics.Line(20_000, "Again"), new Lyrics.Line(30_123, ""), new Lyrics.Line(60_000, "Again")), lines);

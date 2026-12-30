@@ -11,7 +11,7 @@ The Profit, Speed, Session, Pickups, Held, CPS, Keys, Saving up, TPS, Skill, Dra
 
 Click the **Party** tile while the chat or an inventory is open, or type `/eclipse party`, to manage your party: promote, demote, transfer, kick, and invite a player or an online friend. Transfer and Kick ask **Sure?** first.
 
-**Music** shows the song you listen to, with its cover, artist, time and lyrics. You can switch each part off. There is no login: Windows and Linux know what Spotify, YouTube, YouTube Music, SoundCloud or any other player or browser plays, and Eclipse asks them once a second. Not on macOS yet. Lyrics come from [lrclib.net](https://lrclib.net), which gets the name of the song and its artist. When a video starts later than the song, change **Lyrics earlier or later**. Switch **Lyrics** off and nothing is sent there.
+**Music** shows the song you listen to, with its cover, artist, time and lyrics. You can switch each part off. There is no login: Windows and Linux know what Spotify, YouTube, YouTube Music, SoundCloud or any other player or browser plays, and Eclipse asks them once a second. Not on macOS yet. Lyrics come from [lrclib.net](https://lrclib.net), which gets the name of the song and its artist. When a video starts later than the song, change **Lyrics earlier or later**. Switch **Lyrics** off and nothing is sent there. When your player gives no cover, or one Eclipse cannot read, Eclipse looks for it in [Apple's song search](https://itunes.apple.com), which gets the name of the song and its artist too. Switch **Cover** off and nothing is sent there.
 
 The Ping tile measures how long the server takes to answer, every two seconds.
 
@@ -26,6 +26,8 @@ The Slayer tile times each quest from the sidebar: time until the boss spawns, t
 Chat tabs above the chat box show only party, guild or private messages. What you type goes to the chat of the tab: Eclipse switches with `/chat party` and the like and hides the server's answer, and in the private tab it starts a reply with `/r`. The chosen tab stays active after chat closes, until you join again. A red dot on another tab means that a message came there that you have not seen. The search box next to them shows only messages with your words until you close the chat.
 
 Type a sum such as `=1.5m*3` in the chat box to see the result. Enter puts the result in the box instead of sending the sum.
+
+**Long chat** keeps the last 20,000 messages instead of 100, so you can scroll and search much further back. Closing the game forgets them.
 
 **Keep chat** brings the old messages back when you join again.
 

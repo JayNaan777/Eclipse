@@ -109,7 +109,7 @@ final class Market {
     private static final Map<String, String> NAMES = Map.of("crypt_cache_item", "Crypt Cache", "ender_stone", "End Stone", "frozen_frag", "Frozen Fragment",
         "necron_aegis", "Necron's Aegis", "maxor_wand", "Storm's Wand", "maxors_wand", "Maxor's Wand");
     private static final Map<String, String> IDS = NAMES.entrySet().stream().collect(Collectors.toMap(entry -> plainId(entry.getValue()), Map.Entry::getKey));
-    static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build();
     /** When nothing is urgent. */
     private static final long SLOW = 180_000;
     /** With fewer sales, one odd one would be the usual price. */

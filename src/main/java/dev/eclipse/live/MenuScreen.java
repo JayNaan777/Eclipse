@@ -313,6 +313,7 @@ final class MenuScreen extends Screen {
                 new Option("Set timers", () -> new PhraseScreen("Timers", "A time and a name, such as 20m Forge or every 30m Potion", Widget.TIMES)),
                 sound("timers", "Bell")),
             new Module(Group.CHAT_WINDOW, "Chat tabs", "Read and write in one chat, and search", "chat_tabs", true),
+            new Module(Group.CHAT_WINDOW, "Long chat", "Scroll back 20,000 messages instead of 100", "long_chat", true),
             new Module(Group.CHAT_WINDOW, "Chat stacking", "Repeats become one line", "chat_stacking", true,
                 new Option("Merge within", "chat_stacking.seconds", " s", "60", new Range(5, 600, 5))),
             new Module(Group.TYPING, "Chat calculator", "Type a sum, such as =1.5m*3", "chat_calculator", true),
