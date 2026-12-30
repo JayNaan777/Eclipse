@@ -87,6 +87,8 @@ final class ChatAlerts {
                 show(Component.literal(event).withColor(0xFFC46B));
                 play(mc, "event_alerts.sound", "Bell");
             }
+            String ophion = Eclipse.CONFIG.on(OrionTexts.KEY, true) && Eclipse.CONFIG.get(OrionTexts.KEY + ".spawned", "On").equals("On") ? OrionTexts.spawned(text, mc.getUser().getName()) : "";
+            if (!ophion.isEmpty()) show(Component.literal(ophion).withColor(0xFF55FF));
             String invite = invites.chat(message.content(), plain, now);
             if (!invite.isEmpty()) {
                 show(Component.literal(invite).withColor(0x55FFFF));

@@ -4,6 +4,7 @@ import dev.eclipse.Eclipse;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,9 @@ final class OrionTexts {
     static final String KEY = "orion_texts";
     /** Under the name of a star's boss, and under what its next phase is called. */
     private static final Pattern BOSS = Pattern.compile("has woken from the stars|.+ phase [ivx]+ of [ivx]+");
+
+    /** Without a name it is your own, as in "Your star woke Draco". */
+    private static final Pattern SPAWNED = Pattern.compile("(?im)^\\s*✦ OPHION(?:! |, THE WORLD SERPENT descends at )(?:\\[[^]]*] ?)*(?:your|(\\w{1,16})\\W?s) (?:constellation woke Ophion|call!)");
 
     /** What the chat says about the stars and their bosses, by its switch. Rare drops have a message of their own, which stays. */
     private static final Map<String, Pattern> CHAT = Map.of(
@@ -63,11 +67,22 @@ final class OrionTexts {
     static void hideTitle(Minecraft mc) {
         if (!(ServerText.read(Gui.class, "title", mc.gui) instanceof Component title)) return;
         String below = ServerText.read(Gui.class, "subtitle", mc.gui) instanceof Component text ? text.getString() : "";
-        if (isTitle(title.getString()) && hidden(".title") || isBoss(below) && hidden(".boss")) mc.gui.clearTitles();
+        if (isTitle(title.getString()) && hidden(".title") || isBoss(below) && hidden(".boss") || isOphion(title.getString()) && hidden(".ophion")) mc.gui.clearTitles();
     }
 
     static boolean isBoss(String below) {
         return BOSS.matcher(Text.clean(below)).matches();
+    }
+
+    /** The big text when Ophion comes, and the one when it is dead. */
+    static boolean isOphion(String text) {
+        return Text.clean(text).strip().matches("ophion(?: slain)?");
+    }
+
+    /** "Alex spawned Ophion" for the message that says so, or an empty text. */
+    static String spawned(String message, String me) {
+        Matcher found = SPAWNED.matcher(Text.uncoloured(message));
+        return found.find() ? (found.group(1) == null ? me : found.group(1)) + " spawned Ophion" : "";
     }
 
     static boolean isTitle(String text) {

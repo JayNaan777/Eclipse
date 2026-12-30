@@ -39,6 +39,16 @@ final class SightingsTest {
     }
 
     @Test
+    void saysWhoSpawnedOphion() {
+        for (String title : List.of("§5§lOPHION", "OPHION SLAIN")) assertTrue(OrionTexts.isOphion(title), title);
+        for (String title : List.of("OPHION DROP", "DRACO", "")) assertFalse(OrionTexts.isOphion(title), title);
+        assertEquals("Alex spawned Ophion", OrionTexts.spawned("§d✦ §5§lOPHION! §7Alex's constellation woke §5Ophion, the World Serpent§7.", "Me"));
+        assertEquals("Alex spawned Ophion", OrionTexts.spawned("\n✦ OPHION, THE WORLD SERPENT descends at [VIP] Alex's call! Only a Legendary Ladon or better can hurt it.", "Me"));
+        assertEquals("Me spawned Ophion", OrionTexts.spawned("✦ OPHION! Your constellation woke Ophion, the World Serpent.", "Me"));
+        for (String line : List.of("Sam: ✦ OPHION! Alex's constellation woke Ophion", "✦ OPHION, THE WORLD SERPENT HAS FALLEN!", "✦ Alex's star woke Draco!")) assertEquals("", OrionTexts.spawned(line, "Me"), line);
+    }
+
+    @Test
     void hidesTheChatOfOrion() {
         var lines = Map.of(
             ".sky", List.of("✦ You read the night sky. A constellation of 8 stars falls around you."),
