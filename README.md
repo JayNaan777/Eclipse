@@ -119,7 +119,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Pet keys:** type a pet, click the button next to it and press a key. That key then opens the pet menu and picks the pet. It goes through the pages until it finds it.
 
-**Auto clicker** clicks while you hold the mouse button, but not while you mine a block. It is off until you switch it on. It plays for you, so make sure your server allows it.
+**Auto clicker** clicks while you hold the mouse button, but not while you mine a block. It goes up to 10 clicks per second, the most DragSim allows. It is off until you switch it on. It plays for you, so make sure your server allows it.
 
 **Sneak to swap armor** keeps a right-click with armor in your hand from putting it on unless you sneak.
 

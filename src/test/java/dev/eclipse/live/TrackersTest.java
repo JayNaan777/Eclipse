@@ -69,7 +69,7 @@ final class TrackersTest {
     void loadsKillTimes() {
         assertEquals(Map.of("Ender Dragon", 61_000L), KillTimes.load("61000 Ender Dragon\nbroken\n12"));
         assertEquals(0.4f, AutoClicker.perTick(8));
-        assertEquals(1, AutoClicker.perTick(50));
+        assertEquals(0.5f, AutoClicker.perTick(20));
     }
 
     @Test

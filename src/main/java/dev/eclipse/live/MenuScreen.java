@@ -554,7 +554,7 @@ final class MenuScreen extends Screen {
             new Module(Group.EVENTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
             new Module(Group.WEAPONS, "Hotbar cooldowns", "Shows on the item when it is ready", "hotbar_cooldowns", false),
             new Module(Group.WEAPONS, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
-                new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, 20, 1)),
+                new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, AutoClicker.MOST, 1)),
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
             new Module(Group.KEYS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
             new Module(Group.KEYS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
