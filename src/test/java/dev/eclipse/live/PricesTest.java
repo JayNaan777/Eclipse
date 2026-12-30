@@ -59,6 +59,10 @@ final class PricesTest {
         assertEquals(16_202_000, ForgeTimers.left("Time Remaining: 4h 30m 2s"));
         assertEquals(86_400_000, ForgeTimers.left("Time left: 1d"));
         assertEquals(0, ForgeTimers.left("Time Remaining: Completed!"));
+        var forging = List.of(new Timers.Timer(5_000, "Drill"), new Timers.Timer(4_000_000, "Plate"));
+        assertEquals("Drill §aready\nPlate §71h 06m", ForgeTimers.lines(forging, 6_000));
+        assertTrue(ForgeTimers.same(List.of(forging.get(1), new Timers.Timer(9_000, "Drill")), forging));
+        assertFalse(ForgeTimers.same(List.of(forging.get(1)), forging));
     }
 
     @Test

@@ -55,7 +55,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 **Prices:** Eclipse shows what an item is worth. Your own prices, such as `summoning eye > 1.2m`, come first, then what DragSim's market says: the best buy order in the bazaar, or the lowest price in the auction house. For everything else it is the lowest price of the last day you saw yourself.
 
-The **Mining** category has everything for mining and the forge. **Corpse waypoints**, **Protector waypoint**, **Wormhole Core** and **Portals** mark a corpse you have seen until it is searched, the Protector while it is up, the core until it is gone, and the way out of a wormhole. The core and the portal have a box too, and Portals puts one around every Gate Tendril you have seen. All of these go when you leave the Wormhole Cave. **Wormhole alert** tells you when one opens near you. **Hide Orion texts** takes away CONSTELLATION COMPLETE, the names and phases of the bosses in the stars, and the sign over a fallen star. It also hides what the chat says about the stars and their bosses, each kind with its own switch; the profit tracker still counts them. **Orion stars**, in the Combat category, marks your next fallen star and draws a path along the ground to it; its settings have a straight line and the colour too. **Drill** is a tile with the fuel of the drill in your hand and how long until its ability is ready, and a banner says when it is. A ~ means the tool does not say how long its ability takes.
+The **Mining** category has everything for mining and the forge. **Corpse waypoints**, **Wormhole Core** and **Portals** mark a corpse you have seen until it is searched, the core until it is gone, and the way out of a wormhole. The core and the portal have a box too, and Portals puts one around every Gate Tendril you have seen. All of these go when you leave the Wormhole Cave. **Wormhole alert** tells you when one opens near you. **Hide Orion texts** takes away CONSTELLATION COMPLETE, the names and phases of the bosses in the stars, and the sign over a fallen star. It also hides what the chat says about the stars and their bosses, each kind with its own switch; the profit tracker still counts them. **Orion stars**, in the Combat category, marks your next fallen star and draws a path along the ground to it; its settings have a straight line and the colour too. **Drill** is a tile with the fuel of the drill in your hand and how long until its ability is ready, and a banner says when it is. A ~ means the tool does not say how long its ability takes.
 
 **Crafting cost:** Eclipse knows over 500 recipes of `/recipe` and `/forge`. A recipe you open in `/recipe` counts more than the built-in one. When DragSim's site lists one Eclipse does not know, it learns that itself: after you stood still for five seconds it opens `/recipe item_name` for a moment and closes it again. **Not learned yet** in the settings lists those that are left, with a button to learn one right away, and **Learn them on its own** switches it off. The item says what crafting it costs with the prices Eclipse knows, and with Shift what goes in. **Worth crafting** in its settings lists what sells for more than its parts cost. **Goal** next to a recipe puts it on the Goals tile. **From what you own** lists what you can craft right now without buying anything, and what that earns over selling the parts.
 
@@ -101,7 +101,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Market key:** point at an item and press O to look it up in the auction house (`/ahs`) or the bazaar (`/bazaar`).
 
-**Forge timers:** opening the forge sets a timer for everything in it.
+**Forge timers:** opening the forge sets a timer for everything in it. **Box on the screen** in its settings shows all of it with the time left. The **Inventory** tile can show your hotbar too, with the selected slot marked.
 
 **Downtime alert:** when someone writes `!dt` or `!downtime` in your party, guild or a private message, everyone there with Eclipse sees a banner with their name, and the reason if there is one, such as `!dt selling`. It works without Chat commands.
 
@@ -131,7 +131,9 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 Slots are coloured by the rarity in the item description.
 
-Damage numbers are shortened (`1,234,567` becomes `1.2M`), and critical hits stand out in a colour you choose.
+**Damage numbers** are shortened (`1,234,567` becomes `1.2M`, or one of five other ways), left as they are or hidden, and you can keep only the critical hits, which stand out in a colour you choose. The DPS tile counts the hidden ones too.
+
+**Warden/Protector waypoint** marks the Warden and the Endstone Protector while they are up, each with its own switch.
 
 The screen edges turn red when your health is low, and a banner tells you when your inventory is full.
 

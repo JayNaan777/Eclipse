@@ -16,6 +16,7 @@ import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.level.ClipContext;
@@ -24,14 +25,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Marks what you have seen: corpses until they are searched, the Wormhole Core, the portal out, your next star of Orion and the way to it, and the Protector while it is up. */
+/** Marks what you have seen: corpses until they are searched, the Wormhole Core, the portal out, your next star of Orion and the way to it, and the Warden and the Protector while they are up. */
 final class Sightings {
     private static final int EVERY = 10;
     private static final int OPEN = 20_000;
     private static final int LEAVING = 5000;
     private static final double AROUND = 4;
+    /** From this far a boss is still sent to you. */
+    private static final int GONE = 32;
     private static final int COLOUR = 0xFF55FF;
     private static final String PROTECTOR = "Endstone Protector";
+    private static final String WARDEN = "Warden";
     private static final String CORE = "Wormhole Core";
     private static final String PORTAL = "Return Portal";
     /** "✦ Fallen Star 3/7", and how to mine it on the next line. */
@@ -57,6 +61,8 @@ final class Sightings {
     /** How many times in a row it was another area. */
     private int outside;
     private long leftUntil = System.nanoTime() / 1_000_000;
+    /** Where the Warden was last, or null. */
+    private BlockPos warden;
     private Level level;
     private int ticks;
 
@@ -73,6 +79,7 @@ final class Sightings {
             star = null;
         }
         level = mc.level;
+        warden(mc);
         Map<Entity, String> tags = new LinkedHashMap<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
             String text = NameTags.text(entity);
@@ -117,8 +124,29 @@ final class Sightings {
         tendrils = List.of();
     }
 
+    /** Until you are near where it was and it is gone. */
+    private void warden(Minecraft mc) {
+        if (marks("warden")) for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof Warden) && !isWarden(NameTags.text(entity)) || !entity.isAlive()) continue;
+            Entity mob = NameTags.mob(entity, other -> !(other instanceof Player));
+            warden = (mob == null ? entity : mob).blockPosition();
+            waypoints.markMoving(mc, WARDEN, warden);
+            return;
+        }
+        if (warden == null || marks("warden") && !warden.closerThan(mc.player.blockPosition(), GONE)) return;
+        waypoints.unmark(WARDEN);
+        warden = null;
+    }
+
+    private static boolean marks(String which) {
+        return Eclipse.CONFIG.on("protector_waypoint", true) && !Eclipse.CONFIG.get("protector_waypoint." + which, "On").equals("Off");
+    }
+
     private void protector(Minecraft mc, Map<Entity, String> tags) {
-        if (!Eclipse.CONFIG.on("protector_waypoint", true)) return;
+        if (!marks("protector")) {
+            waypoints.unmark(PROTECTOR);
+            return;
+        }
         tags.forEach((entity, text) -> {
             if (!isProtector(text)) return;
             Entity golem = NameTags.mob(entity, other -> other instanceof IronGolem);
@@ -293,6 +321,12 @@ final class Sightings {
     static boolean isProtector(String text) {
         String lower = text.toLowerCase(Locale.ROOT);
         return lower.contains("endstone protector") && !lower.contains("[lvl") && !lower.contains("'s endstone");
+    }
+
+    /** The boss with its health, and not its core, heart or a pet. */
+    static boolean isWarden(String text) {
+        String lower = text.toLowerCase(Locale.ROOT).strip();
+        return lower.matches("\\W*(?:the )?warden\\W*") || lower.contains("warden") && lower.contains("❤") && !lower.contains("[lvl") && !lower.contains("'s warden");
     }
 
     static boolean isWaiting(String text) {

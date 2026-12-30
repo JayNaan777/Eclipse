@@ -10,6 +10,9 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Damage numbers: shorter, only crits, or none",
+        "Warden/Protector waypoint, each with a switch",
+        "Forge timers in a box, inventory with hotbar",
         "Gone: 17 modules you asked to have removed",
         "Hide maxed skill XP: a cleaner line at the hotbar",
         "Fallen Star: its film also plays from the sack",

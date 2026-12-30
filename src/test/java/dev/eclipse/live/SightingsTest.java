@@ -93,5 +93,7 @@ final class SightingsTest {
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));
+        for (String boss : List.of("The Warden", "☠ The Warden 5M❤", "[Lv100] Warden 300M/300M❤")) assertTrue(Sightings.isWarden(boss), boss);
+        for (String other : List.of("Warden Core", "[Lvl 100] Warden 5❤", "Alex's Warden 5❤", "Warden Altar", "")) assertFalse(Sightings.isWarden(other), other);
     }
 }

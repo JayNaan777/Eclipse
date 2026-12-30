@@ -491,7 +491,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean shows(Entity entity) {
-        return ask("Hide close players", true, () -> view.shows(entity)) && ask("Hide Orion texts", true, () -> OrionTexts.shows(entity));
+        return ask("Hide close players", true, () -> view.shows(entity)) && ask("Hide Orion texts", true, () -> OrionTexts.shows(entity)) && ask("Damage numbers", true, () -> DamageNumbers.shows(entity));
     }
 
     @Override

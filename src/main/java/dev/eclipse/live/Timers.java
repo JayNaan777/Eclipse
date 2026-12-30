@@ -37,7 +37,7 @@ final class Timers implements TextList {
     private static final String EVERY = "every ";
     private static final int SHOWN = 3;
     /** The server rounds the time it shows. */
-    private static final long SAME = 90_000;
+    static final long SAME = 90_000;
     private static final Pattern INPUT = Pattern.compile("(?i)(?:(\\d{1,3}) ?h)? ?(?:(\\d{1,4})(?: ?m(?:in)?|(?=\\s|$)(?! s\\b)))? ?(?:(\\d{1,5}) ?s)?(?:\\s+(.*))?");
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("EEE HH:mm", Locale.ENGLISH);
 
@@ -74,7 +74,8 @@ final class Timers implements TextList {
 
     String text() {
         long now = System.currentTimeMillis();
-        return timers.stream().limit(SHOWN).map(timer -> timer.left(now)).collect(Collectors.joining(", "));
+        // Those in the box of the forge are not here too.
+        return timers.stream().filter(timer -> !Widget.FORGE.shown() || !ForgeTimers.has(timer)).limit(SHOWN).map(timer -> timer.left(now)).collect(Collectors.joining(", "));
     }
 
     @Override

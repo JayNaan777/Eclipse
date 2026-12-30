@@ -46,6 +46,7 @@ enum Widget {
     PET("Pet", 1, 0.24f, false, mc -> Widget.pet()),
     ARMOR("Active armor", 1, 0.31f, false, Widget::armor),
     MAGIC_FIND("Magic Find", 1, 0.38f, false, Widget::magicFind),
+    FORGE("Forge", 0.76f, false, mc -> ForgeTimers.text()),
     CPS("CPS", 1, 0.9f, false, Widget::cps),
     TPS("TPS", 1, 0.83f, false, mc -> Widget.speedText()),
     SKILL("Skill", 1, 0.76f, false, Widget::skill),
@@ -99,8 +100,10 @@ enum Widget {
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     static final Range SIZES = new Range(50, 200, 5);
+    static final String HOTBAR = "hud.inventory.hotbar";
+    static final String SELECTED = "hud.inventory.selected";
     static final String HIDE_EMPTY = "hud.inventory.hide_empty";
     private static final int HEIGHT = 15;
     private static final int LINE = 10;
@@ -226,6 +229,8 @@ enum Widget {
     }
 
     boolean shown() {
+        // Not a module, but a setting of one.
+        if (this == FORGE) return Eclipse.CONFIG.on(ForgeTimers.KEY, true) && Eclipse.CONFIG.get(key, "Off").equals("On");
         return Eclipse.CONFIG.on(key, defaultOn);
     }
 
@@ -241,7 +246,7 @@ enum Widget {
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
-        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
@@ -258,7 +263,7 @@ enum Widget {
     private int fullHeight() {
         if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
         if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
-        return this == INVENTORY ? 3 * SLOT + 4 : this == MUSIC ? SONG.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
+        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
     }
 
     /** Before scaling. */
@@ -426,14 +431,20 @@ enum Widget {
         g.pose().popMatrix();
     }
 
-    /** The three rows above the hotbar. */
+    private static boolean hotbar() {
+        return Eclipse.CONFIG.get(HOTBAR, "Off").equals("On");
+    }
+
+    /** The three rows above the hotbar, and the hotbar under them when it is wanted. */
     private static void drawInventory(GuiGraphicsExtractor g, Minecraft mc) {
         if (mc.player == null) return;
-        for (int i = 0; i < 27; i++) {
-            var stack = mc.player.getInventory().getItem(9 + i);
+        for (int i = 0; i < (hotbar() ? 36 : 27); i++) {
+            int slot = (9 + i) % 36;
+            var stack = mc.player.getInventory().getItem(slot);
             int x = 4 + i % 9 * SLOT;
-            int y = 3 + i / 9 * SLOT;
-            g.fill(x, y, x + SLOT - 2, y + SLOT - 2, 0x20FFFFFF);
+            int y = 3 + i / 9 * SLOT + (i < 27 ? 0 : 3);
+            if (slot == mc.player.getInventory().getSelectedSlot() && !Eclipse.CONFIG.get(SELECTED, "On").equals("Off")) g.fill(x - 1, y - 1, x + SLOT - 1, y + SLOT - 1, 0xFF000000 | INVENTORY.shade.from);
+            g.fill(x, y, x + SLOT - 2, y + SLOT - 2, slot == mc.player.getInventory().getSelectedSlot() ? 0xA0202028 : 0x20FFFFFF);
             if (stack.isEmpty()) continue;
             g.item(stack, x, y);
             g.itemDecorations(mc.font, stack, x, y);
@@ -476,7 +487,7 @@ enum Widget {
     private static String inventory(Minecraft mc) {
         if (mc.player == null) return "";
         boolean hides = Eclipse.CONFIG.get(HIDE_EMPTY, "Off").equals("On");
-        return hides && IntStream.range(9, 36).allMatch(slot -> mc.player.getInventory().getItem(slot).isEmpty()) ? "" : "shown";
+        return hides && IntStream.range(hotbar() ? 0 : 9, 36).allMatch(slot -> mc.player.getInventory().getItem(slot).isEmpty()) ? "" : "shown";
     }
 
     private static String tracker(Minecraft mc) {
