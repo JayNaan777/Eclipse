@@ -7,7 +7,11 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines. Scroll over a tile to make it bigger or smaller. **Inventory** can hide while there is nothing in it.
 
-The Profit, Speed, Session, Pickups, Held, CPS, Keys, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Party, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
+The Profit, Speed, Session, Pickups, Held, CPS, Keys, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Party, Music, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
+
+Click the **Party** tile while the chat or an inventory is open, or type `/eclipse party`, to manage your party: promote, demote, transfer, kick, and invite a player or an online friend. Transfer and Kick ask **Sure?** first.
+
+**Music** shows the song you listen to, with its cover, artist, time and lyrics. You can switch each part off. There is no login: Windows and Linux know what Spotify, YouTube, YouTube Music, SoundCloud or any other player or browser plays, and Eclipse asks them once a second. Not on macOS yet. Lyrics come from [lrclib.net](https://lrclib.net), which gets the name of the song and its artist. When a video starts later than the song, change **Lyrics earlier or later**. Switch **Lyrics** off and nothing is sent there.
 
 The Ping tile measures how long the server takes to answer, every two seconds.
 

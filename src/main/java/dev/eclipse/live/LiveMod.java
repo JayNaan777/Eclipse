@@ -110,6 +110,7 @@ public final class LiveMod implements Live {
     private final Routes routes = new Routes();
     private final AutoAfk autoAfk = new AutoAfk();
     private final Arcade arcade = Widget.ARCADE = new Arcade();
+    private final TileClicks tileClicks = new TileClicks();
     private final InventoryButtons inventoryButtons = new InventoryButtons();
     private final Zoom zoom = new Zoom();
     private final ChatTimes chatTimes = new ChatTimes();
@@ -236,7 +237,7 @@ public final class LiveMod implements Live {
         guard("Pause menu buttons", () -> pauseButtons.tick(mc, this::openMenu));
         guard("Item list", () -> itemPanel.tick(mc));
         // Last, because everything else is on top of the tiles.
-        guard("AFK games", () -> arcade.tiles(mc));
+        guard("Tile clicks", () -> tileClicks.tick(mc));
     }
 
     @Override
@@ -352,6 +353,10 @@ public final class LiveMod implements Live {
             }
             if (profile.equalsIgnoreCase("friends")) {
                 mc.schedule(() -> mc.setScreen(new FriendsScreen()));
+                return null;
+            }
+            if (profile.equalsIgnoreCase("party")) {
+                mc.schedule(() -> mc.setScreen(new PartyScreen(null)));
                 return null;
             }
             if (profile.equalsIgnoreCase("recap")) {

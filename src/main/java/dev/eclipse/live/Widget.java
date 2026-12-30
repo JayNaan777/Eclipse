@@ -56,6 +56,7 @@ enum Widget {
     SECOND_CHAT("Second chat", 1, 0.62f, false, mc -> Widget.secondChat(mc)),
     THIRD_CHAT("Third chat", 1, 0.5f, false, mc -> Widget.thirdChat(mc)),
     PARTY("Party", 0.25f, 0.24f, false, mc -> Widget.party(mc)),
+    MUSIC("Music", 1, 0.3f, false, Widget::music),
     GOALS("Goals", 0.32f, 0.4f, true, mc -> Widget.goals()),
     DPS("DPS", 0.5f, 0.72f, false, mc -> Widget.dps()),
     CHECKLIST("Today", 0.32f, 0.66f, true, mc -> Widget.checklist()),
@@ -95,12 +96,13 @@ enum Widget {
     static final ServerInfo INFO = new ServerInfo();
     static ChatChannel CHANNEL = new ChatChannel();
     static PartyList PARTY_LIST = new PartyList();
+    static final Music SONG = new Music();
     static final Friends FRIENDS = new Friends();
     static final ServerSpeed SERVER = new ServerSpeed();
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     static final Range SIZES = new Range(50, 200, 5);
     static final String HIDE_EMPTY = "hud.inventory.hide_empty";
     private static final int HEIGHT = 15;
@@ -260,13 +262,14 @@ enum Widget {
     private int fullHeight() {
         if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
         if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
-        return this == INVENTORY ? 3 * SLOT + 4 : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
+        return this == INVENTORY ? 3 * SLOT + 4 : this == MUSIC ? SONG.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
     }
 
     /** Before scaling. */
     private int fullWidth(Minecraft mc) {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (this == KEYS) return HudKeys.WIDTH;
+        if (this == MUSIC) return SONG.wide();
         if (this == HEALTH || this == MANA) return BAR;
         if (this == ARMOR && !worn.isEmpty()) {
             var pieces = IntStream.range(0, worn.size()).map(piece -> armorWidth(mc, piece));
@@ -274,7 +277,7 @@ enum Widget {
         }
         // In steps, so that it does not shake while its numbers change.
         if (game) return Math.max(9, (Math.max(mc.font.width(label) + 13, lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
-        if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
+        if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY ? 23 : 12);
         return mc.font.width(label) + mc.font.width(value) + 16;
     }
 
@@ -330,6 +333,8 @@ enum Widget {
         }
         if (this == INVENTORY) {
             drawInventory(g, mc);
+        } else if (this == MUSIC) {
+            SONG.draw(g, mc, from, to);
         } else if (this == KEYS) {
             HudKeys.draw(g, mc, from);
         } else if (this == HEALTH || this == MANA) {
@@ -347,7 +352,12 @@ enum Widget {
             g.text(mc.font, label, game ? 20 : 7, 4, from);
             // Those below the screen cost as much time as the others.
             int seen = Math.min(lines.size(), (int) ((g.guiHeight() - y(g.guiHeight())) / scale) / LINE);
-            for (int i = 0; i < seen; i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
+            for (int i = 0; i < seen; i++) {
+                int y = 4 + (i + 1) * LINE;
+                boolean member = this == PARTY && PARTY_LIST.members().contains(lines.get(i).split(" ")[0]);
+                if (member) PartyScreen.face(g, lines.get(i).split(" ")[0], 7, y, 8);
+                g.text(mc.font, lines.get(i), member ? 18 : 7, y, 0xFFFFFFFF);
+            }
         } else {
             g.text(mc.font, label, 7, 4, 0xFF9A9AAE);
             g.text(mc.font, value, 11 + mc.font.width(label), 4, 0xFFFFFFFF);
@@ -523,8 +533,13 @@ enum Widget {
         return LEFT.count(now) + " left, " + RIGHT.count(now) + " right";
     }
 
+    private static String music(Minecraft mc) {
+        return SONG.tick(mc);
+    }
+
     private static String party(Minecraft mc) {
-        return PARTY_LIST.shown(mc);
+        String all = PARTY_LIST.shown(mc);
+        return all.isEmpty() && Market.isDragSim(mc) && Eclipse.CONFIG.get(PARTY.key + ".alone", "Shown").equals("Shown") ? "Click to invite somebody" : all;
     }
 
     private static String speed(Minecraft mc) {
