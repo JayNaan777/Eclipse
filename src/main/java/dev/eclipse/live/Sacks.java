@@ -87,6 +87,7 @@ final class Sacks implements TextList {
         SackFeed.Told told = SackFeed.read(line);
         if (told == null) return;
         LiveMod.guard("Profit tracker", () -> Widget.TRACKERS.told(told, now));
+        LiveMod.guard("Drop scenes", () -> Widget.SCENES.told(told, open != null, Widget.CATALOG::name));
         if (told.type().equals("kill")) LiveMod.guard("Zealots", () -> Widget.ZEALOT_KILLS.told(Market.text(told.data(), "mob"), now));
     }
 

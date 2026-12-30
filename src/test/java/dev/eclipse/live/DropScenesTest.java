@@ -38,12 +38,30 @@ class DropScenesTest {
         for (String item : new String[] {"Storm Core", "Pythian Laurel", "Heart of Draco", "Chimeric Flame", "Lernaean Scale"}) {
             for (String line : new String[] {"STARFALL DROP! " + item, "\u2726 The star held 3x " + item + " and 1,012x Stardust.", "\u2726 BONUS! Typhon, Father of Monsters also dropped 2x " + item + "."}) assertEquals("", film(line));
         }
+        for (String line : new String[] {"\u2726 The star held 1x Fallen Star and 1,012x Stardust.", "\u2726 BONUS! Your pet also dropped 1x Fallen Star.", "\u2726 Your share of the hoard: 3x Storm Core, 1x Fallen Star, and 1,200x Stardust."}) assertEquals("Fallen Star", film(line), line);
         assertEquals("Chimera I", film("STARFALL DROP! Chimera I"));
         assertEquals("Chimera Dye", film("STARFALL DROP! Chimera Dye"));
         assertEquals("", film("STARFALL DROP! Chimera II"));
         assertEquals("", film("\u2726 The star held 3x Talos Ichor and 1,012x Stardust."));
         // Somebody else.
         for (String line : new String[] {"Sam: STARFALL DROP! Eye of Typhon", "OPHION DROP! Sam found Eye of Typhon", "Sam: \u2726 The star held 9x Storm Core and 9x Stardust."}) assertEquals("", film(line));
+    }
+
+    @Test
+    void knowsWhatWentIntoASack() {
+        assertEquals("Fallen Star", told("sack {\"item\":\"fallen_star\",\"count\":1,\"source\":\"loot_drop\"}", false));
+        assertEquals("Fallen Star", told("drop {\"mob\":\"starfall_star\",\"name\":\"\u00a7dFallen Star\",\"count\":1}", true));
+        // Put in or taken out by yourself.
+        assertEquals("", told("sack {\"item\":\"fallen_star\",\"count\":1,\"source\":\"other\"}", true));
+        assertEquals("", told("sack {\"item\":\"fallen_star\",\"count\":-1,\"source\":\"other\"}", false));
+        // Not every core of a slayer, only Orion's rare drops.
+        for (String item : new String[] {"stardust", "storm_core", "warden_core"}) assertEquals("", told("sack {\"item\":\"" + item + "\",\"count\":1,\"source\":\"loot_drop\"}", false), item);
+        assertEquals("", told("sacks {\"sacks\":{\"fallen_star\":3}}", false));
+    }
+
+    private static String told(String line, boolean menu) {
+        var film = DropScenes.filmOf(SackFeed.read("[Zenith] " + line), menu, id -> id.replace('_', ' '));
+        return film == null ? "" : film.title();
     }
 
     private static String film(String message) {
