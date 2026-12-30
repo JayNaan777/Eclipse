@@ -41,9 +41,10 @@ final class SightingsTest {
     @Test
     void hidesTheChatOfOrion() {
         var lines = Map.of(
+            ".sky", List.of("✦ You read the night sky. A constellation of 8 stars falls around you."),
             ".next", List.of("§d✦ §7Star §e1/8 §7- §e11m §7away", "✦ Star 5/8 – 16m away"),
             ".cracks", List.of("§d✦ §7The star cracks open: §aSpartoi Hoplite§7! x3"),
-            ".erupts", List.of("§d✦ §5§lAsterion, the Starborn Minotaur §7erupts from the star!"),
+            ".erupts", List.of("✦ Talos, the Bronze Sentinel erupts from the star!", "§d✦ §5§lAsterion, the Starborn Minotaur §7erupts from the star!"),
             ".held", List.of("✦ The star held 2x Ariadne's Thread and 1,012x Stardust."),
             ".bonus", List.of("✦ BONUS! Talos, the Bronze Sentinel also dropped 2x Talos Ichor."),
             ".defeated", List.of("✦ You defeated Scorpius!"),
@@ -60,13 +61,18 @@ final class SightingsTest {
                 Asterion takes up the bronze guard of King Minos.
                 From the front he takes 40% damage. Strike his back for 160%.
                 The Labyrinth swallows the light. Stay near Ariadne's spool or lose your way.
+                Typhon calls the storm. Keep moving: the lightning follows you.
+                Typhon summons the hurricane. It drags you in: get out of the slam.
+                Typhon wakes Etna. Fire rains from the sky.
+                Typhon calls his children! Kill them to break his guard.
+                Typhon, Father of Monsters calls its servants. It takes 90% less damage until they fall.
                 Talos guards Crete. He hurls boulders, glows before a heat pulse, and runs a lap around you.
                 Talos pulls the nail from his heel and his ichor runs red hot.
                 Stay off him, and strike when the nail glows. He now runs two laps.
                 """.lines().toList());
         lines.forEach((which, texts) -> texts.forEach(line -> lines.keySet().forEach(other -> assertEquals(which.equals(other), OrionTexts.hides(Set.of(other), line), line))));
         assertTrue(OrionTexts.hides(lines.keySet(), "Talos pulls the nail from his heel.\n§eStay off him, and strike when the nail glows."));
-        for (String line : List.of("CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "[VIP] Sam: Scorpius digs in.", "BONUS! You received 2x Stardust!", "You defeated x!", "✦ You defeated Talos!\nYour reward", "")) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
+        for (String line : List.of("CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "[VIP] Sam: Scorpius digs in.", "Sam: Typhon calls its servants. It takes 90% less damage", "BONUS! You received 2x Stardust!", "You defeated x!", "✦ You defeated Talos!\nYour reward", "")) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));
