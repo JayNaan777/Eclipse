@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 /** All items beside your inventory, with a search box. A click opens the page of an item. */
 final class ItemPanel {
@@ -112,8 +113,10 @@ final class ItemPanel {
             int lines = Math.ceilDiv(found.size(), columns());
             firstRow = Math.clamp(firstRow, 0, Math.max(0, lines - rows));
             g.fill(getX(), getY(), getRight(), getBottom(), 0xB0101018);
+            FirstDraw pictures = new FirstDraw();
             for (int i = firstRow * columns(); i < Math.min(found.size(), (firstRow + rows) * columns()); i++) {
-                g.item(Widget.CATALOG.stack(found.get(i)), getX() + i % columns() * CELL + 1, getY() + (i / columns() - firstRow) * CELL + 1);
+                ItemStack stack = Widget.CATALOG.stack(found.get(i));
+                if (pictures.allows(stack)) g.item(stack, getX() + i % columns() * CELL + 1, getY() + (i / columns() - firstRow) * CELL + 1);
             }
             if (lines > rows) {
                 int bar = Math.max(6, height * rows / lines);

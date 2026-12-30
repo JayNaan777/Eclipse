@@ -339,10 +339,11 @@ final class ProfilePage extends Screen {
         firstRow = Math.clamp(firstRow, 0, Math.max(0, Math.ceilDiv(items.size(), COLUMNS) - rows));
         g.fill(x, TOP, x + COLUMNS * CELL, TOP + rows * CELL, 0xB0101018);
         if (items.isEmpty()) g.text(font, isHidden(profile) ? "Hidden by this player" : "Nothing in here", x + 4, TOP + 5, 0xFF9A9AAE);
+        FirstDraw pictures = new FirstDraw();
         for (int i = firstRow * COLUMNS; i < Math.min(items.size(), (firstRow + rows) * COLUMNS); i++) {
             int left = x + i % COLUMNS * CELL;
             int top = TOP + (i / COLUMNS - firstRow) * CELL;
-            g.item(items.get(i), left + 1, top + 1);
+            if (pictures.allows(items.get(i))) g.item(items.get(i), left + 1, top + 1);
             g.itemDecorations(font, items.get(i), left + 1, top + 1);
             if (mouseX >= left && mouseX < left + CELL && mouseY >= top && mouseY < top + CELL) g.setTooltipForNextFrame(font, items.get(i), mouseX, mouseY);
         }

@@ -79,7 +79,9 @@ final class PriceHistory {
     }
 
     void save() {
-        Disk.write(file, GSON.toJson(items));
+        Map<String, TreeMap<Long, Double>> copy = new HashMap<>(items);
+        copy.replaceAll((item, days) -> new TreeMap<>(days));
+        Disk.write(file, () -> GSON.toJson(copy));
     }
 
     private Map<String, TreeMap<Long, Double>> load() {

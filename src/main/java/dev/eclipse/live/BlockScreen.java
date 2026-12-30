@@ -125,12 +125,13 @@ final class BlockScreen extends Screen {
         int lines = Math.ceilDiv(found.size(), columns);
         first = Math.clamp(first, 0, Math.max(0, lines - rows));
         Choice under = choice(mouseX, mouseY);
+        FirstDraw pictures = new FirstDraw();
         for (int i = first * columns; i < Math.min(found.size(), (first + rows) * columns); i++) {
             Choice choice = found.get(i);
             int x = right + i % columns * CELL;
             int y = TOP + (i / columns - first) * CELL;
             if (choice == from || choice == under) g.fill(x, y, x + CELL, y + CELL, (choice == from ? 0xC0000000 : 0x60000000) | Scheme.title() & 0xFFFFFF);
-            g.item(choice.stack, x + 1, y + 1);
+            if (pictures.allows(choice.stack)) g.item(choice.stack, x + 1, y + 1);
         }
         if (found.isEmpty()) g.text(font, "Nothing found", right + 4, TOP + 5, 0xFF9A9AAE);
         if (lines > rows) {

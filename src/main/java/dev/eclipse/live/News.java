@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "The inventory opens without a stutter",
         "Music: your song, its cover and its lyrics",
         "Party tile: click it to promote, kick and invite",
         "Viewmodel also moves the hands of the Punchy mod",

@@ -61,6 +61,8 @@ final class Storage {
     private String elsewhere = "";
 
     void tick(Minecraft mc) {
+        // So they are there before you open the first one.
+        pages(mc);
         if (mc.screen == open) return;
         if (open != null && where != null) remember(open.getMenu());
         open = mc.screen instanceof AbstractContainerScreen<?> screen ? screen : null;
@@ -159,7 +161,9 @@ final class Storage {
     }
 
     private void save() {
-        Disk.write(file, GSON.toJson(worlds));
+        Map<String, Map<String, Map<String, Integer>>> copy = new TreeMap<>(worlds);
+        copy.replaceAll((world, storages) -> new TreeMap<>(storages));
+        Disk.write(file, () -> GSON.toJson(copy));
     }
 
     /** What to call this storage, or null when it is just a menu. */

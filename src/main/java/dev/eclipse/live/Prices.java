@@ -60,9 +60,9 @@ final class Prices {
 
     void tick(Minecraft mc) {
         if (mc.screen != open) {
-            if (changed) save();
+            if (changed) save(file, seen);
             if (newDay) history.save();
-            if (newShop) Disk.write(shopFile, GSON.toJson(shops));
+            if (newShop) save(shopFile, shops);
             newShop = false;
             changed = false;
             newDay = false;
@@ -226,8 +226,9 @@ final class Prices {
         for (String day : days) lines.add(Component.literal("  " + day).withStyle(ChatFormatting.GRAY));
     }
 
-    private void save() {
-        Disk.write(file, GSON.toJson(seen));
+    private static void save(Path file, Map<String, Seen> prices) {
+        Map<String, Seen> copy = new HashMap<>(prices);
+        Disk.write(file, () -> GSON.toJson(copy));
     }
 
     private static Map<String, Seen> load(Path file) {

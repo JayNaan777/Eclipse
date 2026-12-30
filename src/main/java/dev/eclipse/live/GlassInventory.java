@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.eclipse.Eclipse;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.function.IntBinaryOperator;
@@ -17,6 +16,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 
 /** See-through windows for your inventory and for chests, which all menus of the server are. Puts its own pictures in place of the game's, so it needs no mixin. */
@@ -62,19 +62,29 @@ final class GlassInventory {
         for (Identifier window : WINDOWS) {
             // The game loads its own again when it needs it.
             if (wanted.isEmpty()) mc.getTextureManager().release(window);
-            else mc.getTextureManager().register(window, new DynamicTexture(window::toString, picture(window, panel, ring, slots)));
+            // Looking at every pixel takes a moment, and the game must not wait for it.
+            else Util.ioPool().execute(() -> {
+                try {
+                    NativeImage glass = picture(window, panel, ring, slots);
+                    mc.execute(() -> {
+                        // Changed or switched off in the meantime.
+                        if (!wanted.equals(applied)) glass.close();
+                        else mc.getTextureManager().register(window, new DynamicTexture(window::toString, glass));
+                    });
+                } catch (IOException e) {
+                    Eclipse.LOG.error("Could not read {}", window, e);
+                }
+            });
         }
     }
 
     /** Always from the game itself, because the windows of a resource pack can have any colours. */
-    private static NativeImage picture(Identifier window, int panel, int ring, boolean slots) {
+    private static NativeImage picture(Identifier window, int panel, int ring, boolean slots) throws IOException {
         try (InputStream in = Minecraft.class.getResourceAsStream("/assets/minecraft/" + window.getPath()); NativeImage game = NativeImage.read(in)) {
             NativeImage glass = new NativeImage(game.getWidth(), game.getHeight(), true);
             IntBinaryOperator pixels = (x, y) -> x < 0 || y < 0 || x >= game.getWidth() || y >= game.getHeight() ? 0 : game.getPixel(x, y);
             for (int x = 0; x < game.getWidth(); x++) for (int y = 0; y < game.getHeight(); y++) glass.setPixel(x, y, glass(pixels, x, y, panel, ring, slots));
             return glass;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 

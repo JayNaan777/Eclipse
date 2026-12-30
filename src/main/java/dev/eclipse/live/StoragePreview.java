@@ -42,7 +42,7 @@ final class StoragePreview {
         g.pose().translate(EDGE, (g.guiHeight() - height * scale) / 2);
         g.pose().scale(scale);
         g.fill(0, 0, StorageOverview.WIDTH + 2 * EDGE, height + 2 * EDGE, 0xF0101018);
-        StorageOverview.items(g, mc.font, items, EDGE, EDGE, stack -> false);
+        StorageOverview.items(g, mc.font, items, EDGE, EDGE, new FirstDraw(), stack -> false);
         g.pose().popMatrix();
     }
 }
