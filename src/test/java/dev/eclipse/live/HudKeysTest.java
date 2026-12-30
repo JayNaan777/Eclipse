@@ -8,20 +8,6 @@ import org.junit.jupiter.api.Test;
 
 final class HudKeysTest {
     @Test
-    void savesUp() {
-        Profit saved = new Profit();
-        assertEquals("-", saved.towards(1e8, 0));
-        saved.update("50,000,000", 0);
-        assertEquals("50M of 100M, 50%", saved.towards(1e8, 1_000));
-        saved.update("60,000,000", 3_600_000);
-        assertEquals("60M of 100M, 60%, 4h 0m left", saved.towards(1e8, 3_600_000));
-        saved.update("40,000,000", 3_600_000);
-        assertEquals("40M of 100M, 40%", saved.towards(1e8, 3_600_000));
-        saved.update("100,000,000", 3_600_000);
-        assertEquals("reached, 100M", saved.towards(1e8, 3_600_000));
-    }
-
-    @Test
     void tellsOncePerEffect() {
         Supplies supplies = new Supplies(null);
         assertFalse(supplies.ends("Speed", 5_000));

@@ -50,8 +50,6 @@ enum Widget {
     TPS("TPS", 1, 0.83f, false, mc -> Widget.speedText()),
     SKILL("Skill", 1, 0.76f, false, Widget::skill),
     DRAGON("Dragon", 0.69f, false, mc -> Widget.dragon()),
-    LOOT("Loot", 0.76f, false, Widget::loot),
-    WORTH("Worth", 0.83f, false, mc -> Widget.worth()),
     DRILL("Drill", 1, 0.69f, false, Widget::drill),
     SECOND_CHAT("Second chat", 1, 0.62f, false, mc -> Widget.secondChat(mc)),
     THIRD_CHAT("Third chat", 1, 0.5f, false, mc -> Widget.thirdChat(mc)),
@@ -73,7 +71,6 @@ enum Widget {
     ORDERS("Orders", 1, 0.95f, false, mc -> Widget.orders()),
     TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
     KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
-    SAVING("Saving up", 0, 0, false, Widget::saving),
     HEALTH("Health", 0, 0.93f, false, mc -> Widget.vitals(mc, true)),
     MANA("Mana", 1, 0.93f, false, mc -> Widget.vitals(mc, false)),
     RNG("RNG meter", 0.5f, 0.26f, false, mc -> Widget.meter()),
@@ -135,12 +132,10 @@ enum Widget {
     private static final long STARTED = ManagementFactory.getRuntimeMXBean().getStartTime();
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     static final Prices PRICES = new Prices();
-    static final Loot LOOTED = new Loot(item -> PRICES.of(Prices.name(item)));
     private static final Pickups ITEMS = new Pickups(Widget::pickedUp);
     private static final Clicks LEFT = new Clicks();
     private static final Clicks RIGHT = new Clicks();
     private static final Profit COINS = new Profit();
-    private static final Profit SAVED = new Profit();
     private static final SkillXp SKILLS = new SkillXp();
     static final DragonInfo DRAGONS = new DragonInfo();
     static final RiftTime RIFT_TIME = new RiftTime();
@@ -164,10 +159,9 @@ enum Widget {
     static final SlayerTimer SLAYER_TIMER = new SlayerTimer();
     static final Catalog CATALOG = new Catalog();
     static final Market MARKET = new Market();
-    /** Items whose drops stay out of chat. The drop log has them all the same. */
+    /** Items whose drops stay out of chat. The collection log has them all the same. */
     static final PhraseList HIDDEN_DROPS = new PhraseList("hidden_drops");
     static final Paid PAID = new Paid();
-    static final Sales SALES = new Sales("eclipse-sales.txt", "sales", PAID::won);
     static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
     /** Your own chat commands, such as "discord > our invite link". They come before those Eclipse knows. */
     static final Swaps OWN_REPLIES = new Swaps(new PhraseList("own_replies"), (command, answer) -> command.matches("!?\\w+"));
@@ -447,7 +441,6 @@ enum Widget {
     }
 
     private static void pickedUp(String item, int count) {
-        LOOTED.add(item, count);
         TRACKERS.pickedUp(item, count, System.nanoTime() / 1_000_000);
     }
 
@@ -497,13 +490,6 @@ enum Widget {
     private static String profit(Minecraft mc) {
         if (!PROFIT.shown()) COINS.restart();
         return COINS.update(INFO.purse(), System.nanoTime() / 1_000_000);
-    }
-
-    private static String saving(Minecraft mc) {
-        if (!SAVING.shown()) SAVED.restart();
-        long now = System.nanoTime() / 1_000_000;
-        SAVED.update(INFO.purse(), now);
-        return SAVED.towards(Settings.number("saving.goal", 100) * 1e6, now);
     }
 
     private static String pickups(Minecraft mc) {
@@ -633,15 +619,6 @@ enum Widget {
 
     private static String active() {
         return active;
-    }
-
-    private static String loot(Minecraft mc) {
-        if (!LOOT.shown()) LOOTED.restart();
-        return LOOTED.text(System.nanoTime() / 1_000_000);
-    }
-
-    private static String worth() {
-        return PRICES.worth() == 0 ? "" : DamageNumbers.compact(Math.round(PRICES.worth()));
     }
 
     private static String drill(Minecraft mc) {

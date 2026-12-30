@@ -34,14 +34,6 @@ final class Profit {
         return signed(gain) + (time < RATE_AFTER ? "" : ", " + signed(Math.round(gain * 3_600_000.0 / time)) + "/h");
     }
 
-    /** How far the purse is from what you save for, and how long that takes at the rate so far. */
-    String towards(double goal, long now) {
-        if (start < 0) return "-";
-        if (coins >= goal) return "reached, " + DamageNumbers.compact(coins);
-        double perHour = now - since < RATE_AFTER ? 0 : (coins - start) * 3_600_000.0 / (now - since);
-        return DamageNumbers.compact(coins) + " of " + DamageNumbers.compact(Math.round(goal)) + ", " + (int) (100 * coins / goal) + "%" + (perHour <= 0 ? "" : ", " + SkillXp.time((goal - coins) / perHour) + " left");
-    }
-
     static String signed(long coins) {
         return (coins < 0 ? "-" : "+") + DamageNumbers.compact(Math.abs(coins));
     }

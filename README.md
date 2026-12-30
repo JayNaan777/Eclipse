@@ -7,7 +7,7 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines. Scroll over a tile to make it bigger or smaller. **Inventory** can hide while there is nothing in it.
 
-The Profit, Speed, Session, Pickups, CPS, Keys, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Party, Music, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
+The Profit, Speed, Session, Pickups, CPS, Keys, TPS, Skill, Dragon, Drill, Second chat, Third chat, Party, Music, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
 
 Click the **Party** tile while the chat or an inventory is open, or type `/eclipse party`, to manage your party: promote, demote, transfer, kick, and invite a player or an online friend. **Leave** and **Disband** are at the top, and only the leader can disband. Transfer, Kick, Leave and Disband ask **Sure?** first.
 
@@ -37,7 +37,7 @@ A message that repeats within a minute (adjustable) becomes one line with a coun
 
 **Spam filter** hides chat messages that contain a phrase you add. They come back when you delete the phrase. `[BOSS]` hides what bosses say, and `blocks in the way` the ability warnings.
 
-**Hidden drops** keeps the rare drops of items you name out of chat, without a banner. The drop log still has them.
+**Hidden drops** keeps the rare drops of items you name out of chat. The collection log still counts them.
 
 **Own alerts** shows the same banner for chat messages that contain a phrase you add.
 
@@ -45,7 +45,7 @@ Codes such as `:heart:` turn into symbols while you type.
 
 Right-click a chat message to copy it.
 
-**Short commands** lets `/w` stand for `/warp`. **Public chat guard** holds a public message back until you send it a second time.
+**Short commands** lets `/w` stand for `/warp`.
 
 **Chat commands** answers `!ping`, `!tps`, `!time`, `!holding`, `!cf` and `!8ball` from your party (and guild or private messages if you like), and `!coords`, `!location` or `!loc` with your coordinates at that moment, only in your party. `!warp` (or `!w`) in your party runs `/p warp`, which works while you lead it. `!invite Alex` (or `!inv Alex`) invites Alex to your party, and without a name in guild or private messages whoever wrote it. **Your own** in its settings adds more, such as `discord > our invite link` for `!discord`. It is on for your party, answers what you type yourself in every chat, also the public one, and sends at most one message every 2.5 seconds.
 
@@ -53,7 +53,7 @@ Rare drops show a banner and play a sound. Another sound plays when someone says
 
 ## SkyBlock
 
-**Prices:** Eclipse shows what an item is worth. Your own prices, such as `summoning eye > 1.2m`, come first, then what DragSim's market says: the best buy order in the bazaar, or the lowest price in the auction house. For everything else it is the lowest price of the last day you saw yourself. The Loot tile adds up what you pick up, and the Worth tile what you carry.
+**Prices:** Eclipse shows what an item is worth. Your own prices, such as `summoning eye > 1.2m`, come first, then what DragSim's market says: the best buy order in the bazaar, or the lowest price in the auction house. For everything else it is the lowest price of the last day you saw yourself.
 
 The **Mining** category has everything for mining and the forge. **Corpse waypoints**, **Protector waypoint**, **Wormhole Core** and **Portals** mark a corpse you have seen until it is searched, the Protector while it is up, the core until it is gone, and the way out of a wormhole. The core and the portal have a box too, and Portals puts one around every Gate Tendril you have seen. All of these go when you leave the Wormhole Cave. **Wormhole alert** tells you when one opens near you. **Hide Orion texts** takes away CONSTELLATION COMPLETE, the names and phases of the bosses in the stars, and the sign over a fallen star. It also hides what the chat says about the stars and their bosses, each kind with its own switch; the profit tracker still counts them. **Orion stars**, in the Combat category, marks your next fallen star and draws a path along the ground to it; its settings have a straight line and the colour too. **Drill** is a tile with the fuel of the drill in your hand and how long until its ability is ready, and a banner says when it is. A ~ means the tool does not say how long its ability takes.
 
@@ -95,7 +95,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Sell price:** on the sign for an auction's price, a button types a little less than the lowest price Eclipse has seen. You still list it yourself.
 
-**Drop pop-up** shows a rare drop big on the screen. **Rift names** turns backwards names around, and **Rift mob size** draws the mobs there as big as anywhere else. **Faded souls** shows raised souls as ghosts.
+**Rift names** turns backwards names around, and **Rift mob size** draws the mobs there as big as anywhere else. **Faded souls** shows raised souls as ghosts.
 
 **End nodes** draws boxes around the shiny nodes in the End. **Mining spread** outlines the blocks that break together with the one you mine, once it has seen it happen a few times. It remembers that after a restart; pick Forget in its settings when you change your gear.
 
@@ -109,19 +109,17 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Hide server chatter** keeps who joins, leaves or dies, the advent calendar, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Hide slayer messages** does the same for what your slayer says, from the boss spawning to its streak, each message with its own switch. **Golden Dragon math** shows the answer to its question.
 
-**Nukekubi heads** and **Crypt zombies** draw boxes that walls hide. **Dragon hitboxes** shows the parts of a dragon that you can hit, and nothing on other mobs.
+**Nukekubi heads** draws boxes that walls hide. **Dragon hitboxes** shows the parts of a dragon that you can hit, and nothing on other mobs.
 
 **Slayer spawn marker** shows where your boss will appear, about a second before it does. The Boss health tile has its health, and a banner tells its phase.
 
 **Slayer boss outline** marks the boss you spawned, with a line to it if you like, **Yang Glyphs** the beacons a Seraph puts down, and **Radiation beams** its beams and the ring you have to stay in. **Event alerts** shows a banner for a dragon's fireball, "don't move", heart radiation, the Endstone Protector, a special Zealot, a restart and a fire sale. **Rift alert** tells you to use your Phoenix 30 seconds before the Rift closes. **Chat timers** counts down to the next Dragon Egg and the end of your Goop Bait.
 
-**Slayer alert** and **Dragon alert** show a banner when a boss spawns. The slayer alert can also pick a hotbar slot for the boss and another one afterwards. The Boss tile keeps your best kill times. The Dragon tile counts the eyes, and during the fight it shows how much health the dragon has left, how long it takes at this pace, and your part of the damage. Afterwards it tells your place and, when you were there from the start, your reward score.
+**Slayer alert** shows a banner when your boss spawns. It can also pick a hotbar slot for the boss and another one afterwards. The Boss tile keeps your best kill times. The Dragon tile counts the eyes, and during the fight it shows how much health the dragon has left, how long it takes at this pace, and your part of the damage. Afterwards it tells your place and, when you were there from the start, your reward score.
 
 **Pet keys:** type a pet, click the button next to it and press a key. That key then opens the pet menu and picks the pet. It goes through the pages until it finds it.
 
 **Auto clicker** clicks while you hold the mouse button, but not while you mine a block. It goes up to 10 clicks per second, the most DragSim allows. It is off until you switch it on. It plays for you, so make sure your server allows it.
-
-**Sneak to swap armor** keeps a right-click with armor in your hand from putting it on unless you sneak.
 
 **Slot lock:** point at a slot of your own inventory and press L. Items in it cannot be moved, swapped or dropped until you press L again. **Armor guard** does the same for the armor you wear, and **Offhand guard** blocks the key that swaps your hands.
 
@@ -155,8 +153,6 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Slot binds:** point at a slot of your inventory, press K, then do the same over a hotbar slot. Shift-click either one to swap them. K over a bound slot unties it. Lines show what belongs together.
 
-**Ground loot** puts a box, the name and the worth on valuable items that lie around. Items without a known price count when they are epic or better.
-
 **Profit tracker** counts what Revenants, Voidglooms, Voidbound dragons, dragons, Wardens and Protectors, the Disturbed, Crypt Caches, the stars of Orion, Zealots and mining bring you, minus quest fees, eyes, goop and what the caches would have sold for. It shows the session or all time, at bazaar, auction or NPC prices. NPC prices come from DragSim's own list, also for pets, and from the items you had or saw in a menu. What has none counts at its market price. `/eclipse profit` opens all of them with their loot and the reset buttons, and `/eclipse profit reset` starts a new session everywhere and keeps all time. `/eclipse recap` sums up what you did since the game started: the time, what your purse gained or lost, the profit of everything the trackers counted, also before a reset, and your rare drops. Click a drop to leave it out of the profit, for what you keep. **Past sessions** keeps the last 200, each ends when you reset it or close the game. **What pays most** compares everything you did by coins per hour. **Collection log**, also in the menu under Drops, shows every drop of each boss with its picture. What you still miss is dark. Point at one for how often it came, how many kills it takes you on average, your longest wait, its worth and the last dates. Search, filter and sort them, and click one for its page. It counts from your all-time totals. On DragSim the drops of bosses and Zealots, and the Zealots you kill, come from the data it sends for mods, so what you buy, trade or craft does not count. Without that data, Eclipse reads chat and your inventory, and loot that goes into a sack without a message is counted when you open the sack before and after. Point at a rare drop to see how many you should have had by now, once you opened its drop page in `/bestiary` or `/slayer`. **Kills per drop** says in chat how many kills a rare drop took.
 
 **Hidden commands** keeps commands of the server out of the suggestions. **Auto sprint** holds the sprint key for you.
@@ -175,8 +171,6 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 - Items: Warden Heart, Warden Core, Giant's Core, Necron's Handle, Shard of the Shredded, Scythe Blade, Implosion Scroll, Wither Shield Scroll, Shadow Warp Scroll, Judgement Core, Golden Egg, Frozen Core, Void Core, Soul of the Void
 - Pets: Phoenix, and only when they are legendary: Scatha, Bal, Obsidian Golem, Endermite, Silverfish, Ender Dragon
-
-**Drop log** keeps your last 500 rare drops with date and price.
 
 **Storage search** finds an item in every chest, ender chest page, backpack and sack you have opened, as it was when you last closed it. For two minutes after a search, matching items are marked in every chest you open. Click a chest in the list to mark it in the world, or right-click a storage to forget it.
 
@@ -198,11 +192,11 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 **Overprice guard** makes an auction ask for a second click when it costs far more than its item usually does; the item's description then says how many times. Upgrades on the item do not count, so some of those are fair.
 
-**What you paid** remembers what you buy from now on. The item's description then says what you paid last, when, and how much more or less it is worth now, and **Your purchases** in its settings lists everything day by day. **Your sales** then adds what you won or lost with each sale.
+**What you paid** remembers what you buy from now on. The item's description then says what you paid last, when, and how much more or less it is worth now, and **Your purchases** in its settings lists everything day by day.
 
 **Missing accessories** lists those you do not have yet, the cheapest first, and whether to craft or to buy each one. Of accessories that are made out of each other it shows only the next one. DragSim's site tells what you have, so something new can take a while to count.
 
-**Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **Undercut items** makes them red in Manage Auctions while someone asks less; items with upgrades and pets are left out, because one can be better than the other. **Your sales** keeps what you sold, with a total for each day. **What you own** adds up your inventory, storages and sacks, the most valuable first.
+**Auction alerts** tells you when someone lists the same item for less than you, bids on your auction or buys it, and when nobody did. DragSim's market lists the sellers by name, so there is nothing to set up. **Your auctions** in its settings shows all of them. **Undercut items** makes them red in Manage Auctions while someone asks less; items with upgrades and pets are left out, because one can be better than the other.
 
 `/eclipse graph null ovoid` draws the price of an item over the last days. The market key can do that too: set what it opens to Price graph.
 
@@ -214,7 +208,7 @@ While the wardrobe is open, the hotbar keys (1 to 9) click the button of the arm
 
 Cancel when outbid and Open a new order click in menus for you, so check DragSim's rules before you use them.
 
-**Networth by day** asks DragSim's site twice an hour what you have, by your player name, and keeps the last answer of each day. **Richest players** is DragSim's networth list. Profile opens the page of a player, and `/eclipse player` your own. A player with several profiles has a button to switch between them.
+`/eclipse player` opens your player page from DragSim's site, and with a name behind it that of someone else. A player with several profiles has a button to switch between them.
 
 ## World
 
@@ -243,8 +237,6 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 **Import from another mod** (Game, Profiles) takes over what another mod kept, so you can remove it. Press **Look in config folder** for Zenith, Dragsim Utils and Endsight, drop any `.json`, `.txt` or `.csv` file into the window, or copy a drop list such as `Voidgloom kills: 214`, `Null Ovoid x3` and press **Paste**. It shows what it found before it changes anything: drop totals and kills, hidden chat messages, command keys, short commands, inventory buttons, own replies and prices, and waypoints. What you have already stays. **Keep the higher number** is right when Eclipse and the other mod ran at the same time, **Add to my numbers** when Eclipse came later. How your totals were before is kept beside `config/eclipse-profit.json`.
 
 **Profiles** save everything that is on, its settings and the places of the tiles under a name. `/eclipse mining` uses the profile called mining, and Command keys can send that for you. Your own lists are the same in all profiles. You can copy your settings to share them, or paste those of someone else as a new profile. **By area** in its settings uses a profile by itself while you are somewhere, such as `mines > mining`. What you change there stays in that profile, and your usual settings come back when you leave: they are the profile called Everywhere else.
-
-**Last death** marks where you died for two minutes.
 
 **Waypoints** in the menu saves the spot you are standing on and shows it in the world with its distance and in the colour you pick, and with a line to it if you like. Coordinates another player posts in chat, such as `x: 12, y: 64, z: -300`, are marked for two minutes. **Share** puts a waypoint into your chat box in the same form.
 

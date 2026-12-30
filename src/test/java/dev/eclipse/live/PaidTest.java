@@ -31,10 +31,6 @@ final class PaidTest {
         assertEquals(new Paid.Trade(false, new Sales.Sale(5, "chat", 300, "3x Crypt Cache")), Paid.read("[Bazaar] Your Sell Offer for 3x Crypt Cache was filled!", 5, (item, buys) -> buys ? -1 : 100));
         assertEquals(new Paid.Trade(false, new Sales.Sale(5, "chat", 100, "64x Goop")), Paid.read("[Bazaar] Sold 64x Goop for 100 coins!", 5, (item, buys) -> -1));
         assertNull(Paid.read("You sold Goop x64 for 100 Coins!", 5, (item, buys) -> -1));
-        var bought = Paid.prices(List.of(new Sales.Sale(9, "chat", 900, "Goop"), new Sales.Sale(4, "chat", 300, "3x Goop")));
-        assertEquals(50.0, Paid.won(new Sales.Sale(5, "a", 250, "2x Goop"), bought));
-        assertEquals(-650.0, Paid.won(new Sales.Sale(9, "a", 250, "Goop"), bought));
-        assertNull(Paid.won(new Sales.Sale(3, "a", 250, "Goop"), bought));
     }
 
     @Test

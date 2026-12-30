@@ -36,13 +36,6 @@ final class RiftNamesTest {
     }
 
     @Test
-    void findsTheDrop() {
-        assertTrue(DropPopup.names("rare drop! (null ovoid) (+50% magic find)", "null ovoid"));
-        assertFalse(DropPopup.names("rare drop! null ovoids", "null ovoid"));
-        assertFalse(DropPopup.names("rare drop! null ovoid", "rare drop"));
-    }
-
-    @Test
     void sellsForALittleLess() {
         assertEquals(1_499_999, SellPrice.price(1_500_000, 1));
         assertEquals(1, SellPrice.price(500, 1000));

@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
-/** Reacts to new chat messages: markers for posted coordinates, a banner for rare loot and your own phrases, a sound for your name, a counter for repeats. */
+/** Reacts to new chat messages: markers for posted coordinates, a banner for your own phrases, a sound for your name, a counter for repeats. */
 final class ChatAlerts {
     private static final Pattern LOOT = Pattern.compile("(?:(?:very |crazy )?rare|epic|legendary|mythic|divine|insane|pet|(?:pray (?:to )?)?rngesus) drop!");
     private static final Pattern PRIVATE = Pattern.compile("(?i)from (?:\\[[^]]*] ?)*\\w{1,16}(?: ?\\[[^]]*])* ?: ");
@@ -45,7 +45,7 @@ final class ChatAlerts {
         this.replies = replies;
     }
 
-    void tick(Minecraft mc, LastDeath lastDeath) {
+    void tick(Minecraft mc) {
         List<GuiMessage> history = ChatTabs.history(mc.gui.getChat());
         List<GuiMessage> fresh = fresh(history);
         for (GuiMessage message : fresh) {
@@ -55,7 +55,6 @@ final class ChatAlerts {
             replies.chat(mc, plain);
             Widget.CHANNEL.chat(plain);
             Widget.PARTY_LIST.chat(text, mc.getUser().getName());
-            lastDeath.chat(mc, plain);
             long now = System.nanoTime() / 1_000_000;
             Widget.SLAYER_TIMER.chat(plain, now);
             questSwap.chat(plain, now);
@@ -97,27 +96,13 @@ final class ChatAlerts {
                 show(Component.literal(news).withColor(0xFFC46B));
                 play(mc, "broadcast_alert.sound", "Bell");
             }
-            String dragon = Widget.DRAGONS.chat(text, mc.getUser().getName(), now);
-            if (!dragon.isEmpty() && Eclipse.CONFIG.on("dragon_alert", true)) {
-                show(Component.literal(dragon + " Dragon").withColor(0xFFC46B));
-                play(mc, "dragon_alert.sound", "Pling");
-            }
+            Widget.DRAGONS.chat(text, mc.getUser().getName(), now);
             String downtime = Eclipse.CONFIG.on("downtime_alert", true) && !spam.in(text) ? ChatReplies.downtime(text) : "";
-            boolean film = scenes.drop(message.content(), mc.getUser().getName());
-            boolean unwanted = DropLog.hides(Widget.HIDDEN_DROPS.phrases(), text);
+            scenes.drop(message.content(), mc.getUser().getName());
             preview.chat(mc, message.content());
             ScreenshotCopy.chat(mc, message.content());
-            if (isLoot(text)) {
-                if (!film && !unwanted) popup.drop(text, now);
-                dropLog.drop(text, System.currentTimeMillis());
-            }
-            double worth = isLoot(text) ? Widget.PRICES.of(Prices.name(DropLog.item(text))) : 0;
-            // One without a known price can be the best of all.
-            boolean cheap = worth > 0 && worth < Settings.number("loot_alerts.least", 0) * 1_000_000;
-            if (Eclipse.CONFIG.on("loot_alerts", true) && isLoot(text) && !unwanted && !cheap) {
-                show(worth <= 0 ? message.content() : message.content().copy().append(Component.literal(" " + Market.coins(worth)).withColor(0xFFC46B)));
-                play(mc, "loot_alerts.sound", "Level up");
-            } else if (!downtime.isEmpty()) {
+            if (isLoot(text)) dropLog.drop(text, System.currentTimeMillis());
+            if (!downtime.isEmpty()) {
                 show(Component.literal(downtime).withColor(0xFFC46B));
                 play(mc, "downtime_alert.sound", "Bell");
             } else if (own.in(text)) {
@@ -183,7 +168,6 @@ final class ChatAlerts {
     }
 
     private final ScreenshotPreview preview = new ScreenshotPreview();
-    final DropPopup popup = new DropPopup();
     final DropScenes scenes = Widget.SCENES;
 
     static boolean isLoot(String message) {

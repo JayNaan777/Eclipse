@@ -55,20 +55,6 @@ final class PricesTest {
     }
 
     @Test
-    void addsUpLoot() {
-        Loot loot = new Loot(item -> item.equals("Eye") ? 1000 : -1);
-        assertEquals("", loot.text(0));
-        loot.add("Eye", 2);
-        loot.add("Dirt", 5);
-        loot.add("Eye", 1);
-        assertEquals("8 items, 3k", loot.text(0));
-        assertEquals("8 items, 3k, 90k/h", loot.text(120_000));
-        assertEquals(List.of("3x Eye, 3k", "5x Dirt"), loot.phrases());
-        loot.remove("3x Eye, 3k");
-        assertEquals("5 items", loot.text(120_000));
-    }
-
-    @Test
     void readsForgeTimes() {
         assertEquals(16_202_000, ForgeTimers.left("Time Remaining: 4h 30m 2s"));
         assertEquals(86_400_000, ForgeTimers.left("Time left: 1d"));

@@ -63,12 +63,8 @@ class AuctionsTest {
     }
 
     @Test
-    void addsUpWhatYouOwn() {
-        assertEquals(List.of("goop: 50", "null ovoid: 30 for 3"), PriceCheck.owned(Map.of("null ovoid", 3L, "goop", 1L, "dirt", 9L), item -> switch (item) {
-            case "goop" -> 50;
-            case "null ovoid" -> 10;
-            default -> -1;
-        }));
+    void listsPurchasesByDay() {
+        assertEquals(List.of("§6Fri 4 Oct: 503M from 2 purchases", "  02:00  Goop, 500M", "  01:00  2x Golden Gun, 3M"), Sales.lines(Sales.parse("1728007200000 chat 500000000 Goop\n1728003600000 chat 3000000 2x Golden Gun\nbroken"), java.time.ZoneOffset.UTC, "purchases"));
     }
 
     @Test
@@ -88,14 +84,4 @@ class AuctionsTest {
         assertEquals(List.of(), new Auctions().bargains(data, 30, 10, "Alex"));
     }
 
-    @Test
-    void addsUpYourSales() {
-        long day = 86_400_000;
-        Auction gun = new Auction("a-1", "golden_gun", "Golden Gun", "golden gun", 2, "Alex", 3e6, 1.5e6, true, 1, 20_000 * day + 3_600_000, true);
-        Auction late = new Auction("a-2", "goop", "Goop", "goop", 1, "Alex", 5e8, 5e8, true, 1, 20_000 * day + 7_200_000, true);
-        Auction before = new Auction("a-3", "goop", "Goop", "goop", 1, "Alex", 1000, 1000, true, 1, 19_999 * day, true);
-        List<Sales.Sale> sales = Sales.merge(Sales.merge(List.of(), List.of(gun, before)), List.of(gun, late));
-        assertEquals(List.of("§6Fri 4 Oct: 503M from 2 sales §a+5", "  02:00  Goop, 500M §a+5", "  01:00  2x Golden Gun, 3M", "§6Thu 3 Oct: 1k §a+5", "  00:00  Goop, 1k §a+5"), Sales.lines(sales, java.time.ZoneOffset.UTC, "sales", sale -> sale.item().equals("Goop") ? 5.0 : null));
-        assertEquals(List.of(new Sales.Sale(5, "a-1", 30, "2x Golden Gun")), Sales.parse("5 a-1 30 2x Golden Gun\nbroken"));
-    }
 }
