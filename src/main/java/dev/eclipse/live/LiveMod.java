@@ -105,6 +105,7 @@ public final class LiveMod implements Live {
     private final QuickForge quickForge = new QuickForge();
     private final SlotLock slotLock = new SlotLock(mc);
     private final Etherwarp etherwarp = new Etherwarp();
+    private final ZeroPing zeroPing = new ZeroPing(etherwarp);
     private final LastDeath lastDeath = new LastDeath(waypoints);
     private final FishingAlert fishingAlert = new FishingAlert(chatAlerts);
     private final Routes routes = new Routes();
@@ -136,6 +137,7 @@ public final class LiveMod implements Live {
 
     @Override
     public void tick() {
+        guard("Zero ping etherwarp", () -> zeroPing.tick(mc));
         guard("Keep chat", () -> keepChat.tick(mc));
         guard("Glass inventory", () -> glass.tick(mc));
         guard("Last death", () -> lastDeath.tick(mc));
@@ -323,6 +325,7 @@ public final class LiveMod implements Live {
         // After those that make clicks or take them away.
         guard("Scythe Beam", () -> scytheBeam.beforeKeys(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.beforeKeys(mc));
+        guard("Zero ping etherwarp", () -> zeroPing.beforeKeys(mc));
     }
 
     @Override
@@ -530,6 +533,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean turn(double x, double y) {
+        guard("Zero ping etherwarp", () -> zeroPing.check(mc));
         return ask("Freelook", true, () -> freelook.turn(x, y)) && ask("Zoom", true, () -> zoom.turn(mc, x, y));
     }
 
@@ -540,12 +544,12 @@ public final class LiveMod implements Live {
 
     @Override
     public float yaw(float yaw) {
-        return freelook.yaw(yaw);
+        return freelook.yaw(ask("Zero ping etherwarp", yaw, () -> zeroPing.yaw(mc, yaw)));
     }
 
     @Override
     public float pitch(float pitch) {
-        return freelook.pitch(pitch);
+        return freelook.pitch(ask("Zero ping etherwarp", pitch, () -> zeroPing.pitch(mc, pitch)));
     }
 
     @Override
