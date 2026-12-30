@@ -10,7 +10,6 @@ import static dev.eclipse.live.Stage.noise;
 import static dev.eclipse.live.Stage.smooth;
 
 import java.util.List;
-import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 
 /** The drops of Typhon, Father of Monsters: a giant in a storm, with fire under his skin. */
@@ -94,48 +93,6 @@ abstract class TyphonScene extends StarfallScene {
             float py = 74 - 80 * way;
             float pz = 30 - 80 * hash(i, 4, 71);
             stage.line(stage.lightBehind, px, py, pz, px + 1.4f, py + 5, pz, 0.12f, 0.12f, alpha(0xFF9CC8F0, 0.35f * share), alpha(0xFF9CC8F0, 0));
-        }
-    }
-
-    /** A whirlwind picks up the light of three bolts and becomes a core. */
-    static final class Core extends TyphonScene {
-        private static final float[] BOLTS = {0.45f, 0.95f, 1.75f};
-        private final Voxels core = new Voxels().ball(0, 0, 0, 8, 8, 8, (x, y, z) -> Math.abs(noise(x * 0.24f + 9, y * 0.24f + 9, z * 0.24f + 9) - 0.5f) < 0.06f ? 0xFFF4FCFF : bright(blend(0xFF1E4A9A, 0xFF49B4F4, noise(x * 0.12f + 3, y * 0.12f + 3, z * 0.12f + 3)), 0.8f + 0.3f * hash(x, y, z))).done();
-
-        Core() {
-            super("STORM CORE", 0.4, 2.7, 3.6, 0xFFF0FCFF, 0xFF3FA0F0, Leave.PULL);
-        }
-
-        @Override
-        void act(Stage stage, float t) {
-            float hit = kicks(t, 9, BOLTS);
-            look(stage, t, 0, 0.12f, 100, 24, 0.012f * hit);
-            float spin = shown * (1 - smooth(t, out, out + 0.4f));
-            for (int i = 0; i < 220; i++) {
-                float high = hash(i, 1, 72);
-                float far = (5 + 26 * high * high) * (0.85f + 0.3f * hash(i, 2, 72));
-                float angle = (float) Math.TAU * hash(i, 3, 72) + t * (9 - 4 * high);
-                stage.cube(cos(angle) * far + 4 * sin(t * 2 + high * 4) * (1 - high), 4 + 56 * high, sin(angle) * far * 0.8f - 4, (0.5f + 1.1f * hash(i, 4, 72)) * spin, angle, alpha(blend(0xFF56627A, 0xFFD0EAFF, hash(i, 5, 72)), 0.75f * shown), 0.35f, Stage.ALL);
-            }
-            for (int i = 0; i < BOLTS.length; i++) {
-                if (t > BOLTS[i] && t < BOLTS[i] + 0.25f) bolt(stage, t, (i - 1) * 40, 82, -6, 0, 32, 10, 7, 0.32f, STORM, i * 7);
-            }
-            stage.flash(alpha(0xFFC8E8FF, 0.16f * clamp(hit)));
-            prize(stage, core, t, 0.35f, 32, 1.1f, t * 2.4f, STORM, i -> {
-                if (colour == 0xFFF4FCFF) glow = 1;
-            });
-            float there = pop(t, 0.5f, 0.9f) * (1 - slow(t, out, out + 0.35f));
-            for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 26; i++) {
-                stage.place(0, 32 + 1.2f * sin(t * 1.7), 14, t * 1.6f, ring == 0 ? 0.5f : -0.7f, ring == 0 ? 0.4f : -0.5f, there);
-                float angle = (float) Math.TAU * i / 26 + t * (ring == 0 ? 4 : -3);
-                stage.cube(cos(angle) * (14 + 3 * ring), 0, sin(angle) * (14 + 3 * ring), i % 4 == 0 ? 1 : 0.6f, 0, i % 4 == 0 ? 0xFFFFFFFF : 0xFF8FA8C8, 0.7f, Stage.ALL);
-            }
-            stage.still();
-        }
-
-        @Override
-        public List<Cue> cues() {
-            return List.of(cue(0.05, SoundEvents.ELYTRA_FLYING, 0.25, 1.6), cue(BOLTS[0], SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5, 1.2), cue(BOLTS[1], SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5, 1.4), cue(BOLTS[2], SoundEvents.LIGHTNING_BOLT_THUNDER, 0.4, 1.5), cue(2.75, SoundEvents.TRIDENT_RIPTIDE_1, 0.7, 1.4));
         }
     }
 

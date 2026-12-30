@@ -10,7 +10,6 @@ import static dev.eclipse.live.Stage.noise;
 import static dev.eclipse.live.Stage.smooth;
 
 import java.util.List;
-import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 
 /** The drops of the Chimera: a lion with a goat on its back and a serpent for a tail. */
@@ -119,48 +118,6 @@ abstract class ChimeraScene extends StarfallScene {
         stage.place(tail[12][0], tail[12][1], tail[12][2], yaw + 0.2f * sin(t * 1.9), 0.15f, 0, 0.85f * size);
         lips[2] = stage.world(0, -1, 10);
         bite(stage, serpent, mouths[2], 0.12f, EYE, move);
-    }
-
-    /** Three fires chase each other and become one with three colours. */
-    static final class Flame extends ChimeraScene {
-        private static final float MEET = 1.15f;
-
-        Flame() {
-            super("CHIMERIC FLAME", 0.45, 2.7, 3.6, 0xFFFFF4D0, 0xFFFF6A1E, Leave.BLOW);
-        }
-
-        @Override
-        void act(Stage stage, float t) {
-            look(stage, t, 0, 0.06f, 96, 25, 0.008f * kick(t, MEET, 6));
-            float left = 1 - slow(t, 0.1f, MEET);
-            float gone = slow(t, out, out + 0.45f);
-            float big = pop(t, 0, 0.4f) * (1 - gone);
-            for (int i = 0; i < 3; i++) {
-                float angle = i * 2.094f + t * 7;
-                if (t < MEET) fire(stage, cos(angle) * 34 * left, 24 + 8 * left * sin(angle), 10 + sin(angle) * 14 * left, t, 60, 5 * big, 17 * big, 0xFFFFFFF0, FIRES[i], 120 + i);
-            }
-            if (t >= MEET) {
-                float rise = (1 + 0.35f * kick(t, MEET, 5)) * (1 - gone);
-                // Each colour is a ribbon that winds up around the others.
-                for (int i = 0; i < 330; i++) {
-                    float way = (hash(i, 1, 121) + t * (0.7f + 0.3f * hash(i, 2, 121))) % 1;
-                    float body = 13 * (float) Math.pow(sin(Math.PI * Math.min(1, way * 0.92f + 0.12f)), 0.8) * (1 - 0.35f * way);
-                    float angle = i % 3 * 2.094f + way * 5 + t * 3 + 1.1f * (hash(i, 3, 121) - 0.5f);
-                    float far = body * (0.35f + 0.65f * hash(i, 4, 121)) * rise;
-                    stage.cube(cos(angle) * far + 2.5f * way * sin(t * 7), 12 + 44 * way * rise, 12 + sin(angle) * far, 1.6f * (1.15f - way) * rise, t * 3 + i, alpha(blend(0xFFFFFFF0, FIRES[i % 3], clamp(way * 1.5f + 0.25f * hash(i, 5, 121) + 0.15f)), shown), 1, Stage.ALL);
-                }
-                stage.glow(stage.lightBehind, 0, 30, 0, 44 * rise + 0.01f, alpha(0xFFFF8A3A, 0.5f * shown));
-                stage.glow(stage.light, 0, 18, 14, 10 * rise + 0.01f, alpha(0xFFFFFFE0, 0.6f));
-            }
-            for (int i = 0; i < 3; i++) burst(stage, 0, 28, 12, t - MEET, 1, 50, 120, 6, 0.9f, 0xFFFFFFFF, FIRES[i], 122 + i);
-            float since = t - out - 0.3f;
-            if (since > 0) star(stage, 0, 30 + 260 * since * since, 14, 7 * clamp(1 - since * 1.8f), 0xFFFFE0B0);
-        }
-
-        @Override
-        public List<Cue> cues() {
-            return List.of(cue(0.05, SoundEvents.FIRECHARGE_USE, 0.6, 0.8), cue(0.4, SoundEvents.FIRECHARGE_USE, 0.6, 1), cue(0.75, SoundEvents.FIRECHARGE_USE, 0.6, 1.2), cue(MEET, SoundEvents.BLAZE_SHOOT, 0.8, 0.7), cue(MEET, SoundEvents.TOTEM_USE, 0.25, 1.6), cue(2.75, SoundEvents.FIRE_EXTINGUISH, 0.7, 1.2));
-        }
     }
 
     /** Three heads breathe on one book, until the animal itself is in it. */

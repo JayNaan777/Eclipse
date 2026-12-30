@@ -61,11 +61,10 @@ abstract class StarfallScene extends Film {
         return all;
     }
 
-    /** Films of what drops all the time are short, and you still see the game behind them. */
     protected void look(Stage stage, float t, float yaw, float pitch, float distance, float lookY, float shake) {
         shown = smooth(t, 0, 0.4f) * (1 - smooth(t, end - 0.6f, end));
         stage.camera(yaw, pitch, distance, lookY, sin(t * 71) * shake, cos(t * 83) * shake);
-        stage.dim(end < 5 ? 0.55f * shown : shown);
+        stage.dim(shown);
     }
 
     protected void sky(Stage stage, float t, int argb) {

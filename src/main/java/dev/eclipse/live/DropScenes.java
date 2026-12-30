@@ -21,15 +21,7 @@ import net.minecraft.network.chat.Style;
 /** Plays a short film over the game for a very rare drop. */
 final class DropScenes {
     /** A drop with a film of its own. Some pets have one only when they are legendary. */
-    record Film(String title, Pattern name, String label, boolean legendary, Supplier<DropScene> make) {
-        /** Whether you get it all the time. */
-        boolean normal() {
-            return label.equals(HELD);
-        }
-    }
-
-    /** What a star holds every time. */
-    private static final String HELD = "THE STAR HELD";
+    record Film(String title, Pattern name, String label, boolean legendary, Supplier<DropScene> make) {}
 
     private record Showing(Film film, String label) {}
 
@@ -55,22 +47,18 @@ final class DropScenes {
         item("Frozen Core", "frozen core", FrozenCoreScene::new),
         item("Void Core", "void core", VoidCoreScene::new),
         item("Soul of the Void", "soul of the void", VoidSoulScene::new),
-        held("Heart of Draco", DracoScene.Heart::new),
+        item("Archfiend Dye", "archfiend dye", ArchfiendDyeScene::new),
         star("Hesperian Apple", "hesperian apple", DracoScene.Apple::new),
         star("Bough of the Hesperides", "bough of the hesperides", DracoScene.Bough::new),
         star("Nebula Dye", "nebula dye", TyphonScene.Nebula::new),
-        held("Storm Core", TyphonScene.Core::new),
         star("Eye of Typhon", "eye of typhon", TyphonScene.Eye::new),
         star("Thunderbolt of Zeus", "thunderbolt of zeus", TyphonScene.Thunderbolt::new),
-        held("Pythian Laurel", PythonScene.Laurel::new),
         star("Ultimate Wise I", "ultimate wise(?: i| 1)?", PythonScene.Wise::new),
         star("Delphic Tribute", "delphic tribute", PythonScene.Tribute::new),
         star("Oracle Dye", "oracle dye", PythonScene.Oracle::new),
-        held("Chimeric Flame", ChimeraScene.Flame::new),
         star("Chimera I", "chimera(?: i| 1)?", ChimeraScene.Book::new),
         star("Pegasus Feather", "pegasus feather", ChimeraScene.Feather::new),
         star("Chimera Dye", "chimera dye", ChimeraScene.Dye::new),
-        held("Lernaean Scale", HydraScene.Scale::new),
         star("Immortal Head", "immortal head", HydraScene.Head::new),
         star("Fang of Lerna", "fang of lerna", HydraScene.Fang::new),
         star("Hydra Dye", "hydra dye", HydraScene.Dye::new));
@@ -98,10 +86,6 @@ final class DropScenes {
         return new Film(title, name(name), "STARFALL DROP!", false, make);
     }
 
-    private static Film held(String title, Supplier<DropScene> make) {
-        return new Film(title, name(title.toLowerCase(Locale.ROOT)), HELD, false, make);
-    }
-
     private static Film pet(String title, Supplier<DropScene> make) {
         return new Film(title, name(title.toLowerCase(Locale.ROOT)), "PET DROP!", true, make);
     }
@@ -114,8 +98,8 @@ final class DropScenes {
     /** The film for your drop in this message, or null. */
     static Film filmOf(Component message, String player) {
         String text = message.getString();
-        String held = held(text);
-        String item = Text.clean(!held.isEmpty() ? held : ChatAlerts.isLoot(text) || Trackers.STAR_DROP.matcher(Text.plain(text).strip()).matches() ? DropLog.item(text) : found(Text.clean(text), player));
+        // shortcut: how Hypixel words other rolls, and only a 7 gives the dye. Adjust it when somebody has seen DragSim's
+        String item = Text.clean(text).matches("your (?:high class )?archfiend dice rolled an? 7\\b.*") ? "archfiend dye" : Text.clean(ChatAlerts.isLoot(text) || Trackers.STAR_DROP.matcher(Text.plain(text).strip()).matches() ? DropLog.item(text) : found(Text.clean(text), player));
         for (Film film : FILMS) {
             if (!film.name.matcher(item).lookingAt()) continue;
             if (!film.legendary) return film;
@@ -127,19 +111,9 @@ final class DropScenes {
         return null;
     }
 
-    /** "3x Heart of Draco" out of what a star held or its monster dropped once more, or nothing. */
-    private static String held(String text) {
-        String line = Text.uncoloured(text).strip();
-        for (Pattern pattern : new Pattern[] {Trackers.STAR, Trackers.STAR_BONUS}) {
-            Matcher found = pattern.matcher(line);
-            if (found.matches() && found.group(1) != null) return found.group(1);
-        }
-        return "";
-    }
-
     /** What you found in "WOW! [MVP+] Steve found a Warden Heart from the Atoned Horror!", or nothing. */
     private static String found(String text, String player) {
-        Matcher found = Pattern.compile("[a-z]+! *(?:\\[[^]]*] *)*" + Pattern.quote(player.toLowerCase(Locale.ROOT)) + " found (?:an? |the )?(.+?)(?: (?:from|mining|while|by|killing|fishing|digging|breaking|opening|in|at|on) .*)?!*").matcher(text);
+        Matcher found = Pattern.compile("[a-z]+! *(?:\\[[^]]*] *)*" + Pattern.quote(player.toLowerCase(Locale.ROOT)) + " found (?:an? |the )?(.+?)(?: (?:from|mining|while|by|killing|fishing|digging|breaking|opening|rolling|in|at|on) .*)?!*").matcher(text);
         return found.matches() ? found.group(1) : "";
     }
 
@@ -175,16 +149,6 @@ final class DropScenes {
     boolean drop(Component message, String player) {
         Film next = filmOf(message, player);
         if (next == null || !Eclipse.CONFIG.on("drop_scenes", true)) return false;
-        if (next.normal()) {
-            // It never makes anything else wait.
-            if (scene != null || !waiting.isEmpty() || Eclipse.CONFIG.get("drop_scenes.normal", "").equals("Hidden")) return false;
-            waiting.add(new Showing(next, HELD + " " + held(message.getString()).replaceFirst(" .*", "").toUpperCase(Locale.ROOT)));
-            return true;
-        }
-        if (film != null && film.normal()) {
-            scene = null;
-            film = null;
-        }
         // The server can tell you twice about the same drop.
         if (next == film || waiting.stream().anyMatch(one -> one.film == next)) return true;
         waiting.add(new Showing(next, label(message.getString(), next.label)));
