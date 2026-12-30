@@ -415,6 +415,7 @@ final class MenuScreen extends Screen {
                 new Option("Colour", "orion_stars.colour", "", "Pink", Shade.NAMES)),
             new Module(Group.ORION, "Hide Orion texts", "The big ones in the middle of the screen", OrionTexts.KEY, true,
                 new Option("Constellation complete", OrionTexts.KEY + ".title", "", "Hidden", List.of("Hidden", "Shown")),
+                new Option("Bosses and their phases", OrionTexts.KEY + ".boss", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Fallen Star, over the star", OrionTexts.KEY + ".sign", "", "Hidden", List.of("Hidden", "Shown"))),
             new Module(Group.END, "End nodes", "Boxes around the shiny ones", "end_nodes", true),
             new Module(Group.MINING, "Mining spread", "Outlines what breaks along", "mining_spread", true,

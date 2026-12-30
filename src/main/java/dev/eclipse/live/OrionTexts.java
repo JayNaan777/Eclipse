@@ -1,6 +1,7 @@
 package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -11,6 +12,8 @@ import net.minecraft.world.entity.Entity;
 /** Takes away the big texts of Orion. The waypoint still reads the sign, because only drawing it stops. */
 final class OrionTexts {
     static final String KEY = "orion_texts";
+    /** Under the name of a star's boss, and under what its next phase is called. */
+    private static final Pattern BOSS = Pattern.compile("has woken from the stars|.+ phase [ivx]+ of [ivx]+");
 
     private OrionTexts() {}
 
@@ -20,7 +23,13 @@ final class OrionTexts {
 
     /** Every frame, so it does not even flash. */
     static void hideTitle(Minecraft mc) {
-        if (ServerText.read(Gui.class, "title", mc.gui) instanceof Component title && isTitle(title.getString()) && hidden(".title")) mc.gui.clearTitles();
+        if (!(ServerText.read(Gui.class, "title", mc.gui) instanceof Component title)) return;
+        String below = ServerText.read(Gui.class, "subtitle", mc.gui) instanceof Component text ? text.getString() : "";
+        if (isTitle(title.getString()) && hidden(".title") || isBoss(below) && hidden(".boss")) mc.gui.clearTitles();
+    }
+
+    static boolean isBoss(String below) {
+        return BOSS.matcher(Text.clean(below)).matches();
     }
 
     static boolean isTitle(String text) {

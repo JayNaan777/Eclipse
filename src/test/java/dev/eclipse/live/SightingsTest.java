@@ -29,6 +29,10 @@ final class SightingsTest {
         assertEquals("", Sightings.star("✦ Fallen Star"));
         assertTrue(OrionTexts.isTitle("§d§lCONSTELLATION COMPLETE"));
         assertFalse(OrionTexts.isTitle("LEVEL UP"));
+        assertTrue(OrionTexts.isBoss("§7has woken from the stars"));
+        for (String dash : new String[] {"-", "–", "—"}) assertTrue(OrionTexts.isBoss("§7Asterion, the Starborn Minotaur " + dash + " Phase II of III"));
+        assertFalse(OrionTexts.isBoss("Right-click your pick to read the sky again"));
+        assertFalse(OrionTexts.isBoss(""));
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));
