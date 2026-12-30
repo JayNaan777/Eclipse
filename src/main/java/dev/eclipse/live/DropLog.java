@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** Every rare drop the server told you about, the newest first. */
-final class DropLog implements TextList {
+final class DropLog {
     record Drop(long time, String item) {}
 
     private static final int MOST = 500;
@@ -47,11 +47,6 @@ final class DropLog implements TextList {
         return found.matches() ? found.group(1).strip() : "";
     }
 
-    @Override
-    public List<String> phrases() {
-        return drops.stream().map(DropLog::line).toList();
-    }
-
     /** The newest first. */
     List<String> since(long time) {
         return drops.stream().filter(drop -> drop.time >= time).map(DropLog::line).toList();
@@ -76,24 +71,6 @@ final class DropLog implements TextList {
     private static String line(Drop drop) {
         double price = Widget.PRICES.of(Prices.name(drop.item));
         return when(drop) + "  " + drop.item + (price < 0 ? "" : ", " + DamageNumbers.compact(Math.round(price)));
-    }
-
-    /** Only drops add to it. */
-    @Override
-    public boolean canAdd() {
-        return false;
-    }
-
-    @Override
-    public boolean add(String text) {
-        return false;
-    }
-
-    @Override
-    public void remove(String line) {
-        // Two of the same in one minute look alike, so only one of them goes.
-        drops.stream().filter(drop -> line(drop).equals(line)).findFirst().ifPresent(drops::remove);
-        save();
     }
 
     private void save() {

@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -39,11 +38,6 @@ final class PriceCheck {
         say(mc, sum(parts));
     }
 
-    /** Everything in your inventory, storages and sacks, what is worth the most first. */
-    static List<String> owned(Minecraft mc, Storage storage) {
-        return owned(counts(mc, storage), Widget.PRICES::of);
-    }
-
     /** What you have in storages, sacks and your inventory. */
     private static Map<String, Long> counts(Minecraft mc, Storage storage) {
         Map<String, Long> all = new HashMap<>();
@@ -58,13 +52,6 @@ final class PriceCheck {
         Map<String, Long> all = counts(mc, storage);
         all.put("coins", (long) Text.amount(Widget.INFO.purse()));
         return Recipes.craftable(Widget.RECIPES.items().stream().collect(Collectors.toMap(item -> item, Widget.RECIPES::of)), all, item -> item.equals("coins") ? 1 : Widget.PRICES.of(item));
-    }
-
-    static List<String> owned(Map<String, Long> all, ToDoubleFunction<String> price) {
-        Map<String, Double> worth = new HashMap<>();
-        all.forEach((item, count) -> worth.put(item, count * price.applyAsDouble(item)));
-        return worth.entrySet().stream().filter(item -> item.getValue() > 0).sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-            .map(item -> item.getKey() + ": " + Market.coins(item.getValue()) + (all.get(item.getKey()) > 1 ? " for " + "%,d".formatted(all.get(item.getKey())) : "")).toList();
     }
 
     static String sum(Map<String, Double> parts) {

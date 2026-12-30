@@ -60,7 +60,6 @@ final class Auctions {
     }
 
     void look(Minecraft mc, ChatAlerts alerts) {
-        Widget.SALES.add(yours(Widget.MARKET.data().sales(), mc.getUser().getName()));
         List<String> news = news(Widget.MARKET.data(), mc.getUser().getName());
         if (news.isEmpty() || !Eclipse.CONFIG.on("auction_alerts", true)) return;
         alerts.show(Component.literal(news.getFirst()).withColor(0xFFC46B));

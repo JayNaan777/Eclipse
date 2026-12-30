@@ -9,18 +9,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.TreeMap;
-import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** What you sold, or bought, day by day. DragSim's market has the sales of about a day, so it also finds those from while you were away. */
+/** What you traded, day by day. */
 final class Sales implements TextList {
     record Sale(long time, String id, double price, String item) {}
 
@@ -32,17 +28,14 @@ final class Sales implements TextList {
     private final Path file;
     /** What several of them are called. */
     private final String several;
-    /** What was won with one, or null when that is not known. */
-    private final Function<Sale, Double> won;
     private List<Sale> sales;
     private List<String> lines;
 
-    Sales(String file, String several, Function<Sale, Double> won) {
+    Sales(String file, String several) {
         this.file = FabricLoader.getInstance().getConfigDir().resolve(file);
         this.several = several;
-        this.won = won;
         sales = load();
-        lines = lines(sales, ZoneId.systemDefault(), several, won);
+        lines = lines(sales, ZoneId.systemDefault(), several);
     }
 
     List<Sale> all() {
@@ -55,40 +48,21 @@ final class Sales implements TextList {
         keep(all);
     }
 
-    void add(Collection<Market.Auction> sold) {
-        List<Sale> all = merge(sales, sold);
-        if (all.size() != sales.size()) keep(all);
-    }
-
     private void keep(List<Sale> all) {
         sales = all.subList(0, Math.min(MOST, all.size()));
-        lines = lines(sales, ZoneId.systemDefault(), several, won);
+        lines = lines(sales, ZoneId.systemDefault(), several);
         Disk.write(file, sales.stream().map(sale -> sale.time + " " + sale.id + " " + Math.round(sale.price) + " " + sale.item).collect(Collectors.joining("\n")));
     }
 
-    /** The newest first, each only once. */
-    static List<Sale> merge(List<Sale> known, Collection<Market.Auction> sold) {
-        List<Sale> all = new ArrayList<>(known);
-        for (Market.Auction each : sold) {
-            if (all.stream().noneMatch(sale -> sale.id.equals(each.id()))) all.add(new Sale(each.ends(), each.id(), each.price(), (each.count() > 1 ? each.count() + "x " : "") + each.name()));
-        }
-        all.sort(Comparator.comparingLong(Sale::time).reversed());
-        return all;
-    }
-
     /** A line with the total of each day, and under it what was traded. */
-    static List<String> lines(List<Sale> sales, ZoneId zone, String several, Function<Sale, Double> won) {
+    static List<String> lines(List<Sale> sales, ZoneId zone, String several) {
         TreeMap<LocalDate, List<Sale>> days = sales.stream().collect(Collectors.groupingBy(sale -> LocalDate.ofInstant(Instant.ofEpochMilli(sale.time), zone), TreeMap::new, Collectors.toList()));
         List<String> lines = new ArrayList<>();
         days.descendingMap().forEach((day, sold) -> {
-            lines.add("§6" + DAY.format(day) + ": " + Market.coins(sold.stream().mapToDouble(Sale::price).sum()) + (sold.size() > 1 ? " from " + sold.size() + " " + several : "") + won(sold.stream().map(won).filter(Objects::nonNull).reduce(Double::sum).orElse(null)));
-            for (Sale sale : sold) lines.add("  " + TIME.format(Instant.ofEpochMilli(sale.time).atZone(zone)) + "  " + sale.item + ", " + Market.coins(sale.price) + won(won.apply(sale)));
+            lines.add("§6" + DAY.format(day) + ": " + Market.coins(sold.stream().mapToDouble(Sale::price).sum()) + (sold.size() > 1 ? " from " + sold.size() + " " + several : ""));
+            for (Sale sale : sold) lines.add("  " + TIME.format(Instant.ofEpochMilli(sale.time).atZone(zone)) + "  " + sale.item + ", " + Market.coins(sale.price));
         });
         return lines;
-    }
-
-    private static String won(Double coins) {
-        return coins == null ? "" : (coins < 0 ? " §c" : " §a") + Trackers.signed(coins);
     }
 
     private List<Sale> load() {

@@ -27,18 +27,14 @@ final class Paid {
 
     record Last(double each, long time) {}
 
-    final Sales bought = new Sales("eclipse-purchases.txt", "purchases", sale -> null);
+    final Sales bought = new Sales("eclipse-purchases.txt", "purchases");
     /** What each item cost, the newest first. */
     private Map<String, List<Last>> prices = prices(bought.all());
 
     /** Before the bazaar forgets the order that was filled. */
     void chat(String plain, long now) {
         Trade trade = read(plain, now, Paid::order);
-        if (trade == null) return;
-        if (!trade.bought) {
-            Widget.SALES.add(trade.sale);
-            return;
-        }
+        if (trade == null || !trade.bought) return;
         bought.add(trade.sale);
         prices = prices(bought.all());
     }
@@ -80,15 +76,6 @@ final class Paid {
     private static long count(Sales.Sale sale) {
         Matcher counted = COUNTED.matcher(sale.item());
         return counted.matches() ? Long.parseLong(counted.group(1)) : 1;
-    }
-
-    /** What was won with a sale over what those items cost you before, or null when that is not known. */
-    Double won(Sales.Sale sale) {
-        return won(sale, prices);
-    }
-
-    static Double won(Sales.Sale sale, Map<String, List<Last>> prices) {
-        return prices.getOrDefault(name(sale), List.of()).stream().filter(paid -> paid.time <= sale.time()).findFirst().map(paid -> sale.price() - paid.each * count(sale)).orElse(null);
     }
 
     void tooltip(ItemStack stack, List<Component> lines) {

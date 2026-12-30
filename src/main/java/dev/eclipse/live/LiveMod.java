@@ -39,7 +39,6 @@ public final class LiveMod implements Live {
     private final PhraseList alerts = new PhraseList("chat_alerts");
     private final Sky sky = new Sky();
     private final KeepChat keepChat = new KeepChat();
-    private final GroundLoot groundLoot = new GroundLoot();
     private final ChatTabs chatTabs = new ChatTabs(spam);
     private final GlassInventory glass = new GlassInventory();
     private final Waypoints waypoints = new Waypoints();
@@ -76,7 +75,6 @@ public final class LiveMod implements Live {
     private final News news = new News();
     private final SellPrice sellPrice = new SellPrice();
     private final AuctionTotal auctionTotal = new AuctionTotal();
-    private final NetworthDays networthDays = new NetworthDays();
     private final EyeGuard eyeGuard = new EyeGuard();
     private final MobBoxes mobBoxes = new MobBoxes();
     private final SignKeys signKeys = new SignKeys();
@@ -105,7 +103,6 @@ public final class LiveMod implements Live {
     private final QuickForge quickForge = new QuickForge();
     private final SlotLock slotLock = new SlotLock(mc);
     private final Etherwarp etherwarp = new Etherwarp();
-    private final LastDeath lastDeath = new LastDeath(waypoints);
     private final FishingAlert fishingAlert = new FishingAlert(chatAlerts);
     private final Routes routes = new Routes();
     private final AutoAfk autoAfk = new AutoAfk();
@@ -138,8 +135,7 @@ public final class LiveMod implements Live {
     public void tick() {
         guard("Keep chat", () -> keepChat.tick(mc));
         guard("Glass inventory", () -> glass.tick(mc));
-        guard("Last death", () -> lastDeath.tick(mc));
-        guard("Chat alerts", () -> chatAlerts.tick(mc, lastDeath));
+        guard("Chat alerts", () -> chatAlerts.tick(mc));
         guard("Chat commands", () -> replies.tick(mc));
         guard("Server info", () -> Widget.INFO.tick(mc));
         guard("Hidden commands", () -> CommandOwner.hide(mc));
@@ -201,12 +197,10 @@ public final class LiveMod implements Live {
         guard("Mining spread", () -> miningSpread.tick(mc));
         guard("Rift names", () -> RiftNames.tick(mc));
         guard("Faded souls", () -> souls.tick(mc));
-        guard("Drop pop-up", () -> chatAlerts.popup.tick(mc, System.nanoTime() / 1_000_000));
         guard("Drop scenes", () -> chatAlerts.scenes.tick(mc));
         guard("Marked mobs", () -> markedMobs.tick(mc));
         guard("Party outline", () -> partyOutline.tick(mc));
         guard("What's new", () -> news.tick(mc, chatAlerts));
-        guard("Networth by day", () -> networthDays.tick(mc, System.nanoTime() / 1_000_000));
         guard("Sign Enter", () -> signKeys.tick(mc));
         guard("Borderless window", () -> borderless.tick(mc));
         guard("Background FPS", () -> BackgroundFps.tick(mc));
@@ -217,7 +211,6 @@ public final class LiveMod implements Live {
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Profiles", () -> profiles.tick(mc));
         guard("Recap", recap::tick);
-        guard("Ground loot", () -> groundLoot.tick(mc));
     }
 
     /** What Eclipse adds to a menu. In every tick, and before the first picture of a new one, or it would be missing there for a moment. */
@@ -253,7 +246,6 @@ public final class LiveMod implements Live {
         guard("Hotbar cooldowns", () -> Widget.COOLDOWNS.drawHotbar(g, mc));
         guard("Waypoints", () -> waypoints.draw(g, mc));
         guard("Route", () -> routes.drawLabel(g, mc));
-        guard("Ground loot", () -> groundLoot.drawLabels(g, mc));
         // The F3 text is in the same corner.
         if (!mc.getDebugOverlay().showDebugScreen() && Eclipse.CONFIG.on("hud.tiles", true)) {
             for (Widget widget : Widget.values()) if (widget.shown() && !widget.empty()) guard(widget.label, () -> widget.draw(g, mc));
@@ -280,7 +272,6 @@ public final class LiveMod implements Live {
         guard("Mining spread", () -> miningSpread.draw(mc));
         guard("Portals", () -> sightings.drawBoxes(mc));
         guard("Way to the star", () -> sightings.draw(mc));
-        guard("Ground loot", () -> groundLoot.draw(mc));
         guard("Block outline", () -> BlockOutline.draw(mc));
         guard("Etherwarp outline", () -> etherwarp.draw(mc));
     }
@@ -319,7 +310,6 @@ public final class LiveMod implements Live {
     public void beforeKeys() {
         guard("Slot lock", slotLock::beforeKeys);
         guard("Auto clicker", () -> autoClicker.beforeKeys(mc));
-        guard("Sneak to swap armor", () -> ArmorSwap.beforeKeys(mc));
         guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
         // After those that make clicks or take them away.
         guard("Scythe Beam", () -> scytheBeam.beforeKeys(mc));
@@ -436,7 +426,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean allowChat(String message) {
-        return ask("Public chat guard", true, () -> ChatGuard.allow(mc, message));
+        return true;
     }
 
     @Override

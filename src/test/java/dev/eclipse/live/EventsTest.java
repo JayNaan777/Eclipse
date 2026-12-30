@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 final class EventsTest {
@@ -24,7 +23,6 @@ final class EventsTest {
         assertEquals("", EventAlerts.trade("Alex: You have received a trade request from Steve"));
         assertEquals("First to find the staff member holding the Bo...", EventAlerts.broadcast("[Broadcast] First to find the staff member holding the Boosters in Hub 1"));
         assertEquals("", EventAlerts.broadcast("Alex: [Broadcast] free coins"));
-        assertEquals(List.of("1. Alex: 57.1T", "2. Steve: 5"), Richest.lines("{\"rows\":[{\"username\":\"Alex\",\"value\":57122264067319.16},{\"username\":\"Steve\",\"value\":5}]}"));
         assertEquals("Fireball!", EventAlerts.of("[BOSS] Arcane Dragon: Taste my FIREBALL!"));
         assertEquals("Don't move!", EventAlerts.of("[BOSS] Golden Dragon: I will kill anyone who moves!"));
         assertEquals("Protector has risen", EventAlerts.of("The Endstone Protector has emerged from the ground!"));
