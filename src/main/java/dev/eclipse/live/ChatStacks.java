@@ -88,6 +88,11 @@ final class ChatStacks {
         return merged;
     }
 
+    /** The same message under another object. */
+    void replace(GuiMessage old, GuiMessage now) {
+        stacks.replaceAll((text, stack) -> stack.shown == old ? new Stack(now, stack.count) : stack);
+    }
+
     private static int indexOf(List<GuiMessage> history, GuiMessage message) {
         for (int i = 0; i < history.size(); i++) if (history.get(i) == message) return i;
         return -1;

@@ -83,6 +83,8 @@ final class DropScenes {
     private DropScene scene;
     private String label = "";
     private long start;
+    /** Chat messages from this game tick on wait until the films are over. Without one it is the highest number. */
+    int held = Integer.MAX_VALUE;
     /** Sounds up to here have been played. */
     private float heard;
 
@@ -186,6 +188,15 @@ final class DropScenes {
     void told(SackFeed.Told line, boolean menu, UnaryOperator<String> name) {
         Film next = filmOf(line, menu, name);
         start(next, next == null ? "" : next.label);
+    }
+
+    boolean playing() {
+        return scene != null || !waiting.isEmpty();
+    }
+
+    /** Whether this message is about to start one. */
+    static boolean starts(Component message, String player) {
+        return Eclipse.CONFIG.on("drop_scenes", true) && filmOf(message, player) != null;
     }
 
     private boolean start(Film next, String label) {
