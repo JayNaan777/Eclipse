@@ -81,7 +81,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Tooltip scroll:** the mouse wheel moves an item description that is too long for the screen.
 
-**Sacks:** open a sack once, and its items say how much of them is in it. The settings list everything in your sacks, the most valuable first.
+**Sacks:** items say how much of them is in your sacks. Eclipse asks DragSim for that when you join, with `/zenith on` and `/zenith sacks`, and adds what drops into them afterwards. Neither the commands nor the answers show up in chat. With **Ask DragSim** off, or on another server, open a sack once instead. The settings list everything in your sacks, the most valuable first.
 
 **Storage preview:** point at a page in the Storage menu to see what was in it when you last closed it.
 

@@ -147,6 +147,10 @@ final class ChatTabs {
         }
         if (!isKnown(chat, message) && Widget.FRIENDS.isAnswer(text, System.nanoTime() / 1_000_000)) return true;
         String line = Text.plain(text);
+        if (Widget.SACKS.isAnswer(line) && !isKnown(chat, message)) {
+            Widget.SACKS.chat(line);
+            return true;
+        }
         if (!Widget.CHANNEL.waiting() || ChatChannel.named(line).isEmpty() || isKnown(chat, message)) return false;
         Widget.CHANNEL.chat(line);
         return true;

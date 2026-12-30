@@ -17,12 +17,13 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Remembers how much is in your sacks, from the last time you had them open. */
+/** Remembers how much is in your sacks, from DragSim itself and from the last time you had them open. */
 final class Sacks implements TextList {
     private static final Pattern STORED = Pattern.compile("Stored: ([\\d,]{1,18})\\s*/\\s*[\\d,.]+[kKmM]?");
     private static final int EVERY = 5;
@@ -31,11 +32,14 @@ final class Sacks implements TextList {
     // shortcut: one memory for all servers and accounts, split it when someone uses several
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-sacks.json");
     private final Map<String, Long> stored = load();
+    private ClientPacketListener server;
+    private SackFeed feed = new SackFeed(0);
     private AbstractContainerScreen<?> open;
     private boolean changed;
     private int ticks;
 
     void tick(Minecraft mc) {
+        if (asks() && mc.player != null && Market.isDragSim(mc)) ask(mc, System.nanoTime() / 1_000_000);
         if (mc.screen != open) {
             if (changed) save();
             changed = false;
@@ -45,9 +49,34 @@ final class Sacks implements TextList {
         for (Slot slot : open.getMenu().slots) {
             long count = slot.container instanceof Inventory || !slot.hasItem() ? -1 : count(slot.getItem());
             if (count >= 0) Widget.TRACKERS.sack(slot.getItem().getHoverName().getString(), count, System.nanoTime() / 1_000_000);
+            if (count >= 0) feed.ask();
             Long before = count < 0 ? null : stored.put(Prices.name(slot.getItem()), count);
             changed |= count >= 0 && (before == null || before != count);
         }
+    }
+
+    private static boolean asks() {
+        return Eclipse.CONFIG.on("sacks", true) && Eclipse.CONFIG.get("sacks.ask", "On").equals("On");
+    }
+
+    private void ask(Minecraft mc, long now) {
+        if (server != mc.player.connection) {
+            server = mc.player.connection;
+            feed = new SackFeed(now);
+        }
+        // It tells the ids, and the names are in there.
+        Widget.CATALOG.want();
+        String command = Widget.CATALOG.isEmpty() ? "" : feed.next(now);
+        if (!command.isEmpty()) server.sendCommand(command);
+    }
+
+    /** Whether the line is for mods and not for you. */
+    boolean isAnswer(String line) {
+        return asks() && feed.isAnswer(line, System.nanoTime() / 1_000_000);
+    }
+
+    void chat(String line) {
+        changed |= feed.chat(line, System.nanoTime() / 1_000_000, stored, Widget.CATALOG::name);
     }
 
     private static long count(ItemStack stack) {

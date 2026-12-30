@@ -31,8 +31,8 @@ final class Catalog {
     /** The skin is empty for items that are no head, and the colour -1 for those that are not dyed. */
     record Entry(String title, String material, String skin, int colour, boolean glows, List<String> lore, double shop) {}
 
-    /** Items by name as Prices has it, in the order of the names. Pets by type. The experience each level of a skill takes in all. What shops pay, by loose names. The names of accessories by id. */
-    record Data(Map<String, Entry> items, Map<String, Entry> pets, Map<String, double[]> levels, Map<String, Double> shops, Map<String, String> accessories) {}
+    /** Items by name as Prices has it, in the order of the names. Pets by type. The experience each level of a skill takes in all. What shops pay, by loose names. The names of accessories, and of all items, by id. */
+    record Data(Map<String, Entry> items, Map<String, Entry> pets, Map<String, double[]> levels, Map<String, Double> shops, Map<String, String> accessories, Map<String, String> names) {}
 
     private static final long RETRY = 180_000;
     /** The list has the item names of Minecraft 1.8. Those that only changed their first or last word are in modern(). */
@@ -46,7 +46,7 @@ final class Catalog {
         Map.entry("water_lily", "lily_pad"), Map.entry("snow_ball", "snowball"), Map.entry("seeds", "wheat_seeds"), Map.entry("monster_egg", "enderman_spawn_egg"), Map.entry("grilled_pork", "cooked_porkchop"));
 
     /** Filled by the thread that asks. */
-    private volatile Data data = new Data(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+    private volatile Data data = new Data(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     /** A page of Eclipse needs it, whatever is switched on. */
     private boolean wanted;
     private final Map<String, ItemStack> stacks = new HashMap<>();
@@ -107,10 +107,12 @@ final class Catalog {
         Map<String, double[]> levels = new HashMap<>();
         if (catalog.has("progression")) catalog.getAsJsonObject("progression").asMap().forEach((skill, steps) -> levels.put(skill, steps.getAsJsonArray().asList().stream().mapToDouble(JsonElement::getAsDouble).toArray()));
         Map<String, String> accessories = new HashMap<>();
+        Map<String, String> names = new HashMap<>();
         catalog.getAsJsonObject("items").asMap().forEach((id, item) -> {
+            if (item instanceof JsonObject found && found.has("name")) names.put(id, Prices.name(Market.text(found, "name")));
             if (item instanceof JsonObject found && Market.text(found, "category").equals("ACCESSORY")) accessories.put(id, Prices.name(Market.text(found, "name")));
         });
-        return new Data(items, pets, levels, shops, accessories);
+        return new Data(items, pets, levels, shops, accessories, names);
     }
 
     /** "Necron's Aegis" is a Necron Aegis in some messages. */
@@ -149,6 +151,12 @@ final class Catalog {
     /** Names with all of these words. */
     List<String> search(String words) {
         return data.items.keySet().stream().filter(name -> Text.hasWords(name, words)).toList();
+    }
+
+    /** As Prices has it. */
+    String name(String id) {
+        String name = data.names.get(id.toLowerCase(Locale.ROOT));
+        return name != null ? name : Prices.name(Market.name(id.toLowerCase(Locale.ROOT)));
     }
 
     /** Their names by id. */
