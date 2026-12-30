@@ -66,13 +66,22 @@ final class SightingsTest {
                 Typhon wakes Etna. Fire rains from the sky.
                 Typhon calls his children! Kill them to break his guard.
                 Typhon, Father of Monsters calls its servants. It takes 90% less damage until they fall.
+                Draco takes the sky. It is vulnerable when it lands. Its star shards burst in a cross.
+                Edasich wakes: shards fall in waves of four and Draco flies less.
+                Thuban, the pole star, wakes in Draco's eye. Look away when it flares!
+                Draco lands! (x1.5 damage)
+                The Nemean Lion's hide turns aside arrows and magic. Only blades cut it. Jump over its roar.
+                The Nemean Lion drags you into its cave. It strikes from the dark.
+                The Nemean Lion is dragged into the light and pounces three times.
+                Dodge a pounce and it is winded (x2.5 damage).
+                Antares, the red heart, beats above Scorpius. Stand still when it beats.
                 Talos guards Crete. He hurls boulders, glows before a heat pulse, and runs a lap around you.
                 Talos pulls the nail from his heel and his ichor runs red hot.
                 Stay off him, and strike when the nail glows. He now runs two laps.
                 """.lines().toList());
         lines.forEach((which, texts) -> texts.forEach(line -> lines.keySet().forEach(other -> assertEquals(which.equals(other), OrionTexts.hides(Set.of(other), line), line))));
         assertTrue(OrionTexts.hides(lines.keySet(), "Talos pulls the nail from his heel.\n§eStay off him, and strike when the nail glows."));
-        for (String line : List.of("CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "[VIP] Sam: Scorpius digs in.", "Sam: Typhon calls its servants. It takes 90% less damage", "BONUS! You received 2x Stardust!", "You defeated x!", "✦ You defeated Talos!\nYour reward", "")) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
+        for (String line : List.of("CRAZY RARE DROP! Antares", "Sam: ✦ The star held 9x Storm Core and 9x Stardust.", "[VIP] Sam: Scorpius digs in.", "RARE DROP! Antares, the red heart", "Sam: Draco lands!", "Sam: Typhon calls its servants. It takes 90% less damage", "BONUS! You received 2x Stardust!", "You defeated x!", "✦ You defeated Talos!\nYour reward", "")) assertFalse(OrionTexts.hides(lines.keySet(), line), line);
         assertTrue(Sightings.isProtector("[Lv100] Endstone Protector 5M❤"));
         assertFalse(Sightings.isProtector("[Lvl 100] Endstone Protector"));
         assertFalse(Sightings.isProtector("Alex's Endstone Protector"));
