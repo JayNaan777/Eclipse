@@ -222,7 +222,7 @@ final class MenuScreen extends Screen {
             tile(Group.COIN_TILES, Widget.SAVING, "How far your purse is from a goal",
                 new Option("Goal", "saving.goal", "M coins", "100", new Range(1, 10000, 1))),
             tile(Group.COIN_TILES, Widget.TRACKER, "Bosses, Zealots, caches, mining",
-                new Option("All trackers and reset", TrackerScreen::new),
+                new Option("All trackers and reset", () -> new TrackerScreen(dropLog, storage)),
                 new Option("Show", Trackers.TIME, "", Trackers.TIMES.getFirst(), Trackers.TIMES),
                 new Option("Prices from", Trackers.PRICES, "", Trackers.MARKETS.getFirst(), Trackers.MARKETS),
                 new Option("Tracker", "tracker.shows", "", Trackers.NOW, Stream.concat(Stream.of(Trackers.NOW), Stream.of(Trackers.Kind.values()).map(kind -> kind.label)).toList()),
@@ -351,6 +351,7 @@ final class MenuScreen extends Screen {
                 sound("loot_alerts", "Level up")),
             new Module(Group.DROPS, "Ground loot", "Marks valuable items that lie around", "ground_loot", false,
                 new Option("From a worth of", "ground_loot.least", "k coins", "100", new Range(0, 10000, 10))),
+            new Module(Group.DROPS, "Collection log", "What bosses drop, found and missing", () -> new CollectionScreen(null, dropLog, storage, this)),
             new Module(Group.DROPS, "Drop log", "Your rare drops, with date and price", () -> new PhraseScreen("Drop log", "Your next rare drop shows up here", dropLog)),
             new Module(Group.DROPS, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
                 DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {

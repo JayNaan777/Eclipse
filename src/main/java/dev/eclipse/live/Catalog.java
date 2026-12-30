@@ -191,10 +191,19 @@ final class Catalog {
         return named(stack(pet), colour(rarity) + pet.title);
     }
 
+    private Entry entry(String name) {
+        // A legendary Ender Dragon looks like every other one.
+        String species = Trackers.species(name);
+        return data.items.getOrDefault(name, data.items.getOrDefault(species, data.pets.get(species)));
+    }
+
+    boolean knows(String name) {
+        return entry(name) != null;
+    }
+
     /** The item as it looks on DragSim. Paper when it is not on the list. */
     ItemStack stack(String name) {
-        // A legendary Ender Dragon looks like every other one.
-        Entry entry = data.items.getOrDefault(name, data.items.get(Trackers.species(name)));
+        Entry entry = entry(name);
         return entry == null ? named(new ItemStack(Items.PAPER), "§f" + words(name)) : stacks.computeIfAbsent(name, key -> stack(entry));
     }
 

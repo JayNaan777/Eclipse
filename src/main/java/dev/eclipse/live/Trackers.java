@@ -45,7 +45,7 @@ final class Trackers {
             voidstalker carapace, soul of the forgotten, rift apex, void knight skin, empyrean, eye of nihility, singularity core, crown of the eclipsed, peak of the void, eclipsed knight skin"""),
         DRAGONS("Dragons", 8_000, List.of(), """
             ender dragon, mysterious handle, mythic carrot, dragon scale, dragon claw, aspect of the dragons, crystal fragment, frozen fragment, frozen core, crypt cache, dwarf turtle shelmet, pure seeds,
-            hardened scales, hot potato book, fierce feather, maxor's wand, suspicious vial, travel scroll to dragon nest, spirit stone, optical lens, rapid cannon, necron aegis, necron's aegis, iron claws,
+            hardened scales, hot potato book, fierce feather, maxor's wand, suspicious vial, travel scroll to dragon's nest, travel scroll to dragon nest, spirit stone, optical lens, rapid cannon, necron aegis, necron's aegis, iron claws,
             sharpened claws, tiger, heroic stone, storm's wand, sheep, textbook, crown of greed, necromancer's brooch, golden gun, lucky clover, black cat, dragon horn, golden fragment, golden egg,
             golden droplet, midas jewel, recombobulator 3000, golden hot potato book, draconic talisman, swallowed pickaxe, ancestral scale, null ovoid, summoning eye, magical wool coat, arcane heart,
             enderman, enderman cortex rewriter, chaotic stinger, canned cat food, berserk fang"""),
@@ -61,7 +61,7 @@ final class Trackers {
         ORION("Orion", 300_000, List.of(), """
             stardust, dragon's tooth, starhound fang, bronze horn, earthborn sinew, talos ichor, nemean pelt, ariadne's thread, scorpius stinger, lernaean scale, chimeric flame, pythian laurel, storm core,
             heart of draco, fallen star, aspis of the sown, sirius collar, colchian ember, gegenes bracer, talos' nail, nemean claw, daedalus blade, antares, immortal head, chimera i, ultimate wise i,
-            eye of typhon, hesperian apple"""),
+            eye of typhon, hesperian apple, bough of the hesperides, thunderbolt of zeus, delphic tribute, pegasus feather, fang of lerna, nebula dye, oracle dye, chimera dye, hydra dye"""),
         ZEALOTS("Zealots", 5_000, List.of(), """
             summoning eye, golden eye, divine golden eye, warden catalyst, rift pass, lustrous orb, null ovoid, enderman, warped stone, infinieye, goop, spicy wart, wolf, crypt cache"""),
         MINING("Mining", 0, List.of(), """
@@ -88,7 +88,7 @@ final class Trackers {
 
         /** Whether it is known what there is to find. What you mine is nothing you wait for. */
         boolean collects() {
-            return !loot.isEmpty() && this != MINING;
+            return this != CACHES && this != MINING;
         }
 
         /** What it counts: "kills" for 2 of most. */
@@ -316,30 +316,22 @@ final class Trackers {
         return leftOut.contains(item) || leftOut.contains(species(item));
     }
 
-    /** Every drop there is: first what you do not have yet, then how often the others came, both with the most valuable on top. */
-    static List<String> collection(Kind kind, Stats stats, ToDoubleFunction<String> price) {
+    /** One of its drops and how often it came. Longest and since are the most kills between two of them and those since the last, since is -1 when that is not known. */
+    record Piece(Kind kind, String item, long count, int kills, int longest, int since) {}
+
+    /** Every drop there is, also what you do not have yet. */
+    static List<Piece> collection(Kind kind, Stats stats) {
         // Two names of the same item differ only by the 's.
         Map<String, String> all = new HashMap<>();
         for (String item : kind.loot) all.merge(item.replace("'s", ""), item, (a, b) -> a.length() > b.length() ? a : b);
-        List<String> missing = new ArrayList<>();
-        List<String> found = new ArrayList<>();
-        for (var item : all.entrySet().stream().sorted(Comparator.comparingDouble((Map.Entry<String, String> item) -> -price.applyAsDouble(item.getValue())).thenComparing(Map.Entry.comparingByKey())).toList()) {
+        return all.entrySet().stream().map(item -> {
             // A pet is counted by how rare it is.
             Predicate<String> same = name -> name.replace("'s", "").equals(item.getKey()) || species(name).equals(item.getKey());
             long count = stats.drops.entrySet().stream().filter(drop -> same.test(drop.getKey())).mapToLong(Map.Entry::getValue).sum();
-            String name = Catalog.words(item.getValue());
-            if (count == 0) {
-                missing.add("§c✘ §f" + name + " §7not in %,d ".formatted(stats.kills) + kind.counted(stats.kills));
-                continue;
-            }
+            int since = stats.dropped.keySet().stream().filter(same).mapToInt(stats::since).min().orElse(-1);
             int longest = Stream.concat(stats.longest.entrySet().stream().filter(drop -> same.test(drop.getKey())).map(Map.Entry::getValue), stats.dropped.keySet().stream().filter(same).map(stats::since)).max(Comparator.naturalOrder()).orElse(0);
-            long every = Math.round((double) stats.kills / count);
-            found.add("§a✔ §f" + name + " §7%,dx".formatted(count) + (every < 2 ? "" : ", every %,d ".formatted(every) + kind.counted(2)) + (longest < 2 ? "" : ", longest %,d".formatted(longest)));
-        }
-        List<String> lines = new ArrayList<>(List.of("§6Found %d of %d".formatted(found.size(), all.size())));
-        lines.addAll(missing);
-        lines.addAll(found);
-        return lines;
+            return new Piece(kind, item.getValue(), count, stats.kills, longest, since);
+        }).toList();
     }
 
     /** "1.7 expected in 340 kills at 0.5%", or empty when the chance is not known. Common drops come several at once, so they have none. */
