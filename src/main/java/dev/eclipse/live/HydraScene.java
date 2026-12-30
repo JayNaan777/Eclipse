@@ -10,7 +10,6 @@ import static dev.eclipse.live.Stage.noise;
 import static dev.eclipse.live.Stage.smooth;
 
 import java.util.List;
-import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 
 /** The drops of the Lernaean Hydra: many heads out of one swamp, and one of them cannot die. */
@@ -71,55 +70,6 @@ abstract class HydraScene extends StarfallScene {
             float angle = (float) Math.TAU * hash(i, 2, 160);
             float far = 38 * hash(i, 3, 160);
             stage.cube(cos(angle) * far, 0.4f + 5 * way, sin(angle) * far * 0.8f, 0.9f * way * (1 - slow(way, 0.8f, 1)), 0, alpha(VENOM, 0.6f * shown), 0.5f, Stage.ALL);
-        }
-    }
-
-    /** Scale lies on scale; one of them comes loose. */
-    static final class Scale extends HydraScene {
-        private static final float LOOSE = 0.75f;
-        private final Voxels small = new Voxels().picture(1, Map.of('a', 0xFF2E7A68, 'b', 0xFF4FB08A, 'c', 0xFF1C4A46), ".aaa.", "abbba", "abbba", "aabaa", "caaac", ".cac.", "..c..").done();
-        private final Voxels scale = new Voxels();
-
-        Scale() {
-            super("LERNAEAN SCALE", 0.45, 2.7, 3.6, 0xFFF0FFF4, 0xFF3FC08A, Leave.CUT);
-            for (int x = -12; x <= 12; x++) for (int y = -15; y <= 13; y++) {
-                float wide = y > 0 ? 12 * (float) Math.sqrt(1 - y / 13.5f * (y / 13.5f)) : 12 * (1 - (float) Math.pow(-y / 15.5f, 1.7));
-                if (Math.abs(x) > wide) continue;
-                boolean rim = Math.abs(x) > wide - 1.8f;
-                int arch = Math.round(3.2f * (1 - x * x / 150f));
-                int argb = rim ? 0xFFE8D88A : bright(blend(0xFF1E6A60, 0xFF6FE0A8, (y + 15) / 28f), (int) Math.hypot(x * 1.15, y - 15) % 5 == 0 ? 0.68f : 1);
-                scale.put(x, y, arch, argb).put(x, y, arch - 1, bright(argb, 0.6f));
-            }
-            scale.done();
-        }
-
-        @Override
-        void act(Stage stage, float t) {
-            look(stage, t, 0.1f * sin(t * 1.4), 0, 94, 25, 0.008f * kick(t, LOOSE, 7));
-            for (int row = 0; row < 7; row++) for (int column = -6; column <= 6; column++) {
-                if (row == 3 && column == 0 && t > LOOSE) continue;
-                float cx = (column + (row % 2) * 0.5f) * 10.4f;
-                float cy = 56 - row * 8;
-                float far = (float) Math.hypot(cx, cy - 32);
-                float in = pop(t, far * 0.007f, 0.35f + far * 0.007f);
-                float since = t - LOOSE - 0.25f - far * 0.006f - 0.12f * hash(row, column, 1);
-                float lift = clamp(sin(t * 7 - far * 0.16) * 2 - 1);
-                float fall = Math.max(0, since);
-                if (in <= 0 || fall > 1) continue;
-                stage.place(cx + fall * cx * 0.8f, cy - 90 * fall * fall + 12 * fall, -14 + row * 0.7f + 2.5f * lift + 30 * fall, fall * 5 * (hash(row, column, 2) - 0.5f), -0.3f - 0.5f * lift - 5 * fall, fall * 4 * (hash(row, column, 3) - 0.5f), 2 * in * (1 - slow(fall, 0.4f, 1)));
-                show(stage, small, 0.15f + 0.4f * lift, cube -> colour = alpha(colour, 0.95f * shown));
-            }
-            stage.still();
-            prize(stage, scale, t, LOOSE, 31, 1.1f, sway(t) + 6.283f * (1 - quick(t, LOOSE, LOOSE + 0.9f)), 0xFF5FE0A8, i -> {
-                float gleam = clamp(1 - Math.abs(scale.x[i] + scale.y[i] - (t * 44) % 90 + 40) / 5);
-                colour = blend(colour, 0xFFFFFFFF, 0.8f * gleam);
-                glow = Math.max(glow, gleam);
-            });
-        }
-
-        @Override
-        public List<Cue> cues() {
-            return List.of(cue(0.05, SoundEvents.TURTLE_EGG_CRACK, 0.8, 0.6), cue(0.3, SoundEvents.TURTLE_EGG_CRACK, 0.8, 0.8), cue(LOOSE, SoundEvents.SHIELD_BREAK, 0.7, 1.3), cue(LOOSE + 0.35, SoundEvents.DEEPSLATE_TILES_BREAK, 1, 0.8), cue(LOOSE + 0.5, SoundEvents.PLAYER_LEVELUP, 0.6, 1.5), cue(2.7, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.8));
         }
     }
 

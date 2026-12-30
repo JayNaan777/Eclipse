@@ -6,11 +6,9 @@ import static dev.eclipse.live.Stage.bright;
 import static dev.eclipse.live.Stage.clamp;
 import static dev.eclipse.live.Stage.hash;
 import static dev.eclipse.live.Stage.mix;
-import static dev.eclipse.live.Stage.noise;
 import static dev.eclipse.live.Stage.smooth;
 
 import java.util.List;
-import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 
 /** The drops of Python of Delphi: the serpent that guards the oracle, until Apollo comes. */
@@ -81,54 +79,6 @@ abstract class PythonScene extends StarfallScene {
             float angle = (float) Math.TAU * hash(i, 3, 110) + way * 4;
             float far = 3 + 14 * way * hash(i, 4, 110);
             stage.spark(stage.lightBehind, cx + cos(angle) * far + 4 * sin(t + way * 5) * way, cy + high * way, cz + sin(angle) * far, 1 + 2.6f * way, t + i, alpha(argb, 0.42f * Math.min(1, 5 * way) * (1 - way)));
-        }
-    }
-
-    /** Leaf after leaf becomes a wreath. */
-    static final class Laurel extends PythonScene {
-        private static final int LEAVES = 15;
-        private final Voxels leaf = new Voxels().picture(1, Map.of('l', 0xFF5FA83A, 'd', 0xFF3A7A2A, 'g', 0xFFD8C04A),
-            "...g...", "..lgd..", "..lgd..", ".llgdd.", ".llgdd.", ".llgdd.", "..lgd..", "..lgd..", "...g...").done();
-
-        Laurel() {
-            super("PYTHIAN LAUREL", 0.4, 2.7, 3.6, 0xFFF6FFE0, 0xFF6CB83A, Leave.BLOW);
-        }
-
-        @Override
-        void act(Stage stage, float t) {
-            look(stage, t, 0.3f * sin(t * 1.3), 0.04f, 92, 24, 0);
-            float leave = slow(t, out, out + 0.5f);
-            stage.glow(stage.lightBehind, 0, 32, -6, 44, alpha(0xFFC8E060, 0.35f * smooth(t, 0.8f, 1.4f) * shown));
-            stage.rays(0, 32, -8, 58 * smooth(t, 1, 1.5f) * (1 - leave), t * 0.3f, alpha(0xFFFFE890, 0.28f));
-            for (int i = 0; i < LEAVES * 2 * 2; i++) {
-                int side = i % 2 == 0 ? -1 : 1;
-                int step = i / 4;
-                boolean inner = i / 2 % 2 == 0;
-                float at = 0.1f + step * 0.075f;
-                float in = quick(t, at, at + 0.4f);
-                if (in <= 0) continue;
-                // From below up both sides, open at the top.
-                float angle = side * (0.14f + 2.62f * step / (LEAVES - 1f));
-                float far = 19 + (inner ? -2.6f : 2.6f);
-                float px = far * sin(angle);
-                float py = 32 - far * cos(angle);
-                float gust = leave * (40 + 60 * hash(i, 1, 111));
-                stage.place(mix(side * 60, px, in) + gust, mix(70 * hash(i, 2, 111), py, in) + 0.5f * gust * sin(i + t * 6), mix(40, 4, in) + (inner ? 1 : 0), 0.5f * side * (inner ? 1 : -1) + 5 * (1 - in) + leave * 5, 0, angle - side * (1.57f + (inner ? -0.5f : 0.5f)), 1.05f * (1 - 0.7f * leave));
-                float gleam = clamp(1 - Math.abs(step - (t - 1.5f) * 22) / 2.5f);
-                show(stage, leaf, 0.3f, cube -> {
-                    colour = alpha(blend(colour, 0xFFFFF8C0, 0.8f * gleam), shown);
-                    glow = Math.max(glow, gleam);
-                });
-            }
-            stage.still();
-            // Berries where the two sides meet.
-            for (int i = 0; i < 3; i++) stage.cube((i - 1) * 3.4f, 13 + (i == 1 ? -1.6f : 0), 7, 1.7f * pop(t, 0.35f, 0.7f) * (1 - leave), 0.4f, alpha(GOLD, shown), 0.6f, Stage.ALL);
-            burst(stage, 0, 32, 6, t - 1.35f, 0.8f, 70, 80, 10, 0.7f, 0xFFFFFFFF, 0xFFB8E060, 112);
-        }
-
-        @Override
-        public List<Cue> cues() {
-            return List.of(cue(0.1, SoundEvents.AZALEA_LEAVES_PLACE, 1, 0.9), cue(0.45, SoundEvents.AZALEA_LEAVES_PLACE, 1, 1.1), cue(0.8, SoundEvents.AZALEA_LEAVES_PLACE, 1, 1.3), cue(1.35, SoundEvents.PLAYER_LEVELUP, 0.6, 1.5), cue(2.7, SoundEvents.AZALEA_LEAVES_BREAK, 1, 0.8));
         }
     }
 

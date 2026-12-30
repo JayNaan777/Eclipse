@@ -10,7 +10,6 @@ import static dev.eclipse.live.Stage.noise;
 import static dev.eclipse.live.Stage.smooth;
 
 import java.util.List;
-import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 
 /** The drops of Draco, the Starbound Wyrm: a dragon out of the night sky that guards a tree with golden apples. */
@@ -58,50 +57,6 @@ abstract class DracoScene extends StarfallScene {
             tree.ball(crown[0] + 0.8f * crown[3] * cos(angle), crown[1] - 0.35f * crown[3], crown[2] + 0.8f * crown[3] * sin(angle), 1.5f, 1.5f, 1.5f, (x, y, z) -> GOLD);
         }
         return tree.done();
-    }
-
-    /** The heart beats in the middle of its constellation. */
-    static final class Heart extends DracoScene {
-        private static final float[] BEATS = {0.75f, 0.97f, 1.6f, 1.82f, 2.4f};
-        private final Voxels heart = new Voxels();
-
-        Heart() {
-            super("HEART OF DRACO", 0.35, 2.7, 3.6, 0xFFF0E8FF, 0xFF6C62F0, Leave.FLICKER);
-            for (int x = -12; x <= 12; x++) for (int y = -12; y <= 13; y++) for (int z = -6; z <= 6; z++) {
-                float px = x / 9.4f;
-                float py = y / 9.4f;
-                float pz = z / 8f;
-                float in = px * px + 2.25f * pz * pz + py * py - 1;
-                if (in * in * in - px * px * py * py * py - 0.1125f * pz * pz * py * py * py > 0) continue;
-                boolean vein = Math.abs(noise(x * 0.22f + 5, y * 0.22f + 5, z * 0.22f + 5) - 0.5f) < 0.035f;
-                heart.put(x, y, z, vein ? GOLD : hash(x, y, z) < 0.05f ? STAR : bright(blend(0xFF5A2CB8, 0xFF2A56D8, (y + 12) / 25f), 0.8f + 0.35f * hash(z, y, x)));
-            }
-            heart.done();
-        }
-
-        @Override
-        void act(Stage stage, float t) {
-            float beat = kicks(t, 7, BEATS);
-            look(stage, t, 0.12f * sin(t), 0.03f, 100, 22, 0.004f * beat);
-            constellation(stage, smooth(t, 0.05f, 1.3f) * (1 - smooth(t, out, out + 0.3f)), 0, 34, -20, 1.7f, alpha(BLUE, shown), STARS);
-            for (float at : BEATS) {
-                float share = (t - at) / 0.6f;
-                if (share <= 0 || share >= 1) continue;
-                stage.place(0, 32, 0, 0, (float) Math.PI / 2, 0, 1);
-                stage.wave(stage.light, 0, 10 + 40 * share, 5, alpha(BLUE, 0.55f * (1 - share)));
-                stage.still();
-            }
-            prize(stage, heart, t, 0.25f, 32, 1.15f * (1 + 0.16f * beat), sway(t), 0xFF6A70FF, i -> {
-                if (colour == GOLD || colour == STAR) glow = 1;
-                colour = blend(colour, 0xFFB8D0FF, 0.35f * clamp(beat));
-            });
-        }
-
-        @Override
-        public List<Cue> cues() {
-            return List.of(cue(0.05, SoundEvents.AMETHYST_BLOCK_CHIME, 1, 0.8), cue(BEATS[0], SoundEvents.WARDEN_HEARTBEAT, 1, 1.1), cue(BEATS[1], SoundEvents.WARDEN_HEARTBEAT, 1, 1.3), cue(BEATS[2], SoundEvents.WARDEN_HEARTBEAT, 1, 1.1),
-                cue(BEATS[3], SoundEvents.WARDEN_HEARTBEAT, 1, 1.3), cue(2.7, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 1.5));
-        }
     }
 
     /** It sleeps around the tree. An apple falls, and it wakes up too late. */

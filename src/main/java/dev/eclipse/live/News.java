@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Drop scenes: an Archfiend Dice that rolls a 7",
         "Profit tracker counts with DragSim's own data",
         "Sacks: known without opening them",
         "Zero ping etherwarp: land at once",
@@ -22,7 +23,7 @@ final class News {
         "Viewmodel also moves the hands of the Punchy mod",
         "Arcade tiles: a small window of every game",
         "Devil Clover Dye, made for the Green Demon skin",
-        "Drop scenes: 19 films for the drops of star bosses",
+        "Drop scenes: films for the rare drops of star bosses",
         "Hide Orion texts: no big words before your eyes",
         "Outfits: change all looks and runes with one click",
         "Muted sounds: pick from those you just heard",

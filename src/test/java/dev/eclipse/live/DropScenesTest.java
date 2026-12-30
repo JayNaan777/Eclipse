@@ -31,8 +31,10 @@ class DropScenesTest {
     void knowsWhatAStarDropped() {
         assertEquals("Eye of Typhon", film("STARFALL DROP! Eye of Typhon (+653% \u272f Magic Find)"));
         assertEquals("Fang of Lerna", film("\u00a7d\u00a7lCRAZY RARE DROP! \u00a7dFang of Lerna \u00a77(guaranteed)"));
-        assertEquals("Heart of Draco", film("\u00a7d\u2726 \u00a77The star held \u00a763x \u00a76Heart of Draco \u00a77and \u00a761,012x Stardust\u00a77."));
-        assertEquals("Storm Core", film("\u2726 BONUS! Typhon, Father of Monsters also dropped 2x Storm Core."));
+        // What a star holds every time.
+        for (String item : new String[] {"Storm Core", "Pythian Laurel", "Heart of Draco", "Chimeric Flame", "Lernaean Scale"}) {
+            for (String line : new String[] {"STARFALL DROP! " + item, "\u2726 The star held 3x " + item + " and 1,012x Stardust.", "\u2726 BONUS! Typhon, Father of Monsters also dropped 2x " + item + "."}) assertEquals("", film(line));
+        }
         assertEquals("Chimera I", film("STARFALL DROP! Chimera I"));
         assertEquals("Chimera Dye", film("STARFALL DROP! Chimera Dye"));
         assertEquals("", film("STARFALL DROP! Chimera II"));
@@ -60,6 +62,12 @@ class DropScenesTest {
         // Somebody else, or somebody who only writes it.
         assertEquals("", film("WOW! [MVP+] Steve found a Warden Heart from the Atoned Horror!"));
         assertEquals("", film("[MVP+] Steve: WOW! Balthasar found a Warden Heart from the Atoned Horror!"));
+    }
+
+    @Test
+    void anArchfiendDiceGivesItsDyeForASeven() {
+        for (String line : new String[] {"\u00a7eYour \u00a76High Class Archfiend Dice \u00a7erolled a \u00a757\u00a7e!", "Your Archfiend Dice rolled a 7! Nice!", "RARE DROP! Archfiend Dye", "WOW! [MVP+] Balthasar found an Archfiend Dye!", "WOW! Balthasar found an Archfiend Dye rolling an Archfiend Dice!"}) assertEquals("Archfiend Dye", film(line), line);
+        for (String line : new String[] {"Your High Class Archfiend Dice rolled a 6! Nice! Bonus: +100,000,000 Coins", "Sam: Your Archfiend Dice rolled a 7!", "WOW! Steve found an Archfiend Dye!", "RARE DROP! High Class Archfiend Dice"}) assertEquals("", film(line), line);
     }
 
     @Test
