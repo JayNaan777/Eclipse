@@ -39,7 +39,7 @@ final class PhraseScreen extends Screen {
 
         for (int i = first; i < Math.min(phrases.size(), first + rows); i++) {
             String saved = phrases.get(i);
-            if (list.canRemove()) addRenderableWidget(Sleek.of(Component.literal("Delete"), button -> {
+            if (list.canRemove()) addRenderableWidget(Sleek.of(Component.literal(list.removal()), button -> {
                 list.remove(saved);
                 rebuildWidgets();
             }).bounds(width / 2 + half - 50, LIST_TOP + (i - first) * ROW, 50, 20).build());

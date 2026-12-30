@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -23,7 +24,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -590,8 +594,10 @@ final class MenuScreen extends Screen {
             new Module(Group.AIM, "Block looks", "Draw a block as another one", () -> new BlockScreen(looks.blocks),
                 new Option("As a list", () -> new PhraseScreen("Block looks", "Two blocks, such as stone > glass", looks.blocks))),
             new Module(Group.SOUNDS, "Swapped sounds", "Plays another sound instead of one", () -> new PhraseScreen("Swapped sounds", "Two sounds, such as anvil.place > note_block.bell", SoundSwaps.SWAPS)),
-            new Module(Group.SOUNDS, "Muted sounds", "Sounds you never want to hear", () -> new PhraseScreen("Muted sounds", "Part of a sound name, such as anvil", muted)),
-            new Module(Group.HIDE, "Hide particles", "Particles you never want to see", () -> new PhraseScreen("Hide particles", "Part of a particle name, such as snowflake for scythe trails", hiddenParticles)),
+            new Module(Group.SOUNDS, "Muted sounds", "Sounds you never want to hear", () -> new PhraseScreen("Muted sounds", "Sounds you hear show up here", Recent.SOUNDS.list(muted, "Mute", MenuScreen::play)),
+                new Option("Muted now", () -> new PhraseScreen("Muted sounds", "Part of a sound name, such as anvil", muted))),
+            new Module(Group.HIDE, "Hide particles", "Particles you never want to see", () -> new PhraseScreen("Hide particles", "Particles you see show up here", Recent.PARTICLES.list(hiddenParticles, "Hide", null)),
+                new Option("Hidden now", () -> new PhraseScreen("Hide particles", "Part of a particle name, such as snowflake for scythe trails", hiddenParticles))),
             new Module(Group.WINDOW, "Borderless window", "Fills the screen without a frame", "borderless", false),
             new Module(Group.WINDOW, "Background FPS", "Fewer frames while you use another window", BackgroundFps.KEY, false,
                 new Option("Most frames", BackgroundFps.KEY + ".limit", " FPS", BackgroundFps.USUAL, BackgroundFps.RANGE)),
@@ -731,6 +737,10 @@ final class MenuScreen extends Screen {
     }
 
     /** Saved under the key with ".sound" behind it. */
+    private static void play(String sound) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.parse(sound)), 1f));
+    }
+
     private static Option sound(String key, String fallback) {
         return new Option("Sound", key + ".sound", "", fallback, ChatAlerts.SOUNDS);
     }

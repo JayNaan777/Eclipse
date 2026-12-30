@@ -21,6 +21,11 @@ interface TextList {
 
     void remove(String phrase);
 
+    /** What the button for that says. */
+    default String removal() {
+        return "Delete";
+    }
+
     /** What the extra button of an entry says, or null when there is none. */
     default String action() {
         return null;
