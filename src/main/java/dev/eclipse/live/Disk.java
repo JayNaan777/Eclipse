@@ -11,6 +11,7 @@ import java.util.Properties;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 /** Saves files one after the other beside the game, which would otherwise stand still for the disk and the virus scanner. */
 final class Disk {
@@ -20,9 +21,14 @@ final class Disk {
     private Disk() {}
 
     static void write(Path file, String text) {
+        write(file, () -> text);
+    }
+
+    /** For long texts, which take a moment to make too. They must come from a copy, because the game goes on meanwhile. */
+    static void write(Path file, Supplier<String> text) {
         WRITER.execute(() -> {
             try {
-                now(file, text);
+                now(file, text.get());
             } catch (IOException e) {
                 Eclipse.LOG.error("Could not save {}", file, e);
             }

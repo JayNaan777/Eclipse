@@ -378,11 +378,12 @@ final class LookScreen extends Screen {
         if (chosen != null) g.text(font, font.plainSubstrByWidth(chosen, OWN), left, TOP + 5 * CELL + 10, Scheme.title());
         int lines = Math.ceilDiv(found.size(), columns);
         first = Math.clamp(first, 0, Math.max(0, lines - rows));
+        FirstDraw pictures = new FirstDraw();
         for (int i = first * columns; i < Math.min(found.size(), (first + rows) * columns); i++) {
             int x = right + i % columns * CELL + 1;
             int y = TOP + (i / columns - first) * CELL + 1;
-            if (found.get(i).dye == null) g.item(found.get(i).stack.get(), x, y);
-            else g.fill(x + 1, y + 1, x + 15, y + 15, found.get(i).dye.colour(Dyes.now()));
+            if (found.get(i).dye != null) g.fill(x + 1, y + 1, x + 15, y + 15, found.get(i).dye.colour(Dyes.now()));
+            else if (pictures.allows(found.get(i).stack.get())) g.item(found.get(i).stack.get(), x, y);
         }
         if (found.isEmpty()) g.text(font, !search.isEmpty() || chosen == null ? "Nothing found" : page == Page.SKINS ? "Only helmets have skins" : "No rune goes on this", right + 4, TOP + 5, 0xFF9A9AAE);
         if (page == Page.DYES) {
