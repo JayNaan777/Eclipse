@@ -83,6 +83,19 @@ final class Trackers {
             this.loot = Set.of(loot.strip().split(",\\s+"));
         }
 
+        /** The setting that shows its tile. Those of the tile begin with it. */
+        String key() {
+            return "hud." + name().toLowerCase(Locale.ROOT) + "_profit";
+        }
+
+        boolean shown() {
+            return Eclipse.CONFIG.on(key(), true);
+        }
+
+        boolean isTotal() {
+            return Eclipse.CONFIG.get(key() + ".time", TIMES.getFirst()).equals(TIMES.getLast());
+        }
+
         boolean drops(String item) {
             return loot.contains(item) || this == DRAGONS && ARMOUR.matcher(item).matches();
         }
@@ -208,11 +221,12 @@ final class Trackers {
 
     private record Reading(long count, long at) {}
 
-    static final String TIME = "tracker.time";
     static final String PRICES = "tracker.prices";
     static final List<String> TIMES = List.of("Session", "All time");
     static final List<String> MARKETS = List.of("Bazaar", "Auctions", "NPC");
-    static final String NOW = "What you do now";
+    static final List<String> WHEN = List.of("While you do it", "Always");
+    /** Where the one tile for all of them was. Those you have not moved are there, one below the other. */
+    static final String PLACE = "hud.tracker";
 
     private static final Pattern ARMOUR = Pattern.compile("(?:protector|old|unstable|young|strong|wise|superior|golden|arcane|chaotic|berserk) dragon (?:fragment|helmet|chestplate|leggings|boots)");
     private static final Pattern COUNTED = Pattern.compile("(?:([\\d,]{1,9})x? )?(.+?)(?: x([\\d,]{1,9}))?");
@@ -264,7 +278,7 @@ final class Trackers {
     private boolean changed;
     private long savedAt;
     private int ticks;
-    private String text = "";
+    private final Map<Kind, String> texts = new EnumMap<>(Kind.class);
 
     private final Map<Kind, Long> open = new EnumMap<>(Kind.class);
     private final Map<Kind, Long> last = new EnumMap<>(Kind.class);
@@ -374,8 +388,22 @@ final class Trackers {
         return -1;
     }
 
-    static boolean isTotal() {
-        return Eclipse.CONFIG.get(TIME, TIMES.getFirst()).equals(TIMES.getLast());
+    /** There was one tile for all of them. Keeps for each one what you had set there, once. */
+    static boolean split(Map<? super String, ? super String> settings) {
+        Object only = settings.remove("tracker.shows");
+        Object on = settings.remove(PLACE);
+        Map<String, Object> before = new HashMap<>();
+        for (String name : List.of(PLACE + ".size", PLACE + ".colour", PLACE + ".areas", "tracker.time", "tracker.drops", "tracker.quiet")) {
+            if (settings.remove(name) instanceof Object value) before.put(name.substring(name.lastIndexOf('.')), value);
+        }
+        for (Kind kind : Kind.values()) {
+            before.forEach((name, value) -> settings.put(kind.key() + name, value.toString()));
+            boolean one = kind.label.equals(only);
+            boolean wanted = only == null || only.equals("What you do now") || one;
+            if (on != null || !wanted) settings.put(kind.key(), String.valueOf(wanted && !"false".equals(on)));
+            if (one) settings.put(kind.key() + ".when", WHEN.getLast());
+        }
+        return only != null || on != null || !before.isEmpty();
     }
 
     Stats stats(Kind kind, boolean total) {
@@ -751,20 +779,24 @@ final class Trackers {
 
     // What you see
 
-    /** What you are doing. During a slayer quest that is the slayer, whatever else you kill for it. */
-    Kind current(long now, long quiet) {
-        String shows = Eclipse.CONFIG.get("tracker.shows", NOW);
-        for (Kind kind : Kind.values()) if (kind.label.equals(shows)) return kind;
-        return current(quest, now, quiet);
+    /** What you did last, or null. */
+    Kind current(long now) {
+        return current(quest, now, Long.MAX_VALUE);
     }
 
+    /** During a slayer quest that is the slayer, whatever else you kill for it. */
     Kind current(Kind quest, long now, long quiet) {
         if (quest != null && now - last.getOrDefault(quest, now - quiet) < quiet) return quest;
         return last.entrySet().stream().filter(kind -> now - kind.getValue() < quiet).max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
     }
 
-    String update(Minecraft mc, long now) {
-        if (ticks++ % 10 != 0) return text;
+    /** For its tile. Empty while you do something else. */
+    String text(Kind kind) {
+        return texts.getOrDefault(kind, "");
+    }
+
+    void update(Minecraft mc, long now) {
+        if (ticks++ % 10 != 0) return;
         leftOut = Widget.LEFT_OUT.phrases().stream().map(Trackers::item).collect(Collectors.toSet());
         String boss = SlayerTimer.name(Widget.INFO.sidebar());
         quest = boss.isEmpty() ? null : Kind.slayer(boss);
@@ -775,9 +807,16 @@ final class Trackers {
             save();
         }
         Widget.CATALOG.want();
-        Kind kind = Widget.TRACKER.shown() ? current(now, (long) (Settings.number("tracker.quiet", 5) * 60_000)) : null;
-        text = kind == null ? "" : text(kind, isTotal(), Trackers::price, Math.round(Settings.number("tracker.drops", 5)));
-        return text;
+        for (Kind kind : Kind.values()) {
+            boolean always = Eclipse.CONFIG.get(kind.key() + ".when", WHEN.getFirst()).equals(WHEN.getLast());
+            boolean shows = kind.shown() && (always || isActive(kind, now, (long) (Settings.number(kind.key() + ".quiet", 5) * 60_000)));
+            texts.put(kind, shows ? text(kind, kind.isTotal(), Trackers::price, Math.round(Settings.number(kind.key() + ".drops", 5))) : "");
+        }
+    }
+
+    /** Whether you did it lately, and it brought or cost anything in this session. */
+    boolean isActive(Kind kind, long now, long quiet) {
+        return last.containsKey(kind) && now - last.get(kind) < quiet && !stats(kind, false).isEmpty();
     }
 
     String text(Kind kind, boolean total, ToDoubleFunction<String> price, int drops) {
@@ -786,7 +825,7 @@ final class Trackers {
         double spent = stats.spent(price);
         String hourly = stats.hourly(profit);
         List<String> lines = new ArrayList<>();
-        lines.add("§7" + kind.label + ", " + (total ? "all time" : "session"));
+        lines.add("§7" + (total ? "All time" : "Session"));
         lines.add((profit < 0 ? "§c" : "§a") + signed(profit) + (hourly.isEmpty() ? "" : " §7" + hourly));
         if (kind != Kind.MINING) lines.add("%,d ".formatted(stats.kills) + (kind == Kind.CACHES ? "opened" : kind.counted(stats.kills)) + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
         if (spent > 0) lines.add("Costs §c" + signed(-spent));

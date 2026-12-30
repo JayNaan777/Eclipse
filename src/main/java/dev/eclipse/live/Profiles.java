@@ -44,6 +44,7 @@ final class Profiles implements TextList {
             Eclipse.CONFIG.set("profiles_broken", json);
         }
         read.values().forEach(SlayerLine::move);
+        read.values().forEach(Trackers::split);
         saved = read;
     }
 

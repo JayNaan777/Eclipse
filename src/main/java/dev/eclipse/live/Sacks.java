@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -57,7 +58,7 @@ final class Sacks implements TextList {
     }
 
     private static boolean asks() {
-        return (Eclipse.CONFIG.on("sacks", true) || Widget.TRACKER.shown()) && Eclipse.CONFIG.get("sacks.ask", "On").equals("On");
+        return (Eclipse.CONFIG.on("sacks", true) || Stream.of(Trackers.Kind.values()).anyMatch(Trackers.Kind::shown)) && Eclipse.CONFIG.get("sacks.ask", "On").equals("On");
     }
 
     private void ask(Minecraft mc, long now) {

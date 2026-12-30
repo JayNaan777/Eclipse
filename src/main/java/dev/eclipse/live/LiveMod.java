@@ -130,6 +130,7 @@ public final class LiveMod implements Live {
         // The totals of the old list of profit per boss, which the profit trackers replaced.
         if (Profiles.values().remove("boss_profit") != null) Settings.save();
         if (SlayerLine.move(Profiles.values())) Settings.save();
+        if (Trackers.split(Profiles.values())) Settings.save();
     }
 
     @Override
@@ -154,6 +155,7 @@ public final class LiveMod implements Live {
         guard("Bazaar", () -> Widget.BAZAAR.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
         guard("Sacks", () -> Widget.SACKS.tick(mc));
         guard("Forge timers", () -> forgeTimers.tick(mc));
+        guard("Profit trackers", () -> Widget.TRACKERS.update(mc, System.nanoTime() / 1_000_000));
         for (Widget widget : Widget.values()) guard(widget.label, () -> widget.tick(mc));
         guard("Waypoints", () -> waypoints.tick(mc));
         guard("Damage numbers", () -> damageNumbers.tick(mc));
@@ -344,7 +346,7 @@ public final class LiveMod implements Live {
                 return null;
             }
             if (profile.equalsIgnoreCase("profit")) {
-                mc.schedule(() -> mc.setScreen(new TrackerScreen(chatAlerts.dropLog, storage)));
+                mc.schedule(() -> mc.setScreen(new TrackerScreen(null, chatAlerts.dropLog, storage)));
                 return null;
             }
             if (profile.equalsIgnoreCase("friends")) {

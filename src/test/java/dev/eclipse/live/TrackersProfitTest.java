@@ -1,6 +1,7 @@
 package dev.eclipse.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import com.google.gson.JsonParseException;
 import dev.eclipse.live.Trackers.Kind;
 import dev.eclipse.live.Trackers.Piece;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -133,6 +135,7 @@ final class TrackersProfitTest {
         assertEquals(Kind.MINING, trackers.current(null, 22_000, 60_000));
         assertEquals(Kind.VOIDGLOOM, trackers.current(Kind.VOIDGLOOM, 22_000, 60_000));
         assertNull(trackers.current(null, 500_000, 60_000));
+        assertFalse(trackers.isActive(Kind.ORION, 22_000, 60_000) || trackers.isActive(Kind.MINING, 500_000, 60_000));
     }
 
     @Test
@@ -331,5 +334,23 @@ final class TrackersProfitTest {
         assertEquals(List.of(Kind.VOIDGLOOM, Kind.VOIDBOUND, Kind.VOIDBOUND, Kind.DRAGONS, Kind.WARDENS, Kind.ORION),
             java.util.stream.Stream.of("riftborn_seraph", "nihil_the_eclipsed_one", "voidbound_dragon", "superior_dragon", "endstone_protector", "starfall_typhon").map(Kind::of).toList());
         assertNull(Kind.of("enderman"));
+    }
+
+    @Test
+    void keepsTheSettingsOfTheOneTile() {
+        Map<String, String> used = new HashMap<>(Map.of("hud.tracker", "true", "tracker.drops", "20", "hud.tracker.colour", "Pink", "hud.tracker.y", "0.2"));
+        assertTrue(Trackers.split(used));
+        for (Kind kind : Kind.values()) assertEquals(List.of("true", "20", "Pink"), List.of(used.get(kind.key()), used.get(kind.key() + ".drops"), used.get(kind.key() + ".colour")));
+        assertEquals("0.2", used.get("hud.tracker.y"));
+        assertFalse(Trackers.split(used));
+        Map<String, String> one = new HashMap<>(Map.of("tracker.shows", "Orion"));
+        assertTrue(Trackers.split(one));
+        assertEquals("Always", one.get(Kind.ORION.key() + ".when"));
+        assertEquals("false", one.get(Kind.MINING.key()));
+        assertNull(one.get(Kind.ORION.key()));
+        Map<String, String> off = new HashMap<>(Map.of("hud.tracker", "false"));
+        Trackers.split(off);
+        assertEquals("false", off.get(Kind.ORION.key()));
+        assertFalse(Trackers.split(new HashMap<String, String>()));
     }
 }
