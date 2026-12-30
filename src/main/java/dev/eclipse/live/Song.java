@@ -30,7 +30,7 @@ record Song(String title, String artist, String cover, boolean playing, long pos
         return new Song(name, by, cover, playing, position, Math.max(0, length), at);
     }
 
-    private static boolean isSame(String one, String other) {
+    static boolean isSame(String one, String other) {
         String a = letters(one);
         String b = letters(other);
         return !a.isEmpty() && !b.isEmpty() && (a.contains(b) || b.contains(a));

@@ -31,6 +31,8 @@ final class NowPlaying {
         $Manager = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime];
         $About = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties,Windows.Media.Control,ContentType=WindowsRuntime];
         $Stream = [Windows.Storage.Streams.IRandomAccessStreamWithContentType,Windows.Storage.Streams,ContentType=WindowsRuntime];
+        $Bytes = [Windows.Storage.Streams.IInputStream,Windows.Storage.Streams,ContentType=WindowsRuntime];
+        $Picture = [Windows.Storage.Streams.IRandomAccessStreamReference,Windows.Storage.Streams,ContentType=WindowsRuntime];
         $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1;
         function Await($operation, $type) { $task = $asTask.MakeGenericMethod($type).Invoke($null, @($operation)); if (-not $task.Wait(3000)) { throw 'No answer' }; $task.Result };
         function Coded($text) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$text)) };
@@ -55,13 +57,14 @@ final class NowPlaying {
                         $picture = '';
                         try {
                             if ($song.Thumbnail) {
-                                $from = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead((Await ($song.Thumbnail.OpenReadAsync()) $Stream));
+                                $open = Await ($Picture.GetMethod('OpenReadAsync').Invoke($song.Thumbnail, @())) $Stream;
+                                $from = [System.IO.WindowsRuntimeStreamExtensions].GetMethod('AsStreamForRead', [Type[]]@($Bytes)).Invoke($null, @($open));
                                 $to = New-Object System.IO.MemoryStream;
                                 $from.CopyTo($to);
                                 $from.Dispose();
                                 $picture = [Convert]::ToBase64String($to.ToArray())
                             }
-                        } catch { };
+                        } catch { Say ('NOTE|' + (Coded $_)) };
                         if ($picture -ne $sent -or $turns -eq 1) { $sent = $picture; Say ('COVER|' + $picture) }
                     };
                     Say ((@('SONG', (Coded $session.SourceAppUserModelId), (Coded $song.Title), (Coded $song.Artist), [int]$playing, [long]$at, [long]($time.EndTime - $time.StartTime).TotalMilliseconds) -join '|'))
@@ -192,6 +195,7 @@ final class NowPlaying {
     boolean heard(String line, long now) {
         String[] parts = line.split("\\|", -1);
         switch (parts[0]) {
+            case "NOTE" -> Eclipse.LOG.warn("Windows did not give the cover: {}", decoded(parts[1]));
             case "NONE" -> song = null;
             case "COVER" -> cover = parts[1].isEmpty() ? "" : "data:image;base64," + parts[1];
             case "SONG" -> song = decoded(parts[2]).isBlank() ? null : Song.of(decoded(parts[1]), decoded(parts[2]), decoded(parts[3]), cover, parts[4].equals("1"), Long.parseLong(parts[5]), Long.parseLong(parts[6]), now).after(song);
