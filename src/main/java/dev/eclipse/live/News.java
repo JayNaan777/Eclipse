@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Hide maxed skill XP: a cleaner line at the hotbar",
         "Fallen Star: its film also plays from the sack",
         "Runes: eight kill effects, and armour runes work",
         "Dragon tile: health, time left and your damage",

@@ -109,6 +109,14 @@ final class ServerText {
         }
     }
 
+    static void write(Class<?> type, String name, Object to, Object value) {
+        try {
+            field(type, name).set(to, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static Field field(Class<?> type, String name) {
         try {
             Field field = type.getDeclaredField(name);
