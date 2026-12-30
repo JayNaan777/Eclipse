@@ -83,7 +83,9 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Sacks:** items say how much of them is in your sacks. Eclipse asks DragSim for that when you join, with `/zenith on` and `/zenith sacks`, and adds what drops into them afterwards. Neither the commands nor the answers show up in chat. With **Ask DragSim, also for profit** off, or on another server, open a sack once instead. The settings list everything in your sacks, the most valuable first.
 
-**Storage preview:** point at a page in the Storage menu to see what was in it when you last closed it.
+**Storage view:** `/pv` and `/ec` open one menu with the ender chest and all your storage pages side by side, and your inventory below. The open page works as always, the others show what was in them when you last closed them. Click one to open it, or type on the right to find an item in all of them. **Pages in a row** in its settings says how many are beside each other before the next line starts, and they shrink to fit. **Normal menu** brings the server's own back until you close it.
+
+**Storage preview**, for when the view is off: point at a page in the Storage menu to see what was in it when you last closed it.
 
 **Trade total** shows above a trade what you give and what you get, and how many items have no known price.
 
@@ -137,7 +139,7 @@ Slots are coloured by the rarity in the item description.
 
 The screen edges turn red when your health is low, and a banner tells you when your inventory is full.
 
-While the wardrobe is open, the hotbar keys (1 to 9) click the button of the armor set in that column.
+**Wardrobe keys** are the same for your armor: type the number of a set or an item in it, such as `necron`, and give it a key. That key opens the wardrobe and puts the set on. While the wardrobe is open, the hotbar keys (1 to 9) click the button of the armor set in that column.
 
 **Hotbar cooldowns** shades an item on the hotbar until its ability is ready, with the seconds on it.
 

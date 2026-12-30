@@ -35,7 +35,7 @@ final class ItemPanel {
     private int firstRow;
 
     void tick(Minecraft mc) {
-        if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || !Eclipse.CONFIG.on("item_list", true) || Widget.CATALOG.isEmpty()) return;
+        if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || screen instanceof StorageView || !Eclipse.CONFIG.on("item_list", true) || Widget.CATALOG.isEmpty()) return;
         if (!(screen instanceof InventoryScreen) && (screen instanceof CreativeModeInventoryScreen || !Eclipse.CONFIG.get("item_list.beside", "").equals("Every menu"))) return;
         // Every new screen, and every resize, comes with a fresh event.
         var event = ScreenKeyboardEvents.allowKeyPress(screen);

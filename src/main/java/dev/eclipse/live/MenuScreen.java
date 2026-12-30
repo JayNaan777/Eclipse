@@ -194,7 +194,7 @@ final class MenuScreen extends Screen {
     private int first;
     private int rows;
 
-    MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, Swings swings, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
+    MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, Swings swings, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Swaps wardrobeKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
         super(Component.literal("Eclipse"));
         this.swings = swings;
         fixed = Stream.of(
@@ -539,7 +539,8 @@ final class MenuScreen extends Screen {
                 new Option("Clicks per second", "auto_clicker.cps", "", "8", new Range(1, AutoClicker.MOST, 1)),
                 new Option("Button", "auto_clicker.button", "", "Left", List.of("Left", "Right", "Both"))),
             new Module(Group.KEYS, "Pet keys", "One key press picks one pet", () -> new KeyScreen("Pet keys", "A pet, such as golden dragon", petKeys, " > ")),
-            new Module(Group.KEYS, "Wardrobe keys", "Number keys pick an armor set", "wardrobe_keys", true),
+            new Module(Group.KEYS, "Wardrobe keys", "One key press puts on one armor set", () -> new KeyScreen("Wardrobe keys", "The number of a set, or an item in it", wardrobeKeys, " > "),
+                new Option("1 to 9 in the wardrobe", WardrobeKeys.NUMBERS, "", WardrobeKeys.numbers(), List.of("On", "Off"))),
             new Module(Group.AFK, "Auto AFK", "Joins again, goes to /hub, opens /afk", AutoAfk.KEY, true),
             new Module(Group.AFK, "AFK games", "Twelve games beside the /afk menu", Arcade.KEY, true,
                 new Option("Side", Arcade.SIDE, "", "Left", List.of("Left", "Right"))),
@@ -557,6 +558,8 @@ final class MenuScreen extends Screen {
             new Module(Group.INVENTORY, "Missing accessories", "The cheapest first, to craft or to buy", () -> new PhraseScreen("Missing accessories", "Loading. Stays empty when DragSim's site does not answer or hides your items", new Finds(new Accessories()::lines, "Open"))),
             new Module(Group.INVENTORY, "Trade total", "What each of you gives in a trade", "trade_total", true),
             new Module(Group.STORAGE, "Storage total", "What an open storage is worth", "storage_total", true),
+            new Module(Group.STORAGE, "Storage view", "All of /pv and /ec side by side", StorageView.KEY, true,
+                new Option("Pages in a row", StorageView.KEY + ".columns", "", "5", new Range(1, 9, 1))),
             new Module(Group.STORAGE, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
             new Module(Group.INVENTORY, "Slot search", "Ctrl+F in a chest or menu", "slot_search", true),
             new Module(Group.DESCRIPTIONS, "Compare", "Hold Shift to compare with what you use", "compare", true),

@@ -237,6 +237,7 @@ public final class LiveMod implements Live {
 
     @Override
     public void render(GuiGraphicsExtractor g) {
+        guard("Storage view", () -> StorageView.replace(mc, storage, highlight));
         // Every new screen, and every resize, comes with a fresh event.
         if (mc.screen != null && ScreenEvents.afterExtract(mc.screen) != dressed) dress();
         guard("CPS", () -> Widget.lookAtMouse(mc));
@@ -593,6 +594,6 @@ public final class LiveMod implements Live {
     }
 
     private MenuScreen menu() {
-        return new MenuScreen(waypoints, storage, highlight, spam, alerts, commandKeys, serverText, looks, swings, muted, hiddenParticles, shortCommands, petKeys.keys, profiles, routes, inventoryButtons.commands, chatAlerts.dropLog, markedMobs.names, chatAlerts.scenes);
+        return new MenuScreen(waypoints, storage, highlight, spam, alerts, commandKeys, serverText, looks, swings, muted, hiddenParticles, shortCommands, petKeys.keys, wardrobeKeys.keys, profiles, routes, inventoryButtons.commands, chatAlerts.dropLog, markedMobs.names, chatAlerts.scenes);
     }
 }

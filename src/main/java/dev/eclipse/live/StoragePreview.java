@@ -20,7 +20,7 @@ final class StoragePreview {
     }
 
     void tick(Minecraft mc) {
-        if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || !Text.clean(screen.getTitle().getString()).equals("storage")) return;
+        if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || screen instanceof StorageView || !Text.clean(screen.getTitle().getString()).equals("storage")) return;
         // Every new screen, and every resize, comes with a fresh event.
         var event = ScreenEvents.afterExtract(screen);
         if (event == attached) return;

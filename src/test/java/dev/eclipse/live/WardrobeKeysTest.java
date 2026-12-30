@@ -11,6 +11,8 @@ final class WardrobeKeysTest {
     void findsTheButton() {
         assertEquals(3, WardrobeKeys.number("§aSlot 3 · Equipped"));
         assertEquals(0, WardrobeKeys.number("Slot 3 Helmet"));
+        assertTrue(WardrobeKeys.isWorn("§aSlot 3 · Equipped"));
+        assertFalse(WardrobeKeys.isWorn("§7Slot 3 · Ready"));
     }
 
     @Test
