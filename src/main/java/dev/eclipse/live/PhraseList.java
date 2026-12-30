@@ -45,6 +45,11 @@ final class PhraseList implements TextList {
         save();
     }
 
+    void replace(List<String> wanted) {
+        use(wanted);
+        save();
+    }
+
     private void use(List<String> wanted) {
         // Without any plain letters a phrase would match, every text.
         phrases = wanted.stream().filter(phrase -> !Text.clean(phrase).isEmpty()).toList();

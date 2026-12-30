@@ -344,6 +344,7 @@ final class MenuScreen extends Screen {
             new Module(Group.GUARDS, "Offhand guard", "Blocks the swap hands key", "offhand_guard", false),
             new Module(Group.WEAPONS, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
             new Module(Group.PLAYER, "Item looks", "Another item, a dye, a skin or a rune", () -> new LookScreen(looks),
+                new Option("Outfits", () -> Outfits.screen(looks)),
                 new Option("As a list", () -> new PhraseScreen("Item looks", "Its name and an item, dye or skin: hyperion > iron_sword", looks.items)),
                 new Option("Runes as a list", () -> new PhraseScreen("Item runes", "Its name and a rune: hyperion > Embertrail", looks.runes))),
             new Module(Group.WEAPONS, "Scythe Beam", "A line in place of its trail", ScytheBeam.KEY, true,

@@ -170,6 +170,8 @@ final class LookScreen extends Screen {
             }).bounds(left + each.ordinal() * (wide + 2), TOP + 5 * CELL + 52, wide, 20).build());
             Sleek.choose(button, each == page);
         }
+        // Below you.
+        if (stageX() + STAGE - 12 <= width) addRenderableWidget(Sleek.of(Component.literal("Outfits"), button -> minecraft.setScreen(Outfits.screen(looks))).bounds(stageX(), TOP + stageHigh() + 4, STAGE - 12, 20).build());
         if (page == Page.DYES) mixer();
         if (page == Page.SKINS) paste();
     }
@@ -409,11 +411,19 @@ final class LookScreen extends Screen {
         else if (slot != -1 && !own.getItem(slot).isEmpty()) g.setTooltipForNextFrame(own.getItem(slot).getHoverName(), mouseX, mouseY);
     }
 
+    private int stageX() {
+        return right + columns * CELL + 12;
+    }
+
+    private int stageHigh() {
+        return Math.min(rows * CELL, 130);
+    }
+
     /** You, turning slowly, with the item you chose and the look under the mouse. */
     private void stage(GuiGraphicsExtractor g, Choice choice) {
-        int x = right + columns * CELL + 12;
+        int x = stageX();
         int wide = STAGE - 12;
-        int high = Math.min(rows * CELL, 130);
+        int high = stageHigh();
         if (x + wide > width) return;
         g.fill(x, TOP, x + wide, TOP + high, 0xB0101018);
         if (!(minecraft.getEntityRenderDispatcher().getRenderer(minecraft.player).createRenderState(minecraft.player, 1) instanceof HumanoidRenderState you)) return;
