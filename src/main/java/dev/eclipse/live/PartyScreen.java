@@ -22,6 +22,7 @@ final class PartyScreen extends Screen {
     private static final int ROW = 24;
     private static final int LIST_TOP = 66;
     private static final int BUTTON = 52;
+    private static final String INVITE = "invite ";
 
     private final Screen parent;
     private List<Row> rows = List.of();
@@ -73,19 +74,18 @@ final class PartyScreen extends Screen {
         boolean leads = Widget.PARTY_LIST.isLeader(me);
         if (!Widget.PARTY_LIST.members().isEmpty()) {
             button("Leave", "leave", 10, 0, true, true);
-            button("Disband", "disband", 10, 1, leads, true);
+            if (leads) button("Disband", "disband", 10, 1, true, true);
         }
         for (int i = first; i < Math.min(rows.size(), first + fit); i++) {
             Row row = rows.get(i);
             int y = LIST_TOP + (i - first) * ROW;
             if (row.rank.isEmpty()) {
-                button("Invite", "invite " + row.name, y, 0, true, false);
-            } else if (!row.name.equals(me)) {
-                button("Promote", "promote " + row.name, y, 3, leads && row.rank.equals("Member"), false);
-                button("Demote", "demote " + row.name, y, 2, leads && row.rank.equals("Moderator"), false);
-                button("Transfer", "transfer " + row.name, y, 1, leads && !row.rank.equals("Leader"), true);
-                // The server decides what a moderator may do.
-                button("Kick", "kick " + row.name, y, 0, !row.rank.equals("Leader") && (leads || Widget.PARTY_LIST.rank(me).equals("Moderator")), true);
+                button("Invite", INVITE + row.name, y, 0, true, false);
+            } else if (leads && !row.name.equals(me)) {
+                button("Promote", "promote " + row.name, y, 3, row.rank.equals("Member"), false);
+                button("Demote", "demote " + row.name, y, 2, row.rank.equals("Moderator"), false);
+                button("Transfer", "transfer " + row.name, y, 1, true, true);
+                button("Kick", "kick " + row.name, y, 0, true, true);
             }
         }
     }
@@ -99,7 +99,8 @@ final class PartyScreen extends Screen {
                 return;
             }
             sure = "";
-            Widget.PARTY_LIST.run(minecraft, command);
+            if (command.startsWith(INVITE)) Widget.PARTY_LIST.invite(minecraft, command.substring(INVITE.length()));
+            else Widget.PARTY_LIST.run(minecraft, command);
             button.active = false;
         }).bounds(width / 2 + half - (place + 1) * (BUTTON + 2) + 2, y, BUTTON, 20).build();
         made.active = active;
@@ -108,7 +109,7 @@ final class PartyScreen extends Screen {
 
     private void invite() {
         if (!name.getValue().matches("\\w{1,16}")) return;
-        Widget.PARTY_LIST.run(minecraft, "invite " + name.getValue());
+        Widget.PARTY_LIST.invite(minecraft, name.getValue());
         name.setValue("");
     }
 

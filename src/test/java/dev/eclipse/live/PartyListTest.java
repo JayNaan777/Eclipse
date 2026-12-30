@@ -41,6 +41,8 @@ final class PartyListTest {
         party.chat(LIST.replace("§7Eve §c●", "§7Eve §c● §a[VIP] Alex §a●").replace("Members: §a[VIP] Alex §a●", "Members:"), "Me");
         assertEquals("Moderator", party.rank("Alex"));
         assertTrue(party.isLeader("Steve") && !party.isLeader("Me"));
+        assertTrue(party.mayInvite("Steve") && party.mayInvite("Alex") && !party.mayInvite("Me"));
+        assertTrue(new PartyList().mayInvite("Me") && !new PartyList().isLeader("Me"));
     }
 
     @Test

@@ -3,6 +3,7 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import java.lang.reflect.Field;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -10,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** Colours slots: by rarity, red in your auctions where someone undercut you, green for the best RNG meter, and after a storage search what you searched for. */
@@ -75,6 +77,10 @@ final class SlotHighlight {
     }
 
     void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
+        draw(screen, g, slot -> true);
+    }
+
+    void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, Predicate<Slot> wanted) {
         boolean searching = !search.isEmpty() && System.nanoTime() / 1_000_000 <= ends;
         boolean rarity = Eclipse.CONFIG.on("rarity", true);
         if (!searching && !rarity && undercut.isEmpty() && meter < 0) return;
@@ -82,7 +88,7 @@ final class SlotHighlight {
             int left = LEFT.getInt(screen);
             int top = TOP.getInt(screen);
             for (var slot : screen.getMenu().slots) {
-                if (!slot.hasItem()) continue;
+                if (!slot.hasItem() || !wanted.test(slot)) continue;
                 boolean found = searching && Text.hasWords(Text.uncoloured(slot.getItem().getHoverName().getString()), search);
                 int colour = found ? 0xFFFFC46B : slot.index == meter ? 0xFF30C050 : undercut.contains(slot.index) ? 0xFFE03030 : rarity ? shade(slot.getItem(), 0x70) : 0;
                 if (colour != 0) g.fill(left + slot.x, top + slot.y, left + slot.x + 16, top + slot.y + 16, colour);

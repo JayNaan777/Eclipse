@@ -128,9 +128,19 @@ final class PartyList {
         return name.equals(leader) ? "Leader" : moderators.contains(name) ? "Moderator" : "Member";
     }
 
-    /** Whether this player may change the party, as far as Eclipse knows. */
     boolean isLeader(String name) {
-        return leader.isEmpty() || leader.equals(name);
+        return leader.equals(name);
+    }
+
+    /** Whether the server lets this player invite. Yes without a party, and until the list says otherwise. */
+    boolean mayInvite(String name) {
+        return leader.isEmpty() || !rank(name).equals("Member");
+    }
+
+    /** Everybody else asks in the party chat, where the leader's Eclipse does it. */
+    void invite(Minecraft mc, String name) {
+        if (mayInvite(mc.getUser().getName())) run(mc, "invite " + name);
+        else if (mc.player != null) mc.player.connection.sendCommand("pc !invite " + name);
     }
 
     String lines() {

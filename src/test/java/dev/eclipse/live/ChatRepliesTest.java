@@ -29,6 +29,7 @@ final class ChatRepliesTest {
         assertEquals("p invite Alex", invite("Guild > Alex: !inv"));
         assertEquals("p invite Alex", invite("From [VIP] Alex: !inv"));
         assertNull(invite("Party > Alex: !inv"));
+        assertNull(ChatReplies.invite(ChatReplies.question("Party > Alex: !invite Sam", "All", "Me"), false));
         assertNull(invite("Party > Alex: !invite /kick"));
     }
 
@@ -39,7 +40,7 @@ final class ChatRepliesTest {
     }
 
     private static String invite(String line) {
-        return ChatReplies.invite(ChatReplies.question(line, "All", "Me"));
+        return ChatReplies.invite(ChatReplies.question(line, "All", "Me"), true);
     }
 
     @Test

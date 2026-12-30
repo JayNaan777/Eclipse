@@ -137,7 +137,8 @@ final class Storage {
             if (!BUTTON.matcher(name).matches()) items.merge(name, slot.getItem().getCount(), Integer::sum);
         }
         // Before the check below, because the same names can be in other places.
-        if (items.isEmpty()) pages.forget(world, where);
+        // An empty page of /pv is still one you have looked into.
+        if (items.isEmpty() && StorageView.number(where) < 0) pages.forget(world, where);
         else if (!sameItems(stacks, pages.of(registries, world).get(where))) pages.save(registries, world, where, stacks);
         var storages = worlds.computeIfAbsent(world, key -> new TreeMap<>());
         if (items.equals(items.isEmpty() ? storages.getOrDefault(where, items) : storages.get(where))) return;
