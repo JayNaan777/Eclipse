@@ -266,7 +266,6 @@ public final class LiveMod implements Live {
         guard("Hide Orion texts", () -> OrionTexts.hideTitle(mc));
         guard("Hide maxed skill XP", () -> MaxedSkills.hide(mc));
         guard("Route", () -> routes.draw(mc));
-        guard("Aura", () -> Aura.draw(mc));
         guard("Runes", () -> runes.draw(mc));
         guard("Scythe Beam", () -> scytheBeam.draw(mc));
         guard("Mob boxes", () -> mobBoxes.draw(mc));
