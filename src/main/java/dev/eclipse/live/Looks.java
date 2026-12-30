@@ -19,6 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -70,6 +71,11 @@ final class Looks {
 
     private static final Look OWN = new Look(ItemStack.EMPTY, null);
 
+    /** What is tried on the page of the looks, and what it is tried on. */
+    private String tried = "";
+    private ItemStack triedOn = ItemStack.EMPTY;
+    private Look trial = OWN;
+
     final Swaps blocks = new Swaps(new PhraseList("block_looks"), (from, to) -> find(BuiltInRegistries.BLOCK, from).isPresent() && find(BuiltInRegistries.BLOCK, to).isPresent());
     final Swaps items = new Swaps(new PhraseList("item_looks"), (from, to) -> exists(to));
     /** An item can have one of these and a look. */
@@ -109,15 +115,43 @@ final class Looks {
         for (EquipmentSlot slot : ARMOUR) {
             ItemStack stack = player.getItemBySlot(slot);
             ItemStack look = look(stack);
-            // Anything can be on your head, but a sword is no pair of boots.
-            if (look == stack || slot != EquipmentSlot.HEAD && slot(look) != slot) continue;
-            switch (slot) {
-                case CHEST -> state.chestEquipment = look;
-                case LEGS -> state.legsEquipment = look;
-                case FEET -> state.feetEquipment = look;
-                default -> hat(player, state, look);
-            }
+            if (look != stack) put(player, state, slot, look);
         }
+    }
+
+    private static void put(LocalPlayer player, HumanoidRenderState state, EquipmentSlot slot, ItemStack look) {
+        // Anything can be on your head, but a sword is no pair of boots.
+        if (slot != EquipmentSlot.HEAD && slot(look) != slot) return;
+        switch (slot) {
+            case CHEST -> state.chestEquipment = look;
+            case LEGS -> state.legsEquipment = look;
+            case FEET -> state.feetEquipment = look;
+            default -> hat(player, state, look);
+        }
+    }
+
+    /** An item as it would look with this. The item itself when nothing changes. */
+    ItemStack tried(ItemStack stack, String text) {
+        if (stack != triedOn || !text.equals(tried)) {
+            triedOn = stack;
+            tried = text;
+            trial = make(stack, text);
+        }
+        trial.move(Dyes.now());
+        return trial.stack.isEmpty() ? stack : trial.stack;
+    }
+
+    /** Puts one item on you where it belongs, and in your hand when that is nowhere. */
+    static void hold(LocalPlayer player, HumanoidRenderState state, ItemStack stack, ItemStack look) {
+        EquipmentSlot slot = slot(stack);
+        if (slot != null && slot.isArmor()) {
+            put(player, state, slot, look);
+            return;
+        }
+        boolean left = state.mainArm == HumanoidArm.LEFT;
+        Minecraft.getInstance().getItemModelResolver().updateForLiving(state.getMainHandItemState(), look, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, player);
+        if (left) state.leftHandItemStack = look;
+        else state.rightHandItemStack = look;
     }
 
     private static void hat(LocalPlayer player, HumanoidRenderState state, ItemStack look) {
@@ -176,9 +210,12 @@ final class Looks {
 
     private Look make(ItemStack stack) {
         String fits = fits(stack.getHoverName().getString(), items.pairs().keySet());
-        if (fits == null) return OWN;
-        String text = items.pairs().get(fits);
+        return fits == null ? OWN : make(stack, items.pairs().get(fits));
+    }
+
+    private static Look make(ItemStack stack, String text) {
         Look look = look(text);
+        if (look == null) return OWN;
         if (look.dye != null) look = new Look(leather(stack), look.dye);
         // The words can fit more than your helmet.
         if (look.stack.isEmpty() || text.startsWith(SKIN) && !isHelmet(stack)) return OWN;
