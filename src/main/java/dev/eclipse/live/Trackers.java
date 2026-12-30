@@ -216,11 +216,11 @@ final class Trackers {
     private static final Pattern DISTURBED = Pattern.compile("\\W*THE DISTURBED DROPPED\\b.*");
     private static final Pattern TOP_THREE = Pattern.compile("\\+([\\d,]{1,9}) Crypt Cache, ([\\d,]{1,9}) Rift Goo and ([\\d,]{1,9}) Gelatinous Membranes?\\b.*");
     /** One of the three things a star can be: loot, a monster, or a bigger one. */
-    private static final Pattern STAR = Pattern.compile("✦ (?:The star held ([\\d,]{1,9}x .+?) and ([\\d,]{1,9}x Stardust)\\.|The star cracks open: .*|.+ erupts from the star!.*)");
-    private static final Pattern STAR_BONUS = Pattern.compile("✦ BONUS! .+ also dropped ([\\d,]{1,9}x .+?)\\.");
+    static final Pattern STAR = Pattern.compile("✦ (?:The star held ([\\d,]{1,9}x .+?) and ([\\d,]{1,9}x Stardust)\\.|The star cracks open: .*|.+ erupts from the star!.*)");
+    static final Pattern STAR_BONUS = Pattern.compile("✦ BONUS! .+ also dropped ([\\d,]{1,9}x .+?)\\.");
     private static final Pattern HOARD = Pattern.compile("✦ Your share of the hoard: (.+?)\\.?");
     /** Not "Sam found ...", which is somebody else's. */
-    private static final Pattern STAR_DROP = Pattern.compile("(?:STARFALL|OPHION) DROP! (?!.* found ).+");
+    static final Pattern STAR_DROP = Pattern.compile("(?:STARFALL|OPHION) DROP! (?!.* found ).+");
     private static final Pattern CACHE = Pattern.compile("[✦☠]\\s*(?:Crypt Cache|Porier's Present)(?: \\(x\\d+\\))?");
     private static final String GOLDEN_LOOT = "Here is your loot from the last dragon:";
     private static final Pattern OBTAINED = Pattern.compile("(?:\\[[^]]+]\\s*)*(\\w{1,16})\\W* has obtained (.+?)!?");

@@ -27,6 +27,20 @@ class DropScenesTest {
         for (var film : DropScenes.FILMS) assertEquals(film.title(), film("RARE DROP! (" + film.title() + ")"));
     }
 
+    @Test
+    void knowsWhatAStarDropped() {
+        assertEquals("Eye of Typhon", film("STARFALL DROP! Eye of Typhon (+653% \u272f Magic Find)"));
+        assertEquals("Fang of Lerna", film("\u00a7d\u00a7lCRAZY RARE DROP! \u00a7dFang of Lerna \u00a77(guaranteed)"));
+        assertEquals("Heart of Draco", film("\u00a7d\u2726 \u00a77The star held \u00a763x \u00a76Heart of Draco \u00a77and \u00a761,012x Stardust\u00a77."));
+        assertEquals("Storm Core", film("\u2726 BONUS! Typhon, Father of Monsters also dropped 2x Storm Core."));
+        assertEquals("Chimera I", film("STARFALL DROP! Chimera I"));
+        assertEquals("Chimera Dye", film("STARFALL DROP! Chimera Dye"));
+        assertEquals("", film("STARFALL DROP! Chimera II"));
+        assertEquals("", film("\u2726 The star held 3x Talos Ichor and 1,012x Stardust."));
+        // Somebody else.
+        for (String line : new String[] {"Sam: STARFALL DROP! Eye of Typhon", "OPHION DROP! Sam found Eye of Typhon", "Sam: \u2726 The star held 9x Storm Core and 9x Stardust."}) assertEquals("", film(line));
+    }
+
     private static String film(String message) {
         return film(Component.literal(message));
     }
