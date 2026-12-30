@@ -19,6 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -131,7 +132,7 @@ final class Catalog {
         return words.toString();
     }
 
-    private static String colour(String tier) {
+    static String colour(String tier) {
         return switch (tier) {
             case "UNCOMMON" -> "§a";
             case "RARE" -> "§9";
@@ -197,6 +198,31 @@ final class Catalog {
         return data.items.getOrDefault(name, data.items.getOrDefault(species, data.pets.get(species)));
     }
 
+    /** The same, made of what the server says it is made of. Not every item is in the list, and some with one name are of different things. */
+    ItemStack stack(String name, String material) {
+        Item item = BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(material.isEmpty() ? "paper" : material)).orElse(Items.PAPER);
+        ItemStack known = knows(name) ? stack(name) : ItemStack.EMPTY;
+        if (known.is(item)) return known.copy();
+        ItemStack stack = new ItemStack(item);
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        return stack;
+    }
+
+    static void dyed(ItemStack stack, int colour) {
+        stack.set(DataComponents.DYED_COLOR, new DyedItemColor(colour));
+    }
+
+    /** What the list says about an item under its stats, without its rarity. */
+    List<String> about(String name) {
+        Entry entry = entry(name);
+        return entry == null || entry.lore.isEmpty() ? List.of() : about(entry.lore);
+    }
+
+    static List<String> about(List<String> lore) {
+        int from = lore.getFirst().matches("\u00a77[\\w ]+: \u00a7(?:c|a\\+).*") ? lore.indexOf("") + 1 : 0;
+        return lore.subList(from, lore.getLast().startsWith("\u00a7l", 2) ? Math.max(from, lore.size() - 1) : lore.size());
+    }
+
     boolean knows(String name) {
         return entry(name) != null;
     }
@@ -223,12 +249,12 @@ final class Catalog {
         return stack;
     }
 
-    private static ItemStack named(ItemStack stack, String title) {
+    static ItemStack named(ItemStack stack, String title) {
         stack.set(DataComponents.CUSTOM_NAME, upright(title));
         return stack;
     }
 
-    private static Component upright(String text) {
+    static Component upright(String text) {
         return Component.literal(text).withStyle(style -> style.withItalic(false));
     }
 
