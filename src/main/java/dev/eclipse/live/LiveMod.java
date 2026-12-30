@@ -264,6 +264,7 @@ public final class LiveMod implements Live {
         guard("Slayer boss", () -> slayerBoss.draw(mc));
         guard("Slayer spawn", () -> slayerSpawn.draw(mc));
         guard("Hide pop-ups", () -> PopUps.hide(mc));
+        guard("Hide Orion texts", () -> OrionTexts.hideTitle(mc));
         guard("Route", () -> routes.draw(mc));
         guard("Aura", () -> Aura.draw(mc));
         guard("Runes", () -> runes.draw(mc));
@@ -488,7 +489,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean shows(Entity entity) {
-        return ask("Hide close players", true, () -> view.shows(entity));
+        return ask("Hide close players", true, () -> view.shows(entity)) && ask("Hide Orion texts", true, () -> OrionTexts.shows(entity));
     }
 
     @Override
@@ -496,6 +497,7 @@ public final class LiveMod implements Live {
         // Before Hide armour takes it all off.
         guard("Item looks", () -> looks.wear(entity, state));
         guard("Player looks", () -> view.look(entity, state));
+        guard("Hide Orion texts", () -> OrionTexts.look(entity, state));
         // First, so the outline of your boss stays the one it is.
         guard("Marked mobs", () -> markedMobs.look(entity, state));
         guard("Party outline", () -> partyOutline.look(entity, state));
