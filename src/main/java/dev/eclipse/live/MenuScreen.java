@@ -420,7 +420,7 @@ final class MenuScreen extends Screen {
                 new Option("Chat: You read the night sky", OrionTexts.KEY + ".sky", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: Next star and its distance", OrionTexts.KEY + ".next", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: The star cracks open", OrionTexts.KEY + ".cracks", "", "Hidden", List.of("Hidden", "Shown")),
-                new Option("Chat: Boss erupts from the star", OrionTexts.KEY + ".erupts", "", "Hidden", List.of("Hidden", "Shown")),
+                new Option("Chat: A star woke a boss", OrionTexts.KEY + ".erupts", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: How to fight the boss", OrionTexts.KEY + ".tips", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: You defeated", OrionTexts.KEY + ".defeated", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: The star held", OrionTexts.KEY + ".held", "", "Hidden", List.of("Hidden", "Shown")),

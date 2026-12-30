@@ -24,7 +24,7 @@ final class OrionTexts {
         ".sky", Pattern.compile("✦ You read the night sky\\."),
         ".next", Pattern.compile("✦ Star \\d+/\\d+ .*away"),
         ".cracks", Pattern.compile("✦ The star cracks open: "),
-        ".erupts", Pattern.compile("✦ .+ from the star!"),
+        ".erupts", Pattern.compile("✦ .+ (?:from the star|star woke .+)!"),
         ".held", Pattern.compile("✦ The star held [\\d,]+x "),
         ".bonus", Pattern.compile("✦ BONUS! .+ also dropped [\\d,]+x "),
         ".defeated", Pattern.compile("✦ You defeated "),
@@ -36,6 +36,8 @@ final class OrionTexts {
             + "|Typhon calls the storm\\.|Typhon summons the hurricane\\.|Typhon wakes Etna\\.|Typhon calls his children!|[^:\\[]+ calls its servants\\. It takes "
             + "|Draco takes the sky\\.|Edasich wakes: |Thuban, the pole star, wakes |Draco lands!"
             + "|The Nemean Lion\\W?s hide |The Nemean Lion drags you |The Nemean Lion is dragged |Dodge a pounce and it is winded|Antares, the red heart, beats "
+            + "|Python of Delphi speaks in prophecy\\.|The Delphic fumes rise\\.|Its spokes now turn on their own"
+            + "|The Chimera\\W?s (?:lion|goat|serpent|snake) head |All three heads wake "
             + "|Talos guards Crete\\.|Talos pulls the nail |Stay off him, and strike when the nail glows"));
 
     private OrionTexts() {}
