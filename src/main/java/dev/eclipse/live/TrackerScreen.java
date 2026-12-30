@@ -26,11 +26,12 @@ final class TrackerScreen extends Screen {
     private int first;
     private boolean sure;
 
-    TrackerScreen(DropLog dropLog, Storage storage) {
+    /** Without a kind it opens what you did last. */
+    TrackerScreen(Trackers.Kind wanted, DropLog dropLog, Storage storage) {
         super(Component.literal("Profit trackers"));
         this.dropLog = dropLog;
         this.storage = storage;
-        Trackers.Kind current = Widget.TRACKERS.current(System.nanoTime() / 1_000_000, Long.MAX_VALUE);
+        Trackers.Kind current = wanted != null ? wanted : Widget.TRACKERS.current(System.nanoTime() / 1_000_000);
         if (current != null) kind = current;
         if (kind == null) kind = Trackers.Kind.REVENANT;
         Widget.CATALOG.want();
@@ -50,10 +51,10 @@ final class TrackerScreen extends Screen {
             .bounds(left() + 4 * 68, 42, 61, 18).build()).active = kind.collects();
         button("Copy", left() + 5 * 68, 42, 61, asked -> minecraft.keyboardHandler.setClipboard(copied()));
         addRenderableWidget(Sleek.of(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
-        addRenderableWidget(Sleek.of(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", Trackers.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {
+        addRenderableWidget(Sleek.of(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", kind.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {
             @Override
             public List<String> phrases() {
-                return Widget.TRACKERS.compared(Trackers.isTotal(), Trackers::price);
+                return Widget.TRACKERS.compared(kind.isTotal(), Trackers::price);
             }
 
             @Override
@@ -75,7 +76,7 @@ final class TrackerScreen extends Screen {
             public void remove(String line) {}
         }))).bounds(left() + 101, height - 20, 98, 18).build());
         int x = left();
-        button("Show: " + (Trackers.isTotal() ? "All time" : "Session"), x, 64, 98, asked -> next(Trackers.TIME, Trackers.TIMES));
+        button("Show: " + (kind.isTotal() ? "All time" : "Session"), x, 64, 98, asked -> next(kind.key() + ".time", Trackers.TIMES));
         button("Prices: " + Eclipse.CONFIG.get(Trackers.PRICES, Trackers.MARKETS.getFirst()), x + 101, 64, 98, asked -> next(Trackers.PRICES, Trackers.MARKETS));
         button("Reset session", x + 202, 64, 98, asked -> Widget.TRACKERS.resetSession(kind));
         button(sure ? "Sure? Click again" : "Reset all time", x + 303, 64, 98, asked -> {
@@ -96,7 +97,7 @@ final class TrackerScreen extends Screen {
 
     /** To send to someone, without the colours. */
     private static String copied() {
-        return "Profit tracker, " + Text.uncoloured(Widget.TRACKERS.text(kind, Trackers.isTotal(), Trackers::price, Integer.MAX_VALUE));
+        return kind.label + " tracker\n" + Text.uncoloured(Widget.TRACKERS.text(kind, kind.isTotal(), Trackers::price, Integer.MAX_VALUE));
     }
 
     private int left() {
@@ -115,7 +116,7 @@ final class TrackerScreen extends Screen {
     /** The drop in that place, or null. */
     private String at(double x, double y) {
         int row = Math.floorDiv((int) y - TABLE, ROW);
-        var drops = Widget.TRACKERS.stats(kind, Trackers.isTotal()).best(Trackers::price);
+        var drops = Widget.TRACKERS.stats(kind, kind.isTotal()).best(Trackers::price);
         return x < left() || x >= left() + 401 || row < 0 || row >= rows() || first + row >= drops.size() ? null : drops.get(first + row).getKey();
     }
 
@@ -134,7 +135,7 @@ final class TrackerScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double sideways, double up) {
-        int drops = Widget.TRACKERS.stats(kind, Trackers.isTotal()).drops.size();
+        int drops = Widget.TRACKERS.stats(kind, kind.isTotal()).drops.size();
         first = Math.clamp(first - (int) Math.signum(up), 0, Math.max(0, drops - rows()));
         return true;
     }
@@ -143,7 +144,7 @@ final class TrackerScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.centeredText(font, title, width / 2, 8, Scheme.title());
-        Trackers.Stats stats = Widget.TRACKERS.stats(kind, Trackers.isTotal());
+        Trackers.Stats stats = Widget.TRACKERS.stats(kind, kind.isTotal());
         double profit = stats.profit(Trackers::price);
         double spent = stats.spent(Trackers::price);
         int colour = profit < 0 ? RED : GREEN;

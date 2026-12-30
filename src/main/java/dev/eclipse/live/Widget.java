@@ -70,7 +70,16 @@ enum Widget {
     PROTECTOR("Protector", 0.9f, false, mc -> Widget.protector()),
     INVENTORY("Inventory", 1, 0.75f, false, Widget::inventory),
     ORDERS("Orders", 1, 0.95f, false, mc -> Widget.orders()),
-    TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
+    REVENANT_PROFIT("Revenant tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.REVENANT)),
+    VOIDGLOOM_PROFIT("Voidgloom tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.VOIDGLOOM)),
+    VOIDBOUND_PROFIT("Voidbound tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.VOIDBOUND)),
+    CACHES_PROFIT("Crypt Cache tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.CACHES)),
+    ORION_PROFIT("Orion tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.ORION)),
+    ZEALOTS_PROFIT("Zealot tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.ZEALOTS)),
+    DRAGONS_PROFIT("Dragon tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.DRAGONS)),
+    WARDENS_PROFIT("Warden tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.WARDENS)),
+    DISTURBED_PROFIT("Disturbed tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.DISTURBED)),
+    MINING_PROFIT("Mining tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.MINING)),
     KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
     HEALTH("Health", 0, 0.93f, false, mc -> Widget.vitals(mc, true)),
     MANA("Mana", 1, 0.93f, false, mc -> Widget.vitals(mc, false)),
@@ -101,6 +110,8 @@ enum Widget {
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
     private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    /** What each boss and the rest brings you. */
+    static final Set<Widget> PROFITS = EnumSet.range(REVENANT_PROFIT, MINING_PROFIT);
     static final Range SIZES = new Range(50, 200, 5);
     static final String HOTBAR = "hud.inventory.hotbar";
     static final String SELECTED = "hud.inventory.selected";
@@ -248,7 +259,7 @@ enum Widget {
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
-        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
@@ -286,13 +297,30 @@ enum Widget {
 
     /** Saved as a share of the free space, so tiles stay on screen at any size. */
     int x(int screenWidth) {
-        return MARGIN + Math.round(Settings.number(key + ".x", this == ARMOR ? Settings.number(PET.key + ".x", PET.defaultX) : defaultX) * (screenWidth - width - 2 * MARGIN));
+        // On the right side of the screen, the right ends are in line anyway.
+        if (above() instanceof Widget above && Eclipse.CONFIG.get(key + ".x", "").isEmpty() && Settings.number(Trackers.PLACE + ".x", defaultX) < 0.5f) return Math.max(MARGIN, Math.min(above.x(screenWidth), screenWidth - width - MARGIN));
+        return MARGIN + Math.round(Settings.number(key + ".x", this == ARMOR ? Settings.number(PET.key + ".x", PET.defaultX) : PROFITS.contains(this) ? Settings.number(Trackers.PLACE + ".x", defaultX) : defaultX) * (screenWidth - width - 2 * MARGIN));
     }
 
     int y(int screenHeight) {
         // Right under the pet, wherever that is, until you move it.
         if (this == ARMOR && Eclipse.CONFIG.get(key + ".y", "").isEmpty()) return Math.max(MARGIN, Math.min(PET.y(screenHeight) + PET.height + 2, screenHeight - height - MARGIN));
-        return MARGIN + Math.round(Settings.number(key + ".y", defaultY) * (screenHeight - height - 2 * MARGIN));
+        if (above() instanceof Widget above) return Math.max(MARGIN, Math.min(above.y(screenHeight) + above.height + 2, screenHeight - height - MARGIN));
+        return MARGIN + Math.round(Settings.number(key + ".y", PROFITS.contains(this) ? Settings.number(Trackers.PLACE + ".y", defaultY) : defaultY) * (screenHeight - height - 2 * MARGIN));
+    }
+
+    /** The profit tracker this one is right below, because several can show at once. Null for the first, and for one you have moved. */
+    private Widget above() {
+        return isStacked() ? PROFITS.stream().filter(other -> other.ordinal() < ordinal() && other.isStacked() && other.isSeen()).reduce((first, second) -> second).orElse(null) : null;
+    }
+
+    private boolean isStacked() {
+        return PROFITS.contains(this) && Eclipse.CONFIG.get(key + ".y", "").isEmpty();
+    }
+
+    /** Move HUD has them all. */
+    private boolean isSeen() {
+        return shown() && (!empty() || Minecraft.getInstance().screen instanceof HudScreen);
     }
 
     void moveTo(double x, double y, int screenWidth, int screenHeight) {
@@ -311,8 +339,9 @@ enum Widget {
     }
 
     void resetPosition() {
-        Eclipse.CONFIG.set(key + ".x", this == ARMOR ? "" : defaultX);
-        Eclipse.CONFIG.set(key + ".y", this == ARMOR ? "" : defaultY);
+        boolean follows = this == ARMOR || PROFITS.contains(this);
+        Eclipse.CONFIG.set(key + ".x", follows ? "" : defaultX);
+        Eclipse.CONFIG.set(key + ".y", follows ? "" : defaultY);
     }
 
     void draw(GuiGraphicsExtractor g, Minecraft mc) {
@@ -493,8 +522,8 @@ enum Widget {
         return hides && IntStream.range(hotbar() ? 0 : 9, 36).allMatch(slot -> mc.player.getInventory().getItem(slot).isEmpty()) ? "" : "shown";
     }
 
-    private static String tracker(Minecraft mc) {
-        return TRACKERS.update(mc, System.nanoTime() / 1_000_000);
+    private static String tracker(Trackers.Kind kind) {
+        return TRACKERS.text(kind);
     }
 
     private static String cooldowns() {

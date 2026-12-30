@@ -58,7 +58,7 @@ final class MenuScreen extends Screen {
         CHARACTER_TILES(Category.HUD, "Character tiles", "Pet, skill, cooldowns, effects, DPS"),
         ITEM_TILES(Category.HUD, "Item tiles", "Your inventory, new items"),
         BOSS_TILES(Category.HUD, "Boss and mob tiles", "Slayer, dragon, Zealots, kills, Rift"),
-        COIN_TILES(Category.HUD, "Coin tiles", "Profit, trackers, orders"),
+        COIN_TILES(Category.HUD, "Coin tiles", "What your purse gained, orders"),
         PLAN_TILES(Category.HUD, "Planner tiles", "Goals, today, notes, timers"),
         TEXT_TILES(Category.HUD, "Text tiles", "More chats and lines of the tab list"),
         ARCADE_TILES(Category.HUD, "Arcade tiles", "Click one to open its game"),
@@ -68,15 +68,15 @@ final class MenuScreen extends Screen {
         MESSAGES(Category.ALERTS, "Message alerts", "Private messages, your name, trades"),
         WARNINGS(Category.ALERTS, "Warnings", "Health, inventory, supplies, breaks"),
         EVENTS(Category.ALERTS, "Events and timers", "Fireballs, fishing, Dragon Egg"),
-        SLAYER(Category.COMBAT, "Slayer", "Alert, outline, spawn, times, levels"),
+        SLAYER(Category.COMBAT, "Slayer", "Profit, alert, outline, spawn, times"),
         SERAPH(Category.COMBAT, "Voidgloom Seraph", "Glyphs, beams and heads"),
         MOBS(Category.COMBAT, "Mobs", "Marked mobs and raised souls"),
         WEAPONS(Category.COMBAT, "Weapons", "Damage, cooldowns, scythes, clicks"),
-        ORION(Category.COMBAT, "Orion", "The next star, the way there, its texts"),
+        ORION(Category.COMBAT, "Orion", "Profit, the next star, its texts"),
         SPOTS(Category.WORLD, "Waypoints and routes", "Saved spots and routes"),
-        END(Category.WORLD, "The End", "Warden, Protector, nodes, dragons"),
-        RIFT(Category.WORLD, "Rift", "Names, mob size, closing alert"),
-        MINING(Category.MINING, "Mining", "Drill, corpses, wormholes, forge"),
+        END(Category.WORLD, "The End", "Profit, Protector, nodes, dragons"),
+        RIFT(Category.WORLD, "Rift", "Profit, names, mob size, alert"),
+        MINING(Category.MINING, "Mining", "Profit, drill, wormholes, forge"),
         GUARDS(Category.ITEMS, "Item guards", "Lock slots, armor and offhand"),
         INVENTORY(Category.ITEMS, "Inventory tools", "Binds, search, buttons, item list"),
         DESCRIPTIONS(Category.ITEMS, "Item descriptions", "Rarity, notes, compare, sources"),
@@ -218,17 +218,6 @@ final class MenuScreen extends Screen {
                 new Option("More boss names", () -> new PhraseScreen("More boss names", "Words in the boss bar of other bosses", Widget.BOSSES)),
                 new Option("Best kill times", () -> new PhraseScreen("Best kill times", "Win a boss fight and its time shows up here", Widget.KILLS))),
             tile(Group.COIN_TILES, Widget.PROFIT, "Coins won, off and on to restart"),
-            tile(Group.COIN_TILES, Widget.TRACKER, "Bosses, Zealots, caches, mining",
-                new Option("All trackers and reset", () -> new TrackerScreen(dropLog, storage)),
-                new Option("Show", Trackers.TIME, "", Trackers.TIMES.getFirst(), Trackers.TIMES),
-                new Option("Prices from", Trackers.PRICES, "", Trackers.MARKETS.getFirst(), Trackers.MARKETS),
-                new Option("Tracker", "tracker.shows", "", Trackers.NOW, Stream.concat(Stream.of(Trackers.NOW), Stream.of(Trackers.Kind.values()).map(kind -> kind.label)).toList()),
-                new Option("Drops listed", "tracker.drops", "", "5", new Range(0, 20, 1)),
-                new Option("Hide when idle for", "tracker.quiet", " min", "5", new Range(1, 120, 1)),
-                new Option("Discount on slayer quests", "tracker.discount", "%", "0", new Range(0, 100, 5)),
-                new Option("Past sessions", () -> new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past)),
-                new Option("Drops not counted", () -> new PhraseScreen("Drops not counted", "Items you keep. Clicking one in the tracker puts it here too", Widget.LEFT_OUT)),
-                new Option("More mining items", () -> new PhraseScreen("More mining items", "The whole name of an item that counts as mined", Widget.MINED))),
             tile(Group.GAME_TILES, Widget.SPEED, "How fast you move"),
             tile(Group.GAME_TILES, Widget.SESSION, "Time since you started the game"),
             tile(Group.ITEM_TILES, Widget.PICKUPS, "Items you just got"),
@@ -393,6 +382,13 @@ final class MenuScreen extends Screen {
             new Module(Group.WARNINGS, "Break reminder", "A banner after you played for a while", "break_reminder", false,
                 new Option("Every", "break_reminder.every", " min", "60", new Range(5, 300, 5)),
                 sound("break_reminder", "Bell")),
+            tracker(dropLog, storage, Group.SLAYER, Widget.REVENANT_PROFIT, Trackers.Kind.REVENANT, "Profit of Revenant Horrors",
+                new Option("Discount on slayer quests", "tracker.discount", "%", "0", new Range(0, 100, 5))),
+            tracker(dropLog, storage, Group.SLAYER, Widget.VOIDGLOOM_PROFIT, Trackers.Kind.VOIDGLOOM, "Profit of Voidgloom Seraphs",
+                new Option("Discount on slayer quests", "tracker.discount", "%", "0", new Range(0, 100, 5))),
+            tracker(dropLog, storage, Group.SLAYER, Widget.VOIDBOUND_PROFIT, Trackers.Kind.VOIDBOUND, "Profit of the Voidbound slayer",
+                new Option("Discount on slayer quests", "tracker.discount", "%", "0", new Range(0, 100, 5))),
+            tracker(dropLog, storage, Group.SLAYER, Widget.CACHES_PROFIT, Trackers.Kind.CACHES, "Profit of the Crypt Caches you open"),
             new Module(Group.SLAYER, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
             new Module(Group.SLAYER, "Slayer levels", "Tells how many bosses are left", "slayer_levels", true),
             new Module(Group.SLAYER, "Best RNG meter", "What to pick in /rng to earn the most", "rng_meter", true,
@@ -424,12 +420,15 @@ final class MenuScreen extends Screen {
             new Module(Group.EVENTS, "Event alerts", "Fireball, Protector, radiation, ...", "event_alerts", true,
                 new Option("Open the menu at a fire sale", "event_alerts.firesale", "", "Off", List.of("Off", "On")),
                 sound("event_alerts", "Bell")),
+            tracker(dropLog, storage, Group.MINING, Widget.MINING_PROFIT, Trackers.Kind.MINING, "Profit of what you mine",
+                new Option("More mining items", () -> new PhraseScreen("More mining items", "The whole name of an item that counts as mined", Widget.MINED))),
             new Module(Group.MINING, "Corpse waypoints", "Marks those you saw until searched", "corpses", true,
                 new Option("Banner", "corpses.banner", "", "On", List.of("On", "Off")),
                 sound("corpses", "Off")),
             new Module(Group.END, "Warden/Protector waypoint", "Marks them while they are up", "protector_waypoint", true,
                 new Option("Warden", "protector_waypoint.warden", "", "On", List.of("On", "Off")),
                 new Option("Protector", "protector_waypoint.protector", "", "On", List.of("On", "Off"))),
+            tracker(dropLog, storage, Group.ORION, Widget.ORION_PROFIT, Trackers.Kind.ORION, "Profit of the stars and their bosses"),
             new Module(Group.ORION, "Orion stars", "Your next star and the way there", "orion_stars", true,
                 new Option("Waypoint", "orion_stars.mark", "", "On", List.of("On", "Off")),
                 new Option("Path along the ground", "orion_stars.path", "", "On", List.of("On", "Off")),
@@ -450,12 +449,16 @@ final class MenuScreen extends Screen {
                 new Option("Chat: You defeated", OrionTexts.KEY + ".defeated", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: The star held", OrionTexts.KEY + ".held", "", "Hidden", List.of("Hidden", "Shown")),
                 new Option("Chat: BONUS! also dropped", OrionTexts.KEY + ".bonus", "", "Hidden", List.of("Hidden", "Shown"))),
+            tracker(dropLog, storage, Group.END, Widget.DRAGONS_PROFIT, Trackers.Kind.DRAGONS, "Profit of dragons, minus your eyes"),
+            tracker(dropLog, storage, Group.END, Widget.WARDENS_PROFIT, Trackers.Kind.WARDENS, "Profit of Wardens and Protectors"),
+            tracker(dropLog, storage, Group.END, Widget.ZEALOTS_PROFIT, Trackers.Kind.ZEALOTS, "Profit of Zealots and their eyes"),
             new Module(Group.END, "End nodes", "Boxes around the shiny ones", "end_nodes", true),
             new Module(Group.MINING, "Mining spread", "Outlines what breaks along", "mining_spread", true,
                 new Option("Outlines", "mining_spread.show", "", "On", List.of("On", "Off")),
                 new Option("Learn as you mine", "mining_spread.learn", "", "On", List.of("On", "Off")),
                 new Option("Colour", "mining_spread.colour", "", "Green", Shade.NAMES),
                 new Option("What it learned", "mining_spread.forget", "", "Keep", List.of("Keep", "Forget"))),
+            tracker(dropLog, storage, Group.RIFT, Widget.DISTURBED_PROFIT, Trackers.Kind.DISTURBED, "Profit of the Disturbed, minus goop"),
             new Module(Group.RIFT, "Rift names", "Turns backwards names around", "rift_names", true),
             new Module(Group.RIFT, "Rift mob size", "Mobs keep their normal size there", "rift_mob_size", true),
             new Module(Group.MINING, "Wormhole Core", "Marks it once you have seen it", "wormhole_core", true,
@@ -746,6 +749,7 @@ final class MenuScreen extends Screen {
     Set<String> keys() {
         Stream<String> settings = modules.stream().filter(module -> module.group.category != Category.DEVELOPER).flatMap(module -> Stream.concat(Stream.of(module), module.options.stream()).map(entry -> entry instanceof Module whole ? whole.key : ((Option) entry).key));
         Stream<String> places = Stream.of(Widget.values()).flatMap(widget -> Stream.of(widget.key + ".x", widget.key + ".y", widget.key + ".size"));
+        places = Stream.concat(places, Stream.of(Trackers.PLACE + ".x", Trackers.PLACE + ".y"));
         return Stream.concat(settings, places).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
@@ -790,6 +794,19 @@ final class MenuScreen extends Screen {
 
     private static Option chatter(String name, ServerChatter kind) {
         return new Option(name, kind.key, "", "Hidden", List.of("Hidden", "Shown"));
+    }
+
+    private static Module tracker(DropLog dropLog, Storage storage, Group group, Widget widget, Trackers.Kind kind, String about, Option... more) {
+        List<Option> options = new ArrayList<>(List.of(
+            new Option("Loot, costs and reset", () -> new TrackerScreen(kind, dropLog, storage)),
+            new Option("Count from", kind.key() + ".time", "", Trackers.TIMES.getFirst(), Trackers.TIMES),
+            new Option("Shown", kind.key() + ".when", "", Trackers.WHEN.getFirst(), Trackers.WHEN),
+            new Option("Hide when idle for", kind.key() + ".quiet", " min", "5", new Range(1, 120, 1)),
+            new Option("Drops listed", kind.key() + ".drops", "", "5", new Range(0, 20, 1)),
+            new Option("Prices from, for all trackers", Trackers.PRICES, "", Trackers.MARKETS.getFirst(), Trackers.MARKETS)));
+        options.addAll(List.of(more));
+        options.add(new Option("Drops not counted", () -> new PhraseScreen("Drops not counted", "Items you keep. Clicking one in the tracker puts it here too", Widget.LEFT_OUT)));
+        return tile(group, widget, about, options.toArray(Option[]::new));
     }
 
     private static Module tile(Group group, Widget widget, String about, Option... more) {
