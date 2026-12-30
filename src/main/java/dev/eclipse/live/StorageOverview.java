@@ -61,7 +61,7 @@ final class StorageOverview extends Screen {
         int[] heights = new int[columns];
         // Room for the frame of the first row.
         Arrays.fill(heights, 3);
-        pages = storage.pages(minecraft).entrySet().stream().filter(page -> query.isBlank() || page.getValue().stream().anyMatch(this::found)).map(page -> {
+        pages = storage.pages(minecraft).entrySet().stream().filter(page -> page.getValue().stream().anyMatch(stack -> !stack.isEmpty() && !Storage.isButton(stack.getHoverName().getString()))).filter(page -> query.isBlank() || page.getValue().stream().anyMatch(this::found)).map(page -> {
             int column = 0;
             for (int i = 1; i < columns; i++) if (heights[i] < heights[column]) column = i;
             int height = 12 + height(page.getValue());

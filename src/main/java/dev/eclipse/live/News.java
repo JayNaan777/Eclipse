@@ -10,6 +10,8 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Storage view: stays open from page to page",
+        "Party: invites by !invite when you may not",
         "Party: heads of friends on other servers too",
         "Custom executables: a command when something happens",
         "Chat customizer: a wider and higher chat",

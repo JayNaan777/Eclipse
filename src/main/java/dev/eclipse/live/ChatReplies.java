@@ -40,7 +40,7 @@ final class ChatReplies {
         if (!Eclipse.CONFIG.on("chat_commands", true)) return;
         Question question = question(line, Eclipse.CONFIG.get("chat_commands.chats", "Party"), mc.getUser().getName());
         String own = question == null ? null : own(question.command, Widget.OWN_REPLIES.pairs());
-        String command = question == null ? null : own != null ? question.answerWith + " " + own : question.command.matches("inv(ite)?") ? invite(question) : question.command.matches("w(arp)?") ? warp(question) : answer(mc, question);
+        String command = question == null ? null : own != null ? question.answerWith + " " + own : question.command.matches("inv(ite)?") ? invite(question, Widget.PARTY_LIST.mayInvite(mc.getUser().getName())) : question.command.matches("w(arp)?") ? warp(question) : answer(mc, question);
         // You are in your own party.
         if (command == null || command.equals("p invite " + mc.getUser().getName())) return;
         lastSent = now;
@@ -65,8 +65,9 @@ final class ChatReplies {
         mc.player.connection.sendChat(command.strip());
     }
 
-    /** The command that invites the player someone names, or else who asks. Null when that is nobody, or someone who is in the party already. */
-    static String invite(Question question) {
+    /** The command that invites the player someone names, or else who asks. Null when that is nobody, or someone who is in the party already, or when only others in your party can do it. */
+    static String invite(Question question, boolean may) {
+        if (!may && question.answerWith.equals("pc")) return null;
         String player = question.words.split(" ", 2)[0];
         if (player.isEmpty() && !question.answerWith.equals("pc")) player = question.from;
         // Others write this, so nothing but a name gets into the command.

@@ -40,7 +40,7 @@ final class FriendsScreen extends Screen {
             addRenderableWidget(Sleek.of(Component.literal("Message"), button -> minecraft.setScreen(new ChatScreen("/msg " + friend.name() + " ", false)))
                 .bounds(width / 2 + half - 115, y, 60, 20).build());
             addRenderableWidget(Sleek.of(Component.literal("Party"), button -> {
-                minecraft.player.connection.sendCommand("p invite " + friend.name());
+                Widget.PARTY_LIST.invite(minecraft, friend.name());
                 button.active = false;
             }).bounds(width / 2 + half - 50, y, 50, 20).build());
         }

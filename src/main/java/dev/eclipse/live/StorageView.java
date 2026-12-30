@@ -51,6 +51,10 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
     private static String query = "";
     private static float scroll;
     private static boolean plain;
+    /** The one you clicked a page in, which stays until the server has opened that page. */
+    private static StorageView leaving;
+    /** The page you clicked. */
+    private static int going;
     private static double cursorX;
     private static double cursorY;
     private static long left;
@@ -74,6 +78,9 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
     private int panelRight;
     private int gridX;
     private int bagX;
+    /** The server has not sent the items yet, so those you left there stand in. */
+    private boolean arriving;
+    private boolean arranged;
     /** What the slots were placed for. */
     private String placed = "";
     private ItemStack pointed = ItemStack.EMPTY;
@@ -101,12 +108,37 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         places = menu.slots.stream().flatMapToInt(slot -> IntStream.of(slot.x, slot.y)).toArray();
         known = Math.max(known, count(name.getString()));
         // Another page came at once, so the mouse should be where it was.
-        if (System.nanoTime() / 1_000_000 - left < SOON) InputConstants.grabOrReleaseMouse(mc.getWindow(), InputConstants.CURSOR_NORMAL, cursorX, cursorY);
+        if (isSoon()) returnCursor(mc);
         left = 0;
+        leaving = null;
+    }
+
+    private static boolean isSoon() {
+        return System.nanoTime() / 1_000_000 - left < SOON;
+    }
+
+    private static void returnCursor(Minecraft mc) {
+        InputConstants.grabOrReleaseMouse(mc.getWindow(), InputConstants.CURSOR_NORMAL, cursorX, cursorY);
+    }
+
+    /** The server closes one page before it opens the next, and without this you would see the world in between. */
+    private static void stay(Minecraft mc) {
+        if (leaving == null) return;
+        boolean closed = mc.player == null || leaving.menu != mc.player.containerMenu;
+        if (mc.player != null && isSoon() && (mc.screen == leaving || mc.screen == null)) {
+            if (mc.screen == leaving) return;
+            mc.setScreen(leaving);
+            returnCursor(mc);
+            return;
+        }
+        // It never came.
+        if (mc.screen == leaving && closed) mc.setScreen(null);
+        leaving = null;
     }
 
     /** Called in every frame before the menu is drawn, so the game's own never shows up. */
     static void replace(Minecraft mc, Storage storage, SlotHighlight highlight) {
+        stay(mc);
         if (mc.player == null || mc.player.containerMenu == mc.player.inventoryMenu) plain = false;
         else if (!plain && mc.screen instanceof ContainerScreen screen && number(screen.getTitle().getString()) >= -1 && Eclipse.CONFIG.on(KEY, true)) mc.setScreen(new StorageView(screen, mc, storage, highlight));
     }
@@ -184,8 +216,9 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         List<ItemStack> live = menu.slots.stream().filter(this::isPage).map(Slot::getItem).toList();
         // Until the items are there, the page looks as you left it.
         int skipped = live.stream().allMatch(ItemStack::isEmpty) && all.containsKey(open) ? live.size() - all.get(open).size() : buttons(live);
-        if (open >= 0) all.put(open, live.subList(Math.clamp(skipped, 0, live.size()), live.size()));
-        else for (ItemStack button : live) known = Math.max(known, number(button.getHoverName().getString()));
+        arriving = menu.getStateId() == 0 && all.containsKey(open);
+        if (open >= 0 && !arriving) all.put(open, live.subList(Math.clamp(skipped, 0, live.size()), live.size()));
+        else if (open < 0) for (ItemStack button : live) known = Math.max(known, number(button.getHoverName().getString()));
         for (int page = 0; page <= known; page++) all.putIfAbsent(page, List.of());
         pages = all;
         known = Math.max(known, ((TreeMap<Integer, List<ItemStack>>) all).lastKey());
@@ -204,11 +237,12 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         int room = Math.min(total, h - HEAD - INVENTORY - 2 * GAP);
         top = (h - HEAD - room - GAP - INVENTORY) / 2 + HEAD;
         bottom = top + room;
-        if (placed.isEmpty() && open >= 0) {
+        if (!arranged && open >= 0) {
             // The one you opened has to be in view.
             int y = row(open, columns) * (cardHeight() + GAP);
             scroll = Math.clamp(scroll, y + cardHeight() - room, Math.max(y + cardHeight() - room, y));
         }
+        arranged = true;
         scroll = Math.clamp(scroll, 0, Math.max(0, total - room));
         int half = Math.min(w, Math.max(wide, NARROWEST)) / 2;
         panelLeft = w / 2 - half;
@@ -233,8 +267,10 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
                 continue;
             }
             int cell = page++ - skipped;
-            boolean shown = open >= 0 && cell >= 0;
-            move(slot, shown ? x(open) + 3 + cell % 9 * CELL : HIDDEN, shown ? y(open) + TITLE + 1 + cell / 9 * CELL : HIDDEN);
+            int y = open < 0 ? HIDDEN : y(open) + TITLE + 1 + cell / 9 * CELL;
+            // One that has scrolled out of view is not even drawn.
+            boolean shown = open >= 0 && cell >= 0 && y + 16 > top && y < bottom;
+            move(slot, shown ? x(open) + 3 + cell % 9 * CELL : HIDDEN, shown ? y : HIDDEN);
         }
     }
 
@@ -269,13 +305,18 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         realX = mouseX;
         realY = mouseY;
+        cursorX = minecraft.mouseHandler.xpos();
+        cursorY = minecraft.mouseHandler.ypos();
         arrange();
         g.pose().pushMatrix();
         g.pose().scale(scale);
         draw(g, (int) (mouseX / scale), (int) (mouseY / scale));
         // The real slots are over all that.
         g.nextStratum();
-        highlight.draw(this, g);
+        g.enableScissor(0, top, Math.round(width / scale), bottom);
+        highlight.draw(this, g, this::isPage);
+        g.disableScissor();
+        highlight.draw(this, g, slot -> !isPage(slot));
         super.extractRenderState(g, (int) (mouseX / scale), (int) (mouseY / scale), delta);
         g.pose().popMatrix();
     }
@@ -285,6 +326,7 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         g.fill(panelLeft, top - HEAD, panelRight, top - HEAD + 1, Scheme.title());
         g.centeredText(font, worth.isEmpty() ? "Storage" : "Storage, " + worth.toLowerCase(Locale.ROOT), (panelLeft + panelRight) / 2, top - 15, Scheme.title());
         int over = page(mouseX, mouseY);
+        int lit = leaving == this ? going : open;
         pointed = ItemStack.EMPTY;
         FirstDraw pictures = new FirstDraw();
         g.enableScissor(panelLeft, top, panelRight, bottom);
@@ -295,12 +337,12 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
             if (y >= bottom || y + cardHeight() <= top) continue;
             // The game looks for overlaps within a layer only, and cards have none.
             g.nextStratum();
-            card(g, x, y, page == open ? Scheme.title() : page == over ? 0xFF7A7A92 : 0xFF2C2C3A, cardHeight());
+            card(g, x, y, page == lit ? Scheme.title() : page == over ? 0xFF7A7A92 : 0xFF2C2C3A, cardHeight());
             long found = query.isBlank() ? 0 : entry.getValue().stream().filter(this::isFound).count();
-            g.text(font, label(page) + (found > 0 ? ", " + found + " found" : ""), x + 4, y + 3, page == open || found > 0 ? Scheme.title() : 0xFFE6E6F0);
+            g.text(font, label(page) + (found > 0 ? ", " + found + " found" : ""), x + 4, y + 3, page == lit || found > 0 ? Scheme.title() : 0xFFE6E6F0);
             if (entry.getValue().isEmpty()) g.text(font, "Click to open it", x + 4, y + TITLE + 5, 0xFF9A9AAE);
             grid(g, x, y, entry.getValue().size());
-            if (page == open) continue;
+            if (page == open && !arriving) continue;
             for (int i = 0; i < entry.getValue().size(); i++) {
                 ItemStack stack = entry.getValue().get(i);
                 int itemX = x + 3 + i % 9 * CELL;
@@ -378,8 +420,8 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         // Holding something, the server would drop it with the next menu.
         if (page >= 0 && page != open && menu.getCarried().isEmpty()) {
             left = System.nanoTime() / 1_000_000;
-            cursorX = minecraft.mouseHandler.xpos();
-            cursorY = minecraft.mouseHandler.ypos();
+            leaving = this;
+            going = page;
             minecraft.player.connection.sendCommand(StorageOverview.command(page == 0 ? "Ender Chest" : "Storage Page " + page));
             return true;
         }
@@ -409,6 +451,14 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         if (super.mouseScrolled(x / scale, y / scale, sideways, up)) return true;
         scroll -= (float) up * 2 * CELL;
         return true;
+    }
+
+    /** You closed it, not the server. */
+    @Override
+    public void onClose() {
+        leaving = null;
+        left = 0;
+        super.onClose();
     }
 
     /** Otherwise the inventory key would close the menu while you type. */
