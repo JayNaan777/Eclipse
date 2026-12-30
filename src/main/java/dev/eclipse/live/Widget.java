@@ -68,9 +68,8 @@ enum Widget {
     BOSS_HEALTH("Boss health", 0.5f, 0.58f, true, mc -> Widget.bossHealth()),
     ZEALOTS("Zealots", 1, 0.07f, true, Widget::zealots),
     PROTECTOR("Protector", 0.9f, false, mc -> Widget.protector()),
-    INVENTORY("Inventory", 1, 0.75f, false, mc -> mc.player == null ? "" : "shown"),
+    INVENTORY("Inventory", 1, 0.75f, false, Widget::inventory),
     ORDERS("Orders", 1, 0.95f, false, mc -> Widget.orders()),
-    CASINO("Huff N' Puff", 1, 0.55f, true, Widget::casino),
     TRACKER("Profit tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(mc)),
     KEYS("Keys", 1, 0.6f, false, mc -> "shown"),
     SAVING("Saving up", 0, 0, false, Widget::saving),
@@ -78,7 +77,20 @@ enum Widget {
     MANA("Mana", 1, 0.93f, false, mc -> Widget.vitals(mc, false)),
     RNG("RNG meter", 0.5f, 0.26f, false, mc -> Widget.meter()),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
-    ACTIVE("Active modules", 1, 0, false, mc -> Widget.active());
+    ACTIVE("Active modules", 1, 0, false, mc -> Widget.active()),
+    // Of the games in the arcade, called like them.
+    MINER("Block Miner", 0.2f, 0.2f),
+    DUNGEON("Dungeon Run", 0.2f, 0.33f),
+    PHANTOM("Flappy Phantom", 0.2f, 0.46f),
+    SNAKE("Snake", 0.2f, 0.59f),
+    MERGE("2048", 0.2f, 0.72f),
+    SLOTS("Slots", 0.2f, 0.85f),
+    BLACKJACK("Blackjack", 0.8f, 0.2f),
+    POKER("Poker", 0.8f, 0.33f),
+    ROULETTE("Roulette", 0.8f, 0.46f),
+    HIGHER_LOWER("Higher or Lower", 0.8f, 0.59f),
+    MINES("Creeper Mines", 0.8f, 0.72f),
+    ROCKET("Rocket", 0.8f, 0.85f);
 
     static final ServerInfo INFO = new ServerInfo();
     static ChatChannel CHANNEL = new ChatChannel();
@@ -89,6 +101,8 @@ enum Widget {
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
     private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    static final Range SIZES = new Range(50, 200, 5);
+    static final String HIDE_EMPTY = "hud.inventory.hide_empty";
     private static final int HEIGHT = 15;
     private static final int LINE = 10;
     private static final int CHAT_LINES = 5;
@@ -156,7 +170,7 @@ enum Widget {
     static final Swaps OWN_REPLIES = new Swaps(new PhraseList("own_replies"), (command, answer) -> command.matches("!?\\w+"));
     static final Auctions AUCTIONS = new Auctions();
     static final Bazaar BAZAAR = new Bazaar();
-    static final Casino CASINO_GAME = new Casino();
+    static Arcade ARCADE;
     static final PhraseList MINED = new PhraseList("tracker.mining");
     /** Drops you keep, so they are not in the profit. */
     static final PhraseList LEFT_OUT = new PhraseList("tracker.left_out");
@@ -171,6 +185,8 @@ enum Widget {
     final String areas = key + ".areas";
     /** Later tiles start switched off, so an update does not fill the screen. */
     final boolean defaultOn;
+    /** Whether it belongs to a game of the arcade, which opens with a click on it. */
+    final boolean game;
     private final float defaultX;
     private final float defaultY;
     private final Function<Minecraft, String> source;
@@ -194,8 +210,17 @@ enum Widget {
         this(label, 0, defaultY, defaultOn, source);
     }
 
+    Widget(String game, float defaultX, float defaultY) {
+        this(game, defaultX, defaultY, false, true, mc -> Widget.game(game));
+    }
+
     Widget(String label, float defaultX, float defaultY, boolean defaultOn, Function<Minecraft, String> source) {
+        this(label, defaultX, defaultY, defaultOn, false, source);
+    }
+
+    Widget(String label, float defaultX, float defaultY, boolean defaultOn, boolean game, Function<Minecraft, String> source) {
         this.label = label;
+        this.game = game;
         this.defaultOn = defaultOn;
         this.defaultX = defaultX;
         this.defaultY = defaultY;
@@ -212,15 +237,15 @@ enum Widget {
     }
 
     void tick(Minecraft mc) {
-        if (!shown() && ONLY_TEXT.contains(this)) return;
+        if (!shown() && (game || ONLY_TEXT.contains(this))) return;
         value = source.apply(mc);
         if (!shown()) return;
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
-        lines = this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == CASINO || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == TRACKER || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
-        scale = Math.clamp(Settings.number(key + ".size", 100) / 100, 0.5f, 2f);
+        scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
         width = Math.round(wide * scale);
         height = Math.round(fullHeight() * scale);
@@ -247,6 +272,8 @@ enum Widget {
             var pieces = IntStream.range(0, worn.size()).map(piece -> armorWidth(mc, piece));
             return (armor("texture") ? 9 : 11) + (sideways() ? pieces.sum() + (worn.size() - 1) * 4 : pieces.max().getAsInt());
         }
+        // In steps, so that it does not shake while its numbers change.
+        if (game) return Math.max(9, (Math.max(mc.font.width(label) + 13, lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
         if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + 12;
         return mc.font.width(label) + mc.font.width(value) + 16;
     }
@@ -267,6 +294,16 @@ enum Widget {
         Eclipse.CONFIG.set(key + ".y", (float) Math.clamp((y - MARGIN) / Math.max(1, screenHeight - height - 2 * MARGIN), 0, 1));
     }
 
+    void resize(int steps) {
+        Eclipse.CONFIG.set(key + ".size", (int) SIZES.fit(Settings.number(key + ".size", 100) + 5 * steps));
+    }
+
+    boolean isAt(double mouseX, double mouseY, int screenWidth, int screenHeight) {
+        double dx = mouseX - x(screenWidth);
+        double dy = mouseY - y(screenHeight);
+        return dx >= 0 && dy >= 0 && dx < width && dy < height;
+    }
+
     void resetPosition() {
         Eclipse.CONFIG.set(key + ".x", this == ARMOR ? "" : defaultX);
         Eclipse.CONFIG.set(key + ".y", this == ARMOR ? "" : defaultY);
@@ -283,6 +320,7 @@ enum Widget {
         String style = Eclipse.CONFIG.get("hud.tiles.style", "Tile");
         if (!style.equals("Plain")) {
             g.fill(0, 0, width, height, background);
+            if (game) g.fillGradient(0, 0, width, height, 0xB0000000 | ARCADE.game(label).tint, 0x30000000 | ARCADE.game(label).tint);
             g.fillGradient(0, 0, style.equals("Outline") ? 1 : 2, height, from, to);
         }
         if (style.equals("Outline")) {
@@ -300,7 +338,13 @@ enum Widget {
         } else if (this == ARMOR && !worn.isEmpty()) {
             drawArmor(g, mc);
         } else if (!lines.isEmpty()) {
-            g.text(mc.font, label, 7, 4, from);
+            if (game) {
+                g.pose().pushMatrix();
+                g.pose().translate(5, 2).scale(11 / 16f);
+                g.item(new ItemStack(ARCADE.game(label).icon), 0, 0);
+                g.pose().popMatrix();
+            }
+            g.text(mc.font, label, game ? 20 : 7, 4, from);
             // Those below the screen cost as much time as the others.
             int seen = Math.min(lines.size(), (int) ((g.guiHeight() - y(g.guiHeight())) / scale) / LINE);
             for (int i = 0; i < seen; i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
@@ -419,9 +463,15 @@ enum Widget {
         return BOSS_TIMER.update(mc);
     }
 
-    private static String casino(Minecraft mc) {
-        if (!CASINO.shown()) CASINO_GAME.restart();
-        return CASINO_GAME.text(Text.amount(INFO.purse()), System.nanoTime() / 1_000_000);
+    private static String game(String name) {
+        return ARCADE.info(name);
+    }
+
+    /** Move HUD draws it anyway. */
+    private static String inventory(Minecraft mc) {
+        if (mc.player == null) return "";
+        boolean hides = Eclipse.CONFIG.get(HIDE_EMPTY, "Off").equals("On");
+        return hides && IntStream.range(9, 36).allMatch(slot -> mc.player.getInventory().getItem(slot).isEmpty()) ? "" : "shown";
     }
 
     private static String tracker(Minecraft mc) {

@@ -2,6 +2,7 @@ package dev.eclipse.live;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Properties;
 import java.util.Random;
 import net.minecraft.sounds.SoundEvents;
@@ -114,6 +115,11 @@ final class Snake extends MiniGame {
         if (dead) start();
         runs = true;
         if (turn != null) turn(turn[0], turn[1]);
+    }
+
+    @Override
+    List<String> info() {
+        return List.of("Best length " + (best + 4), (dead || score() == 0 ? "Last " : "Waits at ") + body.size());
     }
 
     @Override

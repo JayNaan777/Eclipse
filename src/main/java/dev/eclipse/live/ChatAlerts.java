@@ -61,7 +61,6 @@ final class ChatAlerts {
             questSwap.chat(plain, now);
             Widget.PAID.chat(plain, System.currentTimeMillis());
             Widget.BAZAAR.chat(mc, plain, this);
-            Widget.CASINO_GAME.chat(plain, Text.amount(Widget.INFO.purse()), now);
             Widget.COOLDOWNS.chat(plain, now);
             Widget.MINING_ABILITY.chat(mc, plain, now);
             Widget.petChat(plain);

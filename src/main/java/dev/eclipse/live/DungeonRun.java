@@ -174,6 +174,11 @@ final class DungeonRun extends MiniGame {
     }
 
     @Override
+    List<String> info() {
+        return List.of("Floor " + floor + ", level " + level, health + "/" + most() + " health, " + Market.coins(gold) + " gold");
+    }
+
+    @Override
     void draw(Pad pad, long now) {
         pad.text("Floor " + floor + (boss() ? ", boss" : ""), 6, 4, pad.scheme.accent());
         pad.right(gold + " gold", 194, 4, 0xFFE0A020);

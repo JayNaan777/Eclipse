@@ -27,6 +27,16 @@ final class ArcadeTest {
     }
 
     @Test
+    void everyGameFitsOnItsTile() {
+        Purse purse = new Purse();
+        purse.chips = 123_456_789;
+        for (MiniGame game : List.of(new BlockMiner(), new DungeonRun(), new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse))) {
+            assertEquals(2, game.info().size(), game.name);
+            for (String line : game.info()) assertTrue(!line.isBlank() && line.length() < 30, game.name + ": " + line);
+        }
+    }
+
+    @Test
     void knowsPokerHands() {
         assertEquals(Cards.Hand.ROYAL, Cards.hand(cards("10H JH QH KH AH")));
         assertEquals(Cards.Hand.STRAIGHT_FLUSH, Cards.hand(cards("AS 2S 3S 4S 5S")));

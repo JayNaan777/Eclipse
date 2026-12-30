@@ -58,9 +58,10 @@ final class MenuScreen extends Screen {
         CHARACTER_TILES(Category.HUD, "Character tiles", "Pet, skill, cooldowns, effects, DPS"),
         ITEM_TILES(Category.HUD, "Item tiles", "Held, inventory, pickups"),
         BOSS_TILES(Category.HUD, "Boss and mob tiles", "Slayer, dragon, Zealots, kills, Rift"),
-        COIN_TILES(Category.HUD, "Coin tiles", "Profit, loot, worth, orders, casino"),
+        COIN_TILES(Category.HUD, "Coin tiles", "Profit, loot, worth, orders"),
         PLAN_TILES(Category.HUD, "Planner tiles", "Goals, today, notes, timers"),
         TEXT_TILES(Category.HUD, "Text tiles", "More chats and lines of the tab list"),
+        ARCADE_TILES(Category.HUD, "Arcade tiles", "Click one to open its game"),
         CHAT_WINDOW(Category.CHAT, "Chat window", "Tabs, stacking, copy, times"),
         CHAT_FILTER(Category.CHAT, "Chat filter", "Hides what you do not want to read"),
         TYPING(Category.CHAT, "Typing and commands", "Sums, emojis, short commands, guard"),
@@ -231,9 +232,6 @@ final class MenuScreen extends Screen {
                 new Option("Past sessions", () -> new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past)),
                 new Option("Drops not counted", () -> new PhraseScreen("Drops not counted", "Items you keep. Clicking one in the tracker puts it here too", Widget.LEFT_OUT)),
                 new Option("More mining items", () -> new PhraseScreen("More mining items", "The whole name of an item that counts as mined", Widget.MINED))),
-            tile(Group.COIN_TILES, Widget.CASINO, "Coins won and lost at it since /casino",
-                new Option("Start over with each /casino", "casino.restart", "", "On", List.of("On", "Off")),
-                new Option("Clicks this close are one spin", "casino.pause", " s", "0.5", new Range(0, 10, 0.5f))),
             tile(Group.GAME_TILES, Widget.SPEED, "How fast you move"),
             tile(Group.GAME_TILES, Widget.SESSION, "Time since you started the game"),
             tile(Group.ITEM_TILES, Widget.PICKUPS, "Items you just got"),
@@ -282,7 +280,20 @@ final class MenuScreen extends Screen {
                 new Option("Shows", "hud.second_chat.shows", "", "Party", List.of("Party", "Guild", "Instance", "Private"))),
             tile(Group.TEXT_TILES, Widget.THIRD_CHAT, "Another chat in a tile",
                 new Option("Shows", "hud.third_chat.shows", "", "Guild", List.of("Party", "Guild", "Instance", "Private"))),
-            tile(Group.ITEM_TILES, Widget.INVENTORY, "Your items without opening it"),
+            tile(Group.ITEM_TILES, Widget.INVENTORY, "Your items without opening it",
+                new Option("Hide while it is empty", Widget.HIDE_EMPTY, "", "Off", List.of("On", "Off"))),
+            tile(Group.ARCADE_TILES, Widget.MINER, "Blocks, what the crew mines, gold veins"),
+            tile(Group.ARCADE_TILES, Widget.DUNGEON, "Floor, level, health and gold"),
+            tile(Group.ARCADE_TILES, Widget.PHANTOM, "Your best and your last flight"),
+            tile(Group.ARCADE_TILES, Widget.SNAKE, "Your best and your last length"),
+            tile(Group.ARCADE_TILES, Widget.MERGE, "Score and best"),
+            tile(Group.ARCADE_TILES, Widget.SLOTS, "Chips and the last spin"),
+            tile(Group.ARCADE_TILES, Widget.BLACKJACK, "Chips and the last hand"),
+            tile(Group.ARCADE_TILES, Widget.POKER, "Chips and the last hand"),
+            tile(Group.ARCADE_TILES, Widget.ROULETTE, "Chips and the last number"),
+            tile(Group.ARCADE_TILES, Widget.HIGHER_LOWER, "Chips and the last round"),
+            tile(Group.ARCADE_TILES, Widget.MINES, "Chips and the last field"),
+            tile(Group.ARCADE_TILES, Widget.ROCKET, "Chips and the last flight"),
             tile(Group.COIN_TILES, Widget.ORDERS, "Red when outbid, and how many are ahead"),
             tile(Group.GAME_TILES, Widget.ACTIVE, "What is switched on"),
             tile(Group.GAME_TILES, Widget.PARTY, "Who is in your party, and its leader"),
@@ -569,7 +580,8 @@ final class MenuScreen extends Screen {
                 new Option("Tilt", "viewmodel.tilt", "°", "0", View.TURNS),
                 new Option("Turn", "viewmodel.turn", "°", "0", View.TURNS),
                 new Option("Roll", "viewmodel.roll", "°", "0", View.TURNS),
-                new Option("Size", "viewmodel.size", "%", "100", new Range(10, 300, 5))),
+                new Option("Size", "viewmodel.size", "%", "100", new Range(10, 300, 5)),
+                new Option("What moves", View.WHAT_MOVES, "", "Auto", List.of("Auto", "Item", "Arms and item"))),
             new Module(Group.VIEWMODEL, "Animation", "How fast and where everything swings", Swings.ALL, false, swing(Swings.ALL,
                 new Option("The item you hold", null, "", "Add", List.of(), null, this::addHeld),
                 new Option("Items by name", () -> new PhraseScreen("Items with their own animation", "Part of a name, such as hyperion. Each gets a card under Viewmodel", swings.items)))),
@@ -721,7 +733,7 @@ final class MenuScreen extends Screen {
     /** Every setting in this menu and the places of the tiles, but not developer mode, so a profile cannot stop updates. */
     Set<String> keys() {
         Stream<String> settings = modules.stream().filter(module -> module.group.category != Category.DEVELOPER).flatMap(module -> Stream.concat(Stream.of(module), module.options.stream()).map(entry -> entry instanceof Module whole ? whole.key : ((Option) entry).key));
-        Stream<String> places = Stream.of(Widget.values()).flatMap(widget -> Stream.of(widget.key + ".x", widget.key + ".y"));
+        Stream<String> places = Stream.of(Widget.values()).flatMap(widget -> Stream.of(widget.key + ".x", widget.key + ".y", widget.key + ".size"));
         return Stream.concat(settings, places).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
@@ -768,7 +780,7 @@ final class MenuScreen extends Screen {
         List<Option> options = new ArrayList<>(List.of(more));
         options.add(new Option("Only in some areas", () -> new PhraseScreen(widget.label + " only in", "Part of an area's name, such as Crypts" + (Widget.INFO.area().isEmpty() ? "" : ". You are in " + Widget.INFO.area()), new PhraseList(widget.areas))));
         options.addFirst(new Option("Colour", widget.key + ".colour", "", widget.colour(), Shade.NAMES));
-        options.addFirst(new Option("Size", widget.key + ".size", "%", "100", new Range(50, 200, 5)));
+        options.addFirst(new Option("Size", widget.key + ".size", "%", "100", Widget.SIZES));
         return new Module(group, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
     }
 

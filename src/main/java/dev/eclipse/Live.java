@@ -82,6 +82,9 @@ public interface Live {
     /** Can move the item in your hand before it is drawn. */
     default void hand(PoseStack pose, boolean left) {}
 
+    /** Can move everything that is drawn as your hands, also by other mods. */
+    default void hands(PoseStack pose) {}
+
     /** How it swings. Can also move it in its own way, and then answer that it does not. The progress goes from 0 to 1. */
     default SwingAnimationType swing(ItemStack stack, PoseStack pose, boolean left, float progress, SwingAnimationType type) {
         return type;

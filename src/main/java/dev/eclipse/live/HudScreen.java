@@ -64,15 +64,26 @@ final class HudScreen extends Screen {
         return List.of((int) Math.round((at - start) / size) * size + start, (int) Math.round((at + length - start) / size) * size + start - length);
     }
 
+    /** The tile under the mouse, or null. */
+    private Widget at(double x, double y) {
+        for (Widget widget : Widget.values()) if (widget.shown() && widget.isAt(x, y, width, height)) return widget;
+        return null;
+    }
+
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        Widget tile = at(x, y);
+        if (tile != null) {
+            tile.resize((int) Math.signum(scrollY));
+            return true;
+        }
         if (!hasGrid()) return false;
         Eclipse.CONFIG.set("hud.grid.size", (int) SIZES.fit(size() + Math.signum(scrollY)));
         grid.setMessage(gridLabel());
         return true;
     }
 
-    /** The size of the grid is saved only here, not at every turn of the wheel. */
+    /** Sizes are saved only here, not at every turn of the wheel. */
     @Override
     public void removed() {
         Settings.save();
@@ -83,21 +94,16 @@ final class HudScreen extends Screen {
         if (hasGrid()) drawGrid(g);
         super.extractRenderState(g, mouseX, mouseY, delta);
         for (Widget widget : Widget.values()) if (widget.shown()) widget.draw(g, minecraft);
-        g.centeredText(font, "Drag a tile to move it" + (hasGrid() ? ", scroll to change the grid" : ", Esc to go back"), width / 2, height - 36, 0xFFFFFFFF);
+        g.centeredText(font, "Drag a tile to move it, scroll over it to resize it" + (hasGrid() ? ", or beside it for the grid" : ""), width / 2, height - 36, 0xFFFFFFFF);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        for (Widget widget : Widget.values()) {
-            double dx = event.x() - widget.x(width);
-            double dy = event.y() - widget.y(height);
-            if (!widget.shown() || dx < 0 || dy < 0 || dx >= widget.width || dy >= widget.height) continue;
-            held = widget;
-            grabX = dx;
-            grabY = dy;
-            return true;
-        }
-        return super.mouseClicked(event, doubled);
+        held = at(event.x(), event.y());
+        if (held == null) return super.mouseClicked(event, doubled);
+        grabX = event.x() - held.x(width);
+        grabY = event.y() - held.y(height);
+        return true;
     }
 
     @Override

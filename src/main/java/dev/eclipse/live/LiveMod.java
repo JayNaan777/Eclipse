@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -108,7 +109,7 @@ public final class LiveMod implements Live {
     private final FishingAlert fishingAlert = new FishingAlert(chatAlerts);
     private final Routes routes = new Routes();
     private final AutoAfk autoAfk = new AutoAfk();
-    private final Arcade arcade = new Arcade();
+    private final Arcade arcade = Widget.ARCADE = new Arcade();
     private final InventoryButtons inventoryButtons = new InventoryButtons();
     private final Zoom zoom = new Zoom();
     private final ChatTimes chatTimes = new ChatTimes();
@@ -234,6 +235,8 @@ public final class LiveMod implements Live {
         guard("Auction total", () -> auctionTotal.tick(mc, storage));
         guard("Pause menu buttons", () -> pauseButtons.tick(mc, this::openMenu));
         guard("Item list", () -> itemPanel.tick(mc));
+        // Last, because everything else is on top of the tiles.
+        guard("AFK games", () -> arcade.tiles(mc));
     }
 
     @Override
@@ -282,6 +285,11 @@ public final class LiveMod implements Live {
     @Override
     public void hand(PoseStack pose, boolean left) {
         guard("Viewmodel", () -> View.hand(pose, left));
+    }
+
+    @Override
+    public void hands(PoseStack pose) {
+        guard("Viewmodel", () -> View.hands(pose, mc.player.getMainArm() == HumanoidArm.LEFT));
     }
 
     @Override
@@ -402,7 +410,6 @@ public final class LiveMod implements Live {
             return null;
         }
         String full = ask("Short commands", command, () -> lengthen(command, shortCommands.pairs()));
-        guard("Casino", () -> Widget.CASINO_GAME.typed(full, Text.amount(Widget.INFO.purse()), !Eclipse.CONFIG.get("casino.restart", "On").equals("Off"), System.nanoTime() / 1_000_000));
         return place(ask("Auto AFK", full, () -> autoAfk.typed(mc, full)), mc.player == null ? null : mc.player.blockPosition());
     }
 
@@ -433,7 +440,6 @@ public final class LiveMod implements Live {
         guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
-        guard("Casino", () -> Widget.CASINO_GAME.clicked(mc, slot, System.nanoTime() / 1_000_000));
         guard("Auto RNG meter", () -> Widget.METER_SWITCH.clicked(mc, slot, System.nanoTime() / 1_000_000));
         guard("Quest swap", () -> chatAlerts.questSwap.clicked(mc, slot, System.nanoTime() / 1_000_000));
         return true;

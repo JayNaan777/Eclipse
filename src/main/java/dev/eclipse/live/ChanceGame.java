@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import java.util.List;
 import java.util.Random;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
@@ -27,6 +28,11 @@ abstract class ChanceGame extends MiniGame {
         good = back > stake;
         heard = false;
         told = what + (back > stake ? ", won " + Market.coins(back - stake) : back == stake ? ", bet back" : ", lost " + Market.coins(stake - back));
+    }
+
+    @Override
+    List<String> info() {
+        return List.of(Market.coins(purse.chips) + " chips", told.isEmpty() ? "Bet " + Market.coins(purse.bet()) : told);
     }
 
     /** Thrown up from both lower corners. */
