@@ -48,6 +48,7 @@ final class DropScenes {
         item("Void Core", "void core", VoidCoreScene::new),
         item("Soul of the Void", "soul of the void", VoidSoulScene::new),
         item("Archfiend Dye", "archfiend dye", ArchfiendDyeScene::new),
+        star("Fallen Star", "fallen star", FallenStarScene::new),
         star("Hesperian Apple", "hesperian apple", DracoScene.Apple::new),
         star("Bough of the Hesperides", "bough of the hesperides", DracoScene.Bough::new),
         star("Nebula Dye", "nebula dye", TyphonScene.Nebula::new),
