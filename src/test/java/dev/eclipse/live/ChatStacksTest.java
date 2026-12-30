@@ -39,6 +39,18 @@ final class ChatStacksTest {
         assertEquals(4, history.size());
     }
 
+    @Test
+    void renewsWhatWaitedForAFilm() {
+        say(100, "Before");
+        say(120, "RARE DROP! Golden Egg", "Hi");
+        ChatAlerts.renew(history, 120, 400, stacks);
+        assertEquals(List.of(400, 400, 100), history.stream().map(GuiMessage::addedTime).toList());
+        say(410, "Hi");
+        assertEquals(List.of("Hi x2", "RARE DROP! Golden Egg", "Before"), shown());
+        assertEquals(1 + 0.5 / 280, ChatSize.share(320, 40, 320, 900), 1e-9);
+        assertEquals(2 + 0.5 / 280, ChatSize.share(2000, 40, 320, 600), 1e-9);
+    }
+
     private void say(int time, String... lines) {
         List<GuiMessage> fresh = new ArrayList<>();
         for (String line : lines) {

@@ -116,8 +116,28 @@ final class ChatAlerts {
             }
         }
         if (Eclipse.CONFIG.on("chat_stacking", true)) stacks.stack(mc.gui.getChat(), fresh);
+        hold(history, mc.gui.getGuiTicks());
         // Only now, because stacking replaces the newest message.
         if (!history.isEmpty()) last = history.getFirst();
+    }
+
+    /** Keeps the chat quiet during a film. Afterwards all of it is new again, or it would be too old to be seen. */
+    private void hold(List<GuiMessage> history, int now) {
+        if (scenes.playing()) {
+            scenes.held = Math.min(scenes.held, now);
+        } else if (scenes.held != Integer.MAX_VALUE) {
+            renew(history, scenes.held, now, stacks);
+            scenes.held = Integer.MAX_VALUE;
+        }
+    }
+
+    static void renew(List<GuiMessage> history, int from, int now, ChatStacks stacks) {
+        for (int i = 0; i < history.size() && history.get(i).addedTime() >= from; i++) {
+            GuiMessage old = history.get(i);
+            GuiMessage fresh = new GuiMessage(now, old.content(), old.signature(), old.source(), old.tag());
+            history.set(i, fresh);
+            stacks.replace(old, fresh);
+        }
     }
 
     void show(Component text) {

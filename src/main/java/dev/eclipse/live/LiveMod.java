@@ -111,6 +111,7 @@ public final class LiveMod implements Live {
     private final InventoryButtons inventoryButtons = new InventoryButtons();
     private final Zoom zoom = new Zoom();
     private final ChatTimes chatTimes = new ChatTimes();
+    private final ChatSize chatSize = new ChatSize();
     private final Recap recap = new Recap();
     private final Profiles profiles = new Profiles(() -> menu().keys());
     private final SlotSearch slotSearch = new SlotSearch();
@@ -136,6 +137,7 @@ public final class LiveMod implements Live {
         guard("Keep chat", () -> keepChat.tick(mc));
         guard("Glass inventory", () -> glass.tick(mc));
         guard("Chat alerts", () -> chatAlerts.tick(mc));
+        guard("Chat customizer", () -> chatSize.tick(mc));
         guard("Chat commands", () -> replies.tick(mc));
         guard("Server info", () -> Widget.INFO.tick(mc));
         guard("Hidden commands", () -> CommandOwner.hide(mc));

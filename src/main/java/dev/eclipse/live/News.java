@@ -10,6 +10,8 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Chat customizer: a wider and higher chat",
+        "Drop scenes: the chat waits until the film is over",
         "Rarity colours: every item, also in /ah and /pv",
         "Death hider: no more who was killed by what",
         "Orion texts: hides Ophion and the Hydra's stumps",

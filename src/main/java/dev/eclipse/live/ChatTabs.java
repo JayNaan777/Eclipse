@@ -105,6 +105,7 @@ final class ChatTabs {
     private double close;
     private int slayer;
     private Set<String> orion = Set.of();
+    private int held = Integer.MAX_VALUE;
     private Predicate<GuiMessage> allowed;
     private Predicate<GuiMessage> filter;
     private LongChat<GuiMessage.Line> lines;
@@ -207,7 +208,7 @@ final class ChatTabs {
         double near = ServerChatter.close();
         int lines = SlayerLine.chosen();
         Set<String> stars = OrionTexts.chosen();
-        if (chosen != chatter || near != close || lines != slayer || !stars.equals(orion) || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed) {
+        if (chosen != chatter || near != close || lines != slayer || !stars.equals(orion) || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed || held != Widget.SCENES.held) {
             Tab tab = selected;
             applied = tab;
             String words = search;
@@ -219,6 +220,7 @@ final class ChatTabs {
             close = near;
             slayer = lines;
             orion = stars;
+            held = Widget.SCENES.held;
             allowed = nowAllowed;
             String[] wanted = words.toLowerCase(Locale.ROOT).strip().split("\\s+");
             filter = allowed.and(message -> {
@@ -227,7 +229,9 @@ final class ChatTabs {
                 for (String word : wanted) found &= all.contains(word);
                 if (!found && isKnown(chat, message)) return false;
                 String text = message.content().getString();
-                return !isAnswer(chat, message, text) && (found && tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && !OrionTexts.hides(stars, text) || hide(chat, message, text));
+                // Already here, or it would flash before the film starts.
+                if (message.addedTime() < Widget.SCENES.held && !isKnown(chat, message) && DropScenes.starts(message.content(), mc.getUser().getName())) Widget.SCENES.held = message.addedTime();
+                return !isAnswer(chat, message, text) && (message.addedTime() < Widget.SCENES.held && found && tab.shows(text) && !spam.in(text) && !DropLog.hides(drops, text) && !ServerChatter.hides(chosen, near, text) && !SlayerLine.hides(lines, text) && !OrionTexts.hides(stars, text) || hide(chat, message, text));
             });
         }
         try {
