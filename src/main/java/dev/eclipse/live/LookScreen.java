@@ -13,14 +13,19 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
-/** Your inventory on the left. Click an item there, and on the right what it should look like: another item, a dye or a head's skin, or which rune it gets. */
+/** Your inventory on the left. Click an item there, and beside it what it should look like: another item, a dye or a head's skin, or which rune it gets. You on the right wear what the mouse is on. */
 final class LookScreen extends Screen {
     /** What Looks calls it. Its stack has no name of its own, so no look changes it. A dye has a colour in place of a stack. */
     private record Choice(String id, String name, Supplier<ItemStack> stack, Dyes.Dye dye) {}
@@ -60,6 +65,8 @@ final class LookScreen extends Screen {
     private static final int CELL = 18;
     private static final int OWN = 9 * CELL;
     private static final int TOP = 52;
+    /** Where you stand, with the gap before it. */
+    private static final int STAGE = 82;
 
     private static final String OWN_DYE = "item_looks.own_dye";
     private static final int MOST_COLOURS = 8;
@@ -141,9 +148,9 @@ final class LookScreen extends Screen {
 
     @Override
     protected void init() {
-        columns = Math.clamp((width - OWN - 40) / CELL, 3, 14);
+        columns = Math.clamp((width - OWN - STAGE - 36) / CELL, 3, 14);
         rows = Math.max(1, (height - TOP - 10 - page.below) / CELL);
-        left = (width - OWN - 16 - columns * CELL) / 2;
+        left = Math.max(2, (width - OWN - 16 - columns * CELL - STAGE) / 2);
         right = left + OWN + 16;
         EditBox box = new EditBox(font, right, TOP - 20, columns * CELL, 16, Component.literal("Search items"));
         box.setHint(Component.literal("Search"));
@@ -397,8 +404,31 @@ final class LookScreen extends Screen {
         }
         Choice choice = choice(mouseX, mouseY);
         int slot = slot(mouseX, mouseY);
+        stage(g, choice);
         if (choice != null) g.setTooltipForNextFrame(Component.literal(choice.name), mouseX, mouseY);
         else if (slot != -1 && !own.getItem(slot).isEmpty()) g.setTooltipForNextFrame(own.getItem(slot).getHoverName(), mouseX, mouseY);
+    }
+
+    /** You, turning slowly, with the item you chose and the look under the mouse. */
+    private void stage(GuiGraphicsExtractor g, Choice choice) {
+        int x = right + columns * CELL + 12;
+        int wide = STAGE - 12;
+        int high = Math.min(rows * CELL, 130);
+        if (x + wide > width) return;
+        g.fill(x, TOP, x + wide, TOP + high, 0xB0101018);
+        if (!(minecraft.getEntityRenderDispatcher().getRenderer(minecraft.player).createRenderState(minecraft.player, 1) instanceof HumanoidRenderState you)) return;
+        ItemStack look = choice != null && page != Page.RUNES && page.fits(chosenStack) ? looks.tried(chosenStack, choice.id) : looks.look(chosenStack);
+        if (!look.isEmpty()) Looks.hold(minecraft.player, you, chosenStack, look);
+        you.bodyRot = 180 + Util.getMillis() / 40f % 360;
+        you.yRot = 0;
+        you.xRot = 0;
+        you.nameTag = null;
+        you.outlineColor = 0;
+        you.shadowPieces.clear();
+        you.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+        float size = you.boundingBoxHeight / you.scale;
+        you.scale = 1;
+        g.entity(you, Math.min(high / 2.7f, wide / 1.4f), new Vector3f(0, size / 2 + 0.1f, 0), new Quaternionf().rotateZ((float) Math.PI), null, x, TOP, x + wide, TOP + high);
     }
 
     /** How a look is saved, without what would split it. */
