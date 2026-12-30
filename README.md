@@ -7,7 +7,7 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines. Scroll over a tile to make it bigger or smaller. **Inventory** can hide while there is nothing in it.
 
-The Profit, Speed, Session, Pickups, Held, CPS, Keys, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Party, Music, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
+The Profit, Speed, Session, Pickups, CPS, Keys, Saving up, TPS, Skill, Dragon, Loot, Worth, Drill, Second chat, Third chat, Party, Music, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
 
 Click the **Party** tile while the chat or an inventory is open, or type `/eclipse party`, to manage your party: promote, demote, transfer, kick, and invite a player or an online friend. **Leave** and **Disband** are at the top, and only the leader can disband. Transfer, Kick, Leave and Disband ask **Sure?** first.
 
@@ -233,6 +233,8 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 **Auto reconnect** joins the last server again after a lost connection: up to five tries, with a longer wait each time, and never after a ban or a login from somewhere else. It is off until you switch it on.
 
 **Route** leads you from spot to spot and starts over at the end. Switch it on, look at a block and press N to add it. You can also copy a route, or paste one from another mod that shares routes as `[{"x":1,"y":2,"z":3}, ...]`.
+
+**Hide maxed skill XP** takes "+29,284 Combat (100.0%)" out of the text above the hotbar once a skill is at its highest level. Your health, mana and the skills you still level stay, and the kill counter and trackers work as before.
 
 **Hide pop-ups** takes away those about recipes, advancements and the tutorial.
 

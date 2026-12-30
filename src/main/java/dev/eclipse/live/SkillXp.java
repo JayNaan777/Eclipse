@@ -31,7 +31,7 @@ final class SkillXp {
     /** The text above the hotbar, or an empty one. */
     static String actionBar(Minecraft mc) {
         Object text = (int) ServerText.read(Gui.class, "overlayMessageTime", mc.gui) > 0 ? ServerText.read(Gui.class, "overlayMessageString", mc.gui) : null;
-        return text instanceof Component shown ? Text.uncoloured(shown.getString()) : "";
+        return text instanceof Component shown ? Text.uncoloured(MaxedSkills.whole(shown).getString()) : "";
     }
 
     String update(String actionBar, long now) {

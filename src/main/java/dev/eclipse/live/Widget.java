@@ -43,7 +43,6 @@ enum Widget {
     PICKUPS("Pickups", 0.5f, 0.66f, false, Widget::pickups),
     TIMERS("Timers", 0.5f, 0.17f, true, Widget::timers),
     DARK_AUCTION("Dark Auction", 0.5f, 0.1f, false, mc -> DarkAuction.text(System.currentTimeMillis())),
-    HELD("Held", 0.85f, 0.97f, false, Widget::held),
     PET("Pet", 1, 0.24f, false, mc -> Widget.pet()),
     ARMOR("Active armor", 1, 0.31f, false, Widget::armor),
     MAGIC_FIND("Magic Find", 1, 0.38f, false, Widget::magicFind),
@@ -103,7 +102,7 @@ enum Widget {
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, HELD, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     static final Range SIZES = new Range(50, 200, 5);
     static final String HIDE_EMPTY = "hud.inventory.hide_empty";
     private static final int HEIGHT = 15;
@@ -513,15 +512,6 @@ enum Widget {
 
     private static String timers(Minecraft mc) {
         return TIMES.text();
-    }
-
-    private static String held(Minecraft mc) {
-        if (mc.player == null || !HELD.shown() || mc.player.getMainHandItem().isEmpty()) return "";
-        // By name, because the server can give two equal items different hidden data.
-        String name = mc.player.getMainHandItem().getHoverName().getString();
-        int count = 0;
-        for (var stack : mc.player.getInventory()) if (!stack.isEmpty() && stack.getHoverName().getString().equals(name)) count += stack.getCount();
-        return String.valueOf(count);
     }
 
     /** Every frame. Clicks in menus do not count. */
