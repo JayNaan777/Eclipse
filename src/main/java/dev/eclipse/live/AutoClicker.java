@@ -9,6 +9,8 @@ import net.minecraft.world.phys.HitResult;
 
 /** Clicks for as long as you hold the button down. */
 final class AutoClicker {
+    /** Clicks per second DragSim's rules allow. */
+    static final int MOST = 10;
     // Reflection, because a mixin accessor could not be updated live.
     private static final Field MISS_TIME;
 
@@ -50,8 +52,8 @@ final class AutoClicker {
         return Math.max(due, 0.001f);
     }
 
-    /** At most one click per tick, a server drops the rest anyway. */
+    /** Also for a setting from before the limit. */
     static float perTick(float perSecond) {
-        return Math.clamp(perSecond / 20, 0, 1);
+        return Math.clamp(perSecond, 0, MOST) / 20;
     }
 }
