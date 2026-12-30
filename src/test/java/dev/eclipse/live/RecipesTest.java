@@ -62,6 +62,16 @@ final class RecipesTest {
     }
 
     @Test
+    void findsTheRecipesItDoesNotKnow() {
+        Map<String, String> crafted = RecipeLearner.crafted("""
+            {"entries":[{"kind":"recipe","id":"awakened_sanctifier-9edbaea3c1","title":"Dawnbreaker","summary":"craft"},{"kind":"recipe","id":"zombie_heart-f50a28d00e","title":"Heart","summary":"craft"},
+            {"kind":"recipe","id":"forge-seraphs_notebook","title":"Seraph’s Notebook","summary":"FORGING"},{"kind":"recipe","id":"prismatic_omelette-forge","title":"Prismatic Omelette","summary":"forge"},
+            {"kind":"recipe","id":"necron_helmet-b0045663f5","title":"Necron Helmet","summary":"conversion"},{"kind":"recipe","id":"odd id; stop","title":"Odd","summary":"craft"},{"kind":"item","id":"null_ovoid","title":"Null Ovoid"}]}""");
+        assertEquals(Map.of("awakened_sanctifier", "Dawnbreaker", "zombie_heart", "Heart", "seraphs_notebook", "Seraph’s Notebook", "prismatic_omelette", "Prismatic Omelette"), crafted);
+        assertEquals(Map.of("awakened_sanctifier", "Dawnbreaker"), RecipeLearner.missing(crafted, Set.of("zombie heart", "seraph's notebook", "prismatic omelette")::contains));
+    }
+
+    @Test
     void readsWhatItSaves() {
         assertEquals(KNOWN, Recipes.parse(new Gson().toJson(KNOWN)));
         for (String broken : new String[] {"", "{\"a\":null}", "{\"a\":{\"makes\":0,\"from\":{}}}", "{\"a\":{\"makes\":1}}"}) assertThrows(JsonParseException.class, () -> Recipes.parse(broken), broken);

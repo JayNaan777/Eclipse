@@ -153,6 +153,7 @@ public final class LiveMod implements Live {
         if (ticks++ % 20 == 0 && Widget.ACTIVE.shown()) guard("Active modules", () -> Widget.active = (overview == null ? overview = menu() : overview).active());
         guard("Prices", () -> Widget.PRICES.tick(mc));
         guard("Recipes", () -> Widget.RECIPES.tick(mc));
+        guard("Recipe learner", () -> Widget.RECIPE_LEARNER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Bazaar", () -> Widget.BAZAAR.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
         guard("Sacks", () -> Widget.SACKS.tick(mc));
         guard("Forge timers", () -> forgeTimers.tick(mc));

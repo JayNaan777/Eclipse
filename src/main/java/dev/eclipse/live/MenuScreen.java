@@ -493,6 +493,8 @@ final class MenuScreen extends Screen {
                 new Option("Dearer than usual by", "overprice.percent", "%", "100", new Range(10, 1000, 10))),
             new Module(Group.PRICES, "Crafting cost", "What the parts of an item cost", "recipes", true,
                 new Option("Learned recipes", () -> new PhraseScreen("Learned recipes", "Eclipse knows most. Others you open in /recipe show up here", Widget.RECIPES)),
+                new Option("Not learned yet", () -> new PhraseScreen("Not learned yet", "Eclipse knows every recipe DragSim lists", Widget.RECIPE_LEARNER)),
+                new Option("Learn them on its own", RecipeLearner.KEY, "", "On", List.of("On", "Off")),
                 new Option("Worth crafting", () -> new PhraseScreen("Worth crafting, " + Market.fees(), "Items that sell for more than their parts cost", Widget.RECIPES.paying)),
                 new Option("Market fee", "market_fee", "%", "0", new Range(0, 20, 0.05)),
                 new Option("From what you own", () -> new PhraseScreen("You can craft", "Open your storages and sacks once. What earns the most is first", new Finds(() -> PriceCheck.craftable(minecraft, storage), "Open")))),
