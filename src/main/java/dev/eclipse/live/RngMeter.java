@@ -142,7 +142,7 @@ final class RngMeter {
             Plan plan = table(current).plan;
             if (plan != null) text = plan.now.target.name() + ", +" + Market.coins(plan.coins) + " a " + current.unit() + full(plan.now.target, current);
             // Not from half of the prices.
-            if (on && !boss.isEmpty() && !waiting && !Widget.MARKET.bazaar().isEmpty() && plan != null && !Widget.METER_SWITCH.handles(current)) tell(mc, boss, plan);
+            if (on && !boss.isEmpty() && !waiting && !Widget.MARKET.bazaar().isEmpty() && plan != null) tell(mc, boss, plan);
         }
         if (now - looked < LOOKED) fill(mc, now);
         if (now - looked < LOOKED) ask(RngTargets.ALL.stream().flatMap(activity -> activity.targets().stream()).toList(), now);
@@ -184,10 +184,7 @@ final class RngMeter {
     void chat(String line, long now) {
         String item = emptiedBy(line);
         if (item.isEmpty() || current == null || filled.isEmpty()) return;
-        Target given = current.targets().stream().filter(target -> key(target.name()).equals(key(item))).findFirst().orElse(null);
-        if (given == null) return;
-        // It only starts over with what it is on.
-        Widget.METER_SWITCH.setOn(current, given.id());
+        if (current.targets().stream().noneMatch(target -> key(target.name()).equals(key(item)))) return;
         filled.put(current.id(), 0L);
         emptied = now;
         // The boss itself can be counted after its loot is told.
@@ -235,21 +232,6 @@ final class RngMeter {
     /** What is on the meter of an activity, or 0 when that is not known. */
     private long filled(Activity activity) {
         return filled.getOrDefault(activity.id(), 0L);
-    }
-
-    /** The same, but null when nothing is known yet. Asks for it too. */
-    Long filled(Minecraft mc, long now, Activity activity) {
-        fill(mc, now);
-        return filled.isEmpty() ? null : filled(activity);
-    }
-
-    /** The best plan from an empty meter as rules, or none without prices. */
-    List<MeterSwitch.Rule> best(Activity activity) {
-        looked = System.nanoTime() / 1_000_000;
-        Plan plan = plan(ranked(activity, tier(activity), 0, this::find, this::worth), 0, null);
-        if (plan == null) return List.of();
-        MeterSwitch.Rule fill = new MeterSwitch.Rule(activity.id(), "", 0, plan.now.target.id());
-        return plan.then == null ? List.of(fill) : List.of(fill, new MeterSwitch.Rule(activity.id(), "", plan.at, plan.then.target.id()));
     }
 
     /** " Your meter is at 277 of 5,000." */
