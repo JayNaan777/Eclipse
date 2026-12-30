@@ -159,6 +159,7 @@ public final class LiveMod implements Live {
         guard("Damage numbers", () -> damageNumbers.tick(mc));
         guard("Warnings", () -> warnings.tick(mc));
         guard("Timers", () -> Widget.TIMES.tick(mc, chatAlerts));
+        guard("Dark Auction reminders", () -> Widget.REMINDERS.tick(mc, chatAlerts));
         guard("Server text", () -> serverText.tick(mc));
         guard("Storage search", () -> storage.tick(mc));
         guard("Goals", () -> Widget.GOAL_LIST.tick(mc, storage, chatAlerts));

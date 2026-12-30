@@ -42,6 +42,7 @@ enum Widget {
     SESSION("Session", 0.13f, false, Widget::session),
     PICKUPS("Pickups", 0.5f, 0.66f, false, Widget::pickups),
     TIMERS("Timers", 0.5f, 0.17f, true, Widget::timers),
+    DARK_AUCTION("Dark Auction", 0.5f, 0.1f, false, mc -> DarkAuction.text(System.currentTimeMillis())),
     HELD("Held", 0.85f, 0.97f, false, Widget::held),
     PET("Pet", 1, 0.24f, false, mc -> Widget.pet()),
     ARMOR("Active armor", 1, 0.31f, false, Widget::armor),
@@ -178,6 +179,7 @@ enum Widget {
     static final PhraseList LEFT_OUT = new PhraseList("tracker.left_out");
     static final Trackers TRACKERS = new Trackers(Trackers.file(), MINED::phrases);
     static final Timers TIMES = new Timers();
+    static final DarkAuction REMINDERS = new DarkAuction();
     static final PhraseList BOSSES = new PhraseList("hud.boss.names");
     private static final BossTimer BOSS_TIMER = new BossTimer(BOSSES, Widget::timed);
 

@@ -21,6 +21,8 @@ The Slayer tile times each quest from the sidebar: time until the boss spawns, t
 
 **Timers** are your own countdowns. Type `20m Forge` or `1h 30m` in the settings of the Timers tile; a banner and a sound tell you when one is done, and they carry on while the game is closed. `every 30m Potion` starts again each time.
 
+**Dark Auction** counts down to the next one, which starts every two hours from midnight in Germany. A banner and a sound remind you 1 hour, 30, 15, 5 and 1 minute before, each with its own switch, and **Your own reminders** takes any other number of minutes.
+
 ## Chat
 
 Chat tabs above the chat box show only party, guild or private messages. What you type goes to the chat of the tab: Eclipse switches with `/chat party` and the like and hides the server's answer, and in the private tab it starts a reply with `/r`. The chosen tab stays active after chat closes, until you join again. A red dot on another tab means that a message came there that you have not seen. The search box next to them shows only messages with your words until you close the chat.
