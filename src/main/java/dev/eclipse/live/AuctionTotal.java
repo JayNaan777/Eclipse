@@ -31,6 +31,10 @@ final class AuctionTotal {
         if (mc.screen == summed && ++ticks % 5 != 0) return;
         summed = mc.screen;
         text = mc.screen instanceof AbstractContainerScreen<?> open ? total(open, storage) : "";
+        if (mc.screen instanceof StorageView view) {
+            view.worth = text;
+            return;
+        }
         if (text.isEmpty()) return;
         var screen = (AbstractContainerScreen<?>) mc.screen;
         // Every new screen, and every resize, comes with a fresh event.

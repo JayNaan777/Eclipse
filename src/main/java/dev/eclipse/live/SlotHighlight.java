@@ -46,6 +46,8 @@ final class SlotHighlight {
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
         undercut = Eclipse.CONFIG.on("undercut_slots", true) && AuctionTotal.isYours(screen) ? screen.getMenu().slots.stream().filter(slot -> !(slot.container instanceof Inventory) && isUndercut(slot.getItem())).map(slot -> slot.index).collect(Collectors.toSet()) : Set.of();
         meter = Widget.METER.slot(screen);
+        // It draws them itself, over its pages.
+        if (screen instanceof StorageView) return;
         // Every new screen, and every resize, comes with a fresh event.
         var event = ScreenEvents.afterBackground(screen);
         if (event == attached) return;
@@ -72,7 +74,7 @@ final class SlotHighlight {
         return colour == 0 ? 0 : alpha << 24 | colour;
     }
 
-    private void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
+    void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
         boolean searching = !search.isEmpty() && System.nanoTime() / 1_000_000 <= ends;
         boolean rarity = Eclipse.CONFIG.on("rarity", true);
         if (!searching && !rarity && undercut.isEmpty() && meter < 0) return;

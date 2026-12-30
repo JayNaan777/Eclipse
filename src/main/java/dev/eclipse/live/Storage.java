@@ -191,6 +191,10 @@ final class Storage {
         return title.replaceFirst("^(Storage Page) \\((\\d+)\\s*/\\s*\\d+\\)$", "$1 $2");
     }
 
+    static boolean isButton(String name) {
+        return BUTTON.matcher(Text.uncoloured(name).strip()).matches();
+    }
+
     static boolean isPage(String title) {
         return PAGE.matcher(title).find();
     }
