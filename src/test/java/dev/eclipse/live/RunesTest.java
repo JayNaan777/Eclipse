@@ -30,7 +30,9 @@ class RunesTest {
         assertNull(Runes.Kind.of(List.of("EPIC SWORD", "EPIC ACCESSORY")));
         assertNull(Runes.Kind.of(List.of("Wear BOOTS")));
         assertNull(Runes.Kind.of(List.of()));
-        assertNull(Runes.Kind.of(List.of("RARE PICKAXE")));
+        assertEquals(Runes.Kind.PICKAXE, Runes.Kind.of(List.of("RARE PICKAXE")));
+        assertEquals(Runes.Kind.DRILL, Runes.Kind.of(List.of("LEGENDARY DRILL")));
+        assertNull(Runes.Kind.of(List.of("RARE SHOVEL")));
     }
 
     @Test
@@ -52,12 +54,14 @@ class RunesTest {
             assertFalse(rune.on.isEmpty(), rune.label);
             assertEquals(rune, Runes.Rune.named(rune.label));
         }
-        // All 69 of SkyBlock and eleven of our own.
-        assertEquals(80, Runes.Rune.values().length);
+        // All 69 of SkyBlock and 30 of our own.
+        assertEquals(99, Runes.Rune.values().length);
     }
 
     @Test
     void shapesStayInTheirMeasures() {
+        assertEquals(0.1, Aura.bone(0)[0], 1e-9);
+        assertEquals(1.45, Aura.bone(1)[0], 1e-9);
         for (double part = 0; part <= 1; part += 0.05) {
             double[] heart = RuneShapes.heart(part);
             assertTrue(heart[0] >= -1e-9 && heart[0] <= 0.62 && Math.abs(heart[1]) <= 0.8, "heart " + part);

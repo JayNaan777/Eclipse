@@ -25,11 +25,11 @@ final class SacksTest {
 
     @Test
     void placesTheLights() {
-        for (String shape : new String[] {"Halo", "Orbit", "Helix"}) {
+        for (Runes.Rune shape : new Runes.Rune[] {Runes.Rune.HALO, Runes.Rune.ORBIT, Runes.Rune.HELIX}) {
             for (int i = 0; i < 24; i++) {
                 Vec3 at = Aura.light(shape, i / 24.0, 0.4, 1.8);
-                assertEquals(shape.equals("Halo") ? 0.35 : shape.equals("Orbit") ? 0.9 : 0.7, Math.hypot(at.x, at.z), 0.001);
-                assertEquals(1.05, at.y, 1.06, shape);
+                assertEquals(shape == Runes.Rune.HALO ? 0.35 : shape == Runes.Rune.ORBIT ? 0.9 : 0.7, Math.hypot(at.x, at.z), 0.001);
+                assertEquals(1.05, at.y, 1.06, shape.label);
             }
         }
     }

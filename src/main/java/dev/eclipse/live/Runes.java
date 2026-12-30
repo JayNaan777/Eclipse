@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 /** Every rune of DragSim and some of our own, on any item you hold or wear. Only you see them. */
 final class Runes {
     enum Kind {
-        SWORD, BOW, AXE, HOE, WAND, HELMET, CHESTPLATE, LEGGINGS, BOOTS;
+        SWORD, BOW, AXE, HOE, WAND, PICKAXE, DRILL, HELMET, CHESTPLATE, LEGGINGS, BOOTS;
 
         /** What the last line of a description says, such as "LEGENDARY DUNGEON SWORD", or else what the item is. Null when no rune goes on it. */
         static Kind of(ItemStack stack) {
@@ -50,6 +50,7 @@ final class Runes {
             if (stack.getItem() instanceof ProjectileWeaponItem) return BOW;
             if (stack.is(ItemTags.SWORDS)) return SWORD;
             if (stack.is(ItemTags.AXES)) return AXE;
+            if (stack.is(ItemTags.PICKAXES)) return PICKAXE;
             if (stack.is(ItemTags.HOES)) return HOE;
             return switch (Looks.slot(stack)) {
                 // Every accessory with a head as its picture could be worn, too.
@@ -166,7 +167,33 @@ final class Runes {
         THUNDER("Thunder", "trident", "Lightning and a shock wave hit what you slay.", Kind.SWORD, Kind.BOW, Kind.WAND),
         FROZEN("Frozen", "packed_ice", "Slain enemies freeze and shatter.", Kind.SWORD, Kind.BOW, Kind.WAND),
         COINS("Coins", "gold_nugget", "Slain enemies are a fountain of gold.", Kind.SWORD, Kind.BOW, Kind.WAND),
-        SOULS("Souls", "soul_campfire", "Blue fire winds up from slain enemies.", Kind.SWORD, Kind.BOW, Kind.WAND);
+        SOULS("Souls", "soul_campfire", "Blue fire winds up from slain enemies.", Kind.SWORD, Kind.BOW, Kind.WAND),
+
+        // Around you all the time, in third person.
+        HALO("Halo", "glowstone_dust", "A golden halo above your head.", Kind.HELMET),
+        STAR("Star Crown", "nether_star", "A star turns above your head.", Kind.HELMET),
+        HELIX("Helix", "pink_dye", "Two strands of light wind around you.", Kind.CHESTPLATE),
+        ORBIT("Orbit", "light_blue_dye", "Blue lights circle around you.", Kind.CHESTPLATE),
+        ATOM("Atom", "heart_of_the_sea", "Three lights race around you on their rings.", Kind.CHESTPLATE),
+        ANGEL("Angel Wings", "feather", "White wings on your back.", Kind.CHESTPLATE),
+        DEMON("Demon Wings", "dragon_breath", "Dark red wings on your back.", Kind.CHESTPLATE),
+        VORTEX("Vortex", "wind_charge", "A green whirl around your legs.", Kind.LEGGINGS),
+        SATURN("Saturn", "gold_ingot", "The rings of a planet around your waist.", Kind.LEGGINGS),
+        CIRCLE("Summoning Circle", "amethyst_shard", "A magic circle turns below you.", Kind.BOOTS),
+        RIPPLES("Ripples", "prismarine_crystals", "Waves spread from your feet.", Kind.BOOTS),
+
+        // While you mine a block, and when it breaks.
+        GEM_BURST("Gem Burst", "emerald", "Blocks burst into gems.", Kind.PICKAXE, Kind.DRILL),
+        MOLTEN("Molten Core", "magma_block", "Blocks melt and spit lava.", Kind.PICKAXE, Kind.DRILL),
+        CRYSTAL("Crystal", "amethyst_cluster", "Blocks shatter into amethyst.", Kind.PICKAXE, Kind.DRILL),
+        PRISM("Prism", "magenta_glazed_terracotta", "Blocks end in a whirl of every colour.", Kind.PICKAXE, Kind.DRILL),
+        METEOR("Meteor", "firework_star", "A shooting star hits what you break.", Kind.PICKAXE, Kind.DRILL),
+        STORM("Storm", "lightning_rod", "Sparks fly, and lightning strikes what you break.", Kind.PICKAXE, Kind.DRILL),
+        PERMAFROST("Permafrost", "blue_ice", "Blocks freeze and burst into ice.", Kind.PICKAXE, Kind.DRILL),
+        RIFT("Rift", "ender_eye", "A rift swallows what you break.", Kind.PICKAXE, Kind.DRILL);
+
+        /** What Aura draws. */
+        private static final Set<Rune> AURAS = EnumSet.range(HALO, RIPPLES);
 
         private static final Set<Rune> ALIKE = EnumSet.of(END, EMBER, GHOST);
         /** What arrows leave behind. */
@@ -244,6 +271,9 @@ final class Runes {
     private final Set<Mob> alive = new HashSet<>();
     private final List<Print> prints = new ArrayList<>();
     private final KillEffects effects = new KillEffects();
+    private final MineRunes mining = new MineRunes();
+    /** Around you since the last tick. */
+    private Set<Rune> auras = Set.of();
     private Object level;
     private long ticks;
     private Vec3 last;
@@ -303,11 +333,13 @@ final class Runes {
         ticks++;
         prints.removeIf(print -> ticks - print.tick > PRINT_LASTS);
         Set<Rune> on = active(mc.player);
+        auras = both(on, Rune.AURAS);
         walk(mc, on);
         if (!mc.player.isInvisible()) wear(mc, on);
         strike(mc, both(on, Rune.STRIKES));
         fly(mc, both(on, Rune.ARROWS));
         slay(mc, on);
+        mining.tick(mc, on(mc.player.getMainHandItem(), runes.pairs()), ticks);
         effects.tick(mc);
     }
 
@@ -655,9 +687,11 @@ final class Runes {
         mc.level.playLocalSound(at.x, at.y, at.z, sound, SoundSource.PLAYERS, 0.8f, (float) (1 + spread(0.15)), false);
     }
 
-    /** The snowflakes and flowers on the ground. Lines, because no particle lies flat. */
+    /** The auras, and the snowflakes and flowers on the ground. Lines, because no particle lies flat. */
     void draw(Minecraft mc) {
-        if (prints.isEmpty() || mc.level != level) return;
+        if (mc.level != level) return;
+        Aura.draw(mc, auras);
+        if (prints.isEmpty()) return;
         try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
             for (Print print : prints) {
                 int seen = Math.round(230 * Math.min(1, 2 * (1 - (ticks - print.tick) / (float) PRINT_LASTS))) << 24;
