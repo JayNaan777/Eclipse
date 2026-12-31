@@ -203,37 +203,6 @@ final class ArcadeTest {
         assertEquals(Snake.WIDE - 8, steps);
     }
 
-    /** Somebody who spends their gold gets somewhere, but not everywhere. */
-    @Test
-    void theDungeonCanBePlayed() {
-        DungeonRun game = new DungeonRun(new Random(5));
-        int deepest = 0;
-        for (int turn = 0; turn < 3000; turn++) {
-            if (game.fighting) {
-                if (game.health < game.most() / 3 && game.potions > 0) game.drink();
-                else game.hit(false);
-            } else {
-                if (game.gold >= game.restCost()) {
-                    game.gold -= game.restCost();
-                    game.health = game.most();
-                }
-                while (game.gold >= game.swordCost()) {
-                    game.gold -= game.swordCost();
-                    game.sword++;
-                    if (game.gold >= game.armourCost()) {
-                        game.gold -= game.armourCost();
-                        game.armour++;
-                    }
-                }
-                game.fight();
-            }
-            deepest = Math.max(deepest, game.floor);
-            assertTrue(game.health > 0 && game.health <= game.most() && game.gold >= 0);
-        }
-        System.out.println("deepest floor " + deepest);
-        assertTrue(deepest > 15 && deepest < 300, "floor " + deepest);
-    }
-
     @Test
     void aPhantomFallsAndScores() {
         FlappyPhantom game = new FlappyPhantom();

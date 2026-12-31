@@ -10,6 +10,8 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Dungeon Run: walk, in 3D, with a team of heroes",
+        "Dungeon Run: limbs and eyes can be lost",
         "Block Miner: larger, in 3D, End blocks, a wormhole",
         "Rock Simulator: a new arcade game. You are a rock",
         "Recap: your session as a card to copy as a picture",

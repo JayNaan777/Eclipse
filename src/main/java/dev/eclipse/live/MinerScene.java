@@ -87,7 +87,7 @@ final class MinerScene {
             d.look(null, -1, 0.6f, false).box(pose.last(), -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, Diorama.skin("block/raw_gold_block"), Diorama.skin("block/raw_gold_block"));
             d.dot(at[0], at[1], at[2], 0.55f + 0.1f * pulse, 0x90FFD040, true);
         }
-        pickaxe(d, yaw);
+        d.hand("item/diamond_pickaxe", sinceHit < 220 ? (float) Math.sin(Math.PI * sinceHit / 220) : 0, 0, false);
     }
 
     private static void sky(Diorama d, float time) {
@@ -264,19 +264,5 @@ final class MinerScene {
         figure.glow = 0;
         figure.attack = 0;
         figure.yaw = 0;
-    }
-
-    /** Your own one, in the corner of the picture. */
-    private void pickaxe(Diorama d, float yaw) {
-        float swing = sinceHit < 220 ? (float) Math.sin(Math.PI * sinceHit / 220) : 0;
-        PoseStack pose = new PoseStack();
-        double flat = Math.cos(PITCH) * FAR;
-        pose.translate(-Math.sin(yaw) * flat, 0.75 + Math.sin(PITCH) * FAR, Math.cos(yaw) * flat);
-        pose.mulPose(new Quaternionf().rotateY(-yaw).rotateX(-PITCH));
-        pose.translate(0.3f - 0.2f * swing, -0.42f + 0.1f * swing, -1.1f - 0.25f * swing);
-        pose.mulPose(new Quaternionf().rotateY(0.5f).rotateX(-1.1f * swing).rotateY(1.25f).rotateZ(-0.2f));
-        pose.scale(0.62f, 0.62f, 0.62f);
-        pose.translate(-0.5f, -0.4f, 0);
-        d.look(null, -1, 0.35f, false).item(pose.last(), Diorama.skin("item/diamond_pickaxe"));
     }
 }

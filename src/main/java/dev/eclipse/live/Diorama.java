@@ -14,6 +14,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -51,6 +52,8 @@ final class Diorama implements VertexConsumer {
     private float eyeX;
     private float eyeY;
     private float eyeZ;
+    private float yaw;
+    private float pitch;
     private float cosYaw;
     private float sinYaw;
     private float cosPitch;
@@ -146,6 +149,8 @@ final class Diorama implements VertexConsumer {
         sinYaw = (float) Math.sin(yaw);
         cosPitch = (float) Math.cos(pitch);
         sinPitch = (float) Math.sin(pitch);
+        this.yaw = yaw;
+        this.pitch = pitch;
         focal = view * height;
     }
 
@@ -358,6 +363,19 @@ final class Diorama implements VertexConsumer {
         }
     }
 
+    /** What you hold yourself, in the corner of the picture. Swing goes from 0 to 1 and back. */
+    void hand(String item, float swing, float bob, boolean left) {
+        float side = left ? -1 : 1;
+        PoseStack pose = new PoseStack();
+        pose.translate(eyeX, eyeY, eyeZ);
+        pose.mulPose(new Quaternionf().rotateY(-yaw).rotateX(-pitch));
+        pose.translate(side * (0.3f - 0.2f * swing), -0.42f + 0.1f * swing + 0.03f * bob, -1.1f - 0.25f * swing);
+        pose.mulPose(new Quaternionf().rotateY(side * 0.5f).rotateX(-1.1f * swing).rotateY(side * 1.25f).rotateZ(-0.2f * side));
+        pose.scale(0.62f * side, 0.62f, 0.62f);
+        pose.translate(-0.5f, -0.4f, 0);
+        look(null, -1, 0.35f, false).item(pose.last(), skin(item));
+    }
+
     private static boolean empty(Skin item, int column, int row) {
         return column < 0 || row < 0 || column >= item.width || row >= item.height || item.argb[row * item.width + column] >>> 24 < 128;
     }
@@ -366,12 +384,12 @@ final class Diorama implements VertexConsumer {
 
     /** White in the middle, and nothing at the edge. */
     private static Skin round() {
-        int[] argb = new int[32 * 32];
+        int[] argb = new int[128 * 128];
         for (int i = 0; i < argb.length; i++) {
-            float share = Stage.clamp(1 - (float) Math.hypot(i % 32 - 15.5, i / 32 - 15.5) / 15.5f);
+            float share = Stage.clamp(1 - (float) Math.hypot(i % 128 - 63.5, i / 128 - 63.5) / 63.5f);
             argb[i] = Math.round(255 * share * share) << 24 | 0xFFFFFF;
         }
-        return new Skin(32, 32, argb);
+        return new Skin(128, 128, argb);
     }
 
     /** A soft light or a small square, which always faces you. */
@@ -387,7 +405,12 @@ final class Diorama implements VertexConsumer {
 
     /** A soft dark round on the ground, under whoever stands there. */
     void shade(float x, float y, float z, float half, float strength) {
-        look(ROUND, Math.round(255 * strength) << 24, 0, true);
+        round(x, y, z, half, Math.round(255 * strength) << 24);
+    }
+
+    /** A soft round of light on the ground. */
+    void round(float x, float y, float z, float half, int argb) {
+        look(ROUND, argb, 1, true);
         quad(0, 1, 0, x - half, y, z - half, 0, 0, x - half, y, z + half, 0, 0.999f, x + half, y, z + half, 0.999f, 0.999f, x + half, y, z - half, 0.999f, 0);
     }
 

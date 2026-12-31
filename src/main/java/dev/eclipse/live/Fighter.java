@@ -1,0 +1,265 @@
+package dev.eclipse.live;
+
+import dev.eclipse.live.Figure.Body;
+import dev.eclipse.live.Figure.Look;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+/** Somebody in the Dungeon Run: one of your team, or one of those who wait below. */
+final class Fighter {
+    enum Skill {
+        TELEPORT("Teleport", 3, "Dodges all, then hits x2"), WARD("Taunt", 3, "Draws all blows, half the harm"), SNIPE("Aimed shot", 3, "Never misses the head"), HEAL("Heal", 3, "A third for everyone"),
+        TWIN("Flurry", 2, "Three quick hits, anywhere"), REND("Rend", 3, "Cuts limbs off 3x as fast"), DRAIN("Thirst", 3, "x1.5, and heals as much"), STUN("Beam", 4, "x1.3, it loses its turn"), FIRE("Fire", 3, "x1.1 to all of them");
+
+        final String label;
+        final int waits;
+        final String about;
+
+        Skill(String label, int waits, String about) {
+            this.label = label;
+            this.waits = waits;
+            this.about = about;
+        }
+    }
+
+    enum Rarity {
+        COMMON(0xFFB8B8C0, 46), UNCOMMON(0xFF55D060, 28), RARE(0xFF5A80FF, 17), EPIC(0xFFB050F0, 7), LEGENDARY(0xFFFFB020, 2);
+
+        final int colour;
+        /** Of a hundred. */
+        final int chance;
+
+        Rarity(int colour, int chance) {
+            this.colour = colour;
+            this.chance = chance;
+        }
+    }
+
+    record Hero(String name, Rarity rarity, Look look, double health, double power, Skill skill) {}
+
+    /** One that can be cut off, or that is deadly to lose. The share is of all its health, the chance is to hit it. */
+    record Part(String id, String label, double share, int chance, boolean deadly) {}
+
+    enum Plan {
+        HUMAN(new Part("body", "Torso", 1, 95, true), new Part("head", "Head", 0.42, 42, true), new Part("right_arm", "Right arm", 0.32, 78, false), new Part("left_arm", "Left arm", 0.32, 78, false), new Part("legs", "Legs", 0.4, 82, false)),
+        DRAGON(new Part("body", "Body", 1, 95, true), new Part("head", "Head", 0.5, 40, true), new Part("wings", "Wings", 0.35, 75, false), new Part("tail", "Tail", 0.3, 80, false)),
+        BLOB(new Part("body", "Body", 1, 95, true));
+
+        final List<Part> parts;
+
+        Plan(Part... parts) {
+            this.parts = List.of(parts);
+        }
+    }
+
+    record Mob(String name, Look look, double health, double power) {
+        Plan plan() {
+            return look.body() == Body.DRAGON ? Plan.DRAGON : look.body().isHumanoid() || look.body() == Body.GOLEM || look.body() == Body.WARDEN ? Plan.HUMAN : Plan.BLOB;
+        }
+    }
+
+    private static Look human(String skin) {
+        return Look.mob(Body.HUMAN, "entity/player/wide/" + skin, -1, 1);
+    }
+
+    /** You are the first one. The order is saved, so new ones go to the end. */
+    static final List<Hero> HEROES = List.of(new Hero("You", Rarity.RARE, Look.mob(Body.HUMAN, Figure.YOU, -1, 1).wears("", -1, "item/diamond_sword"), 1.15, 1.1, Skill.TELEPORT),
+        new Hero("Squire", Rarity.COMMON, human("steve").wears("iron", -1, "item/iron_sword"), 1.1, 0.85, Skill.WARD), new Hero("Crypt Digger", Rarity.COMMON, human("noor").wears("leather", 0xFF8A6A40, "item/iron_shovel"), 0.95, 0.95, Skill.REND),
+        new Hero("Bowman", Rarity.COMMON, human("kai").wears("chainmail", -1, "item/bow"), 0.8, 1.05, Skill.SNIPE), new Hero("Healer", Rarity.UNCOMMON, human("makena").wears("leather", 0xFFF4F0E8, "item/golden_hoe"), 0.9, 0.75, Skill.HEAL),
+        new Hero("Tame Endermite", Rarity.UNCOMMON, Look.mob(Body.MITE, "entity/endermite/endermite", -1, 2), 0.75, 0.95, Skill.TWIN), new Hero("Miner", Rarity.UNCOMMON, human("sunny").wears("gold", -1, "item/diamond_pickaxe"), 1.15, 0.9, Skill.REND),
+        new Hero("Shredder", Rarity.RARE, human("efe").wears("diamond", -1, "item/diamond_axe"), 1, 1.2, Skill.REND), new Hero("Frost Mage", Rarity.RARE, human("ari").wears("leather", 0xFF70C8FF, "item/blaze_rod"), 0.85, 1.2, Skill.STUN),
+        new Hero("Reaper", Rarity.RARE, Look.mob(Body.SKELETON, "entity/skeleton/wither_skeleton", -1, 1).wears("leather", 0xFF301818, "item/netherite_hoe"), 0.95, 1.2, Skill.DRAIN),
+        new Hero("Voidwalker", Rarity.EPIC, human("zuri").wears("leather", 0xFF6A20B8, "item/diamond_shovel"), 1, 1.4, Skill.TELEPORT), new Hero("Turned Zealot", Rarity.EPIC, Look.mob(Body.ENDERMAN, "entity/enderman/enderman", 0xFFD080FF, 0.8f), 1.05, 1.35, Skill.STUN),
+        new Hero("Bal", Rarity.EPIC, Look.mob(Body.MAGMA, "entity/slime/magmacube", -1, 2), 1.3, 1.2, Skill.FIRE), new Hero("Iron Golem", Rarity.EPIC, Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", -1, 0.85f), 1.7, 1.1, Skill.WARD),
+        new Hero("Golden Dragon", Rarity.LEGENDARY, Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFFFFC850, 0.2f), 1.4, 1.7, Skill.FIRE), new Hero("Bound Warden", Rarity.LEGENDARY, Look.mob(Body.WARDEN, "entity/warden/warden", -1, 0.8f), 1.7, 1.6, Skill.STUN));
+
+    /** Where you walk: five floors, with the boss on the last one. */
+    record Place(String name, String wall, String other, String floor, String ceiling, int fog, int light, List<Mob> mobs, Mob boss) {}
+
+    private static Mob zombie(String name, int tint, float size, String armour, String weapon, double health, double power) {
+        return new Mob(name, Look.mob(Body.ZOMBIE, "entity/zombie/zombie", tint, size).wears(armour, -1, weapon), health, power);
+    }
+
+    private static Mob ender(String name, int tint, float size, String armour, int dye, String weapon, double health, double power) {
+        return new Mob(name, Look.mob(Body.ENDERMAN, "entity/enderman/enderman", tint, size).wears(armour, dye, weapon), health, power);
+    }
+
+    static final List<Place> PLACES = List.of(
+        new Place("The Crypts", "block/stone_bricks", "block/mossy_stone_bricks", "block/cobblestone", "block/deepslate_bricks", 0x08060A, 0xFFB060, List.of(zombie("Crypt Ghoul", -1, 1, "", "", 0.9, 0.9), zombie("Golden Ghoul", -1, 1, "gold", "item/golden_sword", 1.1, 1),
+            zombie("Revenant Sycophant", 0xFFE0B0A0, 1, "chainmail", "item/iron_sword", 1.1, 1.1), zombie("Deformed Revenant", 0xFFFF9080, 1.15f, "", "item/golden_sword", 1.4, 1.1)), zombie("Revenant Horror", 0xFFFFB0A0, 1.45f, "diamond", "item/diamond_axe", 1, 1)),
+        new Place("The End", "block/end_stone_bricks", "block/purpur_block", "block/end_stone", "block/obsidian", 0x100A1C, 0xE0A0FF, List.of(new Mob("Endermite", Look.mob(Body.MITE, "entity/endermite/endermite", -1, 2.4f), 0.6, 0.8), ender("Enderman", -1, 0.9f, "", -1, "", 1, 1),
+            ender("Zealot", 0xFFFF90FF, 0.95f, "", -1, "", 1.1, 1.1), new Mob("Watcher", Look.mob(Body.SKELETON, "entity/skeleton/skeleton", 0xFFE0D0FF, 1.05f).wears("", -1, "item/bow"), 0.8, 1.2), new Mob("Obsidian Defender", Look.mob(Body.SKELETON, "entity/skeleton/wither_skeleton", -1, 1.1f).wears("netherite", -1, "item/stone_sword"), 1.4, 1)),
+            ender("Voidgloom Seraph", 0xFFFF70D0, 1.2f, "leather", 0xFF501080, "", 1, 1)),
+        new Place("The Dragon's Nest", "block/obsidian", "block/end_stone_bricks", "block/end_stone", "block/obsidian", 0x0C0614, 0xFFA0F0, List.of(ender("Zealot Bruiser", 0xFFFF80A0, 1.05f, "iron", -1, "", 1.3, 1.1), ender("Voidling Fanatic", 0xFFB080FF, 0.95f, "leather", 0xFF402060, "item/iron_sword", 1, 1.2),
+            ender("Voidling Extremist", 0xFFA060FF, 1, "leather", 0xFF7020A0, "item/diamond_sword", 1.1, 1.3), new Mob("Endstone Protector", Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", 0xFFF0E8A0, 1), 1.8, 1.2)),
+            new Mob("Superior Dragon", Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFFFFE090, 0.48f), 1.1, 1.05)),
+        new Place("The Rift", "block/warped_planks", "block/warped_wart_block", "block/warped_nylium", "block/warped_wart_block", 0x04141A, 0x80FFE0, List.of(new Mob("Goop", Look.mob(Body.SLIME, "entity/slime/slime", -1, 2.6f), 1.3, 0.9), new Mob("Rift Slimeling", Look.mob(Body.SLIME, "entity/slime/slime", 0xFFC080FF, 1.8f), 0.8, 1),
+            zombie("Corrupted Revenant", 0xFFC070FF, 1.1f, "netherite", "item/golden_sword", 1.3, 1.2), ender("Riftborn Seraph", 0xFF70FFE0, 1, "leather", 0xFF106060, "", 1.3, 1.3)), new Mob("The Disturbed", Look.mob(Body.SLIME, "entity/slime/slime", 0xFFFF70FF, 5.5f), 1.4, 1)),
+        new Place("The Deep Dark", "block/deepslate_bricks", "block/sculk", "block/sculk", "block/deepslate_bricks", 0x021014, 0x40D0D0, List.of(ender("Voidling Devotee", 0xFF90A0FF, 0.95f, "chainmail", -1, "item/iron_sword", 1.1, 1.1), ender("Voidling Radical", 0xFF7070FF, 1, "diamond", -1, "item/diamond_sword", 1.2, 1.2),
+            ender("Voidcrazed Maniac", 0xFFFF6060, 1.1f, "leather", 0xFF600010, "item/diamond_axe", 1.3, 1.4), new Mob("Voidscale Reaper", Look.mob(Body.SKELETON, "entity/skeleton/wither_skeleton", 0xFFB0A0FF, 1.15f).wears("netherite", -1, "item/netherite_hoe"), 1.3, 1.3)),
+            new Mob("Warden", Look.mob(Body.WARDEN, "entity/warden/warden", -1, 1.1f), 1.2, 1.1)),
+        new Place("The Wormhole", "block/crying_obsidian", "block/amethyst_block", "block/end_stone", "block/obsidian", 0x1A0630, 0xD070FF, List.of(new Mob("Corrupted Endermite", Look.mob(Body.MITE, "entity/endermite/endermite", 0xFFFF70FF, 3), 0.8, 1.2), new Mob("Rift Watcher", Look.mob(Body.SKELETON, "entity/skeleton/skeleton", 0xFFC080FF, 1.1f).wears("leather", 0xFF40106A, "item/bow"), 1, 1.4),
+            new Mob("Volcanic Guardian", Look.mob(Body.MAGMA, "entity/slime/magmacube", -1, 2.8f), 1.4, 1.2), new Mob("Crystal Guardian", Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", 0xFFD090FF, 1), 1.8, 1.2), new Mob("Umbral Wyrmling", Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFFA080FF, 0.2f), 1.2, 1.4)),
+            ender("Nihil, the Eclipsed", 0xFF9090FF, 1.4f, "netherite", -1, "item/diamond_shovel", 1.3, 1.2)));
+    static final int FLOORS_EACH = 5;
+
+    static Place place(int floor) {
+        return PLACES.get((floor - 1) / FLOORS_EACH % PLACES.size());
+    }
+
+    static boolean isBoss(int floor) {
+        return floor % FLOORS_EACH == 0;
+    }
+
+    final String name;
+    final Look look;
+    final Plan plan;
+    /** Null for a mob. */
+    final Hero hero;
+    final boolean boss;
+    double most;
+    double health;
+    double power;
+    /** What is left of each part of a mob. */
+    final double[] parts;
+
+    // What one of the team has lost.
+    boolean rightArm = true;
+    boolean leftArm = true;
+    int legs = 2;
+    int eyes = 2;
+    boolean bleeds;
+
+    // In this fight.
+    int waits;
+    boolean guards;
+    boolean away;
+    /** Its next blow is twice as hard. */
+    boolean poised;
+    boolean taunts;
+    boolean stunned;
+    /** Its next blow is the one that takes a limb. */
+    boolean charges;
+
+    // For the picture, in the time of the game.
+    long struck = -10_000;
+    long wounded = -10_000;
+    long died = -10_000;
+
+    private Fighter(String name, Look look, Plan plan, Hero hero, boolean boss, double most, double power) {
+        this.name = name;
+        this.look = look;
+        this.plan = plan;
+        this.hero = hero;
+        this.boss = boss;
+        this.most = health = most;
+        this.power = power;
+        parts = plan.parts.stream().mapToDouble(part -> part.share * most).toArray();
+    }
+
+    static Fighter hero(Hero hero, int stars, int level, int sword, int armour) {
+        double more = 1 + 0.15 * (stars - 1);
+        return new Fighter(hero.name, hero.look, Plan.HUMAN, hero, false, Math.round((45 + 10 * level + 4 * armour) * hero.health * more), (8 + 2 * level + 3 * sword) * hero.power * more);
+    }
+
+    /** One of so many who come at once. */
+    static Fighter mob(Mob mob, int floor, int of, boolean boss) {
+        double alone = boss ? 7 : of == 1 ? 1.6 : 1;
+        return new Fighter(mob.name, mob.look, mob.plan(), null, boss, Math.round((20 + 9 * floor * (1 + floor / 14d)) * mob.health * alone), (7 + 2.6 * floor * (1 + floor / 16d)) * mob.power * (boss ? 1.25 : of == 1 ? 1.2 : 1));
+    }
+
+    boolean lives() {
+        return health > 0;
+    }
+
+    boolean has(String part) {
+        for (int i = 0; i < parts.length; i++) if (plan.parts.get(i).id.equals(part)) return parts[i] > 0;
+        return false;
+    }
+
+    /** The parts of the model that are gone. */
+    Set<String> lost() {
+        Set<String> lost = new HashSet<>();
+        if (hero != null) {
+            // Heroes without arms or legs of their own only show it in their numbers.
+            if (!look.body().isHumanoid()) return lost;
+            if (!rightArm) lost.add("right_arm");
+            if (!leftArm) lost.add("left_arm");
+            if (legs < 2) lost.add("right_leg");
+            if (legs < 1) lost.add("left_leg");
+        } else {
+            for (int i = 1; i < parts.length; i++) if (parts[i] <= 0) lost.add(plan.parts.get(i).id);
+        }
+        return lost;
+    }
+
+    /** How hard it still hits, with the arms it has left. */
+    double strength() {
+        if (hero != null) return power * (rightArm ? leftArm ? 1 : 0.85 : leftArm ? 0.6 : 0.35);
+        if (plan == Plan.HUMAN) return power * (has("right_arm") ? has("left_arm") ? 1 : 0.65 : has("left_arm") ? 0.65 : 0.3);
+        return power * (plan == Plan.DRAGON && !has("tail") ? 0.75 : 1);
+    }
+
+    /** Only somebody with arms, or with wings, can strike so hard that a limb is gone. */
+    boolean canCharge() {
+        return plan == Plan.BLOB || (plan == Plan.HUMAN ? has("right_arm") || has("left_arm") : has("wings"));
+    }
+
+    int chance(Fighter target, int part) {
+        int chance = target.plan.parts.get(part).chance;
+        if (target.plan != Plan.BLOB && !target.has(target.plan == Plan.HUMAN ? "legs" : "wings")) chance += 25;
+        if (target.stunned) chance += 20;
+        if (eyes < 2) chance -= eyes == 1 ? 10 : 45;
+        return Math.clamp(chance, 10, 100);
+    }
+
+    private static final String[] LIMBS = {"an eye", "a leg", "the left arm", "the right arm", "an eye", "a leg"};
+
+    /** Takes one limb that is still there, and says which. Null when nothing is left to take. */
+    String lose(Random random) {
+        int from = random.nextInt(LIMBS.length);
+        for (int i = 0; i < LIMBS.length; i++) {
+            String limb = LIMBS[(from + i) % LIMBS.length];
+            boolean there = limb.equals("an eye") ? eyes > 0 : limb.equals("a leg") ? legs > 0 : limb.equals("the left arm") ? leftArm : rightArm;
+            if (!there) continue;
+            if (limb.equals("an eye")) eyes--;
+            else if (limb.equals("a leg")) legs--;
+            else if (limb.equals("the left arm")) leftArm = false;
+            else rightArm = false;
+            bleeds = true;
+            return limb;
+        }
+        return null;
+    }
+
+    boolean isWhole() {
+        return rightArm && leftArm && legs == 2 && eyes == 2;
+    }
+
+    /** One limb grows back, the worst loss first. */
+    String regrow() {
+        if (eyes == 0 || eyes == 1 && rightArm && leftArm && legs == 2) {
+            eyes++;
+            return "an eye";
+        }
+        if (!rightArm) {
+            rightArm = true;
+            return "the right arm";
+        }
+        if (legs < 2) {
+            legs++;
+            return "a leg";
+        }
+        if (!leftArm) {
+            leftArm = true;
+            return "the left arm";
+        }
+        return null;
+    }
+
+    void heal(double amount) {
+        if (lives()) health = Math.min(most, health + amount);
+    }
+}
