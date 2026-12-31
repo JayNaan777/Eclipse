@@ -19,7 +19,7 @@ final class StarDyeScene {
         private static final float STRIKE = 2.5f;
         private static final float BURST = 3.4f;
         private static final int RED = 0xFFFF3A3A;
-        private static final int[] COLOURS = {0xFFE01030, 0xFFFF5A2A, 0xFF8A0A3A, 0xFFFF9A5A, 0xFFC01858};
+        static final int[] COLOURS = {0xFFE01030, 0xFFFF5A2A, 0xFF8A0A3A, 0xFFFF9A5A, 0xFFC01858};
         /** The third star is Antares, his heart. */
         private static final float[] STARS = {-9, 9, -7, 5, -4, 3.4f, -2, -1, -1, -6, 3, -9, 7, -8.4f, 9, -5, 7.4f, -3};
         private final Voxels dye = dye();
@@ -134,7 +134,7 @@ final class StarDyeScene {
         private static final float CELL = 4;
         private static final int THREAD = 0xFFFFD75A;
         private static final int EYE = 0xFFFF3020;
-        private static final int[] COLOURS = {0xFFFFD75A, 0xFFC8944A, 0xFF7A6AA0, 0xFF4A4468, 0xFFF0E0B0};
+        static final int[] COLOURS = {0xFFFFD75A, 0xFFC8944A, 0xFF7A6AA0, 0xFF4A4468, 0xFFF0E0B0};
         /** In by the front, then around one ring after the other. Each point is an X and a Z in cells. */
         private static final int[] PATH = {0, 11, 0, 7, -7, 7, -7, -7, 0, -7, 0, -5, 5, -5, 5, 5, 0, 5, 0, 3, -3, 3, -3, -3, 0, -3, 0, -1};
         private final Voxels dye = dye();
@@ -259,7 +259,7 @@ final class StarDyeScene {
         private static final float BURST = 3.5f;
         private static final int EYE = 0xFFFFF2A0;
         private static final int GLOW = 0xFFFFB02A;
-        private static final int[] COLOURS = {0xFFFFC23A, 0xFFFF8A1E, 0xFFFFE88A, 0xFFD8581A, 0xFFFFA83A};
+        static final int[] COLOURS = {0xFFFFC23A, 0xFFFF8A1E, 0xFFFFE88A, 0xFFD8581A, 0xFFFFA83A};
         private final Voxels dye = dye();
         private final Voxels heart = new Voxels();
         private final Maw lion;
@@ -359,7 +359,7 @@ final class StarDyeScene {
         private static final float BURST = 3.6f;
         private static final int HOT = 0xFFFFC04A;
         private static final int EYE = 0xFF8AF0FF;
-        private static final int[] COLOURS = {0xFFCD7F32, 0xFF8A4A1E, 0xFFFFB45A, 0xFF4A9A86, 0xFFE8A050};
+        static final int[] COLOURS = {0xFFCD7F32, 0xFF8A4A1E, 0xFFFFB45A, 0xFF4A9A86, 0xFFE8A050};
         /** From his middle down to the ground, before he is made bigger. */
         private static final float LOW = -22;
         private final Voxels dye = dye();
@@ -463,7 +463,7 @@ final class StarDyeScene {
         private static final float FALL = 0.55f;
         private static final float GATHER = 2.3f;
         private static final float BURST = 3.4f;
-        private static final int[] COLOURS = {0xFFFFE06A, 0xFFFF8AF0, 0xFF9AC4FF, 0xFFFFFFFF, 0xFFB07AFF};
+        static final int[] COLOURS = {0xFFFFE06A, 0xFFFF8AF0, 0xFF9AC4FF, 0xFFFFFFFF, 0xFFB07AFF};
         private final Voxels dye = dye();
 
         Starfall() {

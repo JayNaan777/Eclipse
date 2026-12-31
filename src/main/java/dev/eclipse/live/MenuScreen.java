@@ -336,9 +336,9 @@ final class MenuScreen extends Screen {
                 new Option("Banner time", "loot_alerts.seconds", " s", "3", new Range(1, 30, 0.5)),
                 sound("chat_alerts", "Level up")),
             new Module(Group.DROPS, "Collection log", "What bosses drop, found and missing", () -> new CollectionScreen(null, dropLog, storage, this)),
-            new Module(Group.DROPS, "Drop scenes", "A short film for the rarest drops", "drop_scenes", true,
+            new Module(Group.DROPS, "Drop scenes", "One of four films for each rare drop", "drop_scenes", true,
                 DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
-                    scenes.play(film, film.label());
+                    scenes.playNext(film);
                     return null;
                 })).toArray(Option[]::new)),
             new Module(Group.DROPS, "Kills per drop", "Chat tells how many a rare one took", "drop_kills", false),

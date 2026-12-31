@@ -27,8 +27,8 @@ final class VoidSoulScene extends WormholeFilm {
     private static final int STAR = 0xFFF4FAFF;
     private static final int EYE = 0xFF9CF6FF;
 
-    private final Voxels body = new Voxels();
-    private final Voxels head = new Voxels();
+    final Voxels body = new Voxels();
+    final Voxels head = new Voxels();
     private final Voxels hand = new Voxels();
     private final float[] at = new float[3];
 

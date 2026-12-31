@@ -3,6 +3,9 @@ package dev.eclipse.live;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Random;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
@@ -108,22 +111,35 @@ class DropScenesTest {
 
     @Test
     void everySceneDrawsFromStartToEnd() {
-        DropScenes.FILMS.parallelStream().forEach(film -> {
+        for (var film : DropScenes.FILMS) assertTrue(film.takes().size() >= 3 && film.takes().size() <= 5, film.title());
+        DropScenes.FILMS.parallelStream().flatMap(film -> film.takes().stream().map(take -> Map.entry(film, take.get()))).forEach(one -> {
             var stage = new Stage();
-            DropScene scene = film.make().get();
-            for (float t = 0; t <= scene.length(); t += 0.05f) {
+            DropScene scene = one.getValue();
+            String name = one.getKey().title() + " as " + scene.getClass().getSimpleName();
+            for (float t = 0; t <= scene.length(); t += 0.15f) {
                 stage.begin(427, 240);
                 scene.draw(stage, "PET DROP!", t);
                 for (var mesh : new Stage.Mesh[] {stage.back, stage.lightBehind, stage.solid, stage.light, stage.text}) {
-                    for (int i = 0; i < mesh.size * 8; i++) assertTrue(Float.isFinite(mesh.at[i]), film.title() + " at " + t);
+                    for (int i = 0; i < mesh.size * 8; i++) assertTrue(Float.isFinite(mesh.at[i]), name + " at " + t);
                 }
-                if (t > 0.8f && t < scene.length() - 1.4f) assertTrue(stage.solid.size > 40, film.title() + " shows nothing at " + t);
+                if (t > 0.8f && t < scene.length() - 1.4f) assertTrue(stage.solid.size > 40, name + " shows nothing at " + t);
             }
             // The game is back to normal at the end.
             stage.begin(427, 240);
             scene.draw(stage, "PET DROP!", scene.length());
             for (int i = 0; i < stage.back.size * 4; i++) assertEquals(0, stage.back.colours[i] >>> 24);
         });
+    }
+
+    @Test
+    void rollsAnotherFilmEachTime() {
+        var random = new Random(1);
+        for (int last = -1; last < 4; last++) {
+            var seen = new HashSet<Integer>();
+            for (int i = 0; i < 200; i++) seen.add(DropScenes.roll(4, last, random));
+            assertEquals(last < 0 ? 4 : 3, seen.size());
+            assertTrue(!seen.contains(last) && seen.stream().allMatch(take -> take >= 0 && take < 4));
+        }
     }
 
     @Test

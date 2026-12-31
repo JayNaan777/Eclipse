@@ -125,7 +125,7 @@ abstract class DracoScene extends StarfallScene {
         private static final float HIT = 2.4f;
         private static final float SNAP = 4;
         private final Voxels tree = tree();
-        private final Voxels bough = new Voxels();
+        final Voxels bough = new Voxels();
 
         Bough() {
             super("BOUGH OF THE HESPERIDES", 4.3, 8, 9.2, 0xFFFFFBE0, 0xFF8FD04A, Leave.BLOW);

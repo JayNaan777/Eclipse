@@ -83,6 +83,11 @@ abstract class HydraScene extends StarfallScene {
             super("IMMORTAL HEAD", 4.3, 8.2, 9.4, 0xFFFFFBE0, 0xFFE8A41E, Leave.CUT);
         }
 
+        /** The golden head on its own, with its mouth shut. */
+        Voxels trophy() {
+            return new Voxels().add(golden.jaw(), 0, -1, -2).add(golden.head(), 0, 0, -2).done();
+        }
+
         @Override
         void act(Stage stage, float t) {
             float up = quick(t, 0.1f, 1.1f);
@@ -171,7 +176,7 @@ abstract class HydraScene extends StarfallScene {
         private static final float LUNGE = 1.7f;
         private static final float BITE = 2.25f;
         private static final float FREE = 3;
-        private final Voxels fang = new Voxels();
+        final Voxels fang = new Voxels();
 
         Fang() {
             super("FANG OF LERNA", 3.7, 7.7, 8.9, 0xFFFBFFE8, 0xFF7AE03A, Leave.FALL);
@@ -265,7 +270,7 @@ abstract class HydraScene extends StarfallScene {
     static final class Dye extends HydraScene {
         private static final float DROWN = 2.1f;
         private static final float DONE = 3.2f;
-        private static final int[] COLOURS = {0xFF8CF04A, 0xFF2FB87A, 0xFF1E8FA0, 0xFFD8FF6A, 0xFF3AD0A0};
+        static final int[] COLOURS = {0xFF8CF04A, 0xFF2FB87A, 0xFF1E8FA0, 0xFFD8FF6A, 0xFF3AD0A0};
         private final Voxels dye = dye();
 
         Dye() {
