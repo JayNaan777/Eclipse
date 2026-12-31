@@ -309,7 +309,7 @@ abstract class ChimeraScene extends StarfallScene {
         private static final float SPIT = 1;
         private static final float BURST = 3.2f;
         private static final float[][] HEADS = {{-46, 28}, {0, 57}, {46, 28}};
-        private static final int[] COLOURS = {0xFFFF7A1E, 0xFFFFD84A, 0xFFBFE4FF, 0xFF6BE04A, 0xFFFF4A3A};
+        static final int[] COLOURS = {0xFFFF7A1E, 0xFFFFD84A, 0xFFBFE4FF, 0xFF6BE04A, 0xFFFF4A3A};
         private final Maw[] maws = {lion(), goat(), maw(SCALES, 0xFFB03A4A, EYE, 0, false)};
         private final Voxels dye = dye();
 

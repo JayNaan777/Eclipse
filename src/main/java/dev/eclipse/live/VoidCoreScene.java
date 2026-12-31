@@ -27,19 +27,22 @@ final class VoidCoreScene extends WormholeFilm {
     private static final float WIDE = 48;
     private static final int GRAINS = 1900;
 
-    private final Voxels pickaxe = new Voxels();
+    private final Voxels pickaxe = pickaxe();
     private final Voxels hole = Textures.flat(Textures.game("item/heart_of_the_sea"), 2);
     private final Voxels[] spikes = new Voxels[9];
 
     VoidCoreScene() {
-        pickaxe.picture(2, Map.of('d', 0xFF35E0D0, 'l', 0xFFB4FFF4, 'k', 0xFF138F88, 's', 0xFF7A5230, 'b', 0xFF553618),
-            "...lldd......", ".....lddd....", "........ddd..", ".........dsd.", "........ssdd.", ".......sb.ddl", "......sb...dl", ".....sb....dl", "....sb.....dd", "...sb......kd", "..sb........k", ".sb..........", "sb...........").done();
         for (int i = 0; i < spikes.length; i++) {
             float tall = 9 + 15 * hash(i, 1, 90);
             float lean = 5 * (hash(i, 2, 90) - 0.5f);
             spikes[i] = new Voxels().bar(0, -2, 0, lean, tall, lean * 0.5f, 2.4f, 0.5f, (x, y, z) -> bright(blend(0xFF3B2368, 0xFFB98CFF, clamp(y / tall)), 0.75f + 0.45f * hash(x, y, z)))
                 .bar(2, -1, 1, 5, tall * 0.45f, 2, 1.6f, 0.5f, (x, y, z) -> bright(0xFF6A46AE, 0.75f + 0.45f * hash(x, y, z))).done();
         }
+    }
+
+    static Voxels pickaxe() {
+        return new Voxels().picture(2, Map.of('d', 0xFF35E0D0, 'l', 0xFFB4FFF4, 'k', 0xFF138F88, 's', 0xFF7A5230, 'b', 0xFF553618),
+            "...lldd......", ".....lddd....", "........ddd..", ".........dsd.", "........ssdd.", ".......sb.ddl", "......sb...dl", ".....sb....dl", "....sb.....dd", "...sb......kd", "..sb........k", ".sb..........", "sb...........").done();
     }
 
     @Override

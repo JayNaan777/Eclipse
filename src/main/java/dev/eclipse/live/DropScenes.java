@@ -1,75 +1,129 @@
 package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
+import dev.eclipse.live.Story.Kind;
+import dev.eclipse.live.Story.Look;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import java.util.random.RandomGenerator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.sounds.SoundEvents;
 
 /** Plays a short film over the game for a very rare drop. */
 final class DropScenes {
-    /** A drop with a film of its own. Some pets have one only when they are legendary. */
-    record Film(String title, Pattern name, String label, boolean legendary, Supplier<DropScene> make) {}
+    /** A drop with films of its own, one of which is shown. Some pets have them only when they are legendary. */
+    record Film(Look look, Pattern name, String label, boolean legendary, List<Supplier<DropScene>> takes) {
+        String title() {
+            return look.title();
+        }
+    }
 
     private record Showing(Film film, String label) {}
 
     private static final String STARFALL = "STARFALL DROP!";
     static final List<Film> FILMS = List.of(
-        new Film("Phoenix", name("phoenix"), "PET DROP!", false, PhoenixScene::new),
-        item("Warden Heart", "warden heart", WardenHeartScene::new),
-        item("Warden Core", "warden core", WardenCoreScene::new),
-        item("Giant's Core", "giant'?s core", GiantsCoreScene::new),
-        item("Necron's Handle", "necron'?s handle", NecronsHandleScene::new),
-        pet("Scatha", ScathaScene::new),
-        pet("Bal", BalScene::new),
-        pet("Obsidian Golem", ObsidianGolemScene::new),
-        pet("Endermite", EndermiteScene::new),
-        pet("Silverfish", SilverfishScene::new),
-        item("Shard of the Shredded", "shards? of the shredded", ShreddedScene::new),
-        item("Scythe Blade", "scythe blade", ScytheBladeScene::new),
-        item("Implosion Scroll", "implosion(?: scroll)?", ImplosionScene::new),
-        item("Wither Shield Scroll", "wither shield(?: scroll)?", WitherShieldScene::new),
-        item("Shadow Warp Scroll", "shadow warp(?: scroll)?", ShadowWarpScene::new),
-        item("Judgement Core", "judge?ment core", JudgementCoreScene::new),
-        pet("Ender Dragon", EnderDragonScene::new),
-        item("Golden Egg", "golden egg", GoldenEggScene::new),
-        item("Frozen Core", "frozen core", FrozenCoreScene::new),
-        item("Void Core", "void core", VoidCoreScene::new),
-        item("Soul of the Void", "soul of the void", VoidSoulScene::new),
-        item("Archfiend Dye", "archfiend dye", ArchfiendDyeScene::new),
-        star("Fallen Star", "fallen star", FallenStarScene::new),
-        star("Starfall Dye", "starfall dye", StarDyeScene.Starfall::new),
-        star("Antares Dye", "antares dye", StarDyeScene.Antares::new),
-        star("Labyrinth Dye", "labyrinth dye", StarDyeScene.Labyrinth::new),
-        star("Lionheart Dye", "lionheart dye", StarDyeScene.Lionheart::new),
-        star("Bronze Dye", "bronze dye", StarDyeScene.Bronze::new),
-        star("Hesperian Apple", "hesperian apple", DracoScene.Apple::new),
-        star("Bough of the Hesperides", "bough of the hesperides", DracoScene.Bough::new),
-        star("Nebula Dye", "nebula dye", TyphonScene.Nebula::new),
-        star("Eye of Typhon", "eye of typhon", TyphonScene.Eye::new),
-        star("Thunderbolt of Zeus", "thunderbolt of zeus", TyphonScene.Thunderbolt::new),
-        star("Ultimate Wise I", "ultimate wise(?: i| 1)?", PythonScene.Wise::new),
-        star("Delphic Tribute", "delphic tribute", PythonScene.Tribute::new),
-        star("Oracle Dye", "oracle dye", PythonScene.Oracle::new),
-        star("Chimera I", "chimera(?: i| 1)?", ChimeraScene.Book::new),
-        star("Pegasus Feather", "pegasus feather", ChimeraScene.Feather::new),
-        star("Chimera Dye", "chimera dye", ChimeraScene.Dye::new),
-        star("Immortal Head", "immortal head", HydraScene.Head::new),
-        star("Fang of Lerna", "fang of lerna", HydraScene.Fang::new),
-        star("Hydra Dye", "hydra dye", HydraScene.Dye::new));
+        film("PET DROP!", false, new Look("Phoenix", Kind.HEAD, 1.6, () -> Textures.head(Textures.PHOENIX, 2), 0xFFFFF4B4, 0xFFF2560E, 0xFFFF9A2A, 0xFFA85A50, () -> SoundEvents.BLAZE_AMBIENT, 0xFFFFD24A, 0xFFFF7A1A, 0xFFD0301A), "phoenix",
+            PhoenixScene::new, MagicStories.Ritual::new, MagicStories.Whirl::new, WildStories.Peek::new),
+        item(new Look("Warden Heart", Kind.HEAD, 1.5, () -> Textures.head(Textures.WARDEN_HEART, 2), 0xFFFFD98A, 0xFFC4182A, 0xFFFF3A4A, 0xFF9A9AA8, () -> SoundEvents.WARDEN_HEARTBEAT, 0xFFC4182A, 0xFF7A0E1E, 0xFFFFC04A), "warden heart",
+            WardenHeartScene::new, LootStories.Grave::new, LootStories.Chains::new, MagicStories.Ritual::new),
+        item(new Look("Warden Core", Kind.HEAD, 1.5, () -> Textures.head(Textures.WARDEN_CORE, 2), 0xFFE8FFFF, 0xFF12909E, 0xFF4AE8F0, 0xFF70707E, () -> SoundEvents.WARDEN_SONIC_CHARGE, 0xFF12909E, 0xFF7AF0F0, 0xFF0A3A4A), "warden core",
+            WardenCoreScene::new, LootStories.Geode::new, LootStories.Chains::new, LootStories.Chest::new),
+        item(new Look("Giant's Core", Kind.ITEM, 1.5, () -> Textures.block(Textures.game("block/gold_block")), 0xFFFFF0D8, 0xFFD0803A, 0xFFFFC84A, 0xFF9A9AA8, () -> SoundEvents.IRON_GOLEM_HURT, 0xFFFFD84A, 0xFFD3C9BC, 0xFFE0A030), "giant'?s core",
+            GiantsCoreScene::new, LootStories.Geode::new, LootStories.Forge::new, LootStories.Chest::new),
+        item(new Look("Necron's Handle", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/stick"), 2), 0xFFF4E6FF, 0xFF7B3FE0, 0xFFB07AFF, 0xFF70707E, () -> SoundEvents.WITHER_AMBIENT, 0xFF7B3FE0, 0xFF2A1A4A, 0xFFE04A3A), "necron'?s handle",
+            NecronsHandleScene::new, LootStories.Forge::new, LootStories.Chains::new, LootStories.Chest::new),
+        pet(new Look("Scatha", Kind.HEAD, 1.6, () -> Textures.head(Textures.SCATHA, 2), 0xFFF8E4FF, 0xFF8A3FE0, 0xFFC07AFF, 0xFF70707E, () -> SoundEvents.SILVERFISH_AMBIENT, 0xFF3A3F60, 0xFF8A3FE0, 0xFF20243A),
+            ScathaScene::new, WildStories.Serpent::new, LootStories.Geode::new, WildStories.Peek::new),
+        pet(new Look("Bal", Kind.ITEM, 0.85, () -> new Voxels().add(new BalScene().bal, 0, -15, 0).done(), 0xFFFFF0A8, 0xFFE8380C, 0xFFFF7A1A, 0xFFA85A50, () -> SoundEvents.BLAZE_AMBIENT, 0xFFFF9A24, 0xFF8A2A06, 0xFFD0301A),
+            BalScene::new, MagicStories.Whirl::new, LootStories.Chains::new, MagicStories.Ritual::new),
+        pet(new Look("Obsidian Golem", Kind.HEAD, 1.6, () -> Textures.head(Textures.OBSIDIAN_GOLEM, 2), 0xFFEBD4FF, 0xFF6A38C8, 0xFF9A5AF0, 0xFF70707E, () -> SoundEvents.IRON_GOLEM_HURT, 0xFF3D2C58, 0xFF2F8F8A, 0xFF6B3FB0),
+            ObsidianGolemScene::new, LootStories.Geode::new, WildStories.Peek::new, LootStories.Forge::new),
+        pet(new Look("Endermite", Kind.HEAD, 1.6, () -> Textures.head(Textures.ENDERMITE, 2), 0xFFF6E0FF, 0xFF9038E0, 0xFFD070FF, 0xFFE8E6A8, () -> SoundEvents.ENDERMITE_AMBIENT, 0xFF9038E0, 0xFF36204A, 0xFFE08AFF),
+            EndermiteScene::new, MagicStories.Portal::new, MagicStories.Swarm::new, WildStories.Peek::new),
+        pet(new Look("Silverfish", Kind.HEAD, 1.6, () -> Textures.head(Textures.SILVERFISH, 2), 0xFFFFFFFF, 0xFF7C93B0, 0xFFC8DCF0, 0xFF9A9AA8, () -> SoundEvents.SILVERFISH_AMBIENT, 0xFF9DA6AA, 0xFF54606C, 0xFFD8E4F0),
+            SilverfishScene::new, MagicStories.Swarm::new, LootStories.Geode::new, WildStories.Peek::new),
+        item(new Look("Shard of the Shredded", Kind.HEAD, 1.5, () -> Textures.head(Textures.SHREDDED, 2), 0xFFE8FFFC, 0xFF14A8A4, 0xFF4AF0E8, 0xFF9A9AA8, () -> SoundEvents.ZOMBIE_AMBIENT, 0xFF14A8A4, 0xFF5AF0E0, 0xFF0A5A60), "shards? of the shredded",
+            ShreddedScene::new, LootStories.Grave::new, LootStories.Forge::new, MagicStories.Swarm::new),
+        item(new Look("Scythe Blade", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/diamond"), 2), 0xFFFFFFFF, 0xFF35B8C0, 0xFF6AF4F4, 0xFF9A9AA8, () -> SoundEvents.PLAYER_ATTACK_CRIT, 0xFF35E0D0, 0xFFB4FFF4, 0xFF138F88), "scythe blade",
+            ScytheBladeScene::new, LootStories.Grave::new, LootStories.Forge::new, LootStories.Reel::new),
+        item(new Look("Implosion Scroll", Kind.MAGIC, 1, Story::scroll, 0xFFFFF0FF, 0xFFB040D8, 0xFFD87AFF, 0xFF70707E, () -> SoundEvents.EVOKER_CAST_SPELL, 0xFFB040D8, 0xFF3E8A30, 0xFFF0B0FF), "implosion(?: scroll)?",
+            ImplosionScene::new, MagicStories.Enchant::new, MagicStories.Portal::new, LootStories.Chest::new),
+        item(new Look("Wither Shield Scroll", Kind.MAGIC, 1, Story::scroll, 0xFFFFF6D8, 0xFFE09A1E, 0xFFFFD04A, 0xFF70707E, () -> SoundEvents.SHIELD_BLOCK.value(), 0xFFFFD04A, 0xFF4A7AE0, 0xFFE09A1E), "wither shield(?: scroll)?",
+            WitherShieldScene::new, MagicStories.Enchant::new, LootStories.Chains::new, LootStories.Reel::new),
+        item(new Look("Shadow Warp Scroll", Kind.MAGIC, 1, Story::scroll, 0xFFF4E8FF, 0xFF6A2AD8, 0xFFA86AFF, 0xFF70707E, () -> SoundEvents.ENDERMAN_TELEPORT, 0xFF6A2AD8, 0xFF1E1040, 0xFFC89AFF), "shadow warp(?: scroll)?",
+            ShadowWarpScene::new, MagicStories.Portal::new, MagicStories.Enchant::new, MagicStories.Whirl::new),
+        item(new Look("Judgement Core", Kind.HEAD, 1.5, () -> Textures.head(Textures.JUDGEMENT_CORE, 2), 0xFFFFF4D0, 0xFFA45CF0, 0xFFC890FF, 0xFFE8E6A8, () -> SoundEvents.BELL_RESONATE, 0xFFA45CF0, 0xFFFFE8A0, 0xFFE0405A), "judge?ment core",
+            JudgementCoreScene::new, MagicStories.Ritual::new, LootStories.Chains::new, LootStories.Chest::new),
+        pet(new Look("Ender Dragon", Kind.HEAD, 1.6, () -> Textures.head(Textures.ENDER_DRAGON, 2), 0xFFFBEAFF, 0xFF9A30E8, 0xFFD070FF, 0xFFE8E6A8, () -> SoundEvents.ENDER_DRAGON_GROWL, 0xFF2C2638, 0xFF6A4A8A, 0xFFD070FF),
+            EnderDragonScene::new, WildStories.Serpent::new, MagicStories.Portal::new, WildStories.Peek::new),
+        item(new Look("Golden Egg", Kind.ITEM, 1, DropScenes::goldenEgg, 0xFFFFFBE0, 0xFFE8A018, 0xFFFFD84A, 0xFF8AA06A, () -> SoundEvents.CHICKEN_EGG, 0xFFFFD84A, 0xFFFFF4B0, 0xFFE8A018), "golden egg",
+            GoldenEggScene::new, WildStories.Bloom::new, MagicStories.Swarm::new, LootStories.Reel::new),
+        item(new Look("Frozen Core", Kind.ITEM, 1, () -> Textures.flat(Textures.picture(Textures.FROZEN_CORE), 2), 0xFFFFFFFF, 0xFF4AB0F0, 0xFF9AE0FF, 0xFFE0F0FF, () -> SoundEvents.PLAYER_HURT_FREEZE, 0xFFE0F6FF, 0xFF9AD8FF, 0xFF4AB0F0), "frozen core",
+            FrozenCoreScene::new, MagicStories.Whirl::new, LootStories.Geode::new, LootStories.Reel::new),
+        item(new Look("Void Core", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/heart_of_the_sea"), 2), 0xFFEFFBFF, 0xFF7E52F0, 0xFF8A9CFF, 0xFFE8E6A8, () -> SoundEvents.RESPAWN_ANCHOR_CHARGE, 0xFF7E52F0, 0xFF5CEBFF, 0xFF2B1A4C), "void core",
+            VoidCoreScene::new, MagicStories.Portal::new, LootStories.Geode::new, LootStories.Chains::new),
+        item(new Look("Soul of the Void", Kind.ITEM, 1.1, DropScenes::voidSoul, 0xFFF2FDFF, 0xFF6C5CF0, 0xFF9CD0FF, 0xFFE8E6A8, () -> SoundEvents.SOUL_ESCAPE.value(), 0xFF6C5CF0, 0xFF9CF6FF, 0xFF24164F), "soul of the void",
+            VoidSoulScene::new, MagicStories.Ritual::new, MagicStories.Outline::new, MagicStories.Portal::new),
+        item(new Look("Archfiend Dye", Kind.HEAD, 1.4, () -> Textures.head(Textures.ARCHFIEND_DYE, 2), 0xFFFFD9E2, 0xFFB80036, 0xFFFF2A5A, 0xFFA85A50, () -> SoundEvents.DYE_USE, 0xFFB80036, 0xFFE0184A, 0xFF7A0024, 0xFFFF5A7A), "archfiend dye",
+            ArchfiendDyeScene::new, WildStories.Cauldron::new, LootStories.Reel::new, MagicStories.Ritual::new),
+        star(new Look("Fallen Star", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/nether_star"), 2), 0xFFFFFFFF, 0xFFFF8AF0, 0xFFFF9AF0, 0xFFE8E6A8, () -> SoundEvents.AMETHYST_BLOCK_CHIME, 0xFFFF8AF0, 0xFF9AC4FF, 0xFFFFFFFF), "fallen star",
+            FallenStarScene::new, MagicStories.Outline::new, LootStories.Geode::new, LootStories.Chest::new),
+        star(new Look("Starfall Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFFFFF, 0xFFFFA0F0, 0xFFFFB0F0, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, StarDyeScene.Starfall.COLOURS), "starfall dye",
+            StarDyeScene.Starfall::new, MagicStories.Outline::new, WildStories.Cauldron::new, WildStories.Brush::new),
+        star(new Look("Antares Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFE0D0, 0xFFD8183A, 0xFFFF3A3A, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, StarDyeScene.Antares.COLOURS), "antares dye",
+            StarDyeScene.Antares::new, WildStories.Brush::new, WildStories.Cauldron::new, MagicStories.Whirl::new),
+        star(new Look("Labyrinth Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFF0C8, 0xFFB07A2A, 0xFFFFD75A, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, StarDyeScene.Labyrinth.COLOURS), "labyrinth dye",
+            StarDyeScene.Labyrinth::new, LootStories.Chest::new, WildStories.Brush::new, LootStories.Reel::new),
+        star(new Look("Lionheart Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFF4C0, 0xFFF08A1A, 0xFFFFB03A, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, StarDyeScene.Lionheart.COLOURS), "lionheart dye",
+            StarDyeScene.Lionheart::new, MagicStories.Ritual::new, WildStories.Brush::new, WildStories.Cauldron::new),
+        star(new Look("Bronze Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFE0B0, 0xFFB0662A, 0xFFFFA04A, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, StarDyeScene.Bronze.COLOURS), "bronze dye",
+            StarDyeScene.Bronze::new, LootStories.Forge::new, WildStories.Cauldron::new, LootStories.Geode::new),
+        star(new Look("Hesperian Apple", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/golden_apple"), 2), 0xFFFFF6D0, 0xFFE8A020, 0xFFFFD04A, 0xFF8AA06A, () -> SoundEvents.PLAYER_BURP, 0xFFFFD04A, 0xFFFFF0B0, 0xFFE8A020), "hesperian apple",
+            DracoScene.Apple::new, WildStories.Bloom::new, WildStories.Serpent::new, LootStories.Chest::new),
+        star(new Look("Bough of the Hesperides", Kind.ITEM, 1, () -> new DracoScene.Bough().bough, 0xFFFFFBE0, 0xFF8FD04A, 0xFFB8F06A, 0xFF8AA06A, () -> SoundEvents.AZALEA_LEAVES_PLACE, 0xFF6CC04A, 0xFFFFE07A, 0xFF3E8A3A), "bough of the hesperides",
+            DracoScene.Bough::new, WildStories.Bloom::new, MagicStories.Whirl::new, WildStories.Serpent::new),
+        star(new Look("Nebula Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFE0FA, 0xFF7A4CFF, 0xFFB07AFF, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, TyphonScene.Nebula.COLOURS), "nebula dye",
+            TyphonScene.Nebula::new, MagicStories.Whirl::new, WildStories.Brush::new, MagicStories.Portal::new),
+        star(new Look("Eye of Typhon", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/ender_eye"), 2), 0xFFFFF0C0, 0xFFFF6A1E, 0xFFFF8A3A, 0xFFE8E6A8, () -> SoundEvents.ENDER_EYE_DEATH, 0xFFFF6A1E, 0xFF4AC08A, 0xFF5A5A70), "eye of typhon",
+            TyphonScene.Eye::new, MagicStories.Whirl::new, LootStories.Chains::new, MagicStories.Outline::new),
+        star(new Look("Thunderbolt of Zeus", Kind.ITEM, 1, () -> new TyphonScene.Thunderbolt().bolt, 0xFFFFFFF0, 0xFFFFC020, 0xFFFFF08A, 0xFFE8E6A8, () -> SoundEvents.LIGHTNING_BOLT_THUNDER, 0xFFFFF08A, 0xFF8A98C0, 0xFFFFC020), "thunderbolt of zeus",
+            TyphonScene.Thunderbolt::new, LootStories.Forge::new, MagicStories.Whirl::new, MagicStories.Outline::new),
+        star(new Look("Ultimate Wise I", Kind.MAGIC, 1, () -> Textures.flat(Textures.game("item/enchanted_book"), 2), 0xFFF8F0FF, 0xFF9A5CF0, 0xFFC890FF, 0xFFE8E6A8, () -> SoundEvents.ENCHANTMENT_TABLE_USE, 0xFF9A5CF0, 0xFFFFD84A, 0xFFE0B0FF), "ultimate wise(?: i| 1)?",
+            PythonScene.Wise::new, MagicStories.Enchant::new, MagicStories.Ritual::new, WildStories.Serpent::new),
+        star(new Look("Delphic Tribute", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/raw_gold"), 2), 0xFFFFF8D8, 0xFFE8A41E, 0xFFFFD04A, 0xFFE8E6A8, () -> SoundEvents.EXPERIENCE_ORB_PICKUP, 0xFFFFD04A, 0xFF8A6AC0, 0xFFFFF4B0), "delphic tribute",
+            PythonScene.Tribute::new, LootStories.Chest::new, WildStories.Serpent::new, LootStories.Reel::new),
+        star(new Look("Oracle Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFFBE0, 0xFFF0A020, 0xFFFFD04A, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, PythonScene.Oracle.COLOURS), "oracle dye",
+            PythonScene.Oracle::new, WildStories.Cauldron::new, WildStories.Brush::new, MagicStories.Ritual::new),
+        star(new Look("Chimera I", Kind.MAGIC, 1, () -> Textures.flat(Textures.game("item/enchanted_book"), 2), 0xFFFFF0F8, 0xFFFF5A9A, 0xFFFF8ABA, 0xFFE8E6A8, () -> SoundEvents.ENCHANTMENT_TABLE_USE, 0xFFFF5A9A, 0xFFFFB03A, 0xFF8AE06A), "chimera(?: i| 1)?",
+            ChimeraScene.Book::new, MagicStories.Enchant::new, MagicStories.Portal::new, LootStories.Reel::new),
+        star(new Look("Pegasus Feather", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/feather"), 2), 0xFFFFFFFF, 0xFF8FC4FF, 0xFFBFE0FF, 0xFFE8E6A8, () -> SoundEvents.PHANTOM_FLAP, 0xFFFFFFFF, 0xFF8FC4FF, 0xFFE8D8FF), "pegasus feather",
+            ChimeraScene.Feather::new, MagicStories.Whirl::new, WildStories.Bloom::new, LootStories.Chest::new),
+        star(new Look("Chimera Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFFFF6D8, 0xFFFF7A2E, 0xFFFF9A4A, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, ChimeraScene.Dye.COLOURS), "chimera dye",
+            ChimeraScene.Dye::new, WildStories.Cauldron::new, WildStories.Brush::new, MagicStories.Swarm::new),
+        star(new Look("Immortal Head", Kind.ITEM, 1.9, () -> new HydraScene.Head().trophy(), 0xFFFFFBE0, 0xFFE8A41E, 0xFFFFD04A, 0xFF8AA06A, () -> SoundEvents.RAVAGER_AMBIENT, 0xFFFFD84A, 0xFFB8861E, 0xFF3E8F6A), "immortal head",
+            HydraScene.Head::new, LootStories.Grave::new, LootStories.Forge::new, LootStories.Chains::new),
+        star(new Look("Fang of Lerna", Kind.ITEM, 1, () -> new HydraScene.Fang().fang, 0xFFFBFFE8, 0xFF7AE03A, 0xFF9AF05A, 0xFF8AA06A, () -> SoundEvents.SLIME_ATTACK, 0xFF3E8F6A, 0xFF8CF04A, 0xFFFFFBEA), "fang of lerna",
+            HydraScene.Fang::new, WildStories.Serpent::new, LootStories.Geode::new, WildStories.Cauldron::new),
+        star(new Look("Hydra Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFF4FFE0, 0xFF3FC07A, 0xFF6AF09A, 0xFF8AA06A, () -> SoundEvents.DYE_USE, HydraScene.Dye.COLOURS), "hydra dye",
+            HydraScene.Dye::new, WildStories.Cauldron::new, WildStories.Brush::new, WildStories.Serpent::new));
 
     private static final Pattern LABEL = Pattern.compile("(?i)[a-z ]*?drop!");
     /** "Endermite Pet (Common)", with a group only when it is less than legendary. */
@@ -79,6 +133,8 @@ final class DropScenes {
 
     private final Stage stage = new Stage();
     private final Queue<Showing> waiting = new ArrayDeque<>();
+    /** Which of its films came last. */
+    private final Map<Film, Integer> seen = new HashMap<>();
     private Film film;
     private DropScene scene;
     private String label = "";
@@ -88,16 +144,33 @@ final class DropScenes {
     /** Sounds up to here have been played. */
     private float heard;
 
-    private static Film item(String title, String name, Supplier<DropScene> make) {
-        return new Film(title, name(name), "RARE DROP!", false, make);
+    private static Film film(String label, boolean legendary, Look look, String name, Supplier<DropScene> own, Story.Take... more) {
+        return new Film(look, name(name), label, legendary, Stream.concat(Stream.of(own), Stream.of(more).map(take -> () -> take.of(look))).toList());
     }
 
-    private static Film star(String title, String name, Supplier<DropScene> make) {
-        return new Film(title, name(name), STARFALL, false, make);
+    private static Film item(Look look, String name, Supplier<DropScene> own, Story.Take... more) {
+        return film("RARE DROP!", false, look, name, own, more);
     }
 
-    private static Film pet(String title, Supplier<DropScene> make) {
-        return new Film(title, name(title.toLowerCase(Locale.ROOT)), "PET DROP!", true, make);
+    private static Film star(Look look, String name, Supplier<DropScene> own, Story.Take... more) {
+        return film(STARFALL, false, look, name, own, more);
+    }
+
+    private static Film pet(Look look, Supplier<DropScene> own, Story.Take... more) {
+        return film("PET DROP!", true, look, look.title().toLowerCase(Locale.ROOT), own, more);
+    }
+
+    /** The dragon egg in gold, as big as an item. */
+    private static Voxels goldenEgg() {
+        Voxels egg = Textures.egg();
+        Voxels gold = new Voxels();
+        for (int i = 0; i < egg.size; i++) gold.put(egg.x[i], egg.y[i], egg.z[i], Stage.bright(Stage.blend(0xFFE8A018, 0xFFFFF0A0, (egg.colour[i] >> 8 & 255) / 60f), 0.9f + 0.15f * Stage.hash(egg.x[i], egg.y[i], egg.z[i])));
+        return gold.done();
+    }
+
+    private static Voxels voidSoul() {
+        VoidSoulScene soul = new VoidSoulScene();
+        return new Voxels().add(soul.body, 0, 0, 0).add(soul.head, 0, 11, 0).done();
     }
 
     /** "2x Warden Heart", "[Lvl 1] Scatha" or "Legendary Bal Pet", but not "Ender Dragon Fragment". */
@@ -124,7 +197,7 @@ final class DropScenes {
             if (!film.legendary) return film;
             Matcher rarity = RARITY.matcher(Text.clean(text));
             // shortcut: without a written rarity, a pet in another colour than its rarity's counts as legendary, read its tooltip if that is ever wrong.
-            boolean lower = rarity.find() ? rarity.group(1) != null : LOWER.contains(colour(message, item, film.title));
+            boolean lower = rarity.find() ? rarity.group(1) != null : LOWER.contains(colour(message, item, film.title()));
             return lower ? null : film;
         }
         return null;
@@ -207,12 +280,23 @@ final class DropScenes {
         return true;
     }
 
-    void play(Film film, String label) {
+    /** The one after the film that you saw last, so that you can see them all. */
+    void playNext(Film film) {
+        play(film, film.label, (seen.getOrDefault(film, -1) + 1) % film.takes.size());
+    }
+
+    private void play(Film film, String label, int take) {
         this.film = film;
-        scene = film.make.get();
+        seen.put(film, take);
+        scene = film.takes.get(take).get();
         this.label = label;
         start = System.nanoTime();
         heard = -1;
+    }
+
+    /** A number below count, and another one than the last. Without a last one it is -1. */
+    static int roll(int count, int last, RandomGenerator random) {
+        return last < 0 ? random.nextInt(count) : (last + random.nextInt(1, count)) % count;
     }
 
     private float time() {
@@ -223,7 +307,7 @@ final class DropScenes {
         if (mc.level == null) waiting.clear();
         if (scene == null && !waiting.isEmpty()) {
             Showing next = waiting.remove();
-            play(next.film, next.label);
+            play(next.film, next.label, roll(next.film.takes.size(), seen.getOrDefault(next.film, -1), ThreadLocalRandom.current()));
         }
         if (scene == null) return;
         float now = time();

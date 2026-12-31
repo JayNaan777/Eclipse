@@ -24,7 +24,7 @@ final class BalScene extends Film {
     private static final int TEAR = 0xFFB45CFF;
 
     private final Voxels block = new Voxels();
-    private final Voxels bal = new Voxels();
+    final Voxels bal = new Voxels();
 
     BalScene() {
         block.box(-7, -7, -7, 7, 7, 7, (x, y, z) -> {

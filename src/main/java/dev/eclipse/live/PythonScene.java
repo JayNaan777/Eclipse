@@ -233,7 +233,7 @@ abstract class PythonScene extends StarfallScene {
         private static final float OPEN = 0.7f;
         private static final float FOUND = 2.6f;
         private static final float MELT = 3.3f;
-        private static final int[] COLOURS = {0xFFFFD84A, 0xFFFF9A2E, 0xFFFFF4B0, 0xFFC88AFF, 0xFFFFC030};
+        static final int[] COLOURS = {0xFFFFD84A, 0xFFFF9A2E, 0xFFFFF4B0, 0xFFC88AFF, 0xFFFFC030};
         private final Voxels dye = dye();
 
         Oracle() {

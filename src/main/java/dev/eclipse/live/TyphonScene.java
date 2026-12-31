@@ -148,7 +148,7 @@ abstract class TyphonScene extends StarfallScene {
         private static final float HIT = 2.7f;
         private static final float LIFT = 4.2f;
         private static final int LIGHT = 0xFFFFF08A;
-        private final Voxels bolt = new Voxels();
+        final Voxels bolt = new Voxels();
 
         Thunderbolt() {
             super("THUNDERBOLT OF ZEUS", 4.6, 8.3, 9.6, 0xFFFFFFF0, 0xFFFFC020, Leave.CUT);
@@ -214,7 +214,7 @@ abstract class TyphonScene extends StarfallScene {
     /** Draco and Typhon both drop it: a whole nebula turns, falls into itself and becomes a dye. */
     static final class Nebula extends StarfallScene {
         private static final float CLOSE = 2.9f;
-        private static final int[] COLOURS = {0xFFFF5AD0, 0xFF8A4CFF, 0xFF3A6CFF, 0xFF4CE0FF, 0xFFB03CF0};
+        static final int[] COLOURS = {0xFFFF5AD0, 0xFF8A4CFF, 0xFF3A6CFF, 0xFF4CE0FF, 0xFFB03CF0};
         private final Voxels dye = dye();
 
         Nebula() {
