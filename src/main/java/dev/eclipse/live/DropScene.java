@@ -10,6 +10,11 @@ interface DropScene {
     /** In seconds. */
     float length();
 
+    /** When it looks best on a picture, with the title there and nothing faded. */
+    default float picture() {
+        return length() - 2.8f;
+    }
+
     /** The label is what the server called the drop, such as "PET DROP!". */
     void draw(Stage stage, String label, float t);
 

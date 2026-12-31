@@ -27,6 +27,12 @@ final class ShreddedScene extends HorrorFilm {
         return END;
     }
 
+    /** Its title is there only for the last moments. */
+    @Override
+    public float picture() {
+        return END - 1.05f;
+    }
+
     @Override
     public void draw(Stage stage, String label, float t) {
         float shake = 0.05f * kick(t, BREAK, 4) + 0.014f * kick(t, WHOLE, 6) + 0.02f * kick(t, CLASH, 9) + 0.014f * kick(t, OUT, 9);

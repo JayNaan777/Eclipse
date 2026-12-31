@@ -71,6 +71,7 @@ public final class LiveMod implements Live {
     private final Souls souls = new Souls();
     private final RecentSearches recentSearches = new RecentSearches();
     private final MarkedMobs markedMobs = new MarkedMobs();
+    private final HubCrowd hubCrowd = new HubCrowd();
     private final PartyOutline partyOutline = new PartyOutline();
     private final News news = new News();
     private final SellPrice sellPrice = new SellPrice();
@@ -203,8 +204,9 @@ public final class LiveMod implements Live {
         guard("Mining spread", () -> miningSpread.tick(mc));
         guard("Rift names", () -> RiftNames.tick(mc));
         guard("Faded souls", () -> souls.tick(mc));
-        guard("Drop scenes", () -> chatAlerts.scenes.tick(mc));
+        guard("Drop scenes", () -> chatAlerts.scenes.tick(mc, chatAlerts.preview));
         guard("Marked mobs", () -> markedMobs.tick(mc));
+        guard("Hide players in the Hub", () -> hubCrowd.tick(mc));
         guard("Party outline", () -> partyOutline.tick(mc));
         guard("What's new", () -> news.tick(mc, chatAlerts));
         guard("Sign Enter", () -> signKeys.tick(mc));
@@ -497,7 +499,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean shows(Entity entity) {
-        return ask("Hide close players", true, () -> view.shows(entity)) && ask("Hide Orion texts", true, () -> OrionTexts.shows(entity)) && ask("Damage numbers", true, () -> DamageNumbers.shows(entity));
+        return ask("Hide close players", true, () -> view.shows(entity)) && ask("Hide players in the Hub", true, () -> hubCrowd.shows(entity)) && ask("Hide Orion texts", true, () -> OrionTexts.shows(entity)) && ask("Damage numbers", true, () -> DamageNumbers.shows(entity));
     }
 
     @Override

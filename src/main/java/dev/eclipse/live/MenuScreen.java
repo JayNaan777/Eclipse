@@ -337,10 +337,11 @@ final class MenuScreen extends Screen {
                 sound("chat_alerts", "Level up")),
             new Module(Group.DROPS, "Collection log", "What bosses drop, found and missing", () -> new CollectionScreen(null, dropLog, storage, this)),
             new Module(Group.DROPS, "Drop scenes", "One of four films for each rare drop", "drop_scenes", true,
-                DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
-                    scenes.playNext(film);
-                    return null;
-                })).toArray(Option[]::new)),
+                Stream.concat(Stream.of(new Option("Key to skip one", "drop_scenes.skip", "Backspace"), new Option("Save a picture of it", "drop_scenes.picture", "", "Off", List.of("Off", "On"))),
+                    DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
+                        scenes.playNext(film);
+                        return null;
+                    }))).toArray(Option[]::new)),
             new Module(Group.DROPS, "Kills per drop", "Chat tells how many a rare one took", "drop_kills", false),
             new Module(Group.WEAPONS, "Damage numbers", "Shorter, only crits, or none at all", "damage_numbers", true,
                 new Option("Numbers", DamageNumbers.SHOW, "", "Short", List.of("Short", "Original", "Hidden")),
@@ -403,6 +404,9 @@ final class MenuScreen extends Screen {
             new Module(Group.SLAYER, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
             new Module(Group.SLAYER, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
                 new Option("Line to it", "slayer_outline.line", "", "Off", List.of("Off", "On"))),
+            new Module(Group.SLAYER, "Slayer minibosses", "A banner and an outline when one comes", MarkedMobs.MINIBOSSES, true,
+                new Option("Colour", MarkedMobs.MINIBOSSES + ".colour", "", "Red", Shade.NAMES),
+                sound(MarkedMobs.MINIBOSSES, "Pling")),
             new Module(Group.MOBS, "Marked mobs", "Outlines the mobs you name", () -> new PhraseScreen("Marked mobs", "Type part of a name, such as Special Zealot", markedMobs)),
             new Module(Group.SLAYER, "Slayer spawn marker", "Shows where your boss will appear", "slayer_spawn", true),
             new Module(Group.SERAPH, "Yang Glyphs", "Marks the beacons of a Seraph", "slayer_beacons", true,
@@ -629,6 +633,8 @@ final class MenuScreen extends Screen {
                 new Option("Friends", PartyOutline.KEY + ".friends", "", "Off", List.of("Off", "Amber", "Red", "Pink", "Blue", "Green"))),
             new Module(Group.HIDE, "Hide close players", "When they stand in your view", "hide_players", false,
                 new Option("Closer than", "hide_players.range", " blocks", "2", new Range(0.5, 50, 0.5))),
+            new Module(Group.HIDE, "Hide players in the Hub", "The whole crowd, for more FPS", HubCrowd.KEY, false,
+                new Option("Your party", HubCrowd.KEY + ".party", "", "Shown", List.of("Shown", "Hidden"))),
             new Module(Group.HIDE, "Hide maxed skill XP", "No +XP above the hotbar at max level", MaxedSkills.KEY, false),
             new Module(Group.HIDE, "Hide item name", "No name above the hotbar", "hide_item_name", false),
             new Module(Group.PLAYER, "Player size", "Draws players smaller or bigger", "player_size", false,

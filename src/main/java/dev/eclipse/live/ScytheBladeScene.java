@@ -27,6 +27,12 @@ final class ScytheBladeScene extends HorrorFilm {
         return END;
     }
 
+    /** Its title is there only for the last moments. */
+    @Override
+    public float picture() {
+        return END - 1.05f;
+    }
+
     /** Whether this cube of his axe is in the piece that breaks out. */
     private boolean chip(int i) {
         return hisAxe.y[i] < -4 + 1.5f * hash(hisAxe.x[i], 3, 3) - 0.04f * hisAxe.x[i] * hisAxe.x[i];

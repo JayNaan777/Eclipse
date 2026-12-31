@@ -87,6 +87,11 @@ final class ChatAlerts {
                 show(Component.literal(event).withColor(0xFFC46B));
                 play(mc, "event_alerts.sound", "Bell");
             }
+            String miniboss = Eclipse.CONFIG.on(MarkedMobs.MINIBOSSES, true) ? SlayerLine.miniboss(plain) : "";
+            if (!miniboss.isEmpty()) {
+                show(Component.literal(miniboss + "!").withColor(0xFF5555));
+                play(mc, MarkedMobs.MINIBOSSES + ".sound", "Pling");
+            }
             String ophion = Eclipse.CONFIG.on(OrionTexts.KEY, true) && Eclipse.CONFIG.get(OrionTexts.KEY + ".spawned", "On").equals("On") ? OrionTexts.spawned(text, mc.getUser().getName()) : "";
             if (!ophion.isEmpty()) show(Component.literal(ophion).withColor(0xFF55FF));
             String invite = invites.chat(message.content(), plain, now);
@@ -190,7 +195,7 @@ final class ChatAlerts {
         g.pose().popMatrix();
     }
 
-    private final ScreenshotPreview preview = new ScreenshotPreview();
+    final ScreenshotPreview preview = new ScreenshotPreview();
     final DropScenes scenes = Widget.SCENES;
 
     static boolean isLoot(String message) {

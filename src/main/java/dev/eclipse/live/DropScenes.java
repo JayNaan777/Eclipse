@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -143,6 +144,9 @@ final class DropScenes {
     int held = Integer.MAX_VALUE;
     /** Sounds up to here have been played. */
     private float heard;
+    /** Whether this one still needs its picture. */
+    private boolean picture;
+    private boolean pressed;
 
     private static Film film(String label, boolean legendary, Look look, String name, Supplier<DropScene> own, Story.Take... more) {
         return new Film(look, name(name), label, legendary, Stream.concat(Stream.of(own), Stream.of(more).map(take -> () -> take.of(look))).toList());
@@ -282,6 +286,7 @@ final class DropScenes {
 
     /** The one after the film that you saw last, so that you can see them all. */
     void playNext(Film film) {
+        picture = false;
         play(film, film.label, (seen.getOrDefault(film, -1) + 1) % film.takes.size());
     }
 
@@ -303,18 +308,27 @@ final class DropScenes {
         return (System.nanoTime() - start) / 1e9f;
     }
 
-    void tick(Minecraft mc) {
+    void tick(Minecraft mc, ScreenshotPreview preview) {
+        boolean down = mc.screen == null && Keys.down(mc, "drop_scenes.skip", "Backspace");
+        boolean skip = down && !pressed;
+        pressed = down;
         if (mc.level == null) waiting.clear();
         if (scene == null && !waiting.isEmpty()) {
             Showing next = waiting.remove();
+            // Nobody wants a picture of every star.
+            picture = Eclipse.CONFIG.get("drop_scenes.picture", "Off").equals("On") && !next.film.title().equals("Fallen Star");
             play(next.film, next.label, roll(next.film.takes.size(), seen.getOrDefault(next.film, -1), ThreadLocalRandom.current()));
         }
         if (scene == null) return;
         float now = time();
-        if (mc.level == null || now >= scene.length()) {
+        if (mc.level == null || now >= scene.length() || skip) {
             scene = null;
             film = null;
             return;
+        }
+        if (picture && mc.screen == null && now > scene.picture()) {
+            picture = false;
+            Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), message -> mc.execute(() -> preview.chat(mc, message)));
         }
         for (DropScene.Cue cue : scene.cues()) {
             if (cue.at() > heard && cue.at() <= now) mc.getSoundManager().play(SimpleSoundInstance.forUI(cue.sound(), cue.pitch(), cue.volume()));
