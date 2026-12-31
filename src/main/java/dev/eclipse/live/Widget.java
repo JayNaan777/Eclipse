@@ -166,6 +166,7 @@ enum Widget {
     static final Goals GOAL_LIST = new Goals();
     static final Sacks SACKS = new Sacks();
     static final DropScenes SCENES = new DropScenes();
+    static final Recap RECAP = new Recap();
     static final Recipes RECIPES = new Recipes(PRICES::cost, PRICES::of);
     static final RecipeLearner RECIPE_LEARNER = new RecipeLearner();
     static final RngMeter METER = new RngMeter();

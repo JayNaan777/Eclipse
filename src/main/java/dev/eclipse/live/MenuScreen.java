@@ -336,6 +336,7 @@ final class MenuScreen extends Screen {
                 new Option("Banner time", "loot_alerts.seconds", " s", "3", new Range(1, 30, 0.5)),
                 sound("chat_alerts", "Level up")),
             new Module(Group.DROPS, "Collection log", "What bosses drop, found and missing", () -> new CollectionScreen(null, dropLog, storage, this)),
+            new Module(Group.DROPS, "Recap", "Profit and drops since the game started", () -> new RecapScreen(Widget.RECAP, dropLog, this)),
             new Module(Group.DROPS, "Drop scenes", "One of four films for each rare drop", "drop_scenes", true,
                 Stream.concat(Stream.of(new Option("Key to skip one", "drop_scenes.skip", "Backspace"), new Option("Save a picture of it", "drop_scenes.picture", "", "Off", List.of("Off", "On"))),
                     DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {

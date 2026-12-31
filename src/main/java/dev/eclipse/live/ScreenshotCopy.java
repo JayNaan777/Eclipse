@@ -35,7 +35,7 @@ final class ScreenshotCopy {
         return wayland ? List.of("wl-copy", "--type", "image/png") : List.of("xclip", "-selection", "clipboard", "-t", "image/png");
     }
 
-    private static boolean copy(String path) {
+    static boolean copy(String path) {
         ProcessBuilder program = new ProcessBuilder(command(System.getProperty("os.name", ""), System.getenv("WAYLAND_DISPLAY") != null, path)).redirectOutput(Redirect.DISCARD).redirectError(Redirect.DISCARD);
         // PowerShell would run a path inside of its command.
         program.environment().put("ECLIPSE_SCREENSHOT", path);

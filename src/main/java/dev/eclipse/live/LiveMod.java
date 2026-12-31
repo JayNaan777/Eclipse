@@ -113,7 +113,6 @@ public final class LiveMod implements Live {
     private final Zoom zoom = new Zoom();
     private final ChatTimes chatTimes = new ChatTimes();
     private final ChatSize chatSize = new ChatSize();
-    private final Recap recap = new Recap();
     private final Profiles profiles = new Profiles(() -> menu().keys());
     private final SlotSearch slotSearch = new SlotSearch();
     private final TooltipScroll tooltipScroll = new TooltipScroll();
@@ -218,7 +217,7 @@ public final class LiveMod implements Live {
         guard("Runes", () -> runes.tick(mc));
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Profiles", () -> profiles.tick(mc));
-        guard("Recap", recap::tick);
+        guard("Recap", Widget.RECAP::tick);
     }
 
     /** What Eclipse adds to a menu. In every tick, and before the first picture of a new one, or it would be missing there for a moment. */
@@ -360,7 +359,7 @@ public final class LiveMod implements Live {
                 return null;
             }
             if (profile.equalsIgnoreCase("recap")) {
-                mc.schedule(() -> mc.setScreen(recap.screen(chatAlerts.dropLog)));
+                mc.schedule(() -> mc.setScreen(new RecapScreen(Widget.RECAP, chatAlerts.dropLog, null)));
                 return null;
             }
             if (profile.equalsIgnoreCase("profit reset")) {

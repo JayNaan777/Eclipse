@@ -6,7 +6,6 @@ import dev.eclipse.live.Trackers.Stats;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToDoubleFunction;
@@ -33,33 +32,28 @@ final class Recap {
         return Eclipse.CONFIG.get(START, "").equals(String.valueOf(start));
     }
 
-    PhraseScreen screen(DropLog drops) {
-        return new PhraseScreen("Since the game started", "", new Finds(() -> lines(System.currentTimeMillis() - start, isKnown() ? Text.amount(Eclipse.CONFIG.get(PURSE, "")) : -1, Text.amount(Widget.INFO.purse()),
-            Widget.TRACKERS.since(start), drops.since(start), Trackers::price), null));
+    /** The profit is that of all rows. The purse is empty while it is not known. */
+    record Card(String played, double profit, String purse, List<Row> rows, List<String> drops) {}
+
+    record Row(String name, String about, double profit) {}
+
+    Card card(DropLog drops) {
+        return card(System.currentTimeMillis() - start, isKnown() ? Text.amount(Eclipse.CONFIG.get(PURSE, "")) : -1, Text.amount(Widget.INFO.purse()), Widget.TRACKERS.since(start), drops.since(start), Trackers::price);
     }
 
     /** A purse is less than 0 while it is not known. */
-    static List<String> lines(long played, double before, double now, Map<Kind, List<Stats>> done, List<String> drops, ToDoubleFunction<String> price) {
-        List<String> lines = new ArrayList<>();
-        lines.add("§6Played §f" + SkillXp.time(played / 3_600_000.0));
-        if (before >= 0 && now >= 0) lines.add("§6Purse " + coins(now - before) + "§7, now " + DamageNumbers.compact(Math.round(now)));
-        Map<Kind, Stats> all = new EnumMap<>(Kind.class);
-        done.forEach((kind, parts) -> all.put(kind, sum(parts)));
-        all.values().removeIf(Stats::isEmpty);
-        if (all.size() > 1) lines.add("§6Profit " + coins(all.values().stream().mapToDouble(stats -> stats.profit(price)).sum()) + "§7 from all of these:");
-        all.entrySet().stream().sorted(Comparator.comparingDouble(each -> -each.getValue().profit(price))).forEach(each -> {
-            Stats stats = each.getValue();
+    static Card card(long played, double before, double now, Map<Kind, List<Stats>> done, List<String> drops, ToDoubleFunction<String> price) {
+        List<Row> rows = new ArrayList<>();
+        done.forEach((kind, parts) -> {
+            Stats stats = sum(parts);
+            if (stats.isEmpty()) return;
             double profit = stats.profit(price);
             String hourly = stats.hourly(profit);
-            lines.add("§f" + each.getKey().label + " " + coins(profit) + (each.getKey() == Kind.MINING || stats.kills == 0 ? "" : "§7, %,d ".formatted(stats.kills) + each.getKey().counted(stats.kills)) + (hourly.isEmpty() ? "" : "§7, " + hourly));
+            String kills = kind == Kind.MINING || stats.kills == 0 ? "" : "%,d ".formatted(stats.kills) + kind.counted(stats.kills);
+            rows.add(new Row(kind.label, kills + (kills.isEmpty() || hourly.isEmpty() ? "" : ", ") + hourly, profit));
         });
-        lines.add(drops.isEmpty() ? "§6No rare drops yet" : "§6Rare drops: §f" + drops.size());
-        drops.forEach(drop -> lines.add("§f" + drop));
-        return lines;
-    }
-
-    private static String coins(double coins) {
-        return (coins < 0 ? "§c" : "§a") + Trackers.signed(coins);
+        rows.sort(Comparator.comparingDouble(row -> -row.profit));
+        return new Card(SkillXp.time(played / 3_600_000.0), rows.stream().mapToDouble(Row::profit).sum(), before >= 0 && now >= 0 ? Trackers.signed(now - before) : "", rows, drops);
     }
 
     /** One of each reset, together. */
