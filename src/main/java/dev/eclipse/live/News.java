@@ -10,6 +10,9 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Drop scenes: skip with Backspace, save a picture",
+        "Slayer minibosses: a banner and an outline",
+        "Hide players in the Hub, for more FPS",
         "Drop scenes: four films per drop, a random one plays",
         "Profit trackers: one tile and module for each",
         "Ophion: no big titles, a banner says who spawned it",

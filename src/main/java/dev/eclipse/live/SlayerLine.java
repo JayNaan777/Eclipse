@@ -54,6 +54,11 @@ enum SlayerLine {
         return bits;
     }
 
+    /** Which miniboss came, or an empty text. */
+    static String miniboss(String line) {
+        return MINIBOSS.start.matcher(line).lookingAt() ? line.substring(0, line.indexOf(" has appeared!")) : "";
+    }
+
     /** A message with anything else in it stays. */
     static boolean hides(int chosen, String message) {
         List<String> lines = chosen == 0 ? List.of() : message.lines().map(Text::plain).filter(line -> !line.isEmpty()).toList();

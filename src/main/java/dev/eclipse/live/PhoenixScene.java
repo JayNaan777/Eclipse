@@ -251,6 +251,11 @@ final class PhoenixScene extends Film {
     }
 
     @Override
+    public float picture() {
+        return END - 3.6f;
+    }
+
+    @Override
     public void draw(Stage stage, String label, float t) {
         float shown = smooth(t, 0, 0.7f) * (1 - smooth(t, END - 0.9f, END));
         float heat = smooth(t, READY + 0.05f, FIRE);

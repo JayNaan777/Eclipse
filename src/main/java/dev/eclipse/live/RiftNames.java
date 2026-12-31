@@ -35,7 +35,7 @@ final class RiftNames {
         }
     }
 
-    private static String backwards(String text) {
+    static String backwards(String text) {
         return new StringBuilder(text).reverse().toString();
     }
 
