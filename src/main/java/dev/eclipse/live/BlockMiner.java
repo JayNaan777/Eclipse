@@ -9,7 +9,6 @@ import java.util.function.ToDoubleFunction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 
 /**
  * Click a block to mine it, and buy a crew that mines on its own while the game runs. Each layer you break through gives a
@@ -25,7 +24,7 @@ final class BlockMiner extends MiniGame {
 
     private record Row(Item item, String name, String under, String right, String rightUnder, boolean can, boolean done, Runnable action) {}
 
-    /** A number that flies up from the block. */
+    /** A number that flies up from the block, so far beside it. */
     private record Pop(long born, int x, String text, boolean crit) {}
 
     private enum Page {
@@ -40,9 +39,9 @@ final class BlockMiner extends MiniGame {
         }
     }
 
-    private static final List<Helper> HELPERS = List.of(new Helper("Pickaxe", Items.IRON_PICKAXE, 50, 0), new Helper("Silverfish", Items.INFESTED_STONE, 15, 0.2), new Helper("Miner", Items.EMERALD, 100, 1), new Helper("Creeper", Items.CREEPER_HEAD, 1100, 8),
-        new Helper("Golem", Items.IRON_BLOCK, 12_000, 47), new Helper("TNT cart", Items.TNT_MINECART, 130_000, 260), new Helper("Beacon", Items.BEACON, 1.4e6, 1400), new Helper("Dragon", Items.DRAGON_HEAD, 20e6, 7800),
-        new Helper("Wither", Items.WITHER_SKELETON_SKULL, 330e6, 44_000), new Helper("Warden", Items.SCULK_SHRIEKER, 5.1e9, 260_000), new Helper("Guardian", Items.PRISMARINE_CRYSTALS, 75e9, 1.6e6), new Helper("Crystal", Items.END_CRYSTAL, 1e12, 10e6));
+    private static final List<Helper> HELPERS = List.of(new Helper("Pickaxe", Items.IRON_PICKAXE, 50, 0), new Helper("Endermite", Items.ENDERMITE_SPAWN_EGG, 15, 0.2), new Helper("Miner", Items.EMERALD, 100, 1), new Helper("Enderman", Items.ENDER_PEARL, 1100, 8),
+        new Helper("Guardian", Items.IRON_BLOCK, 12_000, 47), new Helper("TNT cart", Items.TNT_MINECART, 130_000, 260), new Helper("Shulker", Items.SHULKER_SHELL, 1.4e6, 1400), new Helper("Dragon", Items.DRAGON_HEAD, 20e6, 7800),
+        new Helper("Voidling", Items.ENDER_EYE, 330e6, 44_000), new Helper("Warden", Items.SCULK_SHRIEKER, 5.1e9, 260_000), new Helper("Devourer", Items.MAGMA_CREAM, 75e9, 1.6e6), new Helper("Crystal", Items.END_CRYSTAL, 1e12, 10e6));
     private static final int FORTUNE = 0;
     private static final int BLAST = 1;
     private static final int SWING = 2;
@@ -54,11 +53,8 @@ final class BlockMiner extends MiniGame {
     private static final List<Goal> GOALS = List.of(new Goal("100 clicks", Items.WOODEN_PICKAXE, 100, game -> game.clicks), new Goal("1k clicks", Items.STONE_PICKAXE, 1000, game -> game.clicks), new Goal("10k clicks", Items.NETHERITE_PICKAXE, 10_000, game -> game.clicks),
         new Goal("Crew of 50", Items.LEATHER_HELMET, 50, BlockMiner::crew), new Goal("Crew of 200", Items.IRON_HELMET, 200, BlockMiner::crew), new Goal("Crew of 500", Items.DIAMOND_HELMET, 500, BlockMiner::crew),
         new Goal("1 gold vein", Items.GOLD_NUGGET, 1, game -> game.golds), new Goal("10 gold veins", Items.GOLD_INGOT, 10, game -> game.golds), new Goal("50 gold veins", Items.GOLD_BLOCK, 50, game -> game.golds),
-        new Goal("Layer 25", Items.DEEPSLATE, 25, game -> game.depth), new Goal("Layer 50", Items.BEDROCK, 50, game -> game.depth), new Goal("10 stars", Items.NETHER_STAR, 10, game -> game.stars));
-    /** One further every few layers. */
-    private static final List<Item> BLOCKS = List.of(Items.STONE, Items.COAL_ORE, Items.COPPER_ORE, Items.IRON_ORE, Items.LAPIS_ORE, Items.REDSTONE_ORE, Items.GOLD_ORE, Items.DIAMOND_ORE, Items.EMERALD_ORE, Items.ANCIENT_DEBRIS, Items.CRYING_OBSIDIAN, Items.SCULK, Items.END_STONE);
-    private static final int LAYERS_EACH = 5;
-    private static final int ROWS = 6;
+        new Goal("Layer 25", Items.OBSIDIAN, 25, game -> game.depth), new Goal("Layer 50", Items.CRYING_OBSIDIAN, 50, game -> game.depth), new Goal("10 stars", Items.NETHER_STAR, 10, game -> game.stars));
+    private static final int ROW = 21;
     private static final int MOST = 5000;
     private static final double TOP = 1e200;
     private static final double RUSH_TIMES = 7;
@@ -92,15 +88,20 @@ final class BlockMiner extends MiniGame {
     private long rushEnds;
     private long goldDue;
     private long goldFrom;
-    private int goldX;
-    private int goldY;
-    private long broke;
+    private float goldTurn;
+    private int broke;
+    private long brokeAt;
+    private boolean crit;
+    private final MinerScene scene = new MinerScene();
+    private final Diorama picture = new Diorama();
+    /** How wide the picture is, beside the lists. */
+    private int view;
     private String told = "";
     private long toldAt;
     private final List<Pop> pops = new ArrayList<>();
 
     BlockMiner() {
-        super("Block Miner", Items.DIAMOND_PICKAXE, 0x5A7AA0);
+        super("Block Miner", Items.DIAMOND_PICKAXE, 0x6A3FA8);
     }
 
     @Override
@@ -278,11 +279,11 @@ final class BlockMiner extends MiniGame {
     private void hit(Pad pad, long now) {
         clicked = now;
         clicks++;
-        boolean crit = random.nextInt(100) < 3 + 2 * tools[FORTUNE];
+        crit = random.nextInt(100) < 3 + 2 * tools[FORTUNE];
         double got = perClick() * (crit ? 5 + tools[BLAST] : 1);
         mine(got);
         if (pops.size() > 12) pops.removeFirst();
-        pops.add(new Pop(now, 28 + random.nextInt(25), "+" + big(got), crit));
+        pops.add(new Pop(now, random.nextInt(61) - 30, "+" + big(got), crit));
         pad.play(crit ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.STONE_HIT, 0.4f, 0.9f + 0.2f * random.nextFloat());
     }
 
@@ -295,15 +296,15 @@ final class BlockMiner extends MiniGame {
         if (now < goldDue) return;
         if (goldFrom == 0) {
             goldFrom = now;
-            goldX = 4 + random.nextInt(52);
-            goldY = 34 + random.nextInt(52);
+            goldTurn = random.nextFloat() * 3;
             pad.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, 1);
         }
-        float size = 18 + 3 * (float) Math.sin(now / 150d);
-        pad.above();
-        pad.item(Items.RAW_GOLD_BLOCK, goldX + 10 - size / 2, goldY + 10 - size / 2, size);
-        pad.outline(goldX - 1, goldY - 1, 22, 22, 0xFFFFD040);
-        pad.spot(goldX - 1, goldY - 1, 22, 22, () -> {
+        float[] at = MinerScene.vein(goldTurn);
+        if (!picture.project(at[0], at[1], at[2])) return;
+        int x = Math.clamp(Math.round(picture.x * view), 16, view - 16);
+        int y = Math.clamp(Math.round(picture.y * height), 16, height - 16);
+        pad.outline(x - 16, y - 16, 32, 32, 0xFFFFD040);
+        pad.spot(x - 16, y - 16, 32, 32, () -> {
             golds++;
             goldDue = 0;
             goldFrom = 0;
@@ -324,15 +325,24 @@ final class BlockMiner extends MiniGame {
     }
 
     @Override
+    void fit(int wide, int high) {
+        grow(wide, high);
+    }
+
+    @Override
     void draw(Pad pad, long now) {
+        view = width * 11 / 20;
         block(pad, now);
         Page[] pages = Page.values();
+        int left = view + 4;
+        int wide = width - view - 8;
+        int tab = wide / pages.length;
         for (int i = 0; i < pages.length; i++) {
             Page each = pages[i];
-            int x = 82 + i * 29;
-            pad.plate(x, 3, 27, 16, pad.scheme.card, true, each == page);
-            pad.item(each.icon, x + 7, 4, 13);
-            pad.spot(x, 3, 27, 16, () -> {
+            int x = left + i * tab;
+            pad.plate(x, 4, tab - 2, 18, pad.scheme.card, true, each == page);
+            pad.item(each.icon, x + (tab - 2) / 2f - 7, 6, 14);
+            pad.spot(x, 4, tab - 2, 18, () -> {
                 page = each;
                 sheet = 0;
                 sure = false;
@@ -340,60 +350,76 @@ final class BlockMiner extends MiniGame {
             });
         }
         if (page == Page.STARS) {
-            stars(pad);
+            stars(pad, left, wide);
             return;
         }
         List<Row> rows = page == Page.CREW ? crewRows() : page == Page.TOOLS ? toolRows() : goalRows();
-        int sheets = (rows.size() + ROWS - 1) / ROWS;
-        for (int i = 0; i < ROWS && sheet * ROWS + i < rows.size(); i++) row(pad, rows.get(sheet * ROWS + i), 21 + i * 20);
-        int wide = page == Page.CREW ? 82 : 114;
+        int fits = (height - 26 - 20) / ROW;
+        int sheets = (rows.size() + fits - 1) / fits;
+        sheet = Math.min(sheet, sheets - 1);
+        for (int i = 0; i < fits && sheet * fits + i < rows.size(); i++) row(pad, rows.get(sheet * fits + i), left, 25 + i * ROW, wide);
+        int foot = height - 18;
+        int free = page == Page.CREW ? wide - 40 : wide;
         if (sheets > 1) {
-            pad.button("<", 82, 143, 14, sheet > 0, () -> sheet--);
-            pad.button(">", 82 + wide - 14, 143, 14, sheet < sheets - 1, () -> sheet++);
+            pad.button("<", left, foot, 16, sheet > 0, () -> sheet--);
+            pad.button(">", left + free - 16, foot, 16, sheet < sheets - 1, () -> sheet++);
         }
-        pad.middle(page == Page.TOOLS ? "A gem each layer" : page.label + " " + (sheet + 1) + "/" + sheets, 82 + wide / 2, 146, pad.scheme.faint);
-        if (page == Page.CREW) pad.button(AMOUNTS[amount] == 0 ? "Max" : "x" + AMOUNTS[amount], 167, 143, 29, true, () -> amount = (amount + 1) % AMOUNTS.length);
+        pad.middle(page == Page.TOOLS ? "A gem each layer" : sheets > 1 ? page.label + " " + (sheet + 1) + "/" + sheets : page.label, left + free / 2, foot + 3, pad.scheme.faint);
+        if (page == Page.CREW) pad.button(AMOUNTS[amount] == 0 ? "Max" : "x" + AMOUNTS[amount], left + wide - 34, foot, 34, true, () -> amount = (amount + 1) % AMOUNTS.length);
     }
 
     private void block(Pad pad, long now) {
         boolean rush = now < rushEnds;
-        pad.middle(big(Math.floor(blocks)) + " blocks", 40, 4, pad.scheme.text);
-        pad.middle(big(perSecond()) + " a second", 40, 15, rush ? 0xFFFFD040 : pad.scheme.faint);
-        Item item = BLOCKS.get(Math.min(BLOCKS.size() - 1, depth / LAYERS_EACH));
         if (broke != depth) {
             // Not for the layers from before the game was opened.
-            if (depth == broke + 1) pad.play(SoundEvents.STONE_BREAK, 0.5f, 0.8f);
+            if (depth == broke + 1) {
+                pad.play(SoundEvents.STONE_BREAK, 0.5f, 0.8f);
+                scene.broken = broke;
+                brokeAt = now;
+            }
             broke = depth;
         }
-        float size = now - clicked < 80 ? 48 : pad.over(8, 32, 64, 64) ? 60 : 56;
-        pad.item(item, 40 - size / 2, 64 - size / 2, size);
-        pad.spot(8, 32, 64, 64, () -> hit(pad, now));
-        pad.above();
+        if (picture.due("miner", view, height, now)) {
+            scene.depth = depth;
+            scene.cracks = (float) ((run - through(depth)) / (through(depth + 1) - through(depth)));
+            scene.sinceHit = now - clicked;
+            scene.sinceBreak = now - brokeAt;
+            scene.crit = crit;
+            scene.rush = rush;
+            scene.crew = bought;
+            scene.vein = goldFrom != 0;
+            scene.veinTurn = goldTurn;
+            scene.build(picture, now % 10_000_000 / 1000f);
+            picture.paintLater();
+        }
+        picture.draw(pad, 0, 0, view, height);
+        pad.fill(view, 0, 1, height, pad.scheme.accent());
+        pad.fade(0, 0, view, 34, 0xB0000000, 0);
+        pad.fade(0, height - 44, view, 44, 0, 0xC0000000);
+        pad.spot(0, 0, view, height, () -> hit(pad, now));
+        int middle = view / 2;
+        pad.big(big(Math.floor(blocks)) + " blocks", middle, 5, 1.4f, 0xFFFFFFFF);
+        pad.middle(big(perSecond()) + " a second", middle, 20, rush ? 0xFFFFD040 : 0xFFB8B0C8);
+        if (toldAt == 0 && !told.isEmpty()) toldAt = now;
+        if (rush) pad.middle("Rush x7: " + (rushEnds - now + 999) / 1000 + "s", middle, 34, 0xFFFFD040);
+        else if (!told.isEmpty() && now - toldAt < 4000) pad.middle(told, middle, 34, Pad.GOOD);
         pops.removeIf(pop -> now - pop.born > POP);
-        int dust = Block.byItem(item).defaultMapColor().col;
         for (Pop pop : pops) {
             float share = (now - pop.born) / (float) POP;
             int alpha = Math.round(255 * (1 - share * share)) << 24;
-            for (int i = 0; i < 7; i++) {
-                float way = (Stage.hash(i, (int) pop.born, 3) - 0.5f) * 90 * share;
-                float up = (30 + 30 * Stage.hash(i, (int) pop.born, 4)) * share - 90 * share * share;
-                pad.fill(Math.clamp(Math.round(40 + way), 0, 78), Math.round(60 - up), 2, 2, alpha | (pop.crit ? 0xFFD040 : dust));
-            }
             // The game draws a text with almost no colour as a full one.
-            if (alpha >>> 24 > 8) pad.big(pop.text, pop.x, Math.round(56 - 34 * share), pop.crit ? 1.4f : 1, alpha | (pop.crit ? 0xFFD040 : 0xFFFFFF));
+            if (alpha >>> 24 > 8) pad.big(pop.text, middle + pop.x, Math.round(height * 0.42f - 40 * share), pop.crit ? 1.7f : 1.2f, alpha | (pop.crit ? 0xFFD040 : 0xFFFFFF));
         }
-        pad.middle("+" + big(perClick()) + " a click", 40, 98, pad.scheme.faint);
-        pad.middle("Layer " + (depth + 1), 40, 111, pad.scheme.text);
-        pad.bar(6, 122, 68, (run - through(depth)) / (through(depth + 1) - through(depth)), pad.scheme.accent());
-        pad.item(Items.EMERALD, 6, 130, 11);
-        pad.text(big(gems), 19, 132, pad.scheme.text);
+        pad.text(MinerScene.isCore(depth) ? "Wormhole Core" : MinerScene.tier(depth).name(), 6, height - 34, 0xFFFFFFFF);
+        pad.right("Layer " + (depth + 1), view - 6, height - 34, 0xFFB8B0C8);
+        pad.bar(6, height - 23, view - 12, (run - through(depth)) / (through(depth + 1) - through(depth)), pad.scheme.accent());
+        pad.item(Items.EMERALD, 6, height - 15, 11);
+        pad.text(big(gems), 19, height - 13, 0xFFFFFFFF);
         if (stars > 0) {
-            pad.item(Items.NETHER_STAR, 43, 130, 11);
-            pad.text(big(stars), 56, 132, pad.scheme.text);
+            pad.item(Items.NETHER_STAR, 50, height - 15, 11);
+            pad.text(big(stars), 63, height - 13, 0xFFFFFFFF);
         }
-        if (toldAt == 0 && !told.isEmpty()) toldAt = now;
-        if (rush) pad.middle("Rush x7: " + (rushEnds - now + 999) / 1000 + "s", 40, 147, 0xFFFFD040);
-        else if (!told.isEmpty() && now - toldAt < 4000) pad.middle(told, 40, 147, Pad.GOOD);
+        pad.right("+" + big(perClick()) + " a click", view - 6, height - 13, 0xFFB8B0C8);
         gold(pad, now);
     }
 
@@ -433,30 +459,32 @@ final class BlockMiner extends MiniGame {
     /** Whether the last click on a row bought something. */
     private boolean sound;
 
-    private void row(Pad pad, Row row, int y) {
-        pad.plate(82, y, 114, 19, row.can ? pad.scheme.card : pad.scheme.inner, row.can, false);
-        pad.item(row.item, 84, y + 3, 13);
-        pad.text(row.name, 100, y + 1, row.can || row.done ? pad.scheme.text : pad.scheme.faint);
-        pad.text(row.under, 100, y + 10, row.can ? pad.scheme.accent() : pad.scheme.faint);
-        pad.right(row.right, 193, y + 1, row.done ? Pad.GOOD : pad.scheme.text);
-        pad.right(row.rightUnder, 193, y + 10, pad.scheme.faint);
-        if (row.can) pad.spot(82, y, 114, 19, () -> {
+    private void row(Pad pad, Row row, int x, int y, int wide) {
+        pad.plate(x, y, wide, ROW - 1, row.can ? pad.scheme.card : pad.scheme.inner, row.can, false);
+        pad.item(row.item, x + 3, y + 3, 14);
+        pad.text(row.name, x + 21, y + 1, row.can || row.done ? pad.scheme.text : pad.scheme.faint);
+        pad.text(row.under, x + 21, y + 11, row.can ? pad.scheme.accent() : pad.scheme.faint);
+        pad.right(row.right, x + wide - 4, y + 1, row.done ? Pad.GOOD : pad.scheme.text);
+        pad.right(row.rightUnder, x + wide - 4, y + 11, pad.scheme.faint);
+        if (row.can) pad.spot(x, y, wide, ROW - 1, () -> {
             row.action.run();
             if (sound) pad.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3f, 1.3f);
         });
     }
 
-    private void stars(Pad pad) {
+    private void stars(Pad pad, int left, int wide) {
         double more = starsNow();
-        pad.item(Items.NETHER_STAR, 127, 24, 24);
-        pad.middle(big(stars) + (stars == 1 ? " star" : " stars"), 139, 52, pad.scheme.accent());
-        pad.middle("+" + big(stars * 10) + "% on everything", 139, 63, pad.scheme.text);
-        pad.middle("Start over for", 139, 80, pad.scheme.faint);
-        pad.middle("+" + big(more) + (more == 1 ? " star" : " stars"), 139, 91, more > 0 ? Pad.GOOD : pad.scheme.faint);
-        pad.middle("next with " + big(Math.pow(more + 1, 3) * 1e7), 139, 102, pad.scheme.faint);
-        pad.middle("Gems, tools and", 139, 116, pad.scheme.faint);
-        pad.middle("goals stay", 139, 126, pad.scheme.faint);
-        pad.button(sure ? "Sure? Click again" : "Start over", 84, 140, 110, more > 0, () -> {
+        int middle = left + wide / 2;
+        int top = 30 + (height - 190) / 3;
+        pad.item(Items.NETHER_STAR, middle - 14, top, 28);
+        pad.middle(big(stars) + (stars == 1 ? " star" : " stars"), middle, top + 32, pad.scheme.accent());
+        pad.middle("+" + big(stars * 10) + "% on everything", middle, top + 43, pad.scheme.text);
+        pad.middle("Start over for", middle, top + 62, pad.scheme.faint);
+        pad.middle("+" + big(more) + (more == 1 ? " star" : " stars"), middle, top + 73, more > 0 ? Pad.GOOD : pad.scheme.faint);
+        pad.middle("next with " + big(Math.pow(more + 1, 3) * 1e7), middle, top + 84, pad.scheme.faint);
+        pad.middle("Gems, tools and", middle, top + 100, pad.scheme.faint);
+        pad.middle("goals stay", middle, top + 110, pad.scheme.faint);
+        pad.button(sure ? "Sure? Click again" : "Start over", left, height - 20, wide, more > 0, () -> {
             if (sure) startOver();
             sure = !sure;
         });

@@ -34,7 +34,8 @@ final class Arcade {
 
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-games.properties");
     private final Purse purse = new Purse();
-    private final List<MiniGame> games = List.of(new BlockMiner(), new DungeonRun(), new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse));
+    private final RockSimulator rock = new RockSimulator();
+    private final List<MiniGame> games = List.of(new BlockMiner(), new DungeonRun(), rock, new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse));
     private Properties saved = new Properties();
     private Pad pad;
     private Pad list;
@@ -65,6 +66,7 @@ final class Arcade {
         boolean here = beside || mc.screen instanceof ArcadeScreen;
         if (open && !here || ++ticks % (here ? SAVE_EVERY : SAVE_AWAY) == 0) save();
         open = here;
+        rock.listen(mc, here && playing == rock);
         if (!beside) return;
         // Every new screen, and every resize, comes with a fresh event. The clock in the title makes a new one all the time.
         var event = ScreenEvents.afterExtract(mc.screen);
@@ -105,7 +107,7 @@ final class Arcade {
     boolean click(double mouseX, double mouseY) {
         // Nothing is drawn yet.
         if (pad == null) return false;
-        boolean inGame = playing != null && mouseX >= x && mouseX < x + Pad.WIDTH && mouseY >= y - HEADER && mouseY < y + Pad.HEIGHT;
+        boolean inGame = playing != null && (playing.alone() || mouseX >= x && mouseX < x + playing.width && mouseY >= y - HEADER && mouseY < y + playing.height);
         if (inGame) pad.click(mouseX - x, mouseY - y);
         else list.click(mouseX, mouseY);
         return inGame;
@@ -122,6 +124,7 @@ final class Arcade {
     /** On a screen of its own, in the middle. */
     void draw(GuiGraphicsExtractor g, Screen screen, int mouseX, int mouseY) {
         begin(g, mouseX, mouseY);
+        if (big(g, screen, mouseX, mouseY)) return;
         int left = (screen.width - LIST - GAP - Pad.WIDTH) / 2;
         int top = Math.max(2, (screen.height - listHeight()) / 2);
         // Without room for both, the game takes the place of the list.
@@ -130,6 +133,18 @@ final class Arcade {
         x = left >= 2 ? left + LIST + GAP : (screen.width - Pad.WIDTH) / 2;
         y = top + HEADER;
         drawGame(g, mouseX, mouseY);
+    }
+
+    /** The big games are in the middle of the screen, over everything else. */
+    private boolean big(GuiGraphicsExtractor g, Screen screen, int mouseX, int mouseY) {
+        if (playing == null) return false;
+        playing.fit(screen.width - 8, screen.height - HEADER - 6);
+        if (playing.width <= Pad.WIDTH) return false;
+        x = (screen.width - playing.width) / 2;
+        y = Math.max(HEADER + 1, (screen.height - playing.height + HEADER) / 2);
+        if (playing.alone()) x = y = 0;
+        drawGame(g, mouseX, mouseY);
+        return true;
     }
 
     private void draw(GuiGraphicsExtractor g, AbstractContainerScreen<?> screen, int mouseX, int mouseY) {
@@ -142,6 +157,10 @@ final class Arcade {
         boolean room = left - 2 * GAP >= Pad.WIDTH;
 
         begin(g, mouseX, mouseY);
+        if (big(g, screen, mouseX, mouseY)) {
+            hideTooltip(g);
+            return;
+        }
         // With room the game takes the place of the list.
         if (playing == null || !room) drawList(at, Math.max(0, Math.min(top, screen.height - listHeight() - 1)));
         if (playing == null) return;
@@ -181,18 +200,23 @@ final class Arcade {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         pad.begin(g, mouseX - x, mouseY - y);
+        if (playing.alone()) {
+            playing.draw(pad, System.nanoTime() / 1_000_000);
+            g.pose().popMatrix();
+            return;
+        }
         int tint = 0xFF000000 | playing.tint;
         int panel = 0xFF000000 | pad.scheme.panel;
-        pad.fade(0, 0, Pad.WIDTH, Pad.HEIGHT, Stage.blend(panel, tint, 0.12f), Stage.blend(panel, tint, 0.42f));
-        pad.fade(0, -HEADER, Pad.WIDTH, HEADER, Stage.blend(panel, tint, 0.6f), Stage.blend(panel, tint, 0.3f));
-        pad.fill(0, -1, Pad.WIDTH, 1, pad.scheme.accent());
-        pad.outline(-1, -HEADER - 1, Pad.WIDTH + 2, HEADER + Pad.HEIGHT + 2, pad.scheme.accent());
+        pad.fade(0, 0, playing.width, playing.height, Stage.blend(panel, tint, 0.12f), Stage.blend(panel, tint, 0.42f));
+        pad.fade(0, -HEADER, playing.width, HEADER, Stage.blend(panel, tint, 0.6f), Stage.blend(panel, tint, 0.3f));
+        pad.fill(0, -1, playing.width, 1, pad.scheme.accent());
+        pad.outline(-1, -HEADER - 1, playing.width + 2, HEADER + playing.height + 2, pad.scheme.accent());
         pad.button("<", 3, -HEADER + 3, 14, true, () -> playing = null);
         pad.item(playing.icon, 20, -HEADER + 3, 14);
         pad.text(playing.name, 38, -HEADER + 6, pad.scheme.text);
         if (playing instanceof ChanceGame) {
-            pad.right(purse.chips < 100_000 ? "%,d".formatted(purse.chips) : Market.coins(purse.chips), Pad.WIDTH - 36, -HEADER + 6, pad.scheme.text);
-            pad.item(Items.GOLD_NUGGET, Pad.WIDTH - 34, -HEADER + 4, 12);
+            pad.right(purse.chips < 100_000 ? "%,d".formatted(purse.chips) : Market.coins(purse.chips), playing.width - 36, -HEADER + 6, pad.scheme.text);
+            pad.item(Items.GOLD_NUGGET, playing.width - 34, -HEADER + 4, 12);
         }
         pin();
         playing.draw(pad, System.nanoTime() / 1_000_000);
@@ -202,7 +226,7 @@ final class Arcade {
     /** The button that keeps a tile of this game on your screen. */
     private void pin() {
         Widget tile = Stream.of(Widget.values()).filter(widget -> widget.game && widget.label.equals(playing.name)).findFirst().orElseThrow();
-        int at = Pad.WIDTH - 18;
+        int at = playing.width - 18;
         pad.plate(at, -HEADER + 3, 15, 14, pad.scheme.card, true, tile.shown());
         pad.item(Items.ITEM_FRAME, at + 1.5f, -HEADER + 4, 12);
         pad.spot(at, -HEADER + 3, 15, 14, () -> {
@@ -214,8 +238,8 @@ final class Arcade {
         String hint = tile.shown() ? "Its tile stays on your screen" : "Keep a tile of it on your screen";
         int wide = Minecraft.getInstance().font.width(hint) + 8;
         pad.above();
-        pad.fill(Pad.WIDTH - wide, -HEADER - 15, wide, 13, 0xF0101018);
-        pad.text(hint, Pad.WIDTH - wide + 4, -HEADER - 12, 0xFFFFFFFF);
+        pad.fill(playing.width - wide, -HEADER - 15, wide, 13, 0xF0101018);
+        pad.text(hint, playing.width - wide + 4, -HEADER - 12, 0xFFFFFFFF);
     }
 
     /** Of the slot behind the game. */

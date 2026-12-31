@@ -1,13 +1,17 @@
 package dev.eclipse.live;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -117,6 +121,21 @@ final class Pad {
         g.pose().translate(x, y).scale(size / 16);
         g.item(new ItemStack(item), 0, 0);
         g.pose().popMatrix();
+    }
+
+    /** A whole texture. */
+    void picture(Identifier texture, int x, int y, int width, int height) {
+        g.blit(texture, x, y, x + width, y + height, 0, 1, 0, 1);
+    }
+
+    /** Whether a key is down right now, for games in which you walk. */
+    boolean held(int key) {
+        return InputConstants.isKeyDown(mc.getWindow(), key);
+    }
+
+    /** A sound from beside you: right is from -1 to 1, and ahead below 0 behind you. */
+    void playAt(SoundEvent sound, float volume, float pitch, float right, float ahead) {
+        mc.getSoundManager().play(new SimpleSoundInstance(sound.location(), SoundSource.UI, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, right, 0, -ahead, true));
     }
 
     /** Things on top of items. */
