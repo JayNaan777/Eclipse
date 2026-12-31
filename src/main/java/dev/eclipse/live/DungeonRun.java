@@ -1,33 +1,111 @@
 package dev.eclipse.live;
 
+import dev.eclipse.live.Fighter.Hero;
+import dev.eclipse.live.Fighter.Part;
+import dev.eclipse.live.Fighter.Rarity;
+import dev.eclipse.live.Figure.Body;
+import dev.eclipse.live.Figure.Look;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.Random;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import org.lwjgl.glfw.GLFW;
 
-/** Fight your way down, floor by floor. Every tenth floor has a boss, and between fights you spend your gold. */
+/**
+ * Gather a team, walk down floor by floor and fight what waits there. Limbs can be lost, and somebody without eyes only hears
+ * what is around them. Every fifth floor has a boss.
+ */
 final class DungeonRun extends MiniGame {
-    private record Mob(String name, Item item) {}
+    private enum Page { TEAM, SUMMON, SHOP }
 
-    private static final List<Mob> MOBS = List.of(new Mob("Zombie", Items.ZOMBIE_HEAD), new Mob("Skeleton", Items.SKELETON_SKULL), new Mob("Spider", Items.SPIDER_EYE), new Mob("Creeper", Items.CREEPER_HEAD), new Mob("Enderman", Items.ENDER_PEARL), new Mob("Piglin", Items.PIGLIN_HEAD), new Mob("Blaze", Items.BLAZE_ROD), new Mob("Guardian", Items.PRISMARINE_SHARD), new Mob("Ravager", Items.SADDLE));
-    private static final List<Mob> BOSSES = List.of(new Mob("The Wither", Items.WITHER_SKELETON_SKULL), new Mob("The Dragon", Items.DRAGON_HEAD));
-    private static final int BOSS_EVERY = 10;
+    private static final int TEAM = 3;
+    private static final int STARS = 5;
+    private static final int EYE_COST = 250;
+    static final int MOB_STEP = 420;
+    private static final int TURN = 170;
+    /** A fight stays a little after its last blow. */
+    private static final long AFTER = 1300;
 
     private final Random random;
-    int floor = 1;
     int level = 1;
     int xp;
     int gold;
     int sword;
     int armour;
     int potions = 2;
-    int health = most();
-    int mobHealth;
-    boolean fighting;
-    private String first = "Something waits on floor 1.";
-    private String second = "";
+    int food = 2;
+    int bandages = 1;
+    /** Summoning Eyes. They call somebody to the camp, or give back an eye. */
+    int eyes = 2;
+    int deepest = 1;
+    /** Of each hero, 0 for one you do not have. */
+    final int[] stars = new int[Fighter.HEROES.size()];
+    /** Who comes with you, by number. */
+    final List<Integer> chosen = new ArrayList<>(List.of(1));
+
+    // The way down. Null in the camp.
+    List<Fighter> party;
+    Maze maze;
+    int floor = 1;
+    private long seed;
+    int hunger = 100;
+    /** What you lose when you die is half of this. */
+    int found;
+    int x;
+    int y;
+    int fromX;
+    int fromY;
+    private long moved = -10_000;
+    /** Where you look: 0 up on the map, then right, down and left. */
+    int way;
+    private float fromYaw;
+    private long turned = -10_000;
+    private int steps;
+    private int[] far;
+    /** Where you were before, for those behind you. */
+    private final List<int[]> path = new ArrayList<>();
+    private Maze.Thing against;
+    Fight fight;
+    private long ended;
+    private String told = "";
+    private long toldAt = -10_000;
+    private long listened;
+    private long bumped;
+
+    boolean firstPerson = true;
+    private Page page = Page.TEAM;
+    private int sheet;
+    /** On the list, for the light in the camp. */
+    private int shown;
+    private int start = -1;
+    private int summoned = -1;
+    private long summonedAt;
+    private boolean sure;
+
+    /** Goes on only while somebody looks. */
+    long clock = 1;
+    private long looked;
+    private final Diorama picture = new Diorama();
+    private Pad pad;
+    /** What the keys 1 to 9 do in the last picture. */
+    private final List<Runnable> keys = new ArrayList<>();
+    private boolean aiming;
+    private boolean bag;
+    private boolean askedSkin;
+    /** Where the last name over a foe is, so that the next one does not cover it. */
+    private int nameX;
+    private int nameY;
 
     DungeonRun() {
         this(new Random());
@@ -36,19 +114,40 @@ final class DungeonRun extends MiniGame {
     DungeonRun(Random random) {
         super("Dungeon Run", Items.SKELETON_SKULL, 0x9A3030);
         this.random = random;
+        stars[0] = stars[1] = 1;
     }
+
+    // Saving.
 
     @Override
     void load(Properties saved) {
-        floor = read(saved, "floor", 1, 1);
         level = read(saved, "level", 1, 1);
         xp = read(saved, "xp", 0, 0);
         gold = read(saved, "gold", 0, 0);
         sword = read(saved, "sword", 0, 0);
         armour = read(saved, "armour", 0, 0);
         potions = read(saved, "potions", 2, 0);
-        health = Math.min(most(), read(saved, "health", most(), 1));
-        first = "Something waits on floor " + floor + ".";
+        food = read(saved, "food", 2, 0);
+        bandages = read(saved, "bandages", 1, 0);
+        eyes = read(saved, "eyes", 2, 0);
+        // Before there was a map, this was the floor of the next fight.
+        deepest = read(saved, "deepest", read(saved, "floor", 1, 1), 1);
+        firstPerson = !saved.getProperty("dungeon.view", "").equals("above");
+        String[] all = saved.getProperty("dungeon.stars", "").split(",");
+        for (int i = 0; i < stars.length; i++) stars[i] = i < all.length && all[i].matches("[0-" + STARS + "]") ? Integer.parseInt(all[i]) : 0;
+        stars[0] = 1;
+        stars[1] = Math.max(1, stars[1]);
+        chosen.clear();
+        for (String one : saved.getProperty("dungeon.team", "1").split(",")) {
+            if (one.matches("\\d{1,2}") && Integer.parseInt(one) > 0 && Integer.parseInt(one) < stars.length && stars[Integer.parseInt(one)] > 0 && !chosen.contains(Integer.parseInt(one)) && chosen.size() < TEAM) chosen.add(Integer.parseInt(one));
+        }
+        leave();
+        try {
+            if (saved.containsKey("dungeon.run")) read(saved.getProperty("dungeon.run"));
+        } catch (RuntimeException e) {
+            // Broken by hand. Then you wake up in the camp, with everything else.
+            leave();
+        }
     }
 
     private static int read(Properties saved, String key, int fallback, int least) {
@@ -57,29 +156,545 @@ final class DungeonRun extends MiniGame {
 
     @Override
     void save(Properties saved) {
-        int[] numbers = {floor, level, xp, gold, sword, armour, potions, health};
-        String[] keys = {"floor", "level", "xp", "gold", "sword", "armour", "potions", "health"};
-        for (int i = 0; i < keys.length; i++) saved.setProperty("dungeon." + keys[i], Integer.toString(numbers[i]));
+        int[] numbers = {level, xp, gold, sword, armour, potions, food, bandages, eyes, deepest};
+        String[] names = {"level", "xp", "gold", "sword", "armour", "potions", "food", "bandages", "eyes", "deepest"};
+        for (int i = 0; i < names.length; i++) saved.setProperty("dungeon." + names[i], Integer.toString(numbers[i]));
+        saved.setProperty("dungeon.view", firstPerson ? "eyes" : "above");
+        saved.setProperty("dungeon.stars", Arrays.stream(stars).mapToObj(String::valueOf).collect(Collectors.joining(",")));
+        saved.setProperty("dungeon.team", chosen.stream().map(String::valueOf).collect(Collectors.joining(",")));
+        if (party != null) saved.setProperty("dungeon.run", run());
     }
 
-    private boolean boss() {
-        return floor % BOSS_EVERY == 0;
+    /** The floor grows again from its seed. Only what is gone from it, and how everyone is, has to be kept. */
+    private String run() {
+        String gone = maze.things.stream().map(thing -> thing.gone ? "1" : "0").collect(Collectors.joining());
+        String team = party.stream().map(one -> Fighter.HEROES.indexOf(one.hero) + ":" + one.health + ":" + (one.rightArm ? 1 : 0) + ":" + (one.leftArm ? 1 : 0) + ":" + one.legs + ":" + one.eyes + ":" + (one.bleeds ? 1 : 0)).collect(Collectors.joining("|"));
+        return String.join(";", String.valueOf(floor), String.valueOf(seed), String.valueOf(x), String.valueOf(y), String.valueOf(way), String.valueOf(hunger), String.valueOf(found), gone, team);
     }
 
-    private Mob mob() {
-        return boss() ? BOSSES.get(floor / BOSS_EVERY % BOSSES.size()) : MOBS.get(floor * 7 % MOBS.size());
+    private void read(String run) {
+        String[] all = run.split(";");
+        floor = Math.clamp(Integer.parseInt(all[0]), 1, 1_000_000);
+        seed = Long.parseLong(all[1]);
+        enter();
+        x = fromX = Integer.parseInt(all[2]);
+        y = fromY = Integer.parseInt(all[3]);
+        if (!maze.isOpen(x, y)) throw new IllegalArgumentException("in a wall");
+        way = Integer.parseInt(all[4]) & 3;
+        fromYaw = way * (float) Math.PI / 2;
+        hunger = Math.clamp(Integer.parseInt(all[5]), 0, 100);
+        found = Math.max(0, Integer.parseInt(all[6]));
+        for (int i = 0; i < maze.things.size() && i < all[7].length(); i++) maze.things.get(i).gone = all[7].charAt(i) == '1';
+        List<Fighter> team = new ArrayList<>();
+        for (String one : all[8].split("\\|")) {
+            String[] parts = one.split(":");
+            Fighter fighter = fighter(Integer.parseInt(parts[0]));
+            fighter.health = Math.clamp(Double.parseDouble(parts[1]), 0, fighter.most);
+            fighter.rightArm = parts[2].equals("1");
+            fighter.leftArm = parts[3].equals("1");
+            fighter.legs = Math.clamp(Integer.parseInt(parts[4]), 0, 2);
+            fighter.eyes = Math.clamp(Integer.parseInt(parts[5]), 0, 2);
+            fighter.bleeds = parts[6].equals("1");
+            team.add(fighter);
+        }
+        if (team.size() > 1 + TEAM || team.getFirst().hero != Fighter.HEROES.getFirst() || !team.getFirst().lives()) throw new IllegalArgumentException("not a team");
+        party = team;
+        arrive();
     }
 
-    int most() {
-        return 50 + 10 * level;
+    // The way down.
+
+    private Fighter fighter(int hero) {
+        return Fighter.hero(Fighter.HEROES.get(hero), Math.max(1, stars[hero]), level, sword, armour);
     }
 
-    private int attack() {
-        return 8 + 2 * level + 4 * sword;
+    /** The first floor of the last place you were in. */
+    int lastStart() {
+        return (deepest - 1) / Fighter.FLOORS_EACH * Fighter.FLOORS_EACH + 1;
     }
 
-    private int mobMost() {
-        return (20 + 9 * floor) * (boss() ? 3 : 1);
+    void descend(int from) {
+        party = new ArrayList<>(List.of(fighter(0)));
+        for (int hero : chosen) party.add(fighter(hero));
+        floor = from;
+        hunger = 100;
+        found = 0;
+        steps = 0;
+        seed = random.nextInt(1 << 30);
+        enter();
+    }
+
+    private void enter() {
+        maze = new Maze(floor, seed);
+        x = fromX = maze.startX;
+        y = fromY = maze.startY;
+        fight = null;
+        path.clear();
+        moved = turned = -10_000;
+        way = 0;
+        // Not with your face to a wall.
+        for (int i = 0, best = 0; i < 4; i++) {
+            int free = 0;
+            while (maze.isOpen(x + Maze.X[i] * (free + 1), y + Maze.Y[i] * (free + 1))) free++;
+            if (free > best) {
+                best = free;
+                way = i;
+            }
+        }
+        fromYaw = way * (float) Math.PI / 2;
+        for (Maze.Thing thing : maze.things) thing.next = clock + 1500 + random.nextInt(1000);
+        arrive();
+        deepest = Math.max(deepest, floor);
+        tell(Fighter.place(floor).name() + ", floor " + floor + (Fighter.isBoss(floor) ? ". Something big waits here." : ""));
+    }
+
+    private void leave() {
+        party = null;
+        maze = null;
+        fight = null;
+        sure = aiming = bag = false;
+        start = -1;
+    }
+
+    private void tell(String text) {
+        told = text;
+        toldAt = clock;
+    }
+
+    boolean isBlind() {
+        return party != null && party.getFirst().eyes == 0;
+    }
+
+    /** The way down stays shut until the boss is dead. */
+    boolean isShut() {
+        return Fighter.isBoss(floor) && maze.things.stream().anyMatch(thing -> thing.kind == Maze.Kind.MOBS && !thing.gone);
+    }
+
+    private long stepTime() {
+        int legs = party.getFirst().legs;
+        return legs == 2 ? 240 : legs == 1 ? 400 : 700;
+    }
+
+    float moveShare(long now) {
+        return Stage.clamp((now - moved) / (float) stepTime());
+    }
+
+    float yaw(long now) {
+        float to = way * (float) Math.PI / 2;
+        // The short way around.
+        float turn = (float) Math.IEEEremainder(to - fromYaw, Math.TAU);
+        return fromYaw + turn * Stage.smooth(now - turned, 0, TURN);
+    }
+
+    /** Where somebody behind you is on the map, and where they look. */
+    float[] trail(int behind, long now) {
+        int[] to = path.size() >= behind ? path.get(path.size() - behind) : new int[] {x, y};
+        int[] from = path.size() > behind ? path.get(path.size() - behind - 1) : to;
+        int[] ahead = behind == 1 || path.size() < behind ? new int[] {x, y} : path.get(path.size() - behind + 1);
+        float share = moveShare(now);
+        // With nowhere to go yet, they stand around you.
+        float aside = path.size() < behind ? (behind - 2) * 0.35f : 0;
+        float back = path.size() < behind ? 0.4f : 0;
+        return new float[] {Stage.mix(from[0], to[0], share) + aside, Stage.mix(from[1], to[1], share) + back, (float) Math.atan2(ahead[0] - to[0], to[1] - ahead[1])};
+    }
+
+    private void turn(int by) {
+        fromYaw = yaw(clock);
+        way = way + by & 3;
+        turned = clock;
+    }
+
+    /** One step that way on the map. */
+    boolean step(int to) {
+        int nx = x + Maze.X[to];
+        int ny = y + Maze.Y[to];
+        if (!maze.isOpen(nx, ny)) {
+            if (clock - bumped > 450) sound(pad -> pad.play(SoundEvents.STONE_HIT, 0.5f, 0.6f));
+            bumped = clock;
+            return false;
+        }
+        Maze.Thing thing = maze.at(nx, ny);
+        if (thing != null && thing.kind == Maze.Kind.MOBS) {
+            meet(thing, false);
+            return false;
+        }
+        if (thing != null && thing.kind != Maze.Kind.PORTAL) {
+            open(thing);
+            return false;
+        }
+        if (thing != null && isShut()) {
+            if (clock - toldAt > 1000) tell("Shut, for as long as " + Fighter.place(floor).boss().name() + " lives.");
+            return false;
+        }
+        path.add(new int[] {x, y});
+        if (path.size() > 6) path.removeFirst();
+        fromX = x;
+        fromY = y;
+        x = nx;
+        y = ny;
+        moved = clock;
+        steps++;
+        sound(pad -> pad.play(SoundEvents.STONE_STEP, 0.25f, 0.9f + 0.2f * random.nextFloat()));
+        if (steps % 7 == 0) {
+            hunger = Math.max(0, hunger - 1);
+            if (hunger == 15) tell("You are starving.");
+            if (hunger == 0) harm(0.03);
+        }
+        if (steps % 6 == 0) for (Fighter one : party) if (one.bleeds && one.lives()) one.health = Math.max(1, one.health - Math.round(one.most * 0.02));
+        if (thing != null) {
+            floor++;
+            sound(pad -> pad.play(SoundEvents.PORTAL_TRAVEL, 0.15f, 1.4f));
+            enter();
+            return true;
+        }
+        arrive();
+        return true;
+    }
+
+    /** Never the last bit, because nobody should die of a step. */
+    private void harm(double share) {
+        for (Fighter one : party) if (one.lives()) one.health = Math.max(1, one.health - Math.round(one.most * share));
+    }
+
+    private void arrive() {
+        far = maze.distances(x, y);
+        // Without eyes, nothing gets onto the map.
+        if (!isBlind()) maze.look(x, y);
+    }
+
+    private void open(Maze.Thing thing) {
+        thing.gone = true;
+        switch (thing.kind) {
+            case CHEST -> {
+                int got = (int) Math.round((12 + 7 * floor) * (0.7 + 0.6 * random.nextDouble()));
+                gold += got;
+                found += got;
+                String more = "";
+                int luck = random.nextInt(100);
+                if (luck < 22) {
+                    eyes++;
+                    more = " and a Summoning Eye";
+                } else if (luck < 50) {
+                    potions++;
+                    more = " and a potion";
+                } else if (luck < 70) {
+                    bandages++;
+                    more = " and a bandage";
+                }
+                tell("A chest: " + got + " gold" + more + ".");
+                sound(pad -> pad.play(SoundEvents.ENDER_CHEST_OPEN, 0.5f, 1));
+            }
+            case BARREL -> {
+                int luck = random.nextInt(100);
+                if (luck < 60) food++;
+                else if (luck < 80) bandages++;
+                tell(luck < 60 ? "A barrel with something to eat." : luck < 80 ? "A barrel with a bandage." : "The barrel is empty.");
+                sound(pad -> pad.play(SoundEvents.BARREL_OPEN, 0.5f, 1));
+            }
+            default -> {
+                String limb = Stream.concat(Stream.of(party.getFirst()), party.stream()).filter(one -> one.lives() && !one.isWhole()).findFirst().map(one -> (one == party.getFirst() ? "You grow back " : one.name + " grows back ") + one.regrow()).orElse(null);
+                for (Fighter one : party) {
+                    one.heal(one.most * 0.4);
+                    one.bleeds = false;
+                }
+                arrive();
+                tell(limb == null ? "The crystal heals you." : limb + ".");
+                sound(pad -> pad.play(SoundEvents.BEACON_ACTIVATE, 0.6f, 1.2f));
+            }
+        }
+    }
+
+    private void meet(Maze.Thing thing, boolean ambush) {
+        against = thing;
+        Fighter.Place place = Fighter.place(floor);
+        List<Fighter> foes = new ArrayList<>();
+        if (thing.mobs.length == 0) foes.add(Fighter.mob(place.boss(), floor, 1, true));
+        else for (int mob : thing.mobs) foes.add(Fighter.mob(place.mobs().get(mob), floor, thing.mobs.length, false));
+        // The dead stay where they fell.
+        party.removeIf(one -> !one.lives());
+        fight = new Fight(party, foes, armour, ambush, random, clock);
+        ended = 0;
+        aiming = bag = false;
+        sound(pad -> pad.play(voice(foes.getFirst().look.body(), 0), 0.7f, 1));
+    }
+
+    private void end() {
+        Fight.End how = fight.end;
+        if (how == Fight.End.LOST) {
+            int lost = found / 2;
+            gold = Math.max(0, gold - lost);
+            leave();
+            tell("You died on floor " + floor + (lost > 0 ? " and lost " + lost + " gold." : "."));
+            return;
+        }
+        int foes = fight.foes.size();
+        boolean boss = fight.foes.getFirst().boss;
+        fight = null;
+        aiming = bag = false;
+        party.removeIf(one -> !one.lives());
+        if (how == Fight.End.FLED) {
+            against.hunts = false;
+            against.next = clock + 3500;
+            return;
+        }
+        against.gone = true;
+        int got = (int) Math.round((5 + 3 * floor) * foes * (boss ? 8 : 1) * (0.8 + 0.4 * random.nextDouble()));
+        gold += got;
+        found += got;
+        String more = "";
+        if (boss) {
+            eyes += 2;
+            potions++;
+            more = ", two Summoning Eyes and a potion";
+        } else if (random.nextInt(100) < 7) {
+            eyes++;
+            more = " and a Summoning Eye";
+        } else if (random.nextInt(100) < 25) {
+            food++;
+            more = " and something to eat";
+        }
+        String up = gain((6 + 4 * floor) * foes * (boss ? 5 : 1));
+        tell("+" + got + " gold" + more + "." + up);
+        sound(pad -> pad.play(SoundEvents.PLAYER_LEVELUP, 0.3f, up.isEmpty() ? 1.6f : 1));
+    }
+
+    private String gain(int more) {
+        xp += more;
+        int before = level;
+        while (xp >= level * 60) {
+            xp -= level * 60;
+            level++;
+        }
+        if (level == before) return "";
+        for (Fighter one : party) {
+            Fighter now = fighter(Fighter.HEROES.indexOf(one.hero));
+            one.health += now.most - one.most;
+            one.most = now.most;
+            one.power = now.power;
+            one.heal(one.most * 0.3);
+        }
+        return " Level " + level + "!";
+    }
+
+    // What is in the bag. All of them say what happened, or null when it would be wasted.
+
+    private Fighter neediest() {
+        return party.stream().filter(Fighter::lives).min(java.util.Comparator.comparingDouble(one -> one.health / one.most)).orElseThrow();
+    }
+
+    private static String named(Fighter one, String you, String they) {
+        return one.hero == Fighter.HEROES.getFirst() ? "You " + you : one.name + " " + they;
+    }
+
+    String drink() {
+        Fighter one = neediest();
+        if (potions == 0 || one.health >= one.most) return null;
+        potions--;
+        one.heal(one.most * 0.6);
+        sound(pad -> pad.play(SoundEvents.GENERIC_DRINK.value(), 0.6f, 1));
+        return named(one, "drink a potion.", "drinks a potion.");
+    }
+
+    String bandage() {
+        Fighter one = party.stream().filter(each -> each.lives() && each.bleeds).findFirst().orElse(null);
+        if (bandages == 0 || one == null) return null;
+        bandages--;
+        one.bleeds = false;
+        one.heal(one.most * 0.1);
+        sound(pad -> pad.play(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.7f, 1));
+        return named(one, "stop bleeding.", "stops bleeding.");
+    }
+
+    String eye() {
+        Fighter one = party.stream().filter(each -> each.lives() && each.eyes < 2).findFirst().orElse(null);
+        if (eyes == 0 || one == null) return null;
+        eyes--;
+        one.eyes++;
+        arrive();
+        sound(pad -> pad.play(SoundEvents.ENDER_EYE_LAUNCH, 0.6f, 0.8f));
+        return named(one, "see through a Summoning Eye.", "sees through a Summoning Eye.");
+    }
+
+    String eat() {
+        if (food == 0 || hunger > 70) return null;
+        food--;
+        hunger = Math.min(100, hunger + 45);
+        sound(pad -> pad.play(SoundEvents.PLAYER_BURP, 0.5f, 1));
+        return "That was good.";
+    }
+
+    // Time goes on.
+
+    /** Without a pad, in the tests, it is silent. */
+    private void sound(Consumer<Pad> what) {
+        if (pad != null) what.accept(pad);
+    }
+
+    void update(long time) {
+        clock = time;
+        if (party == null) return;
+        if (fight != null) {
+            fight.tick(clock);
+            for (String one : fight.sounds) sound(pad -> fightSound(pad, one));
+            fight.sounds.clear();
+            if (fight.end == null) return;
+            if (ended == 0) ended = clock;
+            if (clock - ended > (fight.end == Fight.End.FLED ? 300 : AFTER)) end();
+            return;
+        }
+        for (Maze.Thing thing : maze.things) {
+            if (thing.kind != Maze.Kind.MOBS || thing.gone || clock < thing.next) continue;
+            roam(thing);
+            if (fight != null) return;
+        }
+        listen();
+    }
+
+    private void roam(Maze.Thing thing) {
+        int spot = thing.y * maze.size + thing.x;
+        boolean boss = thing.mobs.length == 0;
+        boolean sees = far[spot] >= 0 && far[spot] <= 7 && maze.sees(thing.x, thing.y, x, y);
+        // From behind it hears you only when you are close.
+        boolean ahead = (x - thing.x) * Maze.X[thing.way] + (y - thing.y) * Maze.Y[thing.way] > 0;
+        if (!thing.hunts && sees && (ahead || far[spot] <= 2)) {
+            thing.hunts = true;
+            thing.next = clock + 500;
+            voice(thing, 0.8f);
+            return;
+        }
+        if (far[spot] > 10) thing.hunts = false;
+        thing.next = clock + (thing.hunts ? boss ? 650 : MOB_STEP : 900 + random.nextInt(1500));
+        if (thing.hunts) {
+            for (int to = 0; to < 4; to++) {
+                int nx = thing.x + Maze.X[to];
+                int ny = thing.y + Maze.Y[to];
+                if (!maze.isOpen(nx, ny) || far[ny * maze.size + nx] >= far[spot]) continue;
+                thing.way = to;
+                // You see it come when you look at it.
+                if (nx == x && ny == y) meet(thing, way != (to + 2 & 3) || isBlind());
+                else if (maze.at(nx, ny) == null) go(thing, nx, ny);
+                return;
+            }
+        } else if (!boss) {
+            thing.way = random.nextInt(4);
+            int nx = thing.x + Maze.X[thing.way];
+            int ny = thing.y + Maze.Y[thing.way];
+            if (random.nextInt(3) > 0 && maze.isOpen(nx, ny) && maze.at(nx, ny) == null && !(nx == x && ny == y)) go(thing, nx, ny);
+        }
+    }
+
+    private void go(Maze.Thing thing, int nx, int ny) {
+        thing.fromX = thing.x;
+        thing.fromY = thing.y;
+        thing.x = nx;
+        thing.y = ny;
+        thing.moved = clock;
+    }
+
+    /** Whoever is near can be heard, and without eyes that is all there is. */
+    private void listen() {
+        if (clock < listened) return;
+        listened = clock + (isBlind() ? 900 : 4500) + random.nextInt(500);
+        List<Maze.Thing> near = maze.things.stream().filter(thing -> !thing.gone && (thing.kind == Maze.Kind.MOBS || isBlind() && (thing.kind == Maze.Kind.PORTAL || thing.kind == Maze.Kind.SHRINE))
+            && far[thing.y * maze.size + thing.x] >= 0 && far[thing.y * maze.size + thing.x] <= (thing.kind == Maze.Kind.PORTAL ? 14 : 9)).toList();
+        if (near.isEmpty()) return;
+        Maze.Thing thing = near.get(random.nextInt(near.size()));
+        float loud = 1 - far[thing.y * maze.size + thing.x] / 16f;
+        if (thing.kind == Maze.Kind.MOBS) voice(thing, loud * loud);
+        else sound(pad -> from(pad, thing, thing.kind == Maze.Kind.PORTAL ? SoundEvents.PORTAL_AMBIENT : SoundEvents.BEACON_AMBIENT, loud * loud, 1, thing.kind == Maze.Kind.PORTAL ? "The way down hums" : "A crystal hums"));
+    }
+
+    private void voice(Maze.Thing thing, float loud) {
+        Fighter.Place place = Fighter.place(floor);
+        Fighter.Mob mob = thing.mobs.length == 0 ? place.boss() : place.mobs().get(thing.mobs[0]);
+        sound(pad -> from(pad, thing, voice(mob.look().body(), 0), loud, 0.9f + 0.2f * random.nextFloat(), mob.name()));
+    }
+
+    /** From where it is, as you stand there. Seen from above, up is ahead. */
+    private void from(Pad pad, Maze.Thing thing, SoundEvent sound, float loud, float pitch, String who) {
+        double yaw = firstPerson ? way * Math.PI / 2 : 0;
+        double dx = thing.x - x;
+        double dy = thing.y - y;
+        float right = (float) (dx * Math.cos(yaw) + dy * Math.sin(yaw));
+        float ahead = (float) (dx * Math.sin(yaw) - dy * Math.cos(yaw));
+        pad.playAt(sound, loud, pitch, right, ahead);
+        // The setting of the game for those who can not hear.
+        if (isBlind() && Minecraft.getInstance().options.showSubtitles().get()) tell(who + (Math.abs(right) > Math.abs(ahead) ? right > 0 ? ", to the right" : ", to the left" : ahead > 0 ? ", ahead" : ", behind you"));
+    }
+
+    /** What a mob sounds like: 0 for just being there, 1 when it is hit and 2 when it dies. */
+    private static SoundEvent voice(Body body, int kind) {
+        SoundEvent[] all = switch (body) {
+            case ENDERMAN -> new SoundEvent[] {SoundEvents.ENDERMAN_AMBIENT, SoundEvents.ENDERMAN_HURT, SoundEvents.ENDERMAN_DEATH};
+            case SKELETON -> new SoundEvent[] {SoundEvents.SKELETON_AMBIENT, SoundEvents.SKELETON_HURT, SoundEvents.SKELETON_DEATH};
+            case GOLEM -> new SoundEvent[] {SoundEvents.IRON_GOLEM_STEP, SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH};
+            case WARDEN -> new SoundEvent[] {SoundEvents.WARDEN_AMBIENT, SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH};
+            case DRAGON -> new SoundEvent[] {SoundEvents.ENDER_DRAGON_GROWL, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL};
+            case MITE -> new SoundEvent[] {SoundEvents.ENDERMITE_AMBIENT, SoundEvents.ENDERMITE_HURT, SoundEvents.ENDERMITE_DEATH};
+            case SLIME -> new SoundEvent[] {SoundEvents.SLIME_SQUISH, SoundEvents.SLIME_HURT, SoundEvents.SLIME_DEATH};
+            case MAGMA -> new SoundEvent[] {SoundEvents.MAGMA_CUBE_SQUISH, SoundEvents.MAGMA_CUBE_HURT, SoundEvents.MAGMA_CUBE_DEATH};
+            default -> new SoundEvent[] {SoundEvents.ZOMBIE_AMBIENT, SoundEvents.ZOMBIE_HURT, SoundEvents.ZOMBIE_DEATH};
+        };
+        return all[kind];
+    }
+
+    private void fightSound(Pad pad, String what) {
+        Body body = fight.foes.get(fight.aim).look.body();
+        float pitch = 0.9f + 0.2f * random.nextFloat();
+        switch (what) {
+            case "swing" -> pad.play(SoundEvents.PLAYER_ATTACK_SWEEP, 0.3f, pitch);
+            case "miss" -> pad.play(SoundEvents.PLAYER_ATTACK_NODAMAGE, 0.5f, pitch);
+            case "hit" -> pad.play(voice(body, 1), 0.5f, pitch);
+            case "crit" -> pad.play(SoundEvents.PLAYER_ATTACK_CRIT, 0.6f, pitch);
+            case "cut" -> pad.play(SoundEvents.TURTLE_EGG_BREAK, 0.8f, 0.6f);
+            case "die" -> pad.play(voice(body, 2), 0.6f, pitch);
+            case "skill" -> pad.play(SoundEvents.ENDERMAN_TELEPORT, 0.35f, 1.3f);
+            case "coin" -> pad.play(SoundEvents.BELL_BLOCK, 0.5f, 0.6f);
+            case "flip" -> pad.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5f, 0.7f);
+            case "charge" -> pad.play(SoundEvents.WARDEN_SONIC_CHARGE, 0.3f, 1.3f);
+            case "ouch" -> pad.play(SoundEvents.PLAYER_HURT, 0.5f, pitch);
+            default -> pad.play(voice(body, 0), 0.5f, pitch);
+        }
+    }
+
+    /** The keys that are down right now. In first person they turn you, from above they are the ways on the map. */
+    private void walk(Pad pad) {
+        if (clock - moved < stepTime() || clock - turned < TURN) return;
+        boolean up = pad.held(GLFW.GLFW_KEY_W) || pad.held(GLFW.GLFW_KEY_UP);
+        boolean down = pad.held(GLFW.GLFW_KEY_S) || pad.held(GLFW.GLFW_KEY_DOWN);
+        boolean left = pad.held(GLFW.GLFW_KEY_A) || pad.held(GLFW.GLFW_KEY_LEFT);
+        boolean right = pad.held(GLFW.GLFW_KEY_D) || pad.held(GLFW.GLFW_KEY_RIGHT);
+        if (firstPerson) {
+            if (left != right) turn(left ? -1 : 1);
+            else if (up != down) step(up ? way : way + 2 & 3);
+            else if (pad.held(GLFW.GLFW_KEY_Q) != pad.held(GLFW.GLFW_KEY_E)) step(way + (pad.held(GLFW.GLFW_KEY_E) ? 1 : 3) & 3);
+            return;
+        }
+        int to = up ? 0 : right ? 1 : down ? 2 : left ? 3 : -1;
+        if (to < 0) return;
+        if (to != way) turn(to - way);
+        step(to);
+    }
+
+    @Override
+    void key(int key) {
+        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9) {
+            int number = key - GLFW.GLFW_KEY_1;
+            if (number < keys.size()) keys.get(number).run();
+        } else if (key == GLFW.GLFW_KEY_V) {
+            firstPerson = !firstPerson;
+        } else if (fight != null && fight.asks() != null) {
+            if (key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_LEFT) fight.aimNext(-1);
+            if (key == GLFW.GLFW_KEY_D || key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_TAB) fight.aimNext(1);
+        }
+    }
+
+    // The camp.
+
+    boolean pay(int cost) {
+        if (gold < cost) return false;
+        gold -= cost;
+        return true;
     }
 
     int swordCost() {
@@ -91,137 +706,494 @@ final class DungeonRun extends MiniGame {
     }
 
     int potionCost() {
-        return 10 + 2 * floor;
+        return 14 + 3 * deepest;
     }
 
-    int restCost() {
-        return health == most() ? 0 : 3 * floor;
+    /** Puts them into the team, or out of it. */
+    void choose(int hero) {
+        if (chosen.remove((Integer) hero)) return;
+        if (chosen.size() == TEAM) chosen.removeFirst();
+        chosen.add(hero);
     }
 
-    private double about(double number) {
-        return number * (0.8 + 0.4 * random.nextDouble());
-    }
-
-    void fight() {
-        fighting = true;
-        mobHealth = mobMost();
-        first = mob().name + " attacks!";
-        second = "";
-    }
-
-    void hit(boolean hard) {
-        if (hard && random.nextInt(100) < 40) {
-            first = "You miss.";
+    /** Who comes for one Summoning Eye. Somebody you have gets a star, and with all stars there is gold. */
+    int summon() {
+        eyes--;
+        int luck = random.nextInt(100);
+        Rarity rarity = Rarity.COMMON;
+        for (Rarity each : Rarity.values()) {
+            rarity = each;
+            luck -= each.chance;
+            if (luck < 0) break;
+        }
+        Rarity rolled = rarity;
+        List<Hero> could = Fighter.HEROES.stream().skip(1).filter(hero -> hero.rarity() == rolled).toList();
+        int hero = Fighter.HEROES.indexOf(could.get(random.nextInt(could.size())));
+        if (stars[hero] == STARS) {
+            gold += 100 * (rarity.ordinal() + 1);
+            tell(Fighter.HEROES.get(hero).name() + " has all stars. +" + 100 * (rarity.ordinal() + 1) + " gold");
         } else {
-            boolean critical = random.nextInt(100) < 15;
-            int damage = (int) Math.round(about(attack()) * (hard ? 2 : 1) * (critical ? 2 : 1));
-            mobHealth -= damage;
-            first = (critical ? "Critical! " : "") + "You hit for " + damage + ".";
+            tell(stars[hero] == 0 ? Fighter.HEROES.get(hero).name() + " joins you!" : Fighter.HEROES.get(hero).name() + " gets a star.");
+            // Whoever comes first goes with you right away.
+            if (stars[hero]++ == 0 && chosen.size() < TEAM) chosen.add(hero);
         }
-        if (mobHealth > 0) hitBack();
-        else won();
-    }
-
-    void drink() {
-        potions--;
-        health = Math.min(most(), health + most() / 2);
-        first = "You drink a potion.";
-        hitBack();
-    }
-
-    void run() {
-        fighting = false;
-        first = "You run away.";
-        second = "";
-    }
-
-    private void hitBack() {
-        // Armour never stops everything.
-        double hard = about(6 + 2.2 * floor) * (boss() ? 1.4 : 1);
-        int damage = (int) Math.max(1 + hard / 5, hard - 2 * armour);
-        health -= damage;
-        second = mob().name + " hits for " + damage + ".";
-        if (health > 0) return;
-        fighting = false;
-        health = most();
-        gold /= 2;
-        floor = Math.max(1, floor - 3);
-        first = "You died, and lost half your gold.";
-        second = "You wake up on floor " + floor + ".";
-    }
-
-    private void won() {
-        fighting = false;
-        int found = (10 + 6 * floor) * (boss() ? 5 : 1);
-        gold += found;
-        xp += (10 + 5 * floor) * (boss() ? 3 : 1);
-        first = mob().name + " is dead. +" + found + " gold";
-        second = "";
-        while (xp >= level * 30) {
-            xp -= level * 30;
-            level++;
-            health = most();
-            second = "Level " + level + "! You feel better.";
-        }
-        if (boss()) potions++;
-        floor++;
-    }
-
-    private boolean pay(int cost) {
-        if (gold < cost) return false;
-        gold -= cost;
-        return true;
+        return hero;
     }
 
     @Override
     List<String> info() {
-        return List.of("Floor " + floor + ", level " + level, health + "/" + most() + " health, " + Market.coins(gold) + " gold");
+        if (party == null) return List.of("In the camp, level " + level, Market.coins(gold) + " gold, " + eyes + " eyes");
+        Fighter you = party.getFirst();
+        return List.of("Floor " + floor + ", level " + level, Math.round(you.health) + "/" + Math.round(you.most) + " health, " + Market.coins(gold) + " gold");
+    }
+
+    // The pictures.
+
+    @Override
+    void fit(int wide, int high) {
+        grow(wide, high);
     }
 
     @Override
     void draw(Pad pad, long now) {
-        pad.text("Floor " + floor + (boss() ? ", boss" : ""), 6, 4, pad.scheme.accent());
-        pad.right(gold + " gold", 194, 4, 0xFFE0A020);
-        pad.text("You, level " + level, 6, 18, pad.scheme.text);
-        pad.bar(6, 29, 88, (double) health / most(), Pad.GOOD);
-        pad.text(health + "/" + most(), 6, 37, pad.scheme.faint);
-        pad.bar(6, 47, 88, xp / (level * 30.0), 0xFF5F9CFF);
-        pad.item(Items.IRON_SWORD, 6, 55, 14);
-        pad.text(String.valueOf(attack()), 22, 59, pad.scheme.text);
-        pad.item(Items.IRON_CHESTPLATE, 46, 55, 14);
-        pad.text(String.valueOf(2 * armour), 62, 59, pad.scheme.text);
-        pad.text(mob().name, 106, 18, fighting ? pad.scheme.text : pad.scheme.faint);
-        if (fighting) {
-            pad.bar(106, 29, 88, (double) mobHealth / mobMost(), Pad.BAD);
-            pad.text(Math.max(0, mobHealth) + "/" + mobMost(), 106, 37, pad.scheme.faint);
+        this.pad = pad;
+        if (!askedSkin) skin();
+        long passed = looked == 0 ? 0 : Math.clamp(now - looked, 0, 100);
+        looked = now;
+        keys.clear();
+        if (party != null && fight == null) walk(pad);
+        update(clock + passed);
+        if (party == null) camp(pad, now);
+        else if (fight == null) floor(pad, now);
+        else fight(pad, now);
+    }
+
+    /** Yours, as it is right now. */
+    private void skin() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        askedSkin = true;
+        var skin = mc.player.getSkin();
+        Figure.slim = skin.model() == PlayerModelType.SLIM;
+        var texture = mc.getTextureManager().getTexture(skin.body().texturePath());
+        if (texture instanceof DynamicTexture own && own.getPixels() != null) Figure.you = new Diorama.Skin(own.getPixels().getWidth(), own.getPixels().getHeight(), own.getPixels().getPixels());
+        else if (skin.body().texturePath().getNamespace().equals("minecraft")) Figure.you = Diorama.skin(skin.body().texturePath().getPath().replaceAll("^textures/|\\.png$", ""));
+    }
+
+    private void numbered(Pad pad, String label, int x, int y, int wide, boolean active, Runnable action) {
+        int number = keys.size() + 1;
+        keys.add(active ? action : () -> {});
+        pad.button(number + " " + label, x, y, wide, active, action);
+    }
+
+    private void view(Pad pad, long now, int wide, Consumer<Diorama> build) {
+        if (picture.due("dungeon", wide, height, now)) {
+            build.accept(picture);
+            picture.paintLater();
         }
-        pad.item(mob().item, 134, fighting ? 45 + 2 * (float) Math.sin(now / 200.0) : 45, 32);
-        pad.text(first, 6, 82, pad.scheme.text);
-        pad.text(second, 6, 93, pad.scheme.faint);
-        if (fighting) {
-            pad.button("Attack", 6, 108, 92, true, () -> act(pad, () -> hit(false)));
-            pad.button("Hard hit, 60%", 102, 108, 92, true, () -> act(pad, () -> hit(true)));
-            pad.button("Potion (" + potions + ")", 6, 125, 92, potions > 0 && health < most(), this::drink);
-            pad.button("Run", 102, 125, 92, true, this::run);
+        picture.draw(pad, 0, 0, wide, height);
+    }
+
+    /** What you do not see any more: everything, or the side of the lost eye. */
+    private void blindness(Pad pad) {
+        Fighter you = party.getFirst();
+        if (you.eyes == 0) pad.fill(0, 0, width, height, 0xFF000000);
+        if (you.eyes != 1 || !firstPerson) return;
+        int strips = 24;
+        for (int i = 0; i < strips; i++) pad.fill(i * width / 2 / strips, 0, width / 2 / strips + 1, height, Math.round(255 * (1 - Stage.smooth(i, strips * 0.45f, strips))) << 24);
+    }
+
+    private void line(Pad pad, String text, int y, float share) {
+        // The game draws a text with almost no colour as a full one.
+        if (text.isEmpty() || share < 0.05f) return;
+        int half = text.length() * 3 + 10;
+        pad.fill(width / 2 - half, y - 4, half * 2, 16, Stage.alpha(0xA0000000, share));
+        pad.middle(text, width / 2, y, Stage.alpha(0xFFFFFFFF, share));
+    }
+
+    private void floor(Pad pad, long now) {
+        if (!isBlind()) view(pad, now, width, d -> DungeonScene.walk(d, this, clock));
+        blindness(pad);
+        pad.fade(0, 0, width, 30, 0xA0000000, 0);
+        pad.text(Fighter.place(floor).name(), 6, 5, 0xFFFFFFFF);
+        pad.text("Floor " + floor, 6, 16, 0xFFB8B0C8);
+        line(pad, told, height / 4, Stage.clamp((3600 - (clock - toldAt)) / 500f));
+        if (isBlind()) pad.middle("You have no eyes. Listen.", width / 2, height / 2, 0xFF504860);
+        else map(pad);
+        int top = height - 38;
+        cards(pad, top);
+        int wide = 84;
+        int x = width - 2 * wide - 6;
+        numbered(pad, "Potion " + potions, x, top + 3, wide, potions > 0 && neediest().health < neediest().most, () -> use(drink()));
+        numbered(pad, "Eat " + food, x + wide + 2, top + 3, wide, food > 0 && hunger <= 70, () -> use(eat()));
+        numbered(pad, "Bandage " + bandages, x, top + 20, wide, bandages > 0 && party.stream().anyMatch(one -> one.bleeds), () -> use(bandage()));
+        numbered(pad, "Eye " + eyes, x + wide + 2, top + 20, wide, eyes > 0 && party.stream().anyMatch(one -> one.eyes < 2), () -> use(eye()));
+        // Hunger, over the buttons.
+        pad.item(hunger > 30 ? Items.COOKED_BEEF : Items.ROTTEN_FLESH, x - 1, top - 13, 11);
+        pad.bar(x + 12, top - 10, 2 * wide - 10, hunger / 100.0, hunger > 30 ? 0xFFD08030 : Pad.BAD);
+        pad.button(firstPerson ? "V From above" : "V Your eyes", width - 84, 4, 80, true, () -> firstPerson = !firstPerson);
+        pad.button(sure ? "Sure?" : "Camp", width - 130, 4, 44, true, () -> {
+            if (sure) leave();
+            sure = !sure;
+        });
+        if (steps < 4) line(pad, firstPerson ? "W and S to walk, A and D to turn, Q and E to the side" : "W, A, S and D to walk", height / 4 + 22, 1);
+    }
+
+    private void use(String what) {
+        if (what == null) return;
+        if (fight != null) {
+            bag = false;
+            fight.pass(what);
+        } else {
+            tell(what);
+        }
+    }
+
+    private void map(Pad pad) {
+        int dot = 2;
+        int left = width - maze.size * dot - 6;
+        int top = 24;
+        pad.fill(left - 2, top - 2, maze.size * dot + 4, maze.size * dot + 4, 0x90000000);
+        for (int my = 0; my < maze.size; my++) {
+            int from = -1;
+            // One bar for all places in a row.
+            for (int mx = 0; mx <= maze.size; mx++) {
+                boolean seen = mx < maze.size && maze.seen[my * maze.size + mx];
+                if (seen && from < 0) from = mx;
+                if (seen || from < 0) continue;
+                pad.fill(left + from * dot, top + my * dot, (mx - from) * dot, dot, 0xFF6A6478);
+                from = -1;
+            }
+        }
+        for (Maze.Thing thing : maze.things) {
+            if (thing.gone || thing.kind == Maze.Kind.TORCH || !maze.seen[thing.y * maze.size + thing.x]) continue;
+            // Those who walk only while you see them.
+            if (thing.kind == Maze.Kind.MOBS && !maze.sees(x, y, thing.x, thing.y)) continue;
+            int colour = switch (thing.kind) {
+                case MOBS -> 0xFFFF4040;
+                case PORTAL -> 0xFFE060FF;
+                case CHEST -> 0xFFFFC040;
+                case SHRINE -> 0xFF60FFC0;
+                default -> 0xFFB08050;
+            };
+            pad.fill(left + thing.x * dot, top + thing.y * dot, dot, dot, colour);
+        }
+        pad.fill(left + x * dot - 1, top + y * dot - 1, dot + 2, dot + 2, 0xFFFFFFFF);
+        pad.fill(left + x * dot + Maze.X[way] * 2, top + y * dot + Maze.Y[way] * 2, dot, dot, 0xFFFFFFFF);
+    }
+
+    /** Everyone of the team: a little body that shows what is lost, and their health. */
+    private void cards(Pad pad, int top) {
+        int room = width - 2 * 84 - 14;
+        int wide = Math.min(110, room / party.size());
+        for (int i = 0; i < party.size(); i++) {
+            Fighter one = party.get(i);
+            int left = 4 + i * wide;
+            boolean turn = fight != null && fight.asks() == one;
+            pad.fill(left, top, wide - 3, 34, turn ? 0xD0302848 : 0xB0100C18);
+            pad.outline(left, top, wide - 3, 34, turn ? 0xFF50FF70 : one.lives() ? one.hero.rarity().colour : 0xFF504850);
+            doll(pad, one, left + 4, top + 4);
+            int text = left + 22;
+            int free = wide - 29;
+            String name = one.name;
+            while (name.length() > 3 && Minecraft.getInstance().font.width(name) > free) name = name.substring(0, name.length() - 1);
+            pad.text(name, text, top + 4, one.lives() ? 0xFFFFFFFF : 0xFF807880);
+            pad.bar(text, top + 15, free, one.health / one.most, one.health < one.most * 0.3 ? Pad.BAD : Pad.GOOD);
+            pad.text(!one.lives() ? "Dead" : one.bleeds ? "Bleeds" : String.valueOf(Math.round(one.health)), text, top + 23, one.bleeds || !one.lives() ? Pad.BAD : 0xFFB8B0C8);
+        }
+    }
+
+    private static void doll(Pad pad, Fighter one, int x, int y) {
+        int there = one.lives() ? 0xFFD0C8E0 : 0xFF605860;
+        int gone = 0xFF5A1818;
+        pad.fill(x + 4, y, 6, 6, there);
+        pad.fill(x + 5, y + 2, 1, 2, one.eyes > 1 ? 0xFF6020A0 : 0xFFFF2020);
+        pad.fill(x + 8, y + 2, 1, 2, one.eyes > 0 ? 0xFF6020A0 : 0xFFFF2020);
+        pad.fill(x + 4, y + 7, 6, 9, there);
+        pad.fill(x, y + 7, 3, 9, one.rightArm ? there : gone);
+        pad.fill(x + 11, y + 7, 3, 9, one.leftArm ? there : gone);
+        pad.fill(x + 4, y + 17, 2, 8, one.legs > 1 ? there : gone);
+        pad.fill(x + 8, y + 17, 2, 8, one.legs > 0 ? there : gone);
+    }
+
+    private void fight(Pad pad, long now) {
+        Fighter asks = fight.asks();
+        Fighter foe = fight.foes.get(fight.aim);
+        boolean blind = isBlind();
+        int wide = 128;
+        int left = width - wide - 4;
+        int top = height - 38;
+        // The part under the mouse is red on the foe itself.
+        List<Integer> parts = new ArrayList<>();
+        for (int i = 0; i < foe.parts.length; i++) if (foe.parts[i] > 0) parts.add(i);
+        int list = top - 8 - parts.size() * 22;
+        String marked = null;
+        if (asks != null && aiming) for (int i = 0; i < parts.size(); i++) if (pad.over(left, list + i * 22, wide, 21)) marked = foe.plan.parts.get(parts.get(i)).id();
+        if (foe.plan == Fighter.Plan.BLOB) marked = null;
+        String red = marked;
+        if (!blind) view(pad, now, width, d -> DungeonScene.fight(d, this, clock, red));
+        blindness(pad);
+        pad.fade(0, 0, width, 30, 0xA0000000, 0);
+        line(pad, fight.told, 10, 1);
+        if (blind) pad.middle("You only hear them.", width / 2, height / 2, 0xFF504860);
+        nameX = nameY = -1000;
+        for (int i = 0; i < fight.foes.size(); i++) foe(pad, i, blind);
+        for (Fight.Note note : fight.notes) note(pad, note, blind);
+        cards(pad, top);
+        pad.button(firstPerson ? "V From above" : "V Your eyes", 4, 4, 80, true, () -> firstPerson = !firstPerson);
+        if (fight.coinFor != null) {
+            coin(pad);
             return;
         }
-        pad.button("Fight", 6, 108, 92, true, this::fight);
-        pad.button("Rest: " + restCost(), 102, 108, 92, restCost() > 0 && gold >= restCost(), () -> {
-            if (pay(restCost())) health = most();
+        if (asks == null) return;
+        if (aiming) {
+            for (int i = 0; i < parts.size(); i++) {
+                int part = parts.get(i);
+                Part each = foe.plan.parts.get(part);
+                int y = list + i * 22;
+                keys.add(() -> strike(part));
+                pad.plate(left, y, wide, 21, pad.scheme.card, true, false);
+                pad.text(keys.size() + " " + each.label(), left + 5, y + 3, pad.scheme.text);
+                pad.right(asks.chance(foe, part) + "%", left + wide - 5, y + 3, each.deadly() ? 0xFFFFB040 : pad.scheme.faint);
+                pad.bar(left + 5, y + 14, wide - 10, foe.parts[part] / (each.share() * foe.most), Pad.BAD);
+                pad.spot(left, y, wide, 21, () -> strike(part));
+            }
+            numbered(pad, "Back", width - 88, top + 3, 84, true, () -> aiming = false);
+            return;
+        }
+        if (bag) {
+            int y = top - 66;
+            numbered(pad, "Potion " + potions, left, y, wide, potions > 0 && neediest().health < neediest().most, () -> use(drink()));
+            numbered(pad, "Bandage " + bandages, left, y + 16, wide, bandages > 0 && party.stream().anyMatch(one -> one.bleeds && one.lives()), () -> use(bandage()));
+            numbered(pad, "Eye " + eyes, left, y + 32, wide, eyes > 0 && party.stream().anyMatch(one -> one.eyes < 2 && one.lives()), () -> use(eye()));
+            numbered(pad, "Back", left, y + 48, wide, true, () -> bag = false);
+            return;
+        }
+        Fighter.Skill skill = asks.hero.skill();
+        int y = top - 86;
+        pad.text(asks.name, left + 2, y - 12, 0xFFFFFFFF);
+        numbered(pad, asks.poised ? "Strike x2" : "Strike", left, y, wide, true, () -> aiming = true);
+        numbered(pad, skill.label + (asks.waits > 0 ? " in " + asks.waits : ""), left, y + 16, wide, asks.waits == 0, fight::skill);
+        if (pad.over(left, y + 16, wide, 14)) line(pad, skill.about, 28, 1);
+        numbered(pad, "Guard", left, y + 32, wide, true, fight::guard);
+        numbered(pad, "Bag", left, y + 48, wide, true, () -> bag = true);
+        numbered(pad, "Flee", left, y + 64, wide, !foe.boss, fight::flee);
+    }
+
+    private void strike(int part) {
+        aiming = false;
+        if (fight.asks() != null) fight.strike(part);
+    }
+
+    /** Name and health over it, and a click aims at it. */
+    private void foe(Pad pad, int number, boolean blind) {
+        Fighter foe = fight.foes.get(number);
+        if (!foe.lives()) return;
+        float[] spot = DungeonScene.foeSpot(fight.foes, number);
+        int x;
+        int y;
+        if (blind) {
+            x = width * (number + 1) / (fight.foes.size() + 1);
+            y = height / 3;
+        } else {
+            if (!picture.project(spot[0], foe.look.tall() + spot[1] + 0.15f, spot[2])) return;
+            x = Math.clamp(Math.round(picture.x * width), 44, width - 44);
+            y = Math.clamp(Math.round(picture.y * height) - 18, 32, height - 70);
+            if (Math.abs(x - nameX) < 96 && Math.abs(y - nameY) < 20) y = nameY > 52 ? nameY - 20 : nameY + 20;
+            nameX = x;
+            nameY = y;
+        }
+        boolean aimed = fight.aim == number && fight.asks() != null;
+        pad.middle(blind ? "?" : foe.name, x, y, aimed ? 0xFFFFD040 : foe.boss ? 0xFFFF7060 : 0xFFFFFFFF);
+        if (!blind) pad.bar(x - 32, y + 11, 64, foe.health / foe.most, Pad.BAD);
+        if (fight.asks() != null) pad.spot(x - 36, y - 4, 72, Math.min(130, height - 50 - y), () -> fight.aim = number);
+    }
+
+    private void note(Pad pad, Fight.Note note, boolean blind) {
+        int number = fight.foes.indexOf(note.at());
+        int friend = party.indexOf(note.at());
+        float share = (clock - note.since()) / 1300f;
+        int x;
+        int y;
+        if (number >= 0) {
+            float[] spot = DungeonScene.foeSpot(fight.foes, number);
+            if (blind || !picture.project(spot[0], spot[1] + note.at().look.tall() * 0.6f, spot[2])) {
+                x = width * (number + 1) / (fight.foes.size() + 1);
+                y = height / 3 + 30;
+            } else {
+                x = Math.round(picture.x * width);
+                y = Math.round(picture.y * height);
+            }
+        } else {
+            // Over their card, where it is in no one's way.
+            int wide = Math.min(110, (width - 2 * 84 - 14) / party.size());
+            x = 4 + friend * wide + wide / 2;
+            y = height - 50;
+        }
+        // Two at once stand above each other.
+        y -= 16 * (int) fight.notes.stream().takeWhile(one -> one != note).filter(one -> one.at() == note.at() && note.since() - one.since() < 300).count();
+        int alpha = Math.round(255 * (1 - share * share)) << 24;
+        if (alpha >>> 24 > 8) pad.big(note.text(), x, y - Math.round(26 * share), 1.5f, note.colour() & 0xFFFFFF | alpha);
+    }
+
+    private void coin(Pad pad) {
+        int x = width / 2;
+        int y = height / 2 - 30;
+        pad.fill(0, 26, width, height - 66, 0x90000000);
+        long since = fight.flipped < 0 ? -1 : clock - fight.flipped;
+        boolean lies = since > Fight.COIN - 500;
+        float turn = since < 0 ? 1 : lies ? 1 : Math.abs((float) Math.cos(since * 0.02));
+        int up = since < 0 || lies ? 0 : Math.round(34 * (float) Math.sin(Math.PI * since / (Fight.COIN - 500)));
+        int half = Math.max(2, Math.round(20 * turn));
+        pad.fill(x - half, y - 20 - up, half * 2, 40, 0xFFB07818);
+        pad.fill(x - Math.max(1, half - 3), y - 17 - up, Math.max(2, half * 2 - 6), 34, 0xFFFFD050);
+        if (since < 0 || lies) pad.item(lies && !fight.heads ? Items.BONE : Items.SKELETON_SKULL, x - 12, y - 12, 24);
+        String who = fight.coinFor == party.getFirst() ? "You" : fight.coinFor.name;
+        pad.middle(since < 0 ? who + " will lose a limb, unless you call it right." : lies ? (fight.heads ? "Heads" : "Tails") + (fight.called == fight.heads ? "! It misses." : "...") : "", x, y + 28, lies ? fight.called == fight.heads ? Pad.GOOD : Pad.BAD : 0xFFFFFFFF);
+        if (since >= 0) return;
+        numbered(pad, "Heads", x - 72, y + 42, 70, true, () -> fight.call(true));
+        numbered(pad, "Tails", x + 2, y + 42, 70, true, () -> fight.call(false));
+    }
+
+    private void camp(Pad pad, long now) {
+        int view = width * 11 / 20;
+        float time = clock / 1000f;
+        view(pad, now, view, d -> {
+            if (page == Page.SUMMON) {
+                Hero hero = summoned < 0 ? null : Fighter.HEROES.get(summoned);
+                DungeonScene.summon(d, hero == null ? null : hero.look(), hero == null ? 0 : hero.rarity().colour & 0xFFFFFF, clock - summonedAt, time);
+                return;
+            }
+            List<Integer> team = new ArrayList<>(chosen);
+            team.add(team.size() / 2, 0);
+            boolean guest = !team.contains(shown);
+            // Whoever you look at on the list stands with them for now.
+            if (guest) team.add(shown);
+            DungeonScene.camp(d, team.stream().map(hero -> Fighter.HEROES.get(hero).look()).toList(), page == Page.TEAM ? team.indexOf(shown) : -1, time);
         });
-        pad.button("Sword: " + swordCost(), 6, 125, 92, gold >= swordCost(), () -> {
-            if (pay(swordCost())) sword++;
+        pad.fill(view, 0, 1, height, pad.scheme.accent());
+        pad.fade(0, 0, view, 30, 0xB0000000, 0);
+        pad.fade(0, height - 60, view, 60, 0, 0xD0000000);
+        pad.text("Level " + level, 6, 5, 0xFFFFFFFF);
+        pad.bar(6, 16, 70, xp / (level * 60.0), 0xFF5F9CFF);
+        pad.right(Market.coins(gold) + " gold", view - 6, 5, 0xFFFFC040);
+        pad.right(eyes + (eyes == 1 ? " Summoning Eye" : " Summoning Eyes"), view - 6, 16, 0xFFC890FF);
+        boolean reveals = summoned >= 0 && page == Page.SUMMON;
+        if (clock - toldAt < 6000 && !told.isEmpty() && (!reveals || clock - summonedAt > DungeonScene.SUMMON)) pad.middle(told, view / 2, height - 54, 0xFFFFFFFF);
+        if (reveals && clock - summonedAt > DungeonScene.SUMMON * 0.7) pad.big(Fighter.HEROES.get(summoned).name(), view / 2, 34, 1.6f, Fighter.HEROES.get(summoned).rarity().colour);
+        if (start < 1 || start > lastStart()) start = lastStart();
+        pad.button("<", 6, height - 38, 16, start > 1, () -> start -= Fighter.FLOORS_EACH);
+        pad.middle(Fighter.place(start).name() + ", floor " + start, view / 2, height - 35, 0xFFB8B0C8);
+        pad.button(">", view - 22, height - 38, 16, start < lastStart(), () -> start += Fighter.FLOORS_EACH);
+        pad.button("Go down", 6, height - 20, view - 12, true, () -> descend(start));
+
+        int left = view + 4;
+        int wide = width - view - 8;
+        String[] labels = {"Team", "Summon", "Shop"};
+        int tab = wide / labels.length;
+        for (Page each : Page.values()) {
+            int x = left + each.ordinal() * tab;
+            pad.plate(x, 4, tab - 2, 16, pad.scheme.card, true, each == page);
+            pad.middle(labels[each.ordinal()], x + (tab - 2) / 2, 8, pad.scheme.text);
+            pad.spot(x, 4, tab - 2, 16, () -> {
+                page = each;
+                sheet = 0;
+                summoned = -1;
+                pad.play(SoundEvents.UI_BUTTON_CLICK.value(), 0.25f, 1.2f);
+            });
+        }
+        switch (page) {
+            case TEAM -> team(pad, left, wide);
+            case SUMMON -> summon(pad, left, wide);
+            case SHOP -> shop(pad, left, wide);
+        }
+    }
+
+    private void team(Pad pad, int left, int wide) {
+        List<Integer> own = new ArrayList<>();
+        for (int i = 0; i < stars.length; i++) if (stars[i] > 0) own.add(i);
+        // The best ones first, after you.
+        own.subList(1, own.size()).sort(java.util.Comparator.comparingInt((Integer hero) -> Fighter.HEROES.get(hero).rarity().ordinal()).reversed());
+        int row = 22;
+        int foot = height - 18;
+        int fits = (foot - 24 - 46) / row;
+        int sheets = (own.size() + fits - 1) / fits;
+        sheet = Math.min(sheet, sheets - 1);
+        for (int i = 0; i < fits && sheet * fits + i < own.size(); i++) {
+            int number = own.get(sheet * fits + i);
+            Hero hero = Fighter.HEROES.get(number);
+            int y = 23 + i * row;
+            boolean in = number == 0 || chosen.contains(number);
+            pad.plate(left, y, wide, row - 1, Stage.blend(pad.scheme.card, hero.rarity().colour, in ? 0.28f : 0.08f), true, number == shown);
+            pad.fill(left + 1, y + 1, 3, row - 3, hero.rarity().colour);
+            pad.text(hero.name(), left + 8, y + 2, pad.scheme.text);
+            pad.text(number == 0 ? "always first" : "★".repeat(stars[number]), left + 8, y + 12, number == 0 ? pad.scheme.faint : 0xFFFFC040);
+            if (pad.over(left, y, wide, row - 1)) shown = number;
+            if (number > 0) pad.right(in ? "in the team" : "take along", left + wide - 5, y + 7, in ? Pad.GOOD : pad.scheme.faint);
+            pad.spot(left, y, wide, row - 1, () -> {
+                if (number > 0) choose(number);
+                pad.play(SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.5f, 1.1f);
+            });
+        }
+        Fighter one = fighter(shown);
+        int y = foot - 44;
+        pad.text(one.name, left + 2, y, one.hero.rarity().colour);
+        pad.right(Math.round(one.most) + " health, " + Math.round(one.power) + " harm", left + wide - 2, y, pad.scheme.text);
+        pad.text(one.hero.skill().label, left + 2, y + 12, pad.scheme.accent());
+        pad.text(one.hero.skill().about, left + 2, y + 23, pad.scheme.faint);
+        if (sheets > 1) {
+            pad.button("<", left, foot, 16, sheet > 0, () -> sheet--);
+            pad.button(">", left + wide - 16, foot, 16, sheet < sheets - 1, () -> sheet++);
+        }
+        pad.middle(own.size() + " of " + stars.length + " heroes", left + wide / 2, foot + 3, pad.scheme.faint);
+    }
+
+    private void summon(Pad pad, int left, int wide) {
+        int middle = left + wide / 2;
+        pad.item(Items.ENDER_EYE, middle - 14, 28, 28);
+        pad.middle("An eye calls somebody", middle, 60, pad.scheme.text);
+        int y = 76;
+        for (Rarity rarity : Rarity.values()) {
+            String name = rarity.name().charAt(0) + rarity.name().substring(1).toLowerCase();
+            pad.text(name, left + 8, y, rarity.colour);
+            pad.right(rarity.chance + "%", left + wide - 8, y, pad.scheme.faint);
+            y += 12;
+        }
+        boolean busy = summoned >= 0 && clock - summonedAt < DungeonScene.SUMMON;
+        numbered(pad, "Summon", left, height - 36, wide, eyes > 0 && !busy, () -> {
+            summoned = summon();
+            summonedAt = clock;
+            // Said when they are there.
+            toldAt = clock + DungeonScene.SUMMON;
+            pad.play(SoundEvents.END_PORTAL_SPAWN, 0.25f, 1.5f);
         });
-        pad.button("Armour: " + armourCost(), 102, 125, 92, gold >= armourCost(), () -> {
-            if (pay(armourCost())) armour++;
-        });
-        pad.button("Potion: " + potionCost() + "  (you have " + potions + ")", 6, 142, 188, gold >= potionCost(), () -> {
-            if (pay(potionCost())) potions++;
+        numbered(pad, "Buy an eye: " + EYE_COST, left, height - 18, wide, gold >= EYE_COST, () -> {
+            if (pay(EYE_COST)) eyes++;
         });
     }
 
-    private static void act(Pad pad, Runnable action) {
-        pad.play(SoundEvents.PLAYER_ATTACK_STRONG, 0.5f, 1);
-        action.run();
+    private void shop(Pad pad, int left, int wide) {
+        ware(pad, left, 0, wide, Items.DIAMOND_SWORD, "Weapons " + sword, "+3 harm for all", swordCost(), () -> sword++);
+        ware(pad, left, 1, wide, Items.DIAMOND_CHESTPLATE, "Armour " + armour, "+4 health, -1.5 harm", armourCost(), () -> armour++);
+        ware(pad, left, 2, wide, Items.POTION, "Potion " + potions, "heals the weakest", potionCost(), () -> potions++);
+        ware(pad, left, 3, wide, Items.CHORUS_FRUIT, "Food " + food, "against hunger", 10 + deepest, () -> food++);
+        ware(pad, left, 4, wide, Items.PAPER, "Bandage " + bandages, "stops the bleeding", 12 + deepest, () -> bandages++);
+    }
+
+    private void ware(Pad pad, int left, int number, int wide, Item item, String name, String about, int cost, Runnable buys) {
+        int y = 23 + number * 29;
+        boolean can = gold >= cost;
+        pad.plate(left, y, wide, 27, can ? pad.scheme.card : pad.scheme.inner, can, false);
+        pad.item(item, left + 4, y + 5, 16);
+        pad.text(name, left + 24, y + 4, can ? pad.scheme.text : pad.scheme.faint);
+        pad.text(about, left + 24, y + 15, pad.scheme.faint);
+        pad.right(String.valueOf(cost), left + wide - 5, y + 4, can ? 0xFFFFC040 : pad.scheme.faint);
+        Runnable buy = () -> {
+            if (!pay(cost)) return;
+            buys.run();
+            pad.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3f, 1.3f);
+        };
+        keys.add(buy);
+        if (can) pad.spot(left, y, wide, 27, buy);
     }
 }

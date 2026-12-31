@@ -79,7 +79,7 @@ final class Figure {
     /** A part to show in red, or null. */
     String marked;
 
-    private static ModelPart model(ModelLayerLocation layer) {
+    static ModelPart model(ModelLayerLocation layer) {
         return MODELS.computeIfAbsent(layer, key -> {
             Minecraft mc = Minecraft.getInstance();
             return mc != null ? mc.getEntityModels().bakeLayer(key) : LayerDefinitions.createRoots().get(key).bakeRoot();
