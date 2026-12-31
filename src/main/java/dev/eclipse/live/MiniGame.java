@@ -4,17 +4,34 @@ import java.util.List;
 import java.util.Properties;
 import net.minecraft.world.item.Item;
 
-/** A game of the arcade. Its place is Pad.WIDTH wide and Pad.HEIGHT high. */
+/** A game of the arcade. */
 abstract class MiniGame {
     final String name;
     final Item icon;
     /** Its table shines in this colour. */
     final int tint;
+    /** How much place it takes. */
+    int width = Pad.WIDTH;
+    int height = Pad.HEIGHT;
 
     MiniGame(String name, Item icon, int tint) {
         this.name = name;
         this.icon = icon;
         this.tint = tint;
+    }
+
+    /** There is so much room on the screen. Most games are always the same size. */
+    void fit(int wide, int high) {}
+
+    /** For the games that are as big as the screen lets them. */
+    void grow(int wide, int high) {
+        width = Math.clamp(wide, 290, 620);
+        height = Math.clamp(high, 190, 390);
+    }
+
+    /** Whether there is nothing else on the screen. */
+    boolean alone() {
+        return false;
     }
 
     abstract void draw(Pad pad, long now);

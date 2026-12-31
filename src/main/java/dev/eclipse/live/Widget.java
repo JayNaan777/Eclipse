@@ -89,6 +89,7 @@ enum Widget {
     // Of the games in the arcade, called like them.
     MINER("Block Miner", 0.2f, 0.2f),
     DUNGEON("Dungeon Run", 0.2f, 0.33f),
+    ROCK("Rock Simulator", 0.2f, 0.07f),
     PHANTOM("Flappy Phantom", 0.2f, 0.46f),
     SNAKE("Snake", 0.2f, 0.59f),
     MERGE("2048", 0.2f, 0.72f),

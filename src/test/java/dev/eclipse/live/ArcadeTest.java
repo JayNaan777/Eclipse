@@ -30,7 +30,7 @@ final class ArcadeTest {
     void everyGameFitsOnItsTile() {
         Purse purse = new Purse();
         purse.chips = 123_456_789;
-        for (MiniGame game : List.of(new BlockMiner(), new DungeonRun(), new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse))) {
+        for (MiniGame game : List.of(new BlockMiner(), new DungeonRun(), new RockSimulator(), new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse))) {
             assertEquals(2, game.info().size(), game.name);
             for (String line : game.info()) assertTrue(!line.isBlank() && line.length() < 30, game.name + ": " + line);
         }
