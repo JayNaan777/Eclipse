@@ -94,6 +94,37 @@ final class ImportTest {
     }
 
     @Test
+    void readsTheFilesOfZenith() {
+        Import zenith = read("boss-drops.json", """
+            {"Golem":{"kills":4,"drops":{"Livid Dagger":3}},"Revenant":{"kills":11,"drops":{"Rose of Lies":1}},"Old Dragon":{"kills":9,"drops":{"Dragon Claw":1}},"Wise Dragon":{"kills":1,"drops":{}}}""");
+        zenith.read("slayer.json", "{\"REVENANT\":{\"bosses\":32,\"drops\":{\"Rose of Lies\":5}}}");
+        zenith.read("dragon-profit.json", "{\"counts\":{\"kills\":6,\"goldenKills\":2},\"drops\":{\"Dragon Claw\":7}}");
+        zenith.read("warden-profit.json", "{\"counts\":{\"kills\":5},\"drops\":{\"Livid Dagger\":1}}");
+        zenith.read("orion-profit.json", "{\"counts\":{\"stars\":1,\"kills\":2},\"drops\":{\"Storm Core\":4}}");
+        zenith.read("starfall.json", "{\"total\":{\"runs\":1,\"stars\":3,\"slain\":{\"Khalkotauros\":1}},\"guide\":{},\"pinned\":\"\"}");
+        zenith.read("caches.json", "{\"counts\":{\"opened\":8},\"drops\":{\"Black Cat\":3,\"SLAYER QUEST STARTED!\":1,\"» Slay 13,750 Combat XP worth of Zombies.\":1}}");
+        zenith.read("zealots.json", "{\"counts\":{\"kills\":190,\"since\":13},\"drops\":{\"Summoning Eye\":2}}");
+
+        // Zenith put the slayers of its first file into the second, but not the other bosses.
+        assertEquals(32, zenith.totals.get(Trackers.Kind.REVENANT).kills);
+        assertEquals(Map.of("rose of lies", 5L), zenith.totals.get(Trackers.Kind.REVENANT).drops);
+        assertEquals(16, zenith.totals.get(Trackers.Kind.DRAGONS).kills);
+        assertEquals(Map.of("dragon claw", 8L), zenith.totals.get(Trackers.Kind.DRAGONS).drops);
+        assertEquals(9, zenith.totals.get(Trackers.Kind.WARDENS).kills);
+        assertEquals(3, zenith.totals.get(Trackers.Kind.ORION).kills);
+        assertEquals(Map.of("black cat", 3L), zenith.totals.get(Trackers.Kind.CACHES).drops);
+        assertEquals(13, zenith.totals.get(Trackers.Kind.ZEALOTS).since("summoning eye"));
+
+        Trackers mine = new Trackers(null, List::of);
+        mine.stats(Trackers.Kind.DRAGONS, true).kills = 40;
+        mine.stats(Trackers.Kind.DRAGONS, true).drops.put("dragon claw", 50L);
+        assertEquals(Set.of(Trackers.Kind.REVENANT, Trackers.Kind.WARDENS, Trackers.Kind.ORION, Trackers.Kind.CACHES, Trackers.Kind.ZEALOTS), mine.catchUp(zenith.totals));
+        assertEquals(40, mine.stats(Trackers.Kind.DRAGONS, true).kills);
+        assertEquals(13, mine.stats(Trackers.Kind.ZEALOTS, true).since("summoning eye"));
+        assertEquals(Set.of(), mine.catchUp(zenith.totals));
+    }
+
+    @Test
     void twoModsCountedTheSame() {
         Import both = read("slayer.json", "{\"REVENANT\":{\"bosses\":10,\"drops\":{\"Scythe Blade\":2}}}");
         both.join(read("boss-drops.txt", "kill\tRevenant\t8\ndrop\tRevenant\tScythe Blade\t3"));

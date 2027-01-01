@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -62,6 +63,8 @@ final class Weapons {
     static final List<String> BUTTONS = List.of("Both", "Right click", "Left click", "Never");
     static final List<String> COLOURS = Stream.concat(Stream.of("Weapon"), Shade.NAMES.stream()).toList();
     static final Range VOLUME = new Range(0, 200, 5);
+    /** How fast they move, all of them and each one on top of that. */
+    static final String SPEED = "weapon_speed";
     static final Range KICK = new Range(0, 300, 10);
     static final Range TRACER = new Range(0, 500, 10);
     /** The choice that keeps one item out. */
@@ -108,6 +111,8 @@ final class Weapons {
     private long acted = -10_000;
     private int actedWith;
     private static float kick;
+    /** How fast the weapon of the last shot moves. */
+    private static float firedAt = 1;
     /** The end of what your hand holds as last drawn, seen from the camera. Null when your hand is not on the screen. */
     private static Vector3f muzzle;
     /** Where the hands are drawn from, before anything moved them. */
@@ -267,6 +272,7 @@ final class Weapons {
         fired = now;
         shots++;
         kick = arm.weapon.recoil;
+        firedAt = speed(arm.weapon);
         HitResult aimed = mc.hitResult instanceof EntityHitResult ? mc.hitResult : mc.player.pick(REACH, 1, false);
         String wanted = Eclipse.CONFIG.get(KEY + ".colour", "Weapon");
         tracers.add(new Tracer(mc.player.getEyePosition(), aimed.getLocation(), now, wanted.equals("Weapon") ? arm.glow() : Shade.named(wanted).from, arm.weapon.shot == Weapon.Shot.LASER || arm.weapon.shot == Weapon.Shot.THUNDER));
@@ -282,7 +288,7 @@ final class Weapons {
     static void hands(PoseStack pose) {
         BEFORE.set(pose.last().pose());
         muzzle = null;
-        float back = kick * left(System.nanoTime() / 1_000_000 - fired, KICKS) * Settings.number(KEY + ".recoil", 100) / 100;
+        float back = kick * left((long) ((System.nanoTime() / 1_000_000 - fired) * firedAt), KICKS) * Settings.number(KEY + ".recoil", 100) / 100;
         if (back == 0) return;
         pose.translate(0, 0.01f * back, 0.07f * back);
         pose.mulPose(new Quaternionf().rotateX(0.05f * back));
@@ -314,7 +320,16 @@ final class Weapons {
     private int blow;
 
     int ticks(Arm arm, int normal) {
-        return arm.weapon.isGun() ? normal : Math.round(normal * Motion.slower(arm.weapon));
+        return arm.weapon.isGun() ? normal : Swings.ticks(Math.round(normal * Motion.slower(arm.weapon)), 100 * speed(arm.weapon));
+    }
+
+    /** 1 is as it was made. Null is for an item that is no weapon. */
+    static float speed(Weapon weapon) {
+        return weapon == null || !Eclipse.CONFIG.on(SPEED, true) ? 1 : Settings.number(SPEED + ".all", 100) * Settings.number(speedKey(weapon), 100) / 10_000;
+    }
+
+    static String speedKey(Weapon weapon) {
+        return SPEED + "." + weapon.name().toLowerCase(Locale.ROOT);
     }
 
     /** The blow itself, after the game has put the hand to its place. */
@@ -334,7 +349,7 @@ final class Weapons {
         List<Motion> some = Moves.of(gun).shots();
         Motion shot = some.get(Math.floorMod(shots, some.size()));
         // Done before the next one.
-        float time = (System.nanoTime() / 1_000_000 - fired) / (float) Math.min(shot.millis, gun.delay * 50);
+        float time = (System.nanoTime() / 1_000_000 - fired) * firedAt / Math.min(shot.millis, gun.delay * 50);
         if (time >= 1) return;
         float[] at = shot.at(time);
         for (int i = 0; i < at.length; i++) at[i] *= Settings.number(KEY + ".recoil", 100) / 100;

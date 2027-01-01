@@ -172,6 +172,7 @@ final class Trackers {
             // Those kills were earlier, so nothing you wait for takes longer.
             int more = kills - before;
             dropped.replaceAll((item, at) -> at + more);
+            other.dropped.forEach(dropped::putIfAbsent);
             fees = add ? fees + other.fees : Math.max(fees, other.fees);
             active = add ? active + other.active : Math.max(active, other.active);
             other.drops.forEach((item, count) -> drops.merge(item, count, add ? Long::sum : Math::max));
@@ -428,6 +429,22 @@ final class Trackers {
         if (file != null) Disk.write(file.resolveSibling("eclipse-profit.before-import-" + System.currentTimeMillis() + ".json"), GSON.toJson(saved));
         counted.forEach((kind, stats) -> stats(kind, true).take(stats, add));
         save();
+    }
+
+    /** The same without anybody asked, so it keeps only how it was before the first time. Tells which were not up to date. */
+    Set<Kind> catchUp(Map<Kind, Stats> counted) {
+        String before = GSON.toJson(saved);
+        Set<Kind> behind = EnumSet.noneOf(Kind.class);
+        counted.forEach((kind, stats) -> {
+            String was = GSON.toJson(stats(kind, true));
+            stats(kind, true).take(stats, false);
+            if (!was.equals(GSON.toJson(stats(kind, true)))) behind.add(kind);
+        });
+        if (behind.isEmpty()) return behind;
+        Path copy = file == null ? null : file.resolveSibling("eclipse-profit.before-import.json");
+        if (copy != null && Files.notExists(copy)) Disk.write(copy, before);
+        save();
+        return behind;
     }
 
     void resetAll(Kind kind) {

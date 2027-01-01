@@ -133,7 +133,7 @@ final class Inspect {
     /** How far it is, from 0 to 1, or -1 when there is none. */
     static float time() {
         if (now == null) return -1;
-        float time = (clock() - since) * (looks ? Math.max(1, Settings.number(KEY + ".speed", 100)) / 100 : 1) / now.millis;
+        float time = (clock() - since) * Weapons.speed(held) * (looks ? Math.max(1, Settings.number(KEY + ".speed", 100)) / 100 : 1) / now.millis;
         if (time < 1) return time;
         now = null;
         return -1;
