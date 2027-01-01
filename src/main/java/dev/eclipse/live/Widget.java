@@ -166,6 +166,7 @@ enum Widget {
     private static final int MOST_EFFECTS = 10;
     static final LearnedDrops DROPS = new LearnedDrops();
     static final Kills KILLED = new Kills();
+    static final KillCounter KILL_COUNTER = new KillCounter();
     static final Dps FIGHT = new Dps();
     static final Goals GOAL_LIST = new Goals();
     static final Sacks SACKS = new Sacks();

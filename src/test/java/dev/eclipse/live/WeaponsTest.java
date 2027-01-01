@@ -81,6 +81,15 @@ class WeaponsTest {
     }
 
     @Test
+    void theNumberOfKillsIsOnEveryWeapon() {
+        for (Weapon weapon : Weapon.values()) {
+            Vector3f at = Weapons.plate(weapon);
+            assertTrue(at.z > 0.05f, weapon.label + " has nothing there");
+            assertTrue(at.x >= weapon.shape().least.x && at.x <= weapon.shape().most.x && at.y >= weapon.shape().least.y && at.y <= weapon.shape().most.y, weapon.label);
+        }
+    }
+
+    @Test
     void theKickFadesAway() {
         assertEquals(1, Weapons.left(0, 150));
         assertEquals(0.25f, Weapons.left(75, 150));

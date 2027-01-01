@@ -19,6 +19,11 @@ final class Upgrades {
         return tag(stack).getCompoundOrEmpty("item_data").getDoubleOr("npc_sell_price", 0);
     }
 
+    /** What it is, whatever was put into it, such as "null_blade", or an empty text. */
+    static String id(ItemStack stack) {
+        return tag(stack).getCompoundOrEmpty("item_data").getStringOr("item_id", "");
+    }
+
     /** In capitals, or an empty text. */
     static String rarity(ItemStack stack) {
         return tag(stack).getCompoundOrEmpty("item_data").getStringOr("rarity", "").replace('_', ' ');
