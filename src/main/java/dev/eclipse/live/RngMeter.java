@@ -121,6 +121,7 @@ final class RngMeter {
     private Map<String, List<Double>> sold = Map.of();
 
     void tick(Minecraft mc, long now) {
+        if (ticks == 0) RngTargets.LEARNED.forEach(activity -> RngTargets.set(activity, RngTargets.load(Eclipse.CONFIG.get(saved(activity), ""))));
         if (ticks++ % 20 != 0 || mc.player == null) return;
         Matcher found = Widget.FIND.matcher(SkillXp.actionBar(mc));
         if (found.find()) magicFind = Math.max(0, Text.amount(found.group(1)));
@@ -582,9 +583,39 @@ final class RngMeter {
         looked = System.nanoTime() / 1_000_000;
         Map<String, Integer> shown = new HashMap<>();
         for (Slot slot : screen.getMenu().slots) if (slot.hasItem() && !(slot.container instanceof Inventory)) shown.putIfAbsent(key(slot.getItem()), slot.index);
-        Activity activity = shown(shown.keySet());
+        List<Activity> learned = RngTargets.learned(screen.getTitle().getString());
+        if (!learned.isEmpty()) learn(screen, learned);
+        Activity activity = learned.isEmpty() ? shown(shown.keySet()) : learned.contains(current) ? current : learned.getLast();
         Plan plan = activity == null ? null : table(activity).plan;
         return plan == null ? -1 : shown.getOrDefault(key(plan.now.target.name()), -1);
+    }
+
+    private static String saved(Activity activity) {
+        return "rng_meter.drops." + activity.id();
+    }
+
+    /** All that can be picked there, with the odds it shows. */
+    private void learn(AbstractContainerScreen<?> screen, List<Activity> activities) {
+        List<Target> seen = screen.getMenu().slots.stream().filter(slot -> slot.hasItem() && !(slot.container instanceof Inventory)).map(slot -> read(slot.getItem())).filter(Objects::nonNull).toList();
+        // Not while its items are still on their way.
+        if (seen.size() < 3) return;
+        for (Activity activity : activities) {
+            if (seen.equals(activity.targets())) continue;
+            RngTargets.set(activity, seen);
+            tables.remove(activity.id());
+            Eclipse.CONFIG.set(saved(activity), RngTargets.save(seen));
+            Settings.save();
+        }
+    }
+
+    private static Target read(ItemStack stack) {
+        String name = Text.plain(stack.getHoverName().getString());
+        String key = key(stack);
+        // "Epic Bal", as all other pets here.
+        if (name.startsWith("[Lvl ")) return key.startsWith("[") ? null : RngTargets.read(Market.id(key.substring(key.indexOf(' ') + 1)) + "_pet_" + key.substring(0, key.indexOf(' ')), Market.name(key.replace(' ', '_')), Lore.of(stack));
+        String known = RngTargets.LEARNED.stream().flatMap(activity -> activity.targets().stream()).filter(target -> key(target.name()).equals(key)).map(Target::id).findFirst().orElse("");
+        String id = Upgrades.id(stack);
+        return RngTargets.read(!known.isEmpty() ? known : Market.id(id.isEmpty() ? name : id), name, Lore.of(stack));
     }
 
     /** The one with most of its targets there, and the fewest missing. */

@@ -60,7 +60,7 @@ public final class LiveMod implements Live {
     private final ForgeTimers forgeTimers = new ForgeTimers();
     private final AutoClicker autoClicker = new AutoClicker();
     private final PetKeys petKeys = new PetKeys();
-    private final SlayerSwap slayerSwap = new SlayerSwap(chatAlerts);
+    private final SlayerAlert slayerAlert = new SlayerAlert(chatAlerts);
     private final SlayerBoss slayerBoss = new SlayerBoss(chatAlerts);
     private final MarketKey marketKey = new MarketKey();
     private final ItemPanel itemPanel = new ItemPanel();
@@ -201,7 +201,7 @@ public final class LiveMod implements Live {
         guard("Slayer boss", () -> Widget.bossHealth = slayerBoss.health(mc));
         guard("Slayer spawn", () -> slayerSpawn.tick(mc));
         guard("Rift time", () -> Widget.RIFT_TIME.tick(mc, chatAlerts));
-        guard("Slayer alert", () -> slayerSwap.tick(mc));
+        guard("Slayer alert", () -> slayerAlert.tick(mc));
         guard("Market key", () -> marketKey.tick(mc));
         guard("Item list", () -> Widget.CATALOG.tick(mc, System.nanoTime() / 1_000_000));
         guard("Corpses and Protector", () -> sightings.tick(mc));
