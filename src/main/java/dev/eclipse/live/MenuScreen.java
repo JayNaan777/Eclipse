@@ -202,6 +202,8 @@ final class MenuScreen extends Screen {
             new Module(Group.SETUP, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
                 new Option("Background", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
+            new Module(Group.SETUP, "Translucent blocks", "Tiles behind the F3 text fade, not hide", TranslucentBlocks.KEY, false,
+                new Option("Opacity", TranslucentBlocks.KEY + ".opacity", "%", "30", new Range(1, 100, 1))),
             new Module(Group.SETUP, "Colour scheme", "The whole menu in other colours", Scheme.KEY, false,
                 new Option("Scheme", "menu.scheme.name", "", "Light", Scheme.NAMES),
                 new Option("Colour when off", "menu.colour", "", "Amber", Shade.NAMES)),

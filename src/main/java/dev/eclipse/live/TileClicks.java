@@ -41,7 +41,7 @@ final class TileClicks {
 
     /** The one you see under the mouse, or null. */
     private static Widget tile(Minecraft mc, Screen screen, double mouseX, double mouseY) {
-        if (mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || !Eclipse.CONFIG.on("hud.tiles", true) || screen.getChildAt(mouseX, mouseY).isPresent()) return null;
+        if (mc.options.hideGui || TranslucentBlocks.hidesTiles(mc) || !Eclipse.CONFIG.on("hud.tiles", true) || screen.getChildAt(mouseX, mouseY).isPresent()) return null;
         // With an item on the mouse, a click beside the window throws it away.
         if (screen instanceof AbstractContainerScreen<?> chest && (!chest.getMenu().getCarried().isEmpty() || isOver(chest, mouseX, mouseY))) return null;
         for (Widget widget : Widget.values()) if ((widget.game || widget == Widget.PARTY) && widget.shown() && !widget.empty() && widget.isAt(mouseX, mouseY, screen.width, screen.height)) return widget;
