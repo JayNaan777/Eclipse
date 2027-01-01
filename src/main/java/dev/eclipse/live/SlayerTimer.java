@@ -13,8 +13,8 @@ final class SlayerTimer {
     private static final Pattern SPAWNING = Pattern.compile("\\W*SLAYER BOSS SPAWNING");
     private static final Pattern SLAIN = Pattern.compile("\\W*(?:NICE! )?SLAYER BOSS SLAIN");
     private static final Pattern OVER = Pattern.compile("(?i)\\W*slayer quest (?:failed|cancelled)");
-    // The bosses of DragSim's three slayers. The strongest have no number.
-    private static final Pattern NAME = Pattern.compile("(?m)^[^\\w\\n]*((?:revenant horror|atoned horror|voidgloom seraph|riftborn seraph|voidbound|umbral wyrmling|dreadfang drake|abyssal harbinger|endermauler|nihil)[a-z, ]*)$");
+    // The bosses of DragSim's slayers. The strongest have no number.
+    private static final Pattern NAME = Pattern.compile("(?m)^[^\\w\\n]*((?:revenant horror|atoned horror|voidgloom seraph|riftborn seraph|voidbound|umbral wyrmling|dreadfang drake|abyssal harbinger|endermauler|nihil|sven packmaster|fenrir)[a-z, ]*)$");
 
     /** The last question and its answer, because the sidebar stays the same for a long time. */
     private static String asked = "";
