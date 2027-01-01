@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
 import java.util.Map;
+import java.util.stream.Stream;
 import java.util.Random;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -48,6 +49,23 @@ class DropScenesTest {
         assertEquals("", film("\u2726 The star held 3x Talos Ichor and 1,012x Stardust."));
         // Somebody else.
         for (String line : new String[] {"Sam: STARFALL DROP! Eye of Typhon", "OPHION DROP! Sam found Eye of Typhon", "Sam: \u2726 The star held 9x Storm Core and 9x Stardust."}) assertEquals("", film(line));
+    }
+
+    /** DragSim has a word of its own for dyes. */
+    @Test
+    void knowsEveryDye() {
+        assertEquals("Antares Dye", film("RARE DYE! Antares Dye (+653% \u272f Magic Find)"));
+        assertEquals("Hydra Dye", film("\u00a7d\u00a7lRARE DYE! \u00a7dHydra Dye \u00a77(guaranteed)"));
+        assertEquals("Aurora Dye", film("RARE DYE! Aurora Dye!"));
+        assertEquals("Pure Black Dye", film("RARE DYE! Dye of the Pure Black"));
+        assertEquals("Starlight Dye", film("RARE DROP! (Starlight Dye) (+5% Magic Find)"));
+        assertEquals("Ocean Dye", film("WOW! [MVP+] Balthasar found an Ocean Dye!"));
+        assertEquals("RARE DYE!", DropScenes.label("\u00a7dRARE DYE! \u00a7cAntares Dye", "RARE DROP!"));
+        assertEquals("RARE DYE!", DropScenes.label("WOW! Balthasar found an Ocean Dye!", "RARE DYE!"));
+        for (String line : new String[] {"RARE DYE! Sam found Antares Dye", "Sam: RARE DYE! Antares Dye", "WOW! Sam found an Ocean Dye!", "RARE DROP! Dye Recipe"}) assertEquals("", film(line), line);
+        for (var film : DropScenes.DYES) assertEquals(film.title(), film("RARE DYE! " + film.title()));
+        assertEquals("Antares Dye", DropLog.item("RARE DYE! Antares Dye (+653% \u272f Magic Find)"));
+        assertTrue(ChatAlerts.isLoot("RARE DYE! Antares Dye") && !ChatAlerts.isLoot("RARE DYE! Sam found Antares Dye"));
     }
 
     @Test
@@ -111,8 +129,10 @@ class DropScenesTest {
 
     @Test
     void everySceneDrawsFromStartToEnd() {
+        // The other dyes differ only in their colours.
+        for (var film : DropScenes.DYES) assertEquals(4, film.takes().size());
         for (var film : DropScenes.FILMS) assertTrue(film.takes().size() >= 3 && film.takes().size() <= 5, film.title());
-        DropScenes.FILMS.parallelStream().flatMap(film -> film.takes().stream().map(take -> Map.entry(film, take.get()))).forEach(one -> {
+        Stream.concat(DropScenes.FILMS.stream(), Stream.of(DropScenes.DYES.getFirst(), DropScenes.DYES.getLast())).parallel().flatMap(film -> film.takes().stream().map(take -> Map.entry(film, take.get()))).forEach(one -> {
             var stage = new Stage();
             DropScene scene = one.getValue();
             String name = one.getKey().title() + " as " + scene.getClass().getSimpleName();

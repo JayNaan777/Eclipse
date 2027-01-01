@@ -62,7 +62,7 @@ final class Trackers {
         ORION("Orion", 300_000, List.of(), """
             stardust, dragon's tooth, starhound fang, bronze horn, earthborn sinew, talos ichor, nemean pelt, ariadne's thread, scorpius stinger, lernaean scale, chimeric flame, pythian laurel, storm core,
             heart of draco, fallen star, aspis of the sown, sirius collar, colchian ember, gegenes bracer, talos' nail, nemean claw, daedalus blade, antares, immortal head, chimera i, ultimate wise i,
-            eye of typhon, hesperian apple, bough of the hesperides, thunderbolt of zeus, delphic tribute, pegasus feather, fang of lerna, nebula dye, oracle dye, chimera dye, hydra dye"""),
+            eye of typhon, hesperian apple, bough of the hesperides, thunderbolt of zeus, delphic tribute, pegasus feather, fang of lerna, nebula dye, oracle dye, chimera dye, hydra dye, antares dye, labyrinth dye, lionheart dye, bronze dye, starfall dye"""),
         ZEALOTS("Zealots", 5_000, List.of(), """
             summoning eye, golden eye, divine golden eye, warden catalyst, rift pass, lustrous orb, null ovoid, enderman, warped stone, infinieye, goop, spicy wart, wolf, crypt cache"""),
         MINING("Mining", 0, List.of(), """

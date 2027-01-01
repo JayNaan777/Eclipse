@@ -5,10 +5,12 @@ import dev.eclipse.live.Story.Kind;
 import dev.eclipse.live.Story.Look;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
@@ -18,6 +20,7 @@ import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -126,7 +129,15 @@ final class DropScenes {
         star(new Look("Hydra Dye", Kind.DYE, 1, StarfallScene::dye, 0xFFF4FFE0, 0xFF3FC07A, 0xFF6AF09A, 0xFF8AA06A, () -> SoundEvents.DYE_USE, HydraScene.Dye.COLOURS), "hydra dye",
             HydraScene.Dye::new, WildStories.Cauldron::new, WildStories.Brush::new, WildStories.Serpent::new));
 
-    private static final Pattern LABEL = Pattern.compile("(?i)[a-z ]*?drop!");
+    /** Two that are only known by their names. */
+    private static final Map<String, Dyes.Dye> NAMED = Map.of("Starlight", Dyes.read("FFFFFF FFF2B8 C8DCFF"), "Bleach", Dyes.read("F6F6F2 DCE6EE"));
+    /** Every other dye, in its own colours. */
+    static final List<Film> DYES = Stream.concat(Dyes.ALL.entrySet().stream(), NAMED.entrySet().stream())
+        // Two have the same name, and the Devil Clover is nothing that drops.
+        .filter(dye -> !Set.of("Devil Clover", "DragSim Treasure").contains(dye.getKey()) && FILMS.stream().noneMatch(film -> film.title().equals(dye.getKey() + " Dye")))
+        .map(dye -> dye(dye.getKey(), dye.getValue())).toList();
+
+    private static final Pattern LABEL = Pattern.compile("(?i)[a-z ]*?(?:drop|(?:rare|legendary|mythic) dye)!");
     /** "Endermite Pet (Common)", with a group only when it is less than legendary. */
     private static final Pattern RARITY = Pattern.compile("\\((?:(common|uncommon|rare|epic)|legendary|mythic)\\)");
     /** Uncommon, rare and epic. */
@@ -164,6 +175,21 @@ final class DropScenes {
         return film("PET DROP!", true, look, look.title().toLowerCase(Locale.ROOT), own, more);
     }
 
+    private static Film dye(String name, Dyes.Dye dye) {
+        int[] all = dye.colours();
+        int[] paint = all.length == 1 ? new int[] {all[0], Stage.blend(all[0], 0xFFFFFFFF, 0.25f), Stage.blend(all[0], 0xFF000000, 0.3f)} : IntStream.range(0, Math.min(5, all.length)).map(i -> all[i * all.length / Math.min(5, all.length)]).toArray();
+        int most = Arrays.stream(paint).boxed().max(Comparator.comparingInt(DropScenes::bright)).orElseThrow();
+        // Nothing of a black one would be seen in the dark.
+        int light = Stage.blend(most, 0xFFFFFFFF, Math.max(0.15f, 0.6f - bright(most) / 255f));
+        Look look = new Look(name + " Dye", Kind.DYE, 1, StarfallScene::dye, Stage.blend(light, 0xFFFFFFFF, 0.7f), light, light, 0xFFE8E6A8, () -> SoundEvents.DYE_USE, paint);
+        String words = name.toLowerCase(Locale.ROOT);
+        return film("RARE DYE!", false, look, words + " dye|dye of the " + words, () -> new WildStories.Cauldron(look), WildStories.Brush::new, MagicStories.Whirl::new, MagicStories.Outline::new);
+    }
+
+    private static int bright(int colour) {
+        return ((colour >> 16 & 255) * 3 + (colour >> 8 & 255) * 6 + (colour & 255)) / 10;
+    }
+
     /** The dragon egg in gold, as big as an item. */
     private static Voxels goldenEgg() {
         Voxels egg = Textures.egg();
@@ -196,7 +222,7 @@ final class DropScenes {
         }
         // shortcut: how Hypixel words other rolls, and only a 7 gives the dye. Adjust it when somebody has seen DragSim's
         String item = Text.clean(text).matches("your (?:high class )?archfiend dice rolled an? 7\\b.*") ? "archfiend dye" : Text.clean(ChatAlerts.isLoot(text) || Trackers.STAR_DROP.matcher(Text.plain(text).strip()).matches() ? DropLog.item(text) : found(Text.clean(text), player));
-        for (Film film : FILMS) {
+        for (Film film : all().toList()) {
             if (!film.name.matcher(item).lookingAt()) continue;
             if (!film.legendary) return film;
             Matcher rarity = RARITY.matcher(Text.clean(text));
@@ -207,9 +233,13 @@ final class DropScenes {
         return null;
     }
 
+    private static Stream<Film> all() {
+        return Stream.concat(FILMS.stream(), DYES.stream());
+    }
+
     /** The film for something of Orion's stars, such as "1x Fallen Star", or null. */
     private static Film ofStar(String item) {
-        return FILMS.stream().filter(film -> film.label.equals(STARFALL) && film.name.matcher(Text.clean(item)).lookingAt()).findFirst().orElse(null);
+        return all().filter(film -> (film.label.equals(STARFALL) || DYES.contains(film)) && film.name.matcher(Text.clean(item)).lookingAt()).findFirst().orElse(null);
     }
 
     /** The film for what DragSim tells mods, see SackFeed. What goes into a sack at once has no other message. With a menu open, you put it there yourself. */
