@@ -55,6 +55,10 @@ final class MinerScene {
     int[] crew = {};
     boolean vein;
     float veinTurn;
+    /** Where the block is weak, or null. */
+    float[] weak;
+    boolean frenzy;
+    long sinceBlast = 10_000;
     final Figure figure = new Figure();
 
     static Tier tier(int depth) {
@@ -84,11 +88,17 @@ final class MinerScene {
         d.light(1.6f, 2.6f, 2.2f, 7, hole && !star ? 0xD890FF : 0xFFE8C0, 0.85f);
         d.light(-2.5f, 1.2f, -1.5f, 5, star ? 0xFF9020 : hole ? 0xFF50D0 : 0x9060FF, 0.5f + 0.4f * pulse);
         if (rush) d.light(0, 2, 1.5f, 6, 0xFFC040, 0.8f + 0.3f * pulse);
+        if (frenzy) d.light(0, 1.5f, 1.8f, 6, 0xFF4020, 1 + 0.4f * (float) Math.sin(time * 14));
         if (hole) tunnel(d, star, time);
         else sky(d, time);
         island(d, hole, star, time);
         block(d, tier, time);
         for (int i = 1; i < CREW.length && i < crew.length; i++) if (crew[i] > 0) helper(d, i, time);
+        if (weak != null) {
+            d.dot(weak[0], weak[1], weak[2], 0.2f + 0.05f * (float) Math.sin(time * 6), 0xE0E080FF, true);
+            for (int i = 0; i < 6; i++) d.dot(weak[0] + 0.16f * (float) Math.cos(time * 3 + i * 1.05f), weak[1] + 0.16f * (float) Math.sin(time * 3 + i * 1.05f), weak[2], 0.022f, 0xFFFFFFFF, false);
+        }
+        if (sinceBlast < 1100) blast(d, sinceBlast / 1100f);
         if (vein) {
             float[] at = vein(veinTurn);
             PoseStack pose = new PoseStack();
@@ -99,6 +109,15 @@ final class MinerScene {
             d.dot(at[0], at[1], at[2], 0.55f + 0.1f * pulse, 0x90FFD040, true);
         }
         d.hand("item/" + PICKAXES[crew.length == 0 ? 0 : Math.min(PICKAXES.length - 1, crew[0] / 5)] + "_pickaxe", sinceHit < 220 ? (float) Math.sin(Math.PI * sinceHit / 220) : 0, 0, false);
+    }
+
+    private static void blast(Diorama d, float share) {
+        for (int i = 0; i < 70; i++) {
+            float turn = i * 2.4f;
+            float out = 3.2f * (float) Math.sqrt(share) * (0.3f + 0.7f * Stage.hash(i, 1, 7));
+            d.dot((float) Math.cos(turn) * out, 0.6f + 2.4f * share * Stage.hash(i, 2, 7), (float) Math.sin(turn) * out, 0.5f * (1.1f - share), Stage.alpha(Stage.blend(0xFFFFF0A0, i % 3 == 0 ? 0xFF404040 : 0xFFFF6010, share * 2), 1 - share), true);
+        }
+        if (share < 0.25f) d.dot(0, 0.8f, 1, 5 * (1 - share * 4), 0xFFFFFFFF, true);
     }
 
     private static void sky(Diorama d, float time) {
