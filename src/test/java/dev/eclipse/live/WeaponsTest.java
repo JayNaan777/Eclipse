@@ -90,6 +90,15 @@ class WeaponsTest {
     }
 
     @Test
+    void everyWeaponHasAHook() {
+        for (Weapon weapon : Weapon.values()) {
+            var hook = Weapons.hook(weapon);
+            // Where nothing is, it would be in the middle.
+            assertTrue(hook.x != 0 && hook.y != 0, weapon.label + " " + hook);
+        }
+    }
+
+    @Test
     void theKickFadesAway() {
         assertEquals(1, Weapons.left(0, 150));
         assertEquals(0.25f, Weapons.left(75, 150));
