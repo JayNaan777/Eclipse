@@ -62,6 +62,10 @@ final class Runes {
             };
         }
 
+        boolean isWorn() {
+            return this == HELMET || this == CHESTPLATE || this == LEGGINGS || this == BOOTS;
+        }
+
         /** Whether a description ends with a type no rune goes on, such as "EPIC ACCESSORY". A plain "EPIC" says nothing. */
         static boolean isSomethingElse(List<String> lore) {
             for (String line : lore.reversed()) if (Rarity.of(List.of(line)) != null) return of(lore) == null && line.matches(".*\\b(?!VERY\\b|DUNGEON\\b|" + Arrays.stream(Rarity.values()).map(Rarity::name).collect(Collectors.joining("\\b|")) + "\\b)[A-Z]{2,}.*");
