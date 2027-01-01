@@ -65,14 +65,19 @@ final class KillCounter implements TextList {
         Settings.save();
     }
 
-    /** Under which name its kills are, or null for what is no weapon. Reforges and stars change the name of an item, but not what it is. */
+    /** Reforges and stars change the name of an item, but not what it is. */
+    static String name(ItemStack stack) {
+        String id = Upgrades.id(stack).replace('_', ' ').strip();
+        return id.isEmpty() ? Prices.name(stack) : id;
+    }
+
+    /** Under which name its kills are, or null for what is no weapon. */
     private String weapon(ItemStack stack) {
         if (stack == asked) return known;
         asked = stack;
         known = null;
         if (stack.isEmpty() || !fights(Runes.Kind.of(stack))) return null;
-        String id = Upgrades.id(stack).replace('_', ' ').strip();
-        return known = id.isEmpty() ? Prices.name(stack) : id;
+        return known = name(stack);
     }
 
     static boolean fights(Runes.Kind kind) {

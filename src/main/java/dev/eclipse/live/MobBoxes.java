@@ -64,12 +64,15 @@ final class MobBoxes {
 
     /** The line and the hitbox a module has as options, for what it found. Both are only drawn where you could see it yourself. */
     static void mark(Minecraft mc, Entity entity, String key, int colour) {
-        if (entity.isRemoved()) return;
+        if (!entity.isRemoved()) mark(mc, shown(mc, entity), key, colour);
+    }
+
+    static void mark(Minecraft mc, AABB box, String key, int colour) {
         if (isOn(key + ".line")) {
             var camera = mc.gameRenderer.getMainCamera();
-            Gizmos.line(camera.position().add(new Vec3(camera.forwardVector())), shown(mc, entity).getCenter(), 0xFF000000 | colour, 3);
+            Gizmos.line(camera.position().add(new Vec3(camera.forwardVector())), box.getCenter(), 0xFF000000 | colour, 3);
         }
-        if (isOn(key + ".hitbox")) Gizmos.cuboid(shown(mc, entity), GizmoStyle.stroke(0xFF000000 | colour, 3));
+        if (isOn(key + ".hitbox")) Gizmos.cuboid(box, GizmoStyle.stroke(0xFF000000 | colour, 3));
     }
 
     /** Whether you could see any part of it. Not LivingEntity.hasLineOfSight, which stops at barriers and only looks for its eyes. */
@@ -91,7 +94,7 @@ final class MobBoxes {
     }
 
     private static boolean isOn(String key) {
-        return Eclipse.CONFIG.get(key, "Off").equals("On");
+        return Eclipse.CONFIG.get(key, "On").equals("On");
     }
 
     private static void box(Minecraft mc, Entity entity, int colour) {
@@ -100,7 +103,7 @@ final class MobBoxes {
     }
 
     /** Where it is in this frame, between two ticks. */
-    private static AABB shown(Minecraft mc, Entity entity) {
+    static AABB shown(Minecraft mc, Entity entity) {
         return entity.getBoundingBox().move(entity.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).subtract(entity.position()));
     }
 }

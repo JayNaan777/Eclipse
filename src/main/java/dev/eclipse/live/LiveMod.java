@@ -123,7 +123,6 @@ public final class LiveMod implements Live {
     private final TooltipScroll tooltipScroll = new TooltipScroll();
     private final PhraseList muted = new PhraseList("muted_sounds");
     private final PhraseList hiddenParticles = new PhraseList("hidden_particles");
-    private final SlayerSpawn slayerSpawn = new SlayerSpawn();
     private final Suggestions suggestions = new Suggestions();
     private final Swaps shortCommands = new Swaps(new PhraseList("short_commands"), (from, to) -> from.matches("/?\\w+"));
 
@@ -199,7 +198,6 @@ public final class LiveMod implements Live {
         guard("Pet keys", () -> petKeys.tick(mc));
         guard("Slayer boss", () -> slayerBoss.tick(mc));
         guard("Slayer boss", () -> Widget.bossHealth = slayerBoss.health(mc));
-        guard("Slayer spawn", () -> slayerSpawn.tick(mc));
         guard("Rift time", () -> Widget.RIFT_TIME.tick(mc, chatAlerts));
         guard("Slayer alert", () -> slayerAlert.tick(mc));
         guard("Market key", () -> marketKey.tick(mc));
@@ -280,7 +278,6 @@ public final class LiveMod implements Live {
     public void renderWorld() {
         guard("Waypoints", () -> waypoints.drawBeams(mc));
         guard("Slayer boss", () -> slayerBoss.draw(mc));
-        guard("Slayer spawn", () -> slayerSpawn.draw(mc));
         guard("Hide pop-ups", () -> PopUps.hide(mc));
         guard("Hide Orion texts", () -> OrionTexts.hideTitle(mc));
         guard("Hide maxed skill XP", () -> MaxedSkills.hide(mc));
@@ -310,6 +307,8 @@ public final class LiveMod implements Live {
         });
         guard("Viewmodel", () -> View.hand(pose, left));
         guard("Own hands", () -> ownHands.grip(weapons, pose, left));
+        // Last, because it moves the item in the hand.
+        guard("Item moves", () -> ItemMoves.move(mc, weapons, pose, left));
     }
 
     @Override

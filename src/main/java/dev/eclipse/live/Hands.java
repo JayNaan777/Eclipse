@@ -176,10 +176,19 @@ final class Hands {
         return pose.last().pose().getUnnormalizedRotation(new Quaternionf());
     }
 
+    /** The same for an item that is no weapon. */
+    static Quaternionf atRest(ItemStack stack, boolean left) {
+        return isGripped(stack, null) ? inFist(new Vector3f(), left ? -1 : 1, WRIST).getUnnormalizedRotation(new Quaternionf()) : new Quaternionf();
+    }
+
+    /** What is drawn in this hand, which for a moment is still the item before. */
+    static ItemStack drawn(Minecraft mc, boolean left) {
+        return (ItemStack) ServerText.read(ItemInHandRenderer.class, left == (mc.player.getMainArm() == HumanoidArm.LEFT) ? "mainHandItem" : "offHandItem", mc.gameRenderer.itemInHandRenderer);
+    }
+
     /** Puts an item into the fist, after everything that moves the hand. */
     void grip(Weapons weapons, PoseStack pose, boolean left) {
-        // What is drawn, which for a moment is still the item before.
-        ItemStack stack = (ItemStack) ServerText.read(ItemInHandRenderer.class, left == (mc.player.getMainArm() == HumanoidArm.LEFT) ? "mainHandItem" : "offHandItem", mc.gameRenderer.itemInHandRenderer);
+        ItemStack stack = drawn(mc, left);
         Weapons.Arm weapon = weapons.of(stack);
         int side = left ? -1 : 1;
         palm.set(weapon != null && weapon.weapon().isGun() ? Weapons.hold(weapon.weapon(), left, -1, -2.4) : weapon == null && stack.getItem() instanceof BowItem ? new Vector3f(side * 0.07f, 0.24f, -0.08f) : new Vector3f(side * 0.07f, 0.06f, 0.07f));

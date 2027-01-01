@@ -9,7 +9,6 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -55,7 +54,7 @@ import org.joml.Vector3fc;
 /** Your weapons look, sound and shoot like others. Only you see it: no click is made or changed, and nothing is sent. */
 final class Weapons {
     static final String KEY = "weapons";
-    /** Where you moved one to, with its name behind it. */
+    /** Where each weapon was moved to before every item got its own place, with its name behind it. */
     static final String AT = KEY + ".at.";
     static final List<String> MOVED = List.of(".x", ".y", ".z", ".tilt", ".turn", ".roll", ".size");
     static final List<String> BUTTONS = List.of("Both", "Right click", "Left click", "Never");
@@ -91,7 +90,7 @@ final class Weapons {
     }
 
     /** The turn of the flash at its end, or -1 without one. Only what your own hand holds has one, and tells where its end is. */
-    private record Drawn(Arm arm, boolean mine, int flash, int kills, ItemStackRenderState charm) {}
+    private record Drawn(Arm arm, boolean mine, int flash, int kills, ItemStackRenderState charm, String place) {}
 
     private record Tracer(Vec3 eye, Vec3 to, long at, int colour, boolean thick) {}
 
@@ -381,7 +380,7 @@ final class Weapons {
             String hangs = stack.get(DataComponents.CUSTOM_MODEL_DATA).getString(3);
             // Yours are on your own weapon, and not on one with the same name.
             ItemStackRenderState charm = hangs != null && context != ItemDisplayContext.GUI && owner != null && mc.player != null && owner.asLivingEntity() == mc.player ? Charm.picture(hangs) : null;
-            Drawn drawn = new Drawn(arm, mine, mine && arm.weapon.shot.shoots && since < FLASH && Eclipse.CONFIG.get(KEY + ".flash", "On").equals("On") ? (int) (fired % 360) : -1, mine ? Widget.KILL_COUNTER.of(stack) : -1, charm);
+            Drawn drawn = new Drawn(arm, mine, mine && arm.weapon.shot.shoots && since < FLASH && Eclipse.CONFIG.get(KEY + ".flash", "On").equals("On") ? (int) (fired % 360) : -1, mine ? Widget.KILL_COUNTER.of(stack) : -1, charm, mine ? ItemMoves.of(stack) : null);
             state.appendModelIdentityElement(drawn);
             if (arm.finish.moves()) state.setAnimated();
             ItemStackRenderState.LayerRenderState layer = state.newLayer();
@@ -440,14 +439,19 @@ final class Weapons {
     }
 
     /** Moves the weapon as you see it, and turns and sizes it around its grip. Your hands stay. */
-    private static void move(Weapon weapon, PoseStack pose) {
-        String key = AT + weapon.name();
-        if (!Eclipse.CONFIG.on(key, true)) return;
-        float[] by = new float[MOVED.size()];
-        for (int i = 0; i < by.length; i++) by[i] = Settings.number(key + MOVED.get(i), i == 6 ? 100 : 0);
-        if (Arrays.equals(by, new float[] {0, 0, 0, 0, 0, 0, 100})) return;
+    private static void move(Weapon weapon, String key, PoseStack pose) {
+        float[] by = by(key);
+        if (by == null) return;
         boolean left = Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT;
         pose.mulPose(moved(by, Hands.turned(weapon, left), pose.last().pose().getScale(new Vector3f()).x, weapon.isGun() ? new Vector3f(-1, -2.4f, 0) : new Vector3f(), left));
+    }
+
+    /** How far these settings move something, or null when they do not. */
+    static float[] by(String key) {
+        if (key == null) return null;
+        float[] by = new float[MOVED.size()];
+        for (int i = 0; i < by.length; i++) by[i] = Settings.number(key + MOVED.get(i), i == 6 ? 100 : 0);
+        return Arrays.equals(by, new float[] {0, 0, 0, 0, 0, 0, 100}) ? null : by;
     }
 
     /** In the pixels of a weapon that is turned and sized like this on the screen. The left hand is a mirror. */
@@ -555,7 +559,7 @@ final class Weapons {
                 pose.mulPose(was);
             }
             if (drawn.mine) {
-                move(arm.weapon, pose);
+                move(arm.weapon, drawn.place, pose);
                 var camera = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
                 // The hand has its own field of view.
                 float zoom = (float) (1 / (camera.projectionMatrix.m11() * Math.tan(Math.toRadians(camera.hudFov) / 2)));
@@ -606,7 +610,7 @@ final class Weapons {
         @Override
         public Drawn extractArgument(ItemStack stack) {
             Arm arm = arm(stack);
-            return arm == null ? null : new Drawn(arm, false, -1, -1, null);
+            return arm == null ? null : new Drawn(arm, false, -1, -1, null, null);
         }
     }
 }

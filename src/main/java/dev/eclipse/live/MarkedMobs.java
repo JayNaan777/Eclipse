@@ -79,7 +79,7 @@ final class MarkedMobs {
     /** Why a miniboss is marked or not. */
     static List<String> report(Minecraft mc) {
         List<String> lines = new ArrayList<>();
-        lines.add("Slayer minibosses " + (Eclipse.CONFIG.on(MINIBOSSES, true) ? "On" : "Off") + ", line " + Eclipse.CONFIG.get(MINIBOSSES + ".line", "Off") + ", hitbox " + Eclipse.CONFIG.get(MINIBOSSES + ".hitbox", "Off") + ", quest \"" + SlayerTimer.name(Widget.INFO.sidebar()) + "\"");
+        lines.add("Slayer minibosses " + (Eclipse.CONFIG.on(MINIBOSSES, true) ? "On" : "Off") + ", line " + Eclipse.CONFIG.get(MINIBOSSES + ".line", "On") + ", hitbox " + Eclipse.CONFIG.get(MINIBOSSES + ".hitbox", "On") + ", quest \"" + SlayerTimer.name(Widget.INFO.sidebar()) + "\"");
         last.forEach(line -> lines.add("Last miniboss: " + line));
         if (mc.level == null || mc.player == null) return lines;
         for (Entity entity : mc.level.entitiesForRendering()) {
