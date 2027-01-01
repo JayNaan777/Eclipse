@@ -86,6 +86,10 @@ final class Looks {
     /** An item can have one of these and a look. */
     final Swaps runes = new Swaps(new PhraseList("item_runes"), (from, to) -> Runes.Rune.named(to) != null);
 
+    /** What hangs from a weapon: an item or a head. */
+    final Swaps charms = new Swaps(new PhraseList("weapon_charms"), (from, to) -> !to.startsWith(DYE) && !to.startsWith(WEAPON) && exists(to));
+    private static final Map<String, Look> CHARMS = new HashMap<>();
+
     /** Read by the threads that build the world, so it is only ever replaced. */
     private volatile Map<Block, BlockState> blockLooks = Map.of();
     private final Map<ItemStack, Look> itemLooks = new WeakHashMap<>();
@@ -100,6 +104,7 @@ final class Looks {
             if (!same && mc.level != null && mc.isSameThread()) mc.levelRenderer.allChanged();
         });
         items.onChange(itemLooks::clear);
+        charms.onChange(itemLooks::clear);
     }
 
     BlockState look(BlockState state) {
@@ -226,13 +231,32 @@ final class Looks {
 
     private Look make(ItemStack stack) {
         String name = stack.getHoverName().getString();
-        String fits = fits(name, items.pairs().keySet());
         Runes.Kind kind = Runes.Kind.of(stack);
-        if (fits == null) fits = every(stack, kind).stream().filter(items.pairs()::containsKey).findFirst().orElse(null);
-        String text = fits == null ? null : items.pairs().get(fits);
-        if (text != null) return text.startsWith(WEAPON) && !Weapons.on() ? OWN : make(stack, text);
+        String text = chosen(stack, kind, items.pairs());
+        if (text != null) return text.startsWith(WEAPON) && !Weapons.on() ? OWN : charmed(stack, kind, make(stack, text));
         Weapons.Arm arm = Weapons.on() && Eclipse.CONFIG.get(Weapons.KEY + ".all", "On").equals("On") ? Weapons.standard(Text.uncoloured(name), kind) : null;
-        return arm == null ? OWN : new Look(Weapons.dress(stack, arm), null);
+        return arm == null ? OWN : charmed(stack, kind, new Look(Weapons.dress(stack, arm), null));
+    }
+
+    /** For this item, or else for its kind. Null without one. */
+    private static String chosen(ItemStack stack, Runes.Kind kind, Map<String, String> pairs) {
+        if (pairs.isEmpty()) return null;
+        String fits = fits(stack.getHoverName().getString(), pairs.keySet());
+        if (fits == null) fits = every(stack, kind).stream().filter(pairs::containsKey).findFirst().orElse(null);
+        return fits == null ? null : pairs.get(fits);
+    }
+
+    private Look charmed(ItemStack stack, Runes.Kind kind, Look look) {
+        String charm = Weapons.isDressed(look.stack) ? chosen(stack, kind, charms.pairs()) : null;
+        return charm == null ? look : new Look(Weapons.hang(look.stack, charm), null);
+    }
+
+    /** As it looks at this moment, and empty when there is no such thing. */
+    static ItemStack charm(String text) {
+        Look look = CHARMS.computeIfAbsent(text, Looks::look);
+        if (look == null) return ItemStack.EMPTY;
+        look.move(Dyes.now());
+        return look.stack;
     }
 
     /** What stands for all items like this one in the list, the closest first. */

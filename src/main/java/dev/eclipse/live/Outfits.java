@@ -36,7 +36,7 @@ final class Outfits implements TextList {
     }
 
     private Map<String, String> worn() {
-        return Map.of("looks", String.join("\n", looks.items.phrases()), "runes", String.join("\n", looks.runes.phrases()));
+        return Map.of("looks", String.join("\n", looks.items.phrases()), "runes", String.join("\n", looks.runes.phrases()), "charms", String.join("\n", looks.charms.phrases()));
     }
 
     @Override
@@ -73,6 +73,8 @@ final class Outfits implements TextList {
         save();
         looks.items.replace(outfit.getOrDefault("looks", "").lines().toList());
         looks.runes.replace(outfit.getOrDefault("runes", "").lines().toList());
+        // Older ones have none saved, and leave yours.
+        if (outfit.containsKey("charms")) looks.charms.replace(outfit.get("charms").lines().toList());
         // You see yourself there.
         Minecraft.getInstance().setScreen(new LookScreen(looks));
         return true;

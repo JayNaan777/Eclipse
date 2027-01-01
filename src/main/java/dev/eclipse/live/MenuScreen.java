@@ -380,6 +380,8 @@ final class MenuScreen extends Screen {
             new Module(Group.WEAPONS, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
             new Module(Group.PLAYER, "Weapons", "Yours look and shoot like guns and blades", Weapons.KEY, false,
                 new Option("Choose weapons", () -> LookScreen.weapons(looks)),
+                new Option("Charms", () -> LookScreen.charms(looks)),
+                new Option("Charm size", Charm.SIZE, "%", "100", Charm.SIZES),
                 new Option("Move the one you hold", null, "", "Move", List.of(), null, this::moveHeld),
                 new Option("All others get one", Weapons.KEY + ".all", "", "On", List.of("On", "Off")),
                 new Option("In menus", Weapons.KEY + ".menus", "", "On", List.of("On", "Off")),

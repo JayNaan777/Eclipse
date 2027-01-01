@@ -91,7 +91,7 @@ final class Weapons {
     }
 
     /** The turn of the flash at its end, or -1 without one. Only what your own hand holds has one, and tells where its end is. */
-    private record Drawn(Arm arm, boolean mine, int flash, int kills) {}
+    private record Drawn(Arm arm, boolean mine, int flash, int kills, ItemStackRenderState charm) {}
 
     private record Tracer(Vec3 eye, Vec3 to, long at, int colour, boolean thick) {}
 
@@ -169,6 +169,15 @@ final class Weapons {
         look.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(arm.weapon.name(), arm.finish.name(), own == null ? "" : own.toString()), List.of()));
         look.set(DataComponents.ITEM_MODEL, MODEL);
         return look;
+    }
+
+    /** The dressed item with something on its chain, or with nothing for an empty text. */
+    static ItemStack hang(ItemStack look, String charm) {
+        ItemStack with = look.copy();
+        List<String> texts = new ArrayList<>(look.get(DataComponents.CUSTOM_MODEL_DATA).strings().subList(0, 3));
+        texts.add(charm);
+        with.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), texts, List.of()));
+        return with;
     }
 
     /** The weapon alone, for a list. */
@@ -369,7 +378,10 @@ final class Weapons {
             boolean byArm = !context.firstPerson() && context != ItemDisplayContext.GUI && owner != null && mc.player != null && owner.asLivingEntity() == mc.player && (mc.screen == null || mc.screen instanceof MenuScreen || Hands.drawing) && mc.options.getCameraType().isFirstPerson();
             boolean mine = (context.firstPerson() || byArm) && mc.player != null && context.leftHand() == (mc.player.getMainArm() == HumanoidArm.LEFT);
             long since = System.nanoTime() / 1_000_000 - fired;
-            Drawn drawn = new Drawn(arm, mine, mine && arm.weapon.shot.shoots && since < FLASH && Eclipse.CONFIG.get(KEY + ".flash", "On").equals("On") ? (int) (fired % 360) : -1, mine ? Widget.KILL_COUNTER.of(stack) : -1);
+            String hangs = stack.get(DataComponents.CUSTOM_MODEL_DATA).getString(3);
+            // Yours are on your own weapon, and not on one with the same name.
+            ItemStackRenderState charm = hangs != null && context != ItemDisplayContext.GUI && owner != null && mc.player != null && owner.asLivingEntity() == mc.player ? Charm.picture(hangs) : null;
+            Drawn drawn = new Drawn(arm, mine, mine && arm.weapon.shot.shoots && since < FLASH && Eclipse.CONFIG.get(KEY + ".flash", "On").equals("On") ? (int) (fired % 360) : -1, mine ? Widget.KILL_COUNTER.of(stack) : -1, charm);
             state.appendModelIdentityElement(drawn);
             if (arm.finish.moves()) state.setAnimated();
             ItemStackRenderState.LayerRenderState layer = state.newLayer();
@@ -457,22 +469,42 @@ final class Weapons {
     static Vector3f plate(Weapon weapon) {
         boolean gun = weapon.isGun();
         float along = gun ? 1.5f : 7;
-        // From where to where each of its sides goes across there, and how far out it is.
+        // Not what hangs below a gun.
+        float[] part = part(weapon, along, 1, gun ? 1 : -99, gun ? BARREL : 0);
+        float middle = (part[0] + part[1]) / 2;
+        return gun ? new Vector3f(along, middle, part[2] + 0.05f) : new Vector3f(middle, along, part[2] + 0.05f);
+    }
+
+    private static final Map<Weapon, Vector3f> HOOKS = new EnumMap<>(Weapon.class);
+
+    /** Where a charm hangs: under the end of a barrel, and beside a blade. */
+    static Vector3f hook(Weapon weapon) {
+        boolean gun = weapon.isGun();
+        float along = gun ? weapon.muzzle.x - 0.8f : Math.min(17, weapon.shape().most.y - 2);
+        float[] part = part(weapon, along, 0, -99, gun ? weapon.muzzle.y : 0);
+        // The end of some barrels is only light.
+        for (; part[2] == 0 && along > 1; along -= 0.5f) part = part(weapon, along - 0.5f, 0, -99, gun ? weapon.muzzle.y : 0);
+        return gun ? new Vector3f(along, part[0], 0) : new Vector3f(part[1], along, 0);
+    }
+
+    /** What is that far along a weapon, and the closest to a line: from where to where it goes across, and how far out its side is. */
+    private static float[] part(Weapon weapon, float along, float around, float least, float line) {
+        boolean gun = weapon.isGun();
         List<float[]> across = new ArrayList<>();
-        for (Shape.Quad quad : weapon.quads()) {
-            float[] ups = new float[4];
-            float[] sides = new float[4];
-            float deep = 0;
+        for (float there : new float[] {along - around, along, along + around}) for (Shape.Quad quad : weapon.quads()) {
+            float[] cut = {Float.MAX_VALUE, -Float.MAX_VALUE, 0};
             for (int i = 0; i < 4; i++) {
-                Vector3f corner = quad.at()[i];
-                ups[i] = gun ? corner.x : corner.y;
-                sides[i] = gun ? corner.y : corner.x;
-                deep = Math.max(deep, corner.z);
+                Vector3f one = quad.at()[i];
+                Vector3f other = quad.at()[(i + 1) % 4];
+                float from = (gun ? one.x : one.y) - there;
+                float to = (gun ? other.x : other.y) - there;
+                if (from * to > 0 || from == to) continue;
+                Vector3f at = new Vector3f(one).lerp(other, from / (from - to));
+                cut[0] = Math.min(cut[0], gun ? at.y : at.x);
+                cut[1] = Math.max(cut[1], gun ? at.y : at.x);
+                cut[2] = Math.max(cut[2], at.z);
             }
-            Arrays.sort(ups);
-            Arrays.sort(sides);
-            // Not what hangs below a gun.
-            if (ups[3] >= along - 1 && ups[0] <= along + 1 && (!gun || sides[0] >= 1)) across.add(new float[] {sides[0], sides[3], deep});
+            if (cut[0] <= cut[1] && cut[0] >= least) across.add(cut);
         }
         across.sort(Comparator.comparingDouble(side -> side[0]));
         // What is beside it, such as the ball of a flail, is another part.
@@ -486,9 +518,21 @@ final class Weapons {
             last[1] = Math.max(last[1], side[1]);
             last[2] = Math.max(last[2], side[2]);
         }
-        float[] part = parts.stream().min(Comparator.comparingDouble(one -> Math.abs((one[0] + one[1]) / 2 - (gun ? BARREL : 0)))).orElse(new float[3]);
-        float middle = (part[0] + part[1]) / 2;
-        return gun ? new Vector3f(along, middle, part[2] + 0.05f) : new Vector3f(middle, along, part[2] + 0.05f);
+        return parts.stream().min(Comparator.comparingDouble(one -> Math.abs((one[0] + one[1]) / 2 - line))).orElse(new float[3]);
+    }
+
+    static void put(List<Shape.Quad> quads, PoseStack.Pose at, com.mojang.blaze3d.vertex.VertexConsumer buffer, int light, int overlay, int tone, int glow) {
+        Vector3f normal = new Vector3f();
+        for (Shape.Quad quad : quads) {
+            boolean shines = quad.part() == Shape.Part.GLOW;
+            int colour = shines ? glow : Stage.bright(quad.part() == Shape.Part.BODY ? tone : -1, Math.min(1, quad.shade()));
+            // What glows has no dark side.
+            if (shines) normal.set(0, 1, 0);
+            else at.transformNormal(quad.normal(), normal);
+            float left = quad.part().ordinal() % 2 * 0.5f;
+            float top = quad.part().ordinal() / 2 * 0.5f;
+            for (int i = 0; i < 4; i++) buffer.addVertex(at, quad.at()[i]).setColor(colour).setUv(left + quad.u()[i] / 2, top + quad.v()[i] / 2).setOverlay(overlay).setLight(shines ? LightCoordsUtil.FULL_BRIGHT : light).setNormal(normal.x, normal.y, normal.z);
+        }
     }
 
     private static final class Renderer implements SpecialModelRenderer<Drawn> {
@@ -520,6 +564,7 @@ final class Weapons {
             boolean plain = arm.finish == Finish.NORMAL;
             Identifier paint = arm.finish.texture();
             nodes.submitCustomGeometry(pose, RenderTypes.entityCutout(paint), (at, buffer) -> put(arm.weapon.quads(), at, buffer, light, overlay, plain ? arm.weapon.tone : -1, plain ? arm.weapon.glow : -1));
+            if (drawn.charm != null) Charm.draw(drawn.charm, HOOKS.computeIfAbsent(arm.weapon, Weapons::hook), drawn.mine, pose, nodes, light, overlay, outline);
             if (drawn.kills >= 0) count(arm.weapon, drawn.kills, pose, nodes);
             if (drawn.flash >= 0) {
                 Vector3f end = arm.weapon.muzzle;
@@ -555,27 +600,13 @@ final class Weapons {
             }
         }
 
-        private static void put(List<Shape.Quad> quads, PoseStack.Pose at, com.mojang.blaze3d.vertex.VertexConsumer buffer, int light, int overlay, int tone, int glow) {
-            Vector3f normal = new Vector3f();
-            for (Shape.Quad quad : quads) {
-                boolean shines = quad.part() == Shape.Part.GLOW;
-                int colour = shines ? glow : Stage.bright(quad.part() == Shape.Part.BODY ? tone : -1, Math.min(1, quad.shade()));
-                // What glows has no dark side.
-                if (shines) normal.set(0, 1, 0);
-                else at.transformNormal(quad.normal(), normal);
-                float left = quad.part().ordinal() % 2 * 0.5f;
-                float top = quad.part().ordinal() / 2 * 0.5f;
-                for (int i = 0; i < 4; i++) buffer.addVertex(at, quad.at()[i]).setColor(colour).setUv(left + quad.u()[i] / 2, top + quad.v()[i] / 2).setOverlay(overlay).setLight(shines ? LightCoordsUtil.FULL_BRIGHT : light).setNormal(normal.x, normal.y, normal.z);
-            }
-        }
-
         @Override
         public void getExtents(Consumer<Vector3fc> corners) {}
 
         @Override
         public Drawn extractArgument(ItemStack stack) {
             Arm arm = arm(stack);
-            return arm == null ? null : new Drawn(arm, false, -1, -1);
+            return arm == null ? null : new Drawn(arm, false, -1, -1, null);
         }
     }
 }

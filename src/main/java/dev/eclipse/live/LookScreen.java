@@ -33,7 +33,7 @@ final class LookScreen extends Screen {
 
     private enum Page {
         ITEMS("Item", "Click your item", 0), DYES("Dye", "Click your armour", 72), SKINS("Skin", "Click your helmet", 44), RUNES("Rune", "Click any item", 12),
-        WEAPONS("Weapon", "Click your weapon", 12), PAINTS("Paint", "Click your weapon", 12);
+        WEAPONS("Weapon", "Click your weapon", 12), PAINTS("Paint", "Click your weapon", 12), CHARMS("Charm", "Click your weapon", 12);
 
         final String name;
         final String first;
@@ -51,6 +51,7 @@ final class LookScreen extends Screen {
                 case ITEMS -> all;
                 case DYES -> Dyes.ALL.entrySet().stream().map(dye -> new Choice(Looks.DYE + dye.getKey(), dye.getKey() + " Dye" + (dye.getValue().colours().length > 1 ? " (animated)" : ""), null, dye.getValue())).toList();
                 case SKINS -> Skins.all().stream().map(skin -> new Choice(Looks.SKIN + skin.text(), skin.name() + (skin.pictures().size() > 1 ? " (animated)" : ""), Suppliers.memoize(() -> unnamed(Skins.head(Skins.profile(Skins.value(skin.pictures().getFirst()))))), null)).toList();
+                case CHARMS -> Stream.concat(SKINS.choices().stream(), all.stream()).toList();
                 case WEAPONS -> Stream.concat(Stream.of(new Choice(Looks.WEAPON + Weapons.NONE, "No weapon", Suppliers.ofInstance(unnamed(new ItemStack(Items.BARRIER))), null)), Arrays.stream(Weapon.values()).map(weapon -> weapon(new Weapons.Arm(weapon, arm.finish()), weapon.label))).toList();
                 case PAINTS -> Arrays.stream(Finish.values()).map(finish -> weapon(new Weapons.Arm(arm.weapon(), finish), finish.label + (finish.moves() ? " (animated)" : ""))).toList();
                 case RUNES -> Arrays.stream(Runes.Rune.values()).map(rune -> new Choice(rune.label, rune.label + " Rune (" + rune.places() + ") - " + rune.about, Suppliers.memoize(() -> unnamed(new ItemStack(Looks.find(BuiltInRegistries.ITEM, rune.icon).orElse(Items.NAME_TAG)))), null)).toList();
@@ -66,6 +67,7 @@ final class LookScreen extends Screen {
                 case ITEMS, RUNES, WEAPONS, PAINTS -> true;
                 case DYES -> !Looks.leather(stack).isEmpty();
                 case SKINS -> Looks.isHelmet(stack);
+                case CHARMS -> Runes.Kind.of(stack) instanceof Runes.Kind kind ? !kind.isWorn() : Looks.slot(stack) == null;
             };
         }
     }
@@ -117,6 +119,10 @@ final class LookScreen extends Screen {
         return new LookScreen(looks, Page.WEAPONS);
     }
 
+    static LookScreen charms(Looks looks) {
+        return new LookScreen(looks, Page.CHARMS);
+    }
+
     private LookScreen(Looks looks, Page start) {
         super(Component.literal("Item looks"));
         this.looks = looks;
@@ -160,7 +166,7 @@ final class LookScreen extends Screen {
     private boolean fits(Choice choice) {
         if (chosen == null) return true;
         return switch (page) {
-            case ITEMS, DYES, WEAPONS, PAINTS -> true;
+            case ITEMS, DYES, WEAPONS, PAINTS, CHARMS -> true;
             case SKINS -> page.fits(chosenStack);
             // The set does not take null.
             case RUNES -> kind != null && Runes.Rune.named(choice.id).on.contains(kind);
@@ -181,7 +187,7 @@ final class LookScreen extends Screen {
             find();
         });
         addRenderableWidget(box);
-        reset = addRenderableWidget(Sleek.of(Component.literal(page == Page.RUNES ? "No rune" : "Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, (OWN - 2) / 2, 20).build());
+        reset = addRenderableWidget(Sleek.of(Component.literal(page == Page.RUNES ? "No rune" : page == Page.CHARMS ? "No charm" : "Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, (OWN - 2) / 2, 20).build());
         target = addRenderableWidget(Sleek.of(Component.empty(), button -> {
             List<String> all = targets();
             chosen = all.get((all.indexOf(chosen) + 1) % all.size());
@@ -189,12 +195,14 @@ final class LookScreen extends Screen {
         }).bounds(left + OWN / 2 + 1, TOP + 5 * CELL + 28, (OWN - 2) / 2, 20).build());
         retarget();
         reset.active = look() != null;
-        int wide = (OWN - 4) / 3;
         for (Page each : Page.values()) {
+            // The long names are in the second row.
+            int row = each.ordinal() / 4;
+            int wide = row == 0 ? (OWN - 6) / 4 : (OWN - 4) / 3;
             Button button = addRenderableWidget(Sleek.of(Component.literal(each.name), pressed -> {
                 open(each);
                 rebuildWidgets();
-            }).bounds(left + each.ordinal() % 3 * (wide + 2), TOP + 5 * CELL + 52 + each.ordinal() / 3 * 22, wide, 20).build());
+            }).bounds(left + each.ordinal() % 4 * (wide + 2), TOP + 5 * CELL + 52 + row * 22, wide, 20).build());
             Sleek.choose(button, each == page);
         }
         // Below you.
@@ -309,8 +317,8 @@ final class LookScreen extends Screen {
         hint = "";
         swaps().add(chosen + " > " + look);
         reset.active = true;
-        if (page != Page.WEAPONS && page != Page.PAINTS) return true;
-        if (Weapons.read(look.substring(Looks.WEAPON.length())) instanceof Weapons.Arm picked) arm = picked;
+        if (page != Page.WEAPONS && page != Page.PAINTS && page != Page.CHARMS) return true;
+        if (page != Page.CHARMS && Weapons.read(look.substring(Looks.WEAPON.length())) instanceof Weapons.Arm picked) arm = picked;
         // One that is picked should be seen.
         if (Weapons.on()) return true;
         Eclipse.CONFIG.set(Weapons.KEY, "true");
@@ -368,7 +376,7 @@ final class LookScreen extends Screen {
     }
 
     private Swaps swaps() {
-        return page == Page.RUNES ? looks.runes : looks.items;
+        return page == Page.RUNES ? looks.runes : page == Page.CHARMS ? looks.charms : looks.items;
     }
 
     /** The entry that changes the chosen item, or null. */
@@ -411,7 +419,7 @@ final class LookScreen extends Screen {
             find();
             first = before;
         }
-        g.text(font, chosen == null || !page.fits(chosenStack) ? "1. " + page.first : page == Page.RUNES ? "2. Click its new rune" : "2. Click its new look", left, TOP - 16, 0xFFFFFFFF);
+        g.text(font, chosen == null || !page.fits(chosenStack) ? "1. " + page.first : page == Page.RUNES ? "2. Click its new rune" : page == Page.CHARMS ? "2. Click its new charm" : "2. Click its new look", left, TOP - 16, 0xFFFFFFFF);
         g.fill(left, TOP, left + OWN, TOP + 5 * CELL, 0xB0101018);
         g.fill(right, TOP, right + columns * CELL, TOP + rows * CELL, 0xB0101018);
         if (minecraft.player == null) return;
@@ -476,7 +484,8 @@ final class LookScreen extends Screen {
         if (x + wide > width) return;
         g.fill(x, TOP, x + wide, TOP + high, 0xB0101018);
         if (!(minecraft.getEntityRenderDispatcher().getRenderer(minecraft.player).createRenderState(minecraft.player, 1) instanceof HumanoidRenderState you)) return;
-        ItemStack look = choice != null && page != Page.RUNES && page.fits(chosenStack) ? looks.tried(chosenStack, choice.id) : looks.look(chosenStack);
+        ItemStack look = choice != null && page != Page.RUNES && page != Page.CHARMS && page.fits(chosenStack) ? looks.tried(chosenStack, choice.id) : looks.look(chosenStack);
+        if (choice != null && page == Page.CHARMS && Weapons.isDressed(look)) look = Weapons.hang(look, choice.id);
         if (!look.isEmpty()) Looks.hold(minecraft.player, you, chosenStack, look);
         you.bodyRot = 180 + Util.getMillis() / 40f % 360;
         you.yRot = 0;
