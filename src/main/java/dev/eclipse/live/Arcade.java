@@ -35,7 +35,7 @@ final class Arcade {
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-games.properties");
     private final Purse purse = new Purse();
     private final RockSimulator rock = new RockSimulator();
-    private final List<MiniGame> games = List.of(new BlockMiner(), new DungeonRun(), rock, new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse));
+    private final List<MiniGame> games = List.of(new BlockMiner(), new DungeonRun(), rock, new FlappyPhantom(), new Snake(), new Merge(), new FallingBlocks(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse));
     private Properties saved = new Properties();
     private Pad pad;
     private Pad list;
@@ -177,7 +177,12 @@ final class Arcade {
     }
 
     private int listHeight() {
-        return games.size() * 16 + 20;
+        return games.size() * row() + 20;
+    }
+
+    /** Lower on a small screen, so the last game is on it too. */
+    private int row() {
+        return Math.clamp((Minecraft.getInstance().getWindow().getGuiScaledHeight() - 24) / games.size(), 11, 16);
     }
 
     private void drawList(int at, int top) {
@@ -187,13 +192,14 @@ final class Arcade {
         list.text("Arcade", at + 5, top + 5, list.scheme.accent());
         list.right(Market.coins(purse.chips), at + LIST - 16, top + 5, list.scheme.faint);
         list.item(Items.GOLD_NUGGET, at + LIST - 14, top + 3, 11);
+        int each = row();
         for (int i = 0; i < games.size(); i++) {
             MiniGame game = games.get(i);
-            int row = top + 17 + i * 16;
-            list.plate(at + 3, row, LIST - 6, 15, Stage.blend(list.scheme.card, 0xFF000000 | game.tint, 0.3f), true, playing == game);
-            list.item(game.icon, at + 5, row + 2, 11);
-            list.text(game.name, at + 19, row + 4, list.scheme.text);
-            list.spot(at + 3, row, LIST - 6, 15, () -> {
+            int row = top + 17 + i * each;
+            list.plate(at + 3, row, LIST - 6, each - 1, Stage.blend(list.scheme.card, 0xFF000000 | game.tint, 0.3f), true, playing == game);
+            list.item(game.icon, at + 5, row + 2, each - 5);
+            list.text(game.name, at + 19, row + (each - 8) / 2, list.scheme.text);
+            list.spot(at + 3, row, LIST - 6, each - 1, () -> {
                 list.play(SoundEvents.UI_BUTTON_CLICK.value(), 0.25f, 1.2f);
                 playing = game;
             });

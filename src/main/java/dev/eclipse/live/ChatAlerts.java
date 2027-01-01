@@ -3,6 +3,8 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -97,12 +99,14 @@ final class ChatAlerts {
             if (!ophion.isEmpty()) show(Component.literal(ophion).withColor(0xFF55FF));
             String invite = invites.chat(message.content(), plain, now);
             if (!invite.isEmpty()) {
-                show(Component.literal(invite).withColor(0x55FFFF));
+                show(Component.literal(noted(invite, Invites.party(plain) + EventAlerts.trade(plain))).withColor(0x55FFFF));
                 play(mc, (Invites.party(plain).isEmpty() ? "trade_alert" : "party_alert") + ".sound", "Pling");
             }
-            String joined = Eclipse.CONFIG.on("party_joins", false) ? PartyList.joined(text, mc.getUser().getName()) : "";
-            if (!joined.isEmpty()) Widget.LEVELS.text(joined).thenAccept(levels -> mc.execute(() -> {
-                show(Component.literal(joined + " joined" + (levels.isEmpty() ? "" : ": " + levels)).withColor(0x55FFFF));
+            String joined = PartyList.joined(text, mc.getUser().getName());
+            boolean levelled = Eclipse.CONFIG.on("party_joins", false);
+            // Someone you wrote a note on is worth a banner either way.
+            if (!joined.isEmpty() && (levelled || !note(joined).isEmpty())) (levelled ? Widget.LEVELS.text(joined) : CompletableFuture.completedFuture("")).thenAccept(levels -> mc.execute(() -> {
+                show(Component.literal(noted(joined + " joined" + (levels.isEmpty() ? "" : ": " + levels), joined)).withColor(0x55FFFF));
                 play(mc, "party_joins.sound", "Pling");
             }));
             String news = Eclipse.CONFIG.on("broadcast_alert", false) ? EventAlerts.broadcast(plain) : "";
@@ -152,6 +156,16 @@ final class ChatAlerts {
             history.set(i, fresh);
             stacks.replace(old, fresh);
         }
+    }
+
+    /** What you wrote about a player, or an empty text. */
+    static String note(String player) {
+        return Widget.PLAYER_NOTES.pairs().getOrDefault(player.toLowerCase(Locale.ROOT), "");
+    }
+
+    private static String noted(String banner, String player) {
+        String note = note(player);
+        return note.isEmpty() ? banner : banner + " (" + note + ")";
     }
 
     void show(Component text) {

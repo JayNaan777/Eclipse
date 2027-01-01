@@ -74,6 +74,7 @@ public final class LiveMod implements Live {
     private final HubCrowd hubCrowd = new HubCrowd();
     private final PartyOutline partyOutline = new PartyOutline();
     private final News news = new News();
+    private final HitMarker hitMarker = new HitMarker();
     private final Achievements achievements = new Achievements();
     private final SellPrice sellPrice = new SellPrice();
     private final AuctionTotal auctionTotal = new AuctionTotal();
@@ -219,6 +220,7 @@ public final class LiveMod implements Live {
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Profiles", () -> profiles.tick(mc));
         guard("Recap", Widget.RECAP::tick);
+        guard("Hit marker", () -> hitMarker.tick(mc, System.nanoTime() / 1_000_000));
         guard("Achievements", () -> achievements.tick(mc, chatAlerts));
         guard("Hide game bars", GameBars::tick);
     }
@@ -253,6 +255,7 @@ public final class LiveMod implements Live {
         if (mc.options.hideGui || mc.screen instanceof HudScreen) return;
         guard("Warnings", () -> warnings.draw(g));
         guard("Crosshair", () -> Crosshair.draw(g, mc));
+        guard("Hit marker", () -> hitMarker.draw(g, mc, System.nanoTime() / 1_000_000));
         guard("Slot colours", () -> highlight.drawHotbar(g, mc));
         guard("Hotbar cooldowns", () -> Widget.COOLDOWNS.drawHotbar(g, mc));
         guard("Waypoints", () -> waypoints.draw(g, mc));
@@ -363,6 +366,12 @@ public final class LiveMod implements Live {
             }
             if (profile.equalsIgnoreCase("recap")) {
                 mc.schedule(() -> mc.setScreen(new RecapScreen(Widget.RECAP, chatAlerts.dropLog, null)));
+                return null;
+            }
+            if (profile.toLowerCase(Locale.ROOT).startsWith("note ")) {
+                String[] words = profile.substring(5).strip().split("\\s+", 2);
+                boolean noted = words.length == 2 && Widget.PLAYER_NOTES.add(words[0] + " > " + words[1].replace(">", ""));
+                chatAlerts.show(Component.literal(noted ? "Noted for " + words[0] : "Type a player and a note, such as /eclipse note Alex good tank").withColor(0xFFC46B));
                 return null;
             }
             if (profile.equalsIgnoreCase("achievements")) {

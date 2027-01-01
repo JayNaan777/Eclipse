@@ -94,6 +94,7 @@ enum Widget {
     PHANTOM("Flappy Phantom", 0.2f, 0.46f),
     SNAKE("Snake", 0.2f, 0.59f),
     MERGE("2048", 0.2f, 0.72f),
+    BLOCKS("Falling Blocks", 0.8f, 0.07f),
     SLOTS("Slots", 0.2f, 0.85f),
     BLACKJACK("Blackjack", 0.8f, 0.2f),
     POKER("Poker", 0.8f, 0.33f),
@@ -170,6 +171,8 @@ enum Widget {
     static final Sacks SACKS = new Sacks();
     static final DropScenes SCENES = new DropScenes();
     static final Recap RECAP = new Recap();
+    /** "Alex > good tank". */
+    static final Swaps PLAYER_NOTES = new Swaps(new PhraseList("player_notes"), (name, note) -> name.matches("\\w{1,16}"));
     static final PlayerLevels LEVELS = new PlayerLevels();
     static final Recipes RECIPES = new Recipes(PRICES::cost, PRICES::of);
     static final RecipeLearner RECIPE_LEARNER = new RecipeLearner();

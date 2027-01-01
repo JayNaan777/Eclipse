@@ -161,16 +161,18 @@ final class PartyScreen extends Screen {
             int y = LIST_TOP + (i - first) * ROW;
             face(g, row.name, x, y + 2, 16);
             g.text(font, row.name, x + 21, y + 1, 0xFFFFFFFF);
+            String note = ChatAlerts.note(row.name);
             int buttons = row.rank.isEmpty() ? 1 : leads && !row.name.equals(me) ? 4 : 0;
             int room = 2 * half - 24 - buttons * (BUTTON + 2);
             String rank = font.plainSubstrByWidth(row.rank.isEmpty() ? "Friend, " + row.place : row.rank, room);
             g.text(font, rank, x + 21, y + 11, row.rank.equals("Leader") ? 0xFFFFC857 : row.rank.isEmpty() ? 0xFF7CE38B : 0xFF9A9AAE);
             List<ProfilePage.Line> levels = Widget.LEVELS.of(row.name);
-            if (levels.isEmpty()) continue;
+            g.text(font, font.plainSubstrByWidth(note, Math.max(0, room - font.width(row.name) - 6)), x + 27 + font.width(row.name), y + 1, 0xFFFFE08A);
+            if (levels.isEmpty() && note.isEmpty()) continue;
             // Beside the rank as far as there is room, and all of it when you point at it.
             int from = font.width(rank) + 6;
             g.text(font, font.plainSubstrByWidth(PlayerLevels.text(levels), Math.max(0, room - from)), x + 21 + from, y + 11, 0xFF7FB8FF);
-            if (mouseX >= x && mouseX < x + 21 + room && mouseY >= y && mouseY < y + ROW) g.setComponentTooltipForNextFrame(font, Stream.concat(Stream.of(Component.literal(row.name).withColor(Scheme.title() & 0xFFFFFF)), levels.stream().map(level -> Component.literal("§7" + level.name() + " §f" + level.number()))).map(line -> (Component) line).toList(), mouseX, mouseY);
+            if (mouseX >= x && mouseX < x + 21 + room && mouseY >= y && mouseY < y + ROW) g.setComponentTooltipForNextFrame(font, Stream.concat(Stream.of(Component.literal(row.name).withColor(Scheme.title() & 0xFFFFFF)), Stream.concat(Stream.of(note).filter(text -> !text.isEmpty()).map(text -> Component.literal("§e" + text)), levels.stream().map(level -> Component.literal("§7" + level.name() + " §f" + level.number())))).map(line -> (Component) line).toList(), mouseX, mouseY);
         }
     }
 
