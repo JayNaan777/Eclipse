@@ -78,8 +78,8 @@ final class DungeonScene {
         if (first) {
             float sways = you.legs == 0 ? 0.09f * bob * side : 0;
             float knees = land > 0.5f ? 0.35f * (float) Math.sin(Math.PI * Stage.clamp((land - 0.5f) * 3)) : 0;
-            d.camera(px - (float) Math.sin(yaw) * 0.6f * (1 - sink), Math.max(0.2f, eyes * (1 - 0.8f * sink) + 0.9f * falls - knees * eyes / 1.6f + (you.legs == 0 ? 0.12f : 0.05f) * bob - 0.12f * bow * eyes), pz + (float) Math.cos(yaw) * 0.6f * (1 - sink),
-                yaw + sways + 5 * sink * sink, (you.legs == 0 ? -0.04f : 0.08f) + 0.2f * bow + 0.7f * sink + 0.4f * falls, 0.85f);
+            d.camera(px - (float) Math.sin(yaw) * 0.6f * (1 - sink), Math.max(0.2f, eyes * (1 - 0.8f * sink) * (1 - 0.75f * game.fallen(clock)) + 0.9f * falls - knees * eyes / 1.6f + (you.legs == 0 ? 0.12f : 0.05f) * bob - 0.12f * bow * eyes), pz + (float) Math.cos(yaw) * 0.6f * (1 - sink),
+                yaw + sways + 5 * sink * sink, (you.legs == 0 ? -0.04f : 0.08f) + 0.2f * bow + 0.5f * game.fallen(clock) + 0.7f * sink + 0.4f * falls, 0.85f);
             d.fog(4, 15, fog);
         } else {
             d.orbit(px, 0.6f, pz - 0.6f, 0, 0.98f, 13, 1.35f);
@@ -170,7 +170,9 @@ final class DungeonScene {
                 float down = Stage.smooth(sink, i * 0.12f, 0.64f + i * 0.12f);
                 float up = land < 1 ? Math.max(0, 1 - land * 1.9f + i * 0.15f) : 0;
                 float hops = one.legs == 1 && share < 1 ? 0.18f * Math.abs((float) Math.sin(steps)) : 0;
-                Figure figure = at(x, over(one.look) - 2.2f * down + 7 * up * up + hops, z, spot[2] + 9 * down);
+                float pile = game.fallen(clock);
+                Figure figure = at(Stage.mix(x, px, pile), over(one.look) - 2.2f * down + 7 * up * up + hops + 0.22f * i * pile, Stage.mix(z, pz, pile), spot[2] + 9 * down + 1.3f * i * pile);
+                lie(figure, one.look, pile);
                 figure.crawls = crawls(one);
                 if (i == 0 && bow > 0) {
                     figure.attack = 0.55f * Math.min(1, reach * 2);
@@ -191,6 +193,18 @@ final class DungeonScene {
     /** Only those with legs of their own can lose them. */
     private static boolean crawls(Fighter one) {
         return one.look.body().isHumanoid() && (one.hero != null ? one.legs == 0 : !one.has("legs"));
+    }
+
+    /** On their back, with their middle where they stood, so that all of them lie on each other. */
+    private static void lie(Figure figure, Look look, float lies) {
+        figure.dead = 0.6f * lies;
+        figure.x += (float) Math.sin(figure.yaw) * look.tall() / 2 * lies;
+        figure.z -= (float) Math.cos(figure.yaw) * look.tall() / 2 * lies;
+    }
+
+    /** Over the head of somebody who does not know what they do. */
+    private static void swirl(Diorama d, float x, float y, float z, float time) {
+        for (int i = 0; i < 9; i++) d.dot(x + 0.05f * i * (float) Math.cos(time * 4 + i * 0.7f), y, z + 0.05f * i * (float) Math.sin(time * 4 + i * 0.7f), 0.07f, 0xFFD070FF, true);
     }
 
     private static void dust(Diorama d, float x, float z, float share, float wide) {
@@ -340,6 +354,15 @@ final class DungeonScene {
                 }
                 d.dot(x, 1.2f, z, 0.9f, 0x80FFF0A0, true);
             }
+            case NPC -> {
+                Look look = game.npc(thing).hero.look();
+                d.shade(x, 0.02f, z, 0.6f, 0.6f);
+                // They look at you.
+                at(x, over(look), z, (float) Math.atan2(game.x - thing.x, thing.y - game.y)).draw(d, look, time);
+                float up = look.tall() + 0.45f + 0.08f * (float) Math.sin(time * 3);
+                d.dot(x, up, z, 0.4f, 0x8060FF60, true);
+                for (int i = 0; i < 5; i++) d.dot(x, up + (i == 0 ? -0.14f : 0.02f + 0.05f * i), z, 0.06f, 0xFF80FF80, false);
+            }
             case MOBS -> mobs(d, game, thing, clock, time);
         }
     }
@@ -396,7 +419,7 @@ final class DungeonScene {
         return new float[] {beside, over(foe.look), foe.look.body() == Body.DRAGON && foe.boss ? -4.8f : i % 2 == 1 && foes.size() == 3 ? -3.8f : -3, 0};
     }
 
-    private static final float[][] TEAM = {{0, 1.9f}, {-2.15f, -0.5f}, {2.15f, -0.5f}, {-3.5f, -1.3f}};
+    private static final float[][] TEAM = {{0, 1.9f}, {-2.15f, -0.5f}, {2.15f, -0.5f}, {-3.5f, -1.3f}, {3.5f, -1.3f}, {-2.2f, 1.3f}};
 
     static float[] teamSpot(int i) {
         return new float[] {TEAM[i][0], 0, TEAM[i][1]};
@@ -417,7 +440,7 @@ final class DungeonScene {
         // Whoever does not get away has to turn around again.
         float turned = Stage.smooth(flees, 0, 0.45f) * (fight.away ? 1 : 1 - Stage.smooth(flees, 0.55f, 1));
         float push = struck(you, clock);
-        if (first) d.camera(shake + 0.05f * sway, (you.legs == 0 ? 0.6f : you.lives() ? 1.65f : 0.3f) + 0.06f * (float) Math.sin(flees * 20) * turned, 2.7f + shake - 0.45f * (you.move == Move.DRINK || you.move == Move.CAST ? 0 : reach(push)) + 1.2f * turned, (float) Math.PI * turned, you.legs == 0 ? -0.15f : 0.07f, 0.95f);
+        if (first) d.camera(shake + 0.05f * sway, Stage.mix(you.legs == 0 ? 0.6f : you.lives() ? 1.65f : 0.3f, 0.4f, fight.lies(clock)) + 0.06f * (float) Math.sin(flees * 20) * turned, 2.7f + shake - 0.45f * (you.move == Move.DRINK || you.move == Move.CAST ? 0 : reach(push)) + 1.2f * turned, (float) Math.PI * turned, you.legs == 0 ? -0.15f : 0.07f, 0.95f);
         else d.orbit(shake, 0.7f, -1.1f, 0.42f + 0.1f * sway, 0.72f, 10.5f, 1.3f);
         d.fog(9, 22, fog);
         d.light(0, 3, 0.5f, 10, place.light(), 1.15f);
@@ -486,7 +509,8 @@ final class DungeonScene {
                 for (int k = 0; k < 12; k++) d.dot(spot[0] + (Stage.hash(k, 1, 1) - 0.5f), (Stage.hash(k, 2, 2) * 2 + time * 0.5f) % 2, spot[2] + (Stage.hash(k, 3, 3) - 0.5f), 0.08f, 0xB0C050FF, true);
                 continue;
             }
-            fighter(d, fight, one, new float[] {spot[0], spot[1], spot[2] + 2.5f * turned}, -0.12f * spot[0] + (float) Math.PI * turned, clock, time + i * 2, null, -1, first);
+            float lies = one.lives() ? fight.lies(clock) : 0;
+            fighter(d, fight, one, new float[] {Stage.mix(spot[0], 0, lies), spot[1] + 0.25f * i * lies, Stage.mix(spot[2] + 2.5f * turned, 0.2f, lies)}, -0.12f * spot[0] + (float) Math.PI * turned + 1.3f * i * lies, clock, time + i * 2, null, -1, first);
             if (one.guards) shield(d, spot[0], one.look.tall() * 0.5f, spot[2] - 0.75f, clock - one.guarded, time);
         }
         if (fight.caster != null && clock - fight.cast < 900) cast(d, fight, clock, first);
@@ -550,6 +574,8 @@ final class DungeonScene {
         if (clock - fight.began < 600 && one.hero == null) figure.walks = 0.8f;
         if (one.reels) figure.x += 0.08f * (float) Math.sin(time * 11);
         if (!one.lives()) figure.dead = Stage.clamp(dead / 900f);
+        else if (one.hero != null && fight.lies(clock) > 0) lie(figure, one.look, fight.lies(clock));
+        if (one.bond == Fate.PUPPETEER && one.lives()) swirl(d, spot[0], one.look.tall() + 0.25f, spot[2], time);
         figure.guards = one.guards ? Stage.smooth(clock - one.guarded, 0, 250) : one.covers == 1 || one.covers == 0 ? 0.8f : 0;
         figure.lost = one.lost();
         figure.crawls = crawls(one);

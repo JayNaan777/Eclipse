@@ -129,6 +129,7 @@ final class DungeonRunTest {
                     if (!game.maze.isOpen(nx, ny) || far[ny * game.maze.size + nx] >= far[game.y * game.maze.size + game.x]) continue;
                     game.step(way);
                     if (game.altar != null) game.bless(0);
+                    if (game.meets != null) game.answer(Fate.PILGRIM);
                     break;
                 }
             }
@@ -348,6 +349,131 @@ final class DungeonRunTest {
         }
     }
 
+    private static Maze.Thing somebody(DungeonRun game) {
+        return game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.NPC).findFirst().orElseThrow();
+    }
+
+    /** Everyone's legs count, and whoever runs away from something falls sooner or later, all on one pile. */
+    @Test
+    void theTeamFallsAsOne() {
+        DungeonRun game = new DungeonRun(new Random(3));
+        java.util.Arrays.fill(game.stars, 1);
+        game.chosen.clear();
+        game.chosen.addAll(List.of(1, 2, 3));
+        game.descend(1);
+        long clock = 5000;
+        game.update(clock);
+        for (int i = 0; i < 4 && !game.step(i); i++);
+        float whole = game.moveShare(clock + 200);
+        game.party.get(2).legs = 0;
+        game.party.get(3).legs = 1;
+        assertEquals(3, game.lostLegs());
+        assertTrue(game.moveShare(clock + 200) < whole / 1.5);
+        // Nobody behind you, nobody falls.
+        for (Maze.Thing thing : game.maze.things) thing.hunts = false;
+        for (int i = 0; i < 300; i++) game.step(i % 4);
+        assertEquals(-1, game.tripped);
+        if (game.fight != null) return;
+        int[] far = game.maze.distances(game.x, game.y);
+        Maze.Thing mob = game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.MOBS).findFirst().orElseThrow();
+        for (int i = 0; i < far.length; i++) if (far[i] == 4) {
+            mob.x = i % game.maze.size;
+            mob.y = i / game.maze.size;
+        }
+        mob.hunts = true;
+        for (int i = 0; i < 400 && game.tripped < 0 && game.fight == null; i++) game.step(i % 4);
+        assertTrue(game.tripped >= 0);
+        game.update(clock += DungeonRun.TRIP);
+        Fight fight = game.fight;
+        assertTrue(fight.piled);
+        for (Fighter one : game.party) one.health = one.most = 1e6;
+        assertEquals(1, fight.lies(clock));
+        // They strike first, and then everyone stands.
+        for (int i = 0; i < 400 && fight.asks() == null && fight.coinFor == null; i++) fight.tick(clock += 50);
+        assertFalse(fight.piled);
+        assertTrue(game.party.stream().anyMatch(one -> one.health < one.most));
+        assertEquals(0, fight.lies(clock + 1000));
+    }
+
+    /** What you do with people counts, and the story ends at the bottom like you were. */
+    @Test
+    void theStoryEndsLikeYouWere() {
+        assertEquals(Fate.WANDERER, Fate.of(new int[] {4, 0, 0, 0, 0}));
+        assertEquals(Fate.PILGRIM, Fate.of(new int[] {4, 0, 0, 5, 0}));
+        assertEquals(Fate.WANDERER, Fate.of(new int[] {5, 0, 0, 5, 0}));
+        DungeonRun game = new DungeonRun(new Random(3));
+        game.descend(1);
+        game.chosen.clear();
+        // Somebody to bring to the way down, who does not fight.
+        game.meets = somebody(game);
+        game.answer(Fate.SAVIOUR);
+        assertTrue(game.party.getLast().isGuest());
+        assertEquals(0, game.did[0]);
+        Properties saved = new Properties();
+        game.save(saved);
+        DungeonRun again = new DungeonRun(new Random(4));
+        again.load(saved);
+        assertTrue(again.party.getLast().isGuest());
+        assertEquals(game.party.getLast().npc, again.party.getLast().npc);
+        game.sinks = 0;
+        game.update(DungeonRun.SINK);
+        assertEquals(2, game.floor);
+        assertEquals(1, game.did[0]);
+        assertTrue(game.party.stream().noneMatch(Fighter::isGuest));
+        // One who fights costs gold, and hypnosis needs a mage.
+        game.gold = 0;
+        game.meets = somebody(game);
+        assertFalse(game.can(Fate.CAPTAIN) || game.can(Fate.PUPPETEER));
+        game.answer(Fate.CAPTAIN);
+        assertNotNull(game.meets);
+        game.gold = game.recruitCost();
+        game.answer(Fate.CAPTAIN);
+        assertEquals(0, game.gold);
+        int team = game.party.size();
+        game.endings.add(Fate.PUPPETEER);
+        somebody(game).gone = false;
+        game.meets = somebody(game);
+        game.answer(Fate.PUPPETEER);
+        assertEquals(team, game.party.size());
+        assertEquals(Fate.PUPPETEER, game.party.getLast().bond);
+        // Whoever follows you freely runs away from a murderer, and the hypnotised can not.
+        somebody(game).gone = false;
+        game.meets = somebody(game);
+        game.answer(Fate.BUTCHER);
+        assertEquals(Fate.PUPPETEER, game.party.getLast().bond);
+        long clock = DungeonRun.SINK;
+        game.fight.foes.getFirst().health = 1;
+        for (int i = 0; i < 4000 && game.fight != null; i++) {
+            game.party.forEach(one -> one.health = one.most);
+            game.update(clock += 50);
+            if (game.fight != null) decide(game, new Random(i));
+        }
+        assertEquals(1, game.did[Fate.BUTCHER.ordinal()]);
+        // The bottom.
+        game.leave();
+        game.story[Fate.BUTCHER.ordinal()] = 9;
+        game.descend(DungeonRun.BOTTOM);
+        game.update(clock += 5000);
+        Maze.Thing boss = game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.MOBS).findFirst().orElseThrow();
+        boss.next = Long.MAX_VALUE;
+        boss.x = game.x;
+        boss.y = game.y - 1;
+        game.step(0);
+        assertEquals(Fate.BUTCHER.helps + ".", game.fight.told);
+        game.fight.foes.getFirst().health = 1;
+        for (int i = 0; i < 4000 && game.ending == null; i++) {
+            game.party.forEach(one -> one.health = one.most = 1e9);
+            game.update(clock += 50);
+            if (game.fight != null) decide(game, new Random(i));
+        }
+        assertEquals(Fate.BUTCHER, game.ending);
+        assertEquals(0, java.util.Arrays.stream(game.story).sum());
+        game.save(saved);
+        again.load(saved);
+        assertEquals(game.endings, again.endings);
+        assertTrue(java.util.Arrays.equals(game.did, again.did));
+    }
+
     /** What happens in a fight and on the way counts, each thing once. */
     @Test
     void secretsGiveAnEyeOnce() {
@@ -431,6 +557,8 @@ final class DungeonRunTest {
         Random random = new Random(6);
         long clock = 0;
         List<Integer> floors = new ArrayList<>();
+        java.util.Set<Long> trips = new java.util.HashSet<>();
+        int piles = 0;
         for (int run = 0; run < 40; run++) {
             while (game.eyes > 0) game.summon();
             game.chosen.clear();
@@ -448,6 +576,12 @@ final class DungeonRunTest {
                 // Closes the book that was just found.
                 if (game.fight == null) game.key(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
                 if (game.altar != null) game.bless(random.nextInt(3));
+                if (game.meets != null) {
+                    Fate fate = Fate.values()[random.nextInt(game.did.length)];
+                    if (game.can(fate)) game.answer(fate);
+                    continue;
+                }
+                if (game.tripped >= 0 && trips.add(game.tripped)) piles++;
                 assertTrue(game.party.getFirst().lives() || game.fight != null);
                 if (game.fight != null) {
                     decide(game, random);
@@ -456,7 +590,7 @@ final class DungeonRunTest {
                 if (game.party.stream().anyMatch(one -> one.health < one.most / 2)) game.drink();
                 game.bandage();
                 game.eat();
-                if (turns % 4 != 0 || game.sinks >= 0) continue;
+                if (turns % 4 != 0 || game.sinks >= 0 || game.tripped >= 0) continue;
                 // To the nearest thing, and down at last.
                 int[] far = game.maze.distances(game.x, game.y);
                 Maze.Thing goal = game.maze.things.stream().filter(thing -> !thing.gone && thing.kind != Maze.Kind.TORCH && far[thing.y * game.maze.size + thing.x] > 0)
@@ -475,6 +609,7 @@ final class DungeonRunTest {
             floors.add(game.floor);
         }
         System.out.println(game.deeds.size() + " secrets " + game.deeds);
+        System.out.println("people " + java.util.Arrays.toString(game.did) + ", endings " + game.endings + ", piles " + piles);
         System.out.println("floors of 40 runs " + floors + ", level " + game.level + ", sword " + game.sword);
         assertTrue(floors.getFirst() < 16 && game.deepest > 12 && game.deepest < 200, floors.toString());
     }
@@ -502,6 +637,7 @@ final class DungeonRunTest {
         Diorama picture = new Diorama();
         picture.size(64, 48);
         for (int i = 0; i < Fighter.HEROES.size(); i++) DungeonScene.summon(picture, Fighter.HEROES.get(i).look(), 0xFFFFFF, 1000 + 100 * i, i);
+        for (Npc npc : Npc.values()) DungeonScene.summon(picture, npc.hero.look(), 0xFFFFFF, 1500, 1);
         for (int floor = 1; floor <= 30; floor++) {
             DungeonRun game = new DungeonRun(new Random(floor));
             game.chosen.clear();

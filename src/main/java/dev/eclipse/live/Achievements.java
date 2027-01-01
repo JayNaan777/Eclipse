@@ -63,6 +63,7 @@ final class Achievements {
         SECRETS("Nosy", "Secrets found in Block Miner", Items.SPYGLASS, of -> BlockMiner.secrets(of.arcade.applyAsDouble("miner.goals")), 1, 3, 6, 9, 13),
         DUNGEON("Delver", "Deepest floor in Dungeon Run", Items.IRON_SWORD, of -> of.arcade.applyAsDouble("dungeon.deepest"), 5, 10, 20, 35, 50),
         DEEDS("Dungeon gossip", "Secrets found in Dungeon Run", Items.LANTERN, of -> Long.bitCount((long) of.arcade.applyAsDouble("dungeon.secrets")), 1, 4, 8, 12, 16),
+        ENDINGS("The end, again", "Endings seen in Dungeon Run", Items.WRITTEN_BOOK, of -> Long.bitCount((long) of.arcade.applyAsDouble("dungeon.endings")), 1, 2, 3, 5, 6),
         SNAKE("Long boy", "Points in one game of Snake", Items.LIME_WOOL, of -> of.arcade.applyAsDouble("snake.best"), 10, 20, 40, 70, 120),
         PHANTOM("Night flight", "Points in one flight of Flappy Phantom", Items.PHANTOM_MEMBRANE, of -> of.arcade.applyAsDouble("phantom.best"), 5, 15, 30, 60, 120),
         MERGE("Power of two", "Score in one game of 2048", Items.GOLD_INGOT, of -> of.arcade.applyAsDouble("merge.best"), 1_000, 4_000, 10_000, 25_000, 60_000),

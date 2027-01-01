@@ -97,7 +97,12 @@ final class Fighter {
         }
     }
 
-    record Hero(String name, Rarity rarity, Look look, double health, double power, Skill skill) {}
+    record Hero(String name, Rarity rarity, Look look, double health, double power, Skill skill) {
+        /** Who can get into the head of somebody. */
+        boolean isMage() {
+            return List.of(Skill.HEAL, Skill.STUN, Skill.ECLIPSE, Skill.RESURRECT).contains(skill);
+        }
+    }
 
     /** One that can be cut off, or that is deadly to lose. The share is of all its health, the chance is to hit it. */
     record Part(String id, String label, double share, int chance, boolean deadly) {}
@@ -120,7 +125,7 @@ final class Fighter {
         }
     }
 
-    private static Look human(String skin) {
+    static Look human(String skin) {
         return Look.mob(Body.HUMAN, "entity/player/wide/" + skin, -1, 1);
     }
 
@@ -184,6 +189,9 @@ final class Fighter {
     /** Null for a mob. */
     final Hero hero;
     final boolean boss;
+    /** Somebody from a floor who came along, and why. Null for all others. */
+    Npc npc;
+    Fate bond;
     /** Null for everyone but a champion. */
     Trait trait;
     /** What it loses in each round. */
@@ -265,6 +273,11 @@ final class Fighter {
         Fighter one = mob(new Mob(trait.label + " " + mob.name, mob.look, mob.health * 1.6, mob.power * 1.15), floor, of, false);
         one.trait = trait;
         return one;
+    }
+
+    /** One whom you only bring to the way down. */
+    boolean isGuest() {
+        return bond == Fate.SAVIOUR;
     }
 
     boolean lives() {
