@@ -44,6 +44,24 @@ final class RngMeterTest {
     }
 
     @Test
+    void learnsTheDropsOfSvenAndFenrirFromTheirMenu() {
+        assertEquals("sven_packmaster", RngTargets.slayer("Sven Packmaster IV").id());
+        assertEquals("fenrir", RngTargets.slayer("Sven Packmaster V").id());
+        assertEquals("fenrir", RngTargets.slayer("Fenrir").id());
+        assertNull(RngTargets.slayer("Sven Packmaster III"));
+        assertEquals(1 / 250.0, RngMeter.chance(target(RngTargets.slayer("Fenrir"), "Red Claw Egg"), 5, 1), 1e-9);
+        assertEquals(2, RngTargets.learned("Sven and Fenrir RNG Meter").size());
+        assertEquals(List.of(RngTargets.slayer("Fenrir")), RngTargets.learned("Fenrir RNG Meter"));
+        assertEquals(List.of(), RngTargets.learned("Voidgloom Seraph RNG Meter"));
+        Target fang = RngTargets.read("moonbitten_fang", "Moonbitten Fang", List.of("Odds: 1/285.71 (0.35%)", "Progress: -------------------- 0%", "Kills: 0/286", "Click to select!"));
+        assertEquals(new Target("moonbitten_fang", "Moonbitten Fang", 286, List.of(286), false, 1), fang);
+        assertEquals(1_500_000, RngTargets.read("a", "A", List.of("Odds: 1/1.5M (0%)", "Kills: 3/1,500,000")).required());
+        assertNull(RngTargets.read("barrier", "None", List.of("Click to select!")));
+        assertEquals(List.of(fang), RngTargets.load(RngTargets.save(List.of(fang)) + ";half|;x|y|0|0;"));
+        assertEquals(List.of(), RngTargets.load(""));
+    }
+
+    @Test
     void waitsForTheMeter() {
         Target core = target(VOIDGLOOM, "Judgement Core");
         // Without the meter 5,000. The bonus alone would be 4,255, and the full meter ends the long waits.

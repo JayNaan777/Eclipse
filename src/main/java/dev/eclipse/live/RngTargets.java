@@ -3,6 +3,9 @@ package dev.eclipse.live;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Everything /rng lets you pick, as DragSim's wiki lists it. */
@@ -73,6 +76,20 @@ final class RngTargets {
         riftspirit|Riftspirit|67
         empyrean|Empyrean|50
         peak_of_the_void|Peak of the Void|160
+        # Sven Packmaster|boss|sven_packmaster
+        howl_rune|Howl Rune I|100
+        gleipnir_link|Gleipnir Link|200
+        red_claw_egg|Red Claw Egg|250
+        moonbitten_fang|Moonbitten Fang|286
+        grizzly_salmon|Grizzly Salmon|400
+        high_class_archfiend_dice|High Class Archfiend Dice|445|444
+        # Fenrir|boss|fenrir
+        howl_rune|Howl Rune I|100
+        gleipnir_link|Gleipnir Link|200
+        red_claw_egg|Red Claw Egg|250
+        moonbitten_fang|Moonbitten Fang|286
+        grizzly_salmon|Grizzly Salmon|400
+        high_class_archfiend_dice|High Class Archfiend Dice|445|444
         # The Disturbed|kill|the_disturbed
         rift_shard|Rift Shard|350
         primordial_ooze|Primordial Ooze|1167
@@ -264,7 +281,44 @@ final class RngTargets {
         wither_soul|Wither Soul|20|0|!
         """);
 
+    /** The wiki does not have these yet, so the rest of their drops comes from their menu in /rng. */
+    static final List<Activity> LEARNED = ALL.stream().filter(activity -> activity.id.matches("sven_packmaster|fenrir")).toList();
+    private static final Pattern ODDS = Pattern.compile("Odds: 1/([\\d,.]+[kmb]?)\\b.*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern KILLS = Pattern.compile("Kills: [\\d,.]+[kmb]?/([\\d,.]+[kmb]?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SAVED = Pattern.compile("([a-z0-9_]+)\\|([^|;]+)\\|(\\d{1,9})\\|(\\d{1,9})");
+
     private RngTargets() {}
+
+    /** Those whose menu has this title. DragSim has one for both, "Sven and Fenrir RNG Meter". */
+    static List<Activity> learned(String title) {
+        return LEARNED.stream().filter(activity -> title.toLowerCase(Locale.ROOT).contains(activity.name.split(" ")[0].toLowerCase(Locale.ROOT))).toList();
+    }
+
+    /** One in such a menu, or null for a button. */
+    static Target read(String id, String name, List<String> lore) {
+        long odds = number(ODDS, lore);
+        long kills = number(KILLS, lore);
+        return odds < 1 || kills < 1 || name.isBlank() ? null : new Target(id, name.replaceAll("[|;]", " ").strip(), (int) kills, List.of((int) odds), false, 1);
+    }
+
+    private static long number(Pattern pattern, List<String> lore) {
+        return lore.stream().map(line -> pattern.matcher(line.strip())).filter(Matcher::matches).mapToLong(found -> Math.min(Integer.MAX_VALUE, Math.round(Text.amount(found.group(1))))).findFirst().orElse(0);
+    }
+
+    static String save(List<Target> targets) {
+        return targets.stream().map(target -> target.id + "|" + target.name + "|" + target.required + "|" + target.odds.getFirst()).collect(Collectors.joining(";"));
+    }
+
+    /** Without what somebody broke in the file. */
+    static List<Target> load(String saved) {
+        return Stream.of(saved.split(";")).map(SAVED::matcher).filter(Matcher::matches).map(found -> new Target(found.group(1), found.group(2), Integer.parseInt(found.group(3)), List.of(Integer.parseInt(found.group(4))), false, 1)).filter(target -> target.required > 0 && target.odds.getFirst() > 0).toList();
+    }
+
+    static void set(Activity activity, List<Target> targets) {
+        if (targets.isEmpty()) return;
+        activity.targets.clear();
+        activity.targets.addAll(targets);
+    }
 
     private static List<Activity> parse(String text) {
         List<Activity> all = new ArrayList<>();
@@ -285,7 +339,9 @@ final class RngTargets {
     /** What a slayer boss belongs to, by its name in the sidebar, or null when its meter has nothing to pick. */
     static Activity slayer(String boss) {
         String name = boss.toLowerCase(Locale.ROOT);
-        String wanted = name.contains("horror") ? "Revenant" : name.contains("voidgloom") ? "Voidgloom" : name.contains("riftborn") ? "Riftborn"
+        // shortcut: the menu does not say what tiers I to III drop, so they have no advice. Add them when someone shows their odds
+        if (name.startsWith("sven packmaster") && tier(boss) < 4) return null;
+        String wanted = name.startsWith("fenrir") || name.startsWith("sven packmaster") && tier(boss) == 5 ? "Fenrir" : name.startsWith("sven packmaster") ? "Sven" : name.contains("horror") ? "Revenant" : name.contains("voidgloom") ? "Voidgloom" : name.contains("riftborn") ? "Riftborn"
             : name.contains("endermauler") || name.contains("voidbound") && tier(boss) == 4 ? "Endermauler" : name.contains("nihil") || name.contains("voidbound") && tier(boss) == 5 ? "Nihil" : null;
         return wanted == null ? null : ALL.stream().filter(activity -> activity.name.startsWith(wanted)).findFirst().orElse(null);
     }

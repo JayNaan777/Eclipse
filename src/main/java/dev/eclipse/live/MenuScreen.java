@@ -435,8 +435,6 @@ final class MenuScreen extends Screen {
                 new Option("Time for this many", "rng_meter.count", "", "1", new Range(1, 100, 1))),
             new Module(Group.SLAYER, "Hide slayer messages", "Each one by itself, and alerts still work", SlayerLine.KEY, false, Stream.of(SlayerLine.values()).map(SlayerLine::option).toArray(Option[]::new)),
             new Module(Group.SLAYER, "Slayer alert", "When your boss spawns", "slayer_alert", true,
-                new Option("Hotbar slot for the boss (0: off)", "slayer_alert.boss_slot", "", "0", new Range(0, 9, 1)),
-                new Option("Hotbar slot afterwards (0: off)", "slayer_alert.quest_slot", "", "0", new Range(0, 9, 1)),
                 sound("slayer_alert", "Pling")),
             new Module(Group.SLAYER, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
             new Module(Group.SLAYER, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
