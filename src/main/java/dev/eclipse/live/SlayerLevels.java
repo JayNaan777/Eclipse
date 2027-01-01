@@ -14,7 +14,21 @@ final class SlayerLevels {
     /** Where you are, as it is saved. */
     record State(String slayer, int level, long left, long each) {}
 
+    /** A longer time between two bosses was a break. */
+    private static final long BREAK = 600_000;
+    /** The slayer, when its last boss fell, and how long one takes, in milliseconds. */
+    record Speed(String slayer, long at, long each) {}
+
+    private static Speed speed = new Speed("", 0, 0);
+
     private SlayerLevels() {}
+
+    /** After another boss. The last ones count the most. */
+    static Speed after(Speed before, String slayer, long now) {
+        if (!before.slayer.equals(slayer)) return new Speed(slayer, now, 0);
+        long took = now - before.at;
+        return new Speed(slayer, now, took > BREAK ? before.each : before.each == 0 ? took : (3 * before.each + took) / 4);
+    }
 
     /** After this line of chat, or null when it does not say. What one boss gives is the step since the last one. */
     static State after(String line, State before) {
@@ -27,10 +41,10 @@ final class SlayerLevels {
         return new State(slayer, level, left, step > 0 ? step : before == null ? 0 : before.each);
     }
 
-    static String text(State state) {
+    static String text(State state, long took) {
         if (state.each <= 0) return "";
         long bosses = Math.ceilDiv(state.left, state.each);
-        return "%,d".formatted(bosses) + (bosses == 1 ? " more boss like this to " : " more bosses like this to ") + state.slayer + " Slayer LVL " + (state.level + 1);
+        return "%,d".formatted(bosses) + (bosses == 1 ? " more boss like this to " : " more bosses like this to ") + state.slayer + " Slayer LVL " + (state.level + 1) + (took == 0 ? "" : ", about " + SkillXp.time(bosses * took / 3_600_000.0));
     }
 
     static State read(String slayer, String saved) {
@@ -46,6 +60,8 @@ final class SlayerLevels {
         now = after(line, read(now.slayer, Eclipse.CONFIG.get(key, "")));
         Eclipse.CONFIG.set(key, now.level + " " + now.left + " " + now.each);
         Settings.save();
-        if (!text(now).isEmpty() && Eclipse.CONFIG.on("slayer_levels", true)) PriceCheck.say(mc, text(now));
+        speed = after(speed, now.slayer, System.nanoTime() / 1_000_000);
+        String text = text(now, speed.each);
+        if (!text.isEmpty() && Eclipse.CONFIG.on("slayer_levels", true)) PriceCheck.say(mc, text);
     }
 }
