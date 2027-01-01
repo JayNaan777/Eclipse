@@ -128,6 +128,7 @@ final class DungeonRunTest {
                     int ny = game.y + Maze.Y[way];
                     if (!game.maze.isOpen(nx, ny) || far[ny * game.maze.size + nx] >= far[game.y * game.maze.size + game.x]) continue;
                     game.step(way);
+                    if (game.altar != null) game.bless(0);
                     break;
                 }
             }
@@ -145,7 +146,7 @@ final class DungeonRunTest {
         assertEquals(3, again.pages);
         assertEquals(java.util.Arrays.toString(game.secret()), java.util.Arrays.toString(again.secret()));
         // One from before the books.
-        saved.setProperty("dungeon.run", saved.getProperty("dungeon.run").replaceAll(";3$", ""));
+        saved.setProperty("dungeon.run", saved.getProperty("dungeon.run").replaceAll(";3;[0-9,]*$", ""));
         again.load(saved);
         assertNotNull(again.party);
         assertEquals(0, again.pages);
@@ -300,6 +301,54 @@ final class DungeonRunTest {
     }
 
     @Test
+    void altarsBlessUntilTheCamp() {
+        DungeonRun game = new DungeonRun(new Random(3));
+        game.descend(1);
+        assertEquals(3, game.offers().size());
+        Fighter you = game.party.getFirst();
+        double most = you.most;
+        game.blessed[Blessing.SKIN.ordinal()] = 1;
+        game.altar = game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.ALTAR).findFirst().orElseThrow();
+        you.health = 1;
+        game.bless(0);
+        assertNull(game.altar);
+        assertEquals(2, java.util.Arrays.stream(game.blessed).sum());
+        assertTrue(you.health >= 1 && (you.most > most || game.blessed[Blessing.PACT.ordinal()] > 0));
+        Properties saved = new Properties();
+        game.save(saved);
+        DungeonRun again = new DungeonRun(new Random(4));
+        again.load(saved);
+        assertEquals(you.most, again.party.getFirst().most);
+        assertTrue(java.util.Arrays.equals(game.blessed, again.blessed));
+        // A run from before there were altars.
+        saved.setProperty("dungeon.run", saved.getProperty("dungeon.run").replaceAll(";[^;]*$", ""));
+        again.load(saved);
+        assertEquals(most, again.party.getFirst().most);
+        again.descend(1);
+        assertEquals(0, java.util.Arrays.stream(again.blessed).sum());
+    }
+
+    /** Thorns and poison can end a fight too, and a champion has its trait. */
+    @Test
+    void thornsAndPoisonKill() {
+        for (Blessing how : new Blessing[] {Blessing.THORNS, null}) {
+            Fighter you = hero(0);
+            you.health = you.most = 1e6;
+            Fighter foe = Fighter.champion(Fighter.PLACES.getFirst().mobs().getFirst(), 5, 1, Fighter.Trait.JAGGED);
+            Fight fight = new Fight(new ArrayList<>(List.of(you)), List.of(foe), 0, false, new Random(1), 0);
+            if (how == null) foe.poison = 50;
+            else fight.blessed[how.ordinal()] = 20;
+            for (long now = 0; now < 2_000_000 && fight.end == null; now += 100) {
+                fight.tick(now);
+                if (fight.coinFor != null) fight.call(true);
+                if (fight.asks() != null) fight.guard();
+            }
+            assertEquals(Fight.End.WON, fight.end, "" + how);
+            assertTrue(you.bleeds);
+        }
+    }
+
+    @Test
     void eyesCallHeroes() {
         DungeonRun game = new DungeonRun(new Random(1));
         game.eyes = 2000;
@@ -335,6 +384,7 @@ final class DungeonRunTest {
                 if (game.party == null) break;
                 // Closes the book that was just found.
                 if (game.fight == null) game.key(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
+                if (game.altar != null) game.bless(random.nextInt(3));
                 assertTrue(game.party.getFirst().lives() || game.fight != null);
                 if (game.fight != null) {
                     decide(game, random);
@@ -391,7 +441,7 @@ final class DungeonRunTest {
         for (int floor = 1; floor <= 30; floor++) {
             DungeonRun game = new DungeonRun(new Random(floor));
             game.chosen.clear();
-            for (int i = 0; i < 3; i++) game.chosen.add(1 + (floor * 3 + i) % 15);
+            for (int i = 0; i < 3; i++) game.chosen.add(1 + (floor * 3 + i) % (Fighter.HEROES.size() - 1));
             game.descend(floor);
             game.firstPerson = floor % 2 == 0;
             DungeonScene.walk(picture, game, 5000);
