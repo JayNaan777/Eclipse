@@ -56,7 +56,9 @@ final class ServerText {
         Map<String, List<String>> parts = new LinkedHashMap<>();
         parts.put("Eclipse", List.of("Live updates: " + DevMode.status));
         parts.put("Slow parts", LiveMod.SLOW.entrySet().stream().map(part -> part.getKey() + ": " + part.getValue().times() + " times, " + part.getValue().most() + " ms at most").toList());
+        parts.put("Stopped after errors", List.copyOf(LiveMod.stopped));
         parts.put("Sidebar", ServerInfo.sidebar(mc));
+        parts.put("Mobs", MarkedMobs.report(mc));
         List<String> tab = new ArrayList<>();
         if (mc.getConnection() != null) mc.getConnection().getListedOnlinePlayers().stream().map(player -> player.getTabListDisplayName())
             .filter(Objects::nonNull).map(Component::getString).forEach(tab::add);

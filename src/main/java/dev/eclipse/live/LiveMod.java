@@ -128,7 +128,7 @@ public final class LiveMod implements Live {
     private final Swaps shortCommands = new Swaps(new PhraseList("short_commands"), (from, to) -> from.matches("/?\\w+"));
 
     /** Modules that failed. They stay off until the next start or live update. */
-    private static final Set<String> stopped = new HashSet<>();
+    static final Set<String> stopped = new HashSet<>();
     private static final Retries retries = new Retries(stopped);
 
     {

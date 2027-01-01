@@ -7,6 +7,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -18,10 +20,18 @@ final class MarkedMobs {
     static final String MINIBOSSES = "minibosses";
     private static final int EVERY = 5;
     /** The last three are those of the Voidbound boss itself. */
-    private static final List<String> MINIBOSS = List.of("Deformed Revenant", "Revenant Sycophant", "Revenant Champion", "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac", "Pack Enforcer", "Sven Follower", "Sven Alpha", "Duskfang Stalker", "Voidscale Reaper",
-        "Abyssal Reflection", "Abyssal Wraith", "Wraith Harbinger");
+    private static final Pattern MINIBOSS = Pattern.compile(Stream.of("Deformed Revenant", "Revenant Sycophant", "Revenant Champion", "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac", "Pack Enforcer", "Sven Follower", "Sven Alpha", "Duskfang Stalker", "Voidscale Reaper",
+        "Abyssal Reflection", "Abyssal Wraith", "Wraith Harbinger")
+        // The Rift writes names backwards.
+        .flatMap(name -> Stream.of(name, RiftNames.backwards(name))).map(name -> name.replace(" ", "\\W+")).collect(Collectors.joining("|")), Pattern.CASE_INSENSITIVE);
     /** What the chat said has come, for those that are not in the list. */
     static final Set<String> APPEARED = new HashSet<>();
+
+    /** "[Lv260] Sven Follower", but not the "[Lvl 100] Wolf" of a pet, which can have a player's name. */
+    private static final Pattern TAG = Pattern.compile("\\[Lv ?\\d|\\d+ ?vL\\[");
+    private static final int REPORTED = 12;
+    /** What was found at the last minibosses, for "Copy server text". */
+    private static List<String> last = List.of();
 
     final PhraseList names = new PhraseList("marked_mobs");
     private Map<Entity, Integer> marked = Map.of();
@@ -33,27 +43,58 @@ final class MarkedMobs {
         if (ticks++ % EVERY != 0) return;
         marked = new HashMap<>();
         minibosses = new ArrayList<>();
-        boolean quest = Eclipse.CONFIG.on(MINIBOSSES, true) && !SlayerTimer.name(Widget.INFO.sidebar()).isEmpty();
-        if (mc.level == null || mc.player == null || names.phrases().isEmpty() && !quest) return;
+        boolean on = Eclipse.CONFIG.on(MINIBOSSES, true);
+        boolean quest = on && !SlayerTimer.name(Widget.INFO.sidebar()).isEmpty();
+        if (mc.level == null || mc.player == null || names.phrases().isEmpty() && !on) return;
+        List<String> report = new ArrayList<>();
         colour = 0xFF000000 | Shade.named(Eclipse.CONFIG.get(MINIBOSSES + ".colour", "Red")).from;
         for (Entity entity : mc.level.entitiesForRendering()) {
             // Players could be called anything, and SkyBlock's mobs that look like players have their name on a stand.
             if (entity instanceof Player) continue;
             String text = NameTags.text(entity);
-            boolean miniboss = quest && isMiniboss(text);
+            boolean miniboss = on && isMiniboss(text) || quest && hasAppeared(text);
             boolean named = names.in(text);
             if (!miniboss && !named) continue;
-            Entity mob = NameTags.mob(entity, other -> other != mc.player);
+            Entity mob = body(mc, entity);
+            if (miniboss && report.size() < REPORTED) report.add(describe(mc, entity, text, mob));
             // The outline shows through walls.
-            if (mob == null || !mc.player.hasLineOfSight(mob)) continue;
+            if (mob == null || !MobBoxes.sees(mc, mob)) continue;
             marked.put(mob, named ? 0xFF66CCFF : colour);
             if (miniboss) minibosses.add(mob);
         }
+        if (!report.isEmpty()) last = report;
     }
 
-    /** The Rift writes names backwards. */
+    /** Servers can have an unseen mob below the one you see. */
+    private static Entity body(Minecraft mc, Entity tag) {
+        Entity seen = NameTags.mob(tag, other -> other != mc.player && !other.isInvisible());
+        return seen != null ? seen : NameTags.mob(tag, other -> other != mc.player);
+    }
+
+    private static String describe(Minecraft mc, Entity tag, String text, Entity mob) {
+        return tag.getType().toShortString() + " \"" + text.replace("\n", " | ") + "\"" + (tag.getVehicle() == null ? "" : " on " + tag.getVehicle().getType().toShortString()) + ", "
+            + (mob == null ? "no mob" : mob.getType().toShortString() + " " + Math.round(mob.distanceTo(mc.player)) + "m away" + (mob.isInvisible() ? ", invisible" : "") + (MobBoxes.sees(mc, mob) ? ", seen" : ", behind something"));
+    }
+
+    /** Why a miniboss is marked or not. */
+    static List<String> report(Minecraft mc) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Slayer minibosses " + (Eclipse.CONFIG.on(MINIBOSSES, true) ? "On" : "Off") + ", line " + Eclipse.CONFIG.get(MINIBOSSES + ".line", "Off") + ", hitbox " + Eclipse.CONFIG.get(MINIBOSSES + ".hitbox", "Off") + ", quest \"" + SlayerTimer.name(Widget.INFO.sidebar()) + "\"");
+        last.forEach(line -> lines.add("Last miniboss: " + line));
+        if (mc.level == null || mc.player == null) return lines;
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            String text = entity instanceof Player ? "" : NameTags.text(entity);
+            if (lines.size() < 2 * REPORTED && TAG.matcher(text).find()) lines.add(describe(mc, entity, text, body(mc, entity)));
+        }
+        return lines;
+    }
+
     static boolean isMiniboss(String text) {
-        return !text.isEmpty() && Stream.concat(MINIBOSS.stream(), APPEARED.stream()).anyMatch(name -> text.contains(name) || text.contains(RiftNames.backwards(name)));
+        return !text.isEmpty() && MINIBOSS.matcher(text).find();
+    }
+
+    private static boolean hasAppeared(String text) {
+        return !text.isEmpty() && APPEARED.stream().anyMatch(name -> text.contains(name) || text.contains(RiftNames.backwards(name)));
     }
 
     void draw(Minecraft mc) {

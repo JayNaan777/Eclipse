@@ -35,7 +35,7 @@ final class PartyOutline {
             String name = player.getScoreboardName();
             int colour = party.contains(name) ? partyColour : friends.contains(name) ? friendColour : 0;
             // The outline shows through walls.
-            if (colour != 0 && !player.isInvisibleTo(mc.player) && mc.player.hasLineOfSight(player)) marked.put(player, colour);
+            if (colour != 0 && !player.isInvisibleTo(mc.player) && MobBoxes.sees(mc, player)) marked.put(player, colour);
         }
     }
 
