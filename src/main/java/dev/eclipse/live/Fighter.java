@@ -12,7 +12,13 @@ final class Fighter {
     enum Skill {
         TELEPORT("Teleport", 3, "Dodges all, then hits x2"), WARD("Taunt", 3, "Draws all blows, half the harm"), SNIPE("Aimed shot", 3, "Never misses the head"), HEAL("Heal", 3, "A third for everyone"),
         TWIN("Flurry", 2, "Three quick hits, anywhere"), REND("Rend", 3, "Cuts limbs off 3x as fast"), DRAIN("Thirst", 3, "x1.5, and heals as much"), STUN("Beam", 4, "x1.3, it loses its turn"), FIRE("Fire", 3, "x1.1 to all of them"),
-        CHEER("Cheer", 4, "Everyone's next strike x2"), POISON("Poison", 4, "x0.6, and again every round"), BOOM("Boom", 4, "x1.8 to all, and hurts itself");
+        CHEER("Cheer", 4, "Everyone's next strike x2"), POISON("Poison", 4, "x0.6, and again every round"), BOOM("Boom", 4, "x1.8 to all, and hurts itself"),
+        ECLIPSE("Eclipse", 5, "x1.2 to all, none can move"), STARFALL("Starfall", 3, "Seven stars, x0.8 each"), BULWARK("Bulwark", 4, "Draws all blows, heals all"), RESURRECT("Resurrect", 5, "The dead rise, all are healed"), NOVA("Supernova", 4, "x2.5 to all of them");
+
+        /** Whether it is for the team and harms nobody. */
+        boolean helps() {
+            return List.of(TELEPORT, WARD, HEAL, CHEER, BULWARK, RESURRECT).contains(this);
+        }
 
         final String label;
         final int waits;
@@ -41,15 +47,19 @@ final class Fighter {
     }
 
     enum Rarity {
-        COMMON(0xFFB8B8C0, 46), UNCOMMON(0xFF55D060, 28), RARE(0xFF5A80FF, 17), EPIC(0xFFB050F0, 7), LEGENDARY(0xFFFFB020, 2);
+        COMMON(0xFFB8B8C0, 44.5), UNCOMMON(0xFF55D060, 28), RARE(0xFF5A80FF, 17), EPIC(0xFFB050F0, 7), LEGENDARY(0xFFFFB020, 2), MYTHIC(0xFFFF60D8, 1), DIVINE(0xFF60F0FF, 0.5);
 
         final int colour;
         /** Of a hundred. */
-        final int chance;
+        final double chance;
 
-        Rarity(int colour, int chance) {
+        Rarity(int colour, double chance) {
             this.colour = colour;
             this.chance = chance;
+        }
+
+        String label() {
+            return name().charAt(0) + name().substring(1).toLowerCase();
         }
     }
 
@@ -125,7 +135,10 @@ final class Fighter {
         new Hero("Bal", Rarity.EPIC, Look.mob(Body.MAGMA, "entity/slime/magmacube", -1, 2), 1.3, 1.2, Skill.FIRE), new Hero("Iron Golem", Rarity.EPIC, Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", -1, 0.85f), 1.7, 1.1, Skill.WARD),
         new Hero("Golden Dragon", Rarity.LEGENDARY, Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFFFFC850, 0.2f), 1.4, 1.7, Skill.FIRE), new Hero("Bound Warden", Rarity.LEGENDARY, Look.mob(Body.WARDEN, "entity/warden/warden", -1, 0.8f), 1.7, 1.6, Skill.STUN),
         new Hero("Brave Hen", Rarity.COMMON, Look.mob(Body.CHICKEN, "entity/chicken/chicken_temperate", -1, 1.3f), 0.8, 0.7, Skill.CHEER), new Hero("Poison Frog", Rarity.UNCOMMON, Look.mob(Body.FROG, "entity/frog/frog_cold", -1, 2), 0.9, 1, Skill.POISON),
-        new Hero("Creeper", Rarity.RARE, Look.mob(Body.CREEPER, "entity/creeper/creeper", -1, 1), 1, 1.15, Skill.BOOM), new Hero("Tamed Wither", Rarity.LEGENDARY, Look.mob(Body.WITHER, "entity/wither/wither", -1, 0.75f), 1.5, 1.75, Skill.POISON));
+        new Hero("Creeper", Rarity.RARE, Look.mob(Body.CREEPER, "entity/creeper/creeper", -1, 1), 1, 1.15, Skill.BOOM), new Hero("Tamed Wither", Rarity.LEGENDARY, Look.mob(Body.WITHER, "entity/wither/wither", -1, 0.75f), 1.5, 1.75, Skill.POISON),
+        new Hero("Nihil, the Eclipsed", Rarity.MYTHIC, Look.mob(Body.ENDERMAN, "entity/enderman/enderman", 0xFF9090FF, 0.85f).wears("netherite", -1, "item/diamond_shovel"), 1.7, 1.95, Skill.ECLIPSE), new Hero("Draco, the Starbound", Rarity.MYTHIC, Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFFC080FF, 0.22f), 1.7, 2, Skill.STARFALL),
+        new Hero("Talos", Rarity.MYTHIC, Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", 0xFFE0A050, 0.95f), 2.2, 1.6, Skill.BULWARK),
+        new Hero("Seraph of Light", Rarity.DIVINE, Look.mob(Body.ENDERMAN, "entity/enderman/enderman", 0xFFFFF0B0, 0.85f).wears("gold", -1, "item/golden_sword"), 2.1, 2.1, Skill.RESURRECT), new Hero("Heart of Orion", Rarity.DIVINE, Look.mob(Body.CRYSTAL, "entity/end_crystal/end_crystal", 0xFF90F0FF, 1.6f), 1.9, 2.5, Skill.NOVA));
 
     /** Where you walk: five floors, with the boss on the last one. */
     record Place(String name, String wall, String other, String floor, String ceiling, int fog, int light, List<Mob> mobs, Mob boss) {}

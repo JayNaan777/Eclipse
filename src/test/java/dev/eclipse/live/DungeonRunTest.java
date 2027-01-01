@@ -348,6 +348,69 @@ final class DungeonRunTest {
         }
     }
 
+    /** What happens in a fight and on the way counts, each thing once. */
+    @Test
+    void secretsGiveAnEyeOnce() {
+        DungeonRun game = new DungeonRun(new Random(3));
+        game.descend(1);
+        int eyes = game.eyes;
+        int wall = 0;
+        while (game.maze.isOpen(game.x + Maze.X[wall], game.y + Maze.Y[wall])) if (++wall == 4) {
+            game.step(wall = 0);
+        }
+        for (int i = 1; i <= 25; i++) {
+            game.update(i * 500);
+            game.fight = null;
+            game.altar = null;
+            game.step(wall);
+        }
+        assertEquals(java.util.Set.of(Deed.WALL), game.deeds);
+        assertEquals(eyes + 1, game.eyes);
+        // No limbs left, and it still lives. Then it loses its head.
+        Fighter foe = ghoul(1, 0);
+        foe.parts[2] = foe.parts[3] = foe.parts[4] = foe.parts[1] = 0.5;
+        Fight fight = new Fight(new ArrayList<>(List.of(hero(0))), List.of(foe), 0, false, new Random(1), 0);
+        long clock = 0;
+        for (int part : new int[] {2, 3, 4, 1}) {
+            while (foe.parts[part] > 0 && fight.end == null) {
+                clock = wait(fight, clock);
+                foe.health = foe.most;
+                fight.team.getFirst().health = fight.team.getFirst().most;
+                if (fight.coinFor != null) fight.call(true);
+                else if (fight.asks() != null) fight.strike(part, Strike.THRUST);
+                for (int i = 0; i < 20; i++) fight.tick(clock += 50);
+            }
+        }
+        assertTrue(fight.did.containsAll(List.of(Deed.KNIGHT, Deed.HEAD)), "" + fight.did);
+        game.fight = fight;
+        game.update(clock);
+        assertEquals(eyes + 1 + fight.did.size(), game.eyes);
+        Properties saved = new Properties();
+        game.fight = null;
+        game.save(saved);
+        DungeonRun again = new DungeonRun(new Random(4));
+        again.load(saved);
+        assertEquals(game.deeds, again.deeds);
+    }
+
+    /** The dead stand up again, and the eclipse holds everyone. */
+    @Test
+    void theRarestHeroesHelp() {
+        for (Fighter.Skill skill : List.of(Fighter.Skill.RESURRECT, Fighter.Skill.ECLIPSE)) {
+            Fighter.Hero hero = Fighter.HEROES.stream().filter(each -> each.skill() == skill).findFirst().orElseThrow();
+            Fighter you = hero(0);
+            Fighter friend = hero(1);
+            friend.health = 0;
+            Fight fight = new Fight(new ArrayList<>(List.of(you, friend, Fighter.hero(hero, 1, 1, 0, 0))), List.of(ghoul(50, 1), ghoul(50, 1)), 0, false, new Random(1), 0);
+            fight.guard();
+            long clock = wait(fight, 0);
+            fight.skill();
+            fight.tick(clock + 500);
+            assertEquals(skill == Fighter.Skill.RESURRECT, friend.lives());
+            assertEquals(skill == Fighter.Skill.ECLIPSE, fight.foes.stream().allMatch(foe -> foe.stunned && foe.health < foe.most));
+        }
+    }
+
     @Test
     void eyesCallHeroes() {
         DungeonRun game = new DungeonRun(new Random(1));
@@ -358,7 +421,7 @@ final class DungeonRunTest {
         for (int stars : game.stars) assertTrue(stars > 0, java.util.Arrays.toString(game.stars));
         if (!game.chosen.contains(15)) game.choose(15);
         assertTrue(game.chosen.contains(15) && game.chosen.size() == 3);
-        assertEquals(100, java.util.Arrays.stream(Fighter.Rarity.values()).mapToInt(rarity -> rarity.chance).sum());
+        assertEquals(100, java.util.Arrays.stream(Fighter.Rarity.values()).mapToDouble(rarity -> rarity.chance).sum(), 1e-9);
     }
 
     /** Somebody who plays well and spends their gold gets deeper with every try, but not to the end of the world. */
@@ -411,6 +474,7 @@ final class DungeonRunTest {
             assertTrue(game.gold >= 0 && game.potions >= 0);
             floors.add(game.floor);
         }
+        System.out.println(game.deeds.size() + " secrets " + game.deeds);
         System.out.println("floors of 40 runs " + floors + ", level " + game.level + ", sword " + game.sword);
         assertTrue(floors.getFirst() < 16 && game.deepest > 12 && game.deepest < 200, floors.toString());
     }
