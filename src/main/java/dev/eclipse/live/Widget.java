@@ -66,7 +66,7 @@ enum Widget {
     KILLS_PER_HOUR("Kills", 0.5f, 0.8f, false, Widget::kills),
     RIFT("Rift", 0.5f, 0.36f, true, mc -> Widget.rift()),
     DISTURBED("Disturbed", 0.5f, 0.43f, true, mc -> Widget.disturbed()),
-    BOSS_HEALTH("Boss health", 0.5f, 0.58f, true, mc -> Widget.bossHealth()),
+    BOSS_HEALTH("Boss health", 0.5f, 0.58f, true, mc -> HealthBars.text()),
     ZEALOTS("Zealots", 1, 0.07f, true, Widget::zealots),
     PROTECTOR("Protector", 0.9f, false, mc -> Widget.protector()),
     INVENTORY("Inventory", 1, 0.75f, false, Widget::inventory),
@@ -125,7 +125,6 @@ enum Widget {
     private static final int CHAT_WIDTH = 180;
     /** Names of the modules that are on, one per line. */
     static String active = "";
-    static String bossHealth = "";
     private static final String ACTIVE_PET = "active_pet";
     static final Pattern FIND = Pattern.compile("([\\d,.]+)\\s*[✯✮★⭐]?\\s*Magic Find");
     /** Other messages take the place above the hotbar now and then. */
@@ -268,7 +267,7 @@ enum Widget {
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
-        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == BOSS_HEALTH || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
         scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
@@ -278,14 +277,14 @@ enum Widget {
 
     /** What it has until you pick another one. */
     String colour() {
-        return this == HEALTH ? "Red" : this == MANA ? "Blue" : "Amber";
+        return this == HEALTH || this == BOSS_HEALTH ? "Red" : this == MANA ? "Blue" : "Amber";
     }
 
     /** Before scaling. */
     private int fullHeight() {
         if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
         if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
-        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
+        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + (this == BOSS_HEALTH && !lines.isEmpty() ? lines.size() - 1 : lines.size()) * LINE;
     }
 
     /** Before scaling. */
@@ -301,6 +300,7 @@ enum Widget {
         }
         // In steps, so that it does not shake while its numbers change.
         if (game) return Math.max(9, (Math.max(mc.font.width(label) + 13, lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
+        if (this == BOSS_HEALTH && !lines.isEmpty()) return Math.max(BAR, (lines.stream().mapToInt(mc.font::width).max().getAsInt() + 21) / 10 * 10);
         if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY ? 23 : 12);
         return mc.font.width(label) + mc.font.width(value) + 16;
     }
@@ -386,6 +386,13 @@ enum Widget {
             g.centeredText(mc.font, value.isEmpty() ? label : value, width / 2 + 1, 4, 0xFFFFFFFF);
         } else if (this == ARMOR && !worn.isEmpty()) {
             drawArmor(g, mc);
+        } else if (this == BOSS_HEALTH && !lines.isEmpty()) {
+            List<HealthBars.Bar> bars = HealthBars.all();
+            for (int i = 0; i < lines.size(); i++) {
+                int y = 4 + i * LINE;
+                if (i < bars.size()) g.fillGradient(4, y - 1, 4 + Math.round((width - 6) * bars.get(i).share()), y + 8, from, to);
+                g.text(mc.font, lines.get(i), 7, y, 0xFFFFFFFF);
+            }
         } else if (!lines.isEmpty()) {
             if (game) {
                 g.pose().pushMatrix();
@@ -628,10 +635,6 @@ enum Widget {
 
     private static String orders() {
         return BAZAAR.tile();
-    }
-
-    private static String bossHealth() {
-        return bossHealth;
     }
 
     private static String dps() {

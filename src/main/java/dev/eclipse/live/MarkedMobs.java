@@ -2,6 +2,7 @@ package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -43,10 +44,12 @@ final class MarkedMobs {
         if (ticks++ % EVERY != 0) return;
         marked = new HashMap<>();
         minibosses = new ArrayList<>();
+        HealthBars.minibosses = List.of();
         boolean on = Eclipse.CONFIG.on(MINIBOSSES, true);
         boolean quest = on && !SlayerTimer.name(Widget.INFO.sidebar()).isEmpty();
         if (mc.level == null || mc.player == null || names.phrases().isEmpty() && !on) return;
         List<String> report = new ArrayList<>();
+        Map<Entity, HealthBars.Bar> bars = new HashMap<>();
         colour = 0xFF000000 | Shade.named(Eclipse.CONFIG.get(MINIBOSSES + ".colour", "Red")).from;
         for (Entity entity : mc.level.entitiesForRendering()) {
             // Players could be called anything, and SkyBlock's mobs that look like players have their name on a stand.
@@ -60,9 +63,13 @@ final class MarkedMobs {
             // The outline shows through walls.
             if (mob == null || !MobBoxes.sees(mc, mob)) continue;
             marked.put(mob, named ? 0xFF66CCFF : colour);
-            if (miniboss) minibosses.add(mob);
+            if (!miniboss) continue;
+            minibosses.add(mob);
+            String health = SlayerBoss.health(text);
+            if (!health.isEmpty()) bars.put(mob, HealthBars.of(name(text), health, 0, ", " + Math.round(mob.distanceTo(mc.player)) + "m"));
         }
         if (!report.isEmpty()) last = report;
+        if (Eclipse.CONFIG.get(HealthBars.MINIBOSSES, "On").equals("On")) HealthBars.minibosses = bars.entrySet().stream().sorted(Comparator.comparingDouble(bar -> bar.getKey().distanceTo(mc.player))).map(Map.Entry::getValue).toList();
     }
 
     /** Servers can have an unseen mob below the one you see. */
@@ -91,6 +98,12 @@ final class MarkedMobs {
 
     static boolean isMiniboss(String text) {
         return !text.isEmpty() && MINIBOSS.matcher(text).find();
+    }
+
+    /** "Sven Follower" out of "[Lv260] Sven Follower" and its health. */
+    static String name(String text) {
+        var found = MINIBOSS.matcher(text);
+        return found.find() ? found.group() : APPEARED.stream().filter(text::contains).findFirst().orElse("Miniboss");
     }
 
     private static boolean hasAppeared(String text) {
