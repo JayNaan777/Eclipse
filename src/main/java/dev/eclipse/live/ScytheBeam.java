@@ -96,8 +96,9 @@ final class ScytheBeam {
     }
 
     /** Before the game uses up the clicks. */
-    void beforeKeys(Minecraft mc) {
-        clicked = mc.screen == null && EyeGuard.pressed(mc.options.keyUse);
+    void beforeKeys(Minecraft mc, boolean isOther) {
+        // What looks like another weapon also shoots like that one.
+        clicked = !isOther && mc.screen == null && EyeGuard.pressed(mc.options.keyUse);
     }
 
     void tick(Minecraft mc) {

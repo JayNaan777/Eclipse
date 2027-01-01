@@ -14,7 +14,7 @@ final class Keys {
     /** Mouse buttons count down from here, so they never look like a key or like none. */
     private static final int MOUSE = -100;
     /** These are looked at while you play. The others belong to a menu, which only hears the keyboard. */
-    static final Set<String> MOUSE_TOO = Set.of("freelook.key", "zoom.key", "route.key", "drop_scenes.skip", Invites.KEY + ".key");
+    static final Set<String> MOUSE_TOO = Set.of("freelook.key", "zoom.key", "route.key", "drop_scenes.skip", Invites.KEY + ".key", Inspect.KEY + ".key");
 
     private Keys() {}
 

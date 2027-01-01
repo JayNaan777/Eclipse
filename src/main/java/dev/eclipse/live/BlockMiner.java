@@ -129,7 +129,12 @@ final class BlockMiner extends MiniGame {
     private static final int REBIRTHS = 100;
     private static final double TOP = 1e200;
     private static final double RUSH_TIMES = 7;
-    private static final double REBIRTH_GROWS = 8;
+    private static final double REBIRTH_GROWS = 3;
+    /** How much dearer and harder everything is after each rebirth, which makes you only three times as fast. */
+    private static final double HARDER = 4;
+    /** How many the foreman hires at most in a tick. */
+    private static final int HIRES = 100;
+    private static final double STARS_COUNT = 100;
     private static final long GOLD_STAYS = 12_000;
     private static final long POP = 900;
     private static final long HOUR = 3_600_000;
@@ -224,6 +229,8 @@ final class BlockMiner extends MiniGame {
         for (int i = 0; i < tools.length; i++) tools[i] = (int) Math.min(TOOLS.get(i).most, number(saved, "miner.tool" + i, 0));
         for (int i = 0; i < perks.length; i++) perks[i] = (int) Math.min(PERKS.get(i).most, number(saved, "miner.perk" + i, 0));
         for (int i = 0; i < relics.length; i++) relics[i] = (int) Math.min(MOST, number(saved, "miner.relic" + i, 0));
+        // A run from when the rock was softer. Its bar would stand still for hours.
+        while (depth > 0 && run < through(depth)) depth--;
         double away = Math.clamp(clock - number(saved, "miner.left", clock), 0, tools[NIGHT] * (double) HOUR);
         double slept = perSecond() * away / 1000 * (5 + perks[SLEEP]) / 10;
         if (slept >= 1) tell("Asleep +" + big(slept));
@@ -291,13 +298,18 @@ final class BlockMiner extends MiniGame {
         return 10 + 2 * perks[SHINE];
     }
 
+    /** What the stars add, in percent. After the first hundred each one counts less, or every rebirth would be quicker than the one before. */
+    private double starBoost() {
+        return starPercent() * (stars <= STARS_COUNT ? stars : STARS_COUNT * Math.pow(stars / STARS_COUNT, 0.3));
+    }
+
     private double rushTimes() {
         return RUSH_TIMES + 3 * perks[FURY];
     }
 
     /** Stars, goals, relics, rebirths and the rush of a gold vein. */
     private double boost() {
-        return (1 + starPercent() * stars / 100) * (1 + 0.05 * Integer.bitCount(goals)) * (1 + found() / 100d) * Math.pow(3, rebirths) * (last < rushEnds ? rushTimes() : 1);
+        return (1 + starBoost() / 100) * (1 + 0.05 * Integer.bitCount(goals)) * (1 + found() / 100d) * Math.pow(3, rebirths) * (last < rushEnds ? rushTimes() : 1);
     }
 
     /** A pickaxe also digs with a little of what the crew does. */
@@ -312,7 +324,7 @@ final class BlockMiner extends MiniGame {
     /** What so many more cost together. Better pickaxes help every click, so they get dear faster. */
     double cost(int helper, int count) {
         double grows = helper == 0 ? 1.5 : 1.15;
-        double one = HELPERS.get(helper).cost * Math.pow(grows, bought[helper]) * Math.pow(0.95, perks[BARGAIN]);
+        double one = HELPERS.get(helper).cost * tough() * Math.pow(grows, bought[helper]) * Math.pow(0.95, perks[BARGAIN]);
         return Math.ceil(count == 1 ? one : one * (Math.pow(grows, count) - 1) / (grows - 1));
     }
 
@@ -343,15 +355,30 @@ final class BlockMiner extends MiniGame {
         return true;
     }
 
-    /** The foreman hires whoever is the cheapest. */
+    /** The foreman hires as many as he can pay, whoever brings the most for its price first. */
     private void hire() {
-        int best = -1;
-        for (int i = 0; i < bought.length; i++) if (bought[i] < MOST && (best < 0 || cost(i, 1) < cost(best, 1))) best = i;
-        if (best >= 0) buy(best, 1);
+        for (int n = 0; n < HIRES; n++) {
+            int best = -1;
+            double most = 0;
+            // What a better pickaxe adds to some clicks a second.
+            double dug = 0.1 * (1 + plain());
+            for (int i = 0; i < bought.length; i++) {
+                double cost = cost(i, 1);
+                if (bought[i] >= MOST || cost > blocks) continue;
+                double brings = (i == 0 ? dug : HELPERS.get(i).perSecond * Math.pow(2, doubled(bought[i]))) / cost;
+                if (brings <= most) continue;
+                most = brings;
+                best = i;
+            }
+            if (best < 0) return;
+            blocks -= cost(best, 1);
+            bought[best]++;
+            work(Work.HIRE, 1);
+        }
     }
 
     int toolCost(int tool) {
-        return TOOLS.get(tool).price * (tools[tool] + 1);
+        return TOOLS.get(tool).price * (tools[tool] + 1) * (1 + rebirths);
     }
 
     boolean upgrade(int tool) {
@@ -372,9 +399,14 @@ final class BlockMiner extends MiniGame {
         return true;
     }
 
+    /** Every rebirth makes the rock harder and the crew dearer. */
+    private double tough() {
+        return Math.pow(HARDER, rebirths);
+    }
+
     /** How much has to be mined in this run to be through so many layers. */
-    static double through(int layers) {
-        return layers == 0 ? 0 : 50 * Math.pow(1.6, layers);
+    double through(int layers) {
+        return layers == 0 ? 0 : 50 * Math.pow(1.6, layers) * tough();
     }
 
     void mine(double count) {
@@ -391,7 +423,7 @@ final class BlockMiner extends MiniGame {
 
     /** The stars that a new start gives now, one more for much more every time. */
     double starsNow() {
-        return Math.floor(Math.cbrt(run / 1e7) * (1 + 0.05 * tools[MAP]) + 1e-9);
+        return Math.floor(Math.cbrt(run / 1e7 / tough()) * (1 + 0.05 * tools[MAP]) + 1e-9);
     }
 
     /** Everything from the start, but faster. Gems, tools and goals stay. */
@@ -449,7 +481,8 @@ final class BlockMiner extends MiniGame {
     /** A new one, unlike the others. */
     private void job(int slot) {
         int work;
-        do work = random.nextInt(Work.values().length); while (taken(work, slot));
+        // The foreman hires without you.
+        do work = random.nextInt(Work.values().length); while (taken(work, slot) || work == Work.HIRE.ordinal() && perks[FOREMAN] > 0);
         Work kind = Work.values()[work];
         jobs[slot] = new int[] {work, kind.least + random.nextInt(kind.more + 1), 0};
     }
@@ -463,9 +496,9 @@ final class BlockMiner extends MiniGame {
         for (int[] job : jobs) if (job[0] == what.ordinal()) job[2] = Math.min(job[1], job[2] + count);
     }
 
-    /** More for whoever did many of them. */
+    /** More for whoever did many of them, and with each rebirth, which makes the tools dearer. */
     int pay() {
-        return 4 + (int) Math.min(16, worked / 3);
+        return 4 + (int) Math.min(6, worked / 10) + rebirths;
     }
 
     boolean collect(int slot) {
@@ -763,7 +796,7 @@ final class BlockMiner extends MiniGame {
             Tool tool = list.get(i);
             int number = i;
             boolean full = levels[i] >= tool.most;
-            int cost = tool.price * (levels[i] + 1);
+            int cost = levels == tools ? toolCost(i) : perkCost(i);
             rows.add(new Row(tool.item, tool.name, tool.about, levels[i] + "/" + tool.most, full ? "" : cost + " " + unit + (cost == 1 ? "" : "s"), !full && money >= cost, full, () -> sound = buy.test(number)));
         }
         return rows;
@@ -805,8 +838,8 @@ final class BlockMiner extends MiniGame {
     private int rebirth(Pad pad, int left, int wide) {
         int middle = left + wide / 2;
         double more = soulsNow();
-        pad.middle("Rebirth " + rebirths + ": all x" + big(Math.pow(3, rebirths)), middle, 26, pad.scheme.accent());
-        pad.middle(more > 0 ? "+" + big(more) + " souls, all x3" : big(stars) + " of " + big(rebirthStars()) + " stars", middle, 36, more > 0 ? Pad.GOOD : pad.scheme.text);
+        pad.middle("Rebirth " + rebirths + ": x" + big(Math.pow(3, rebirths)) + ", rock x" + big(tough()), middle, 26, pad.scheme.accent());
+        pad.middle(more > 0 ? "+" + big(more) + " souls, x3, rock x4" : big(stars) + " of " + big(rebirthStars()) + " stars", middle, 36, more > 0 ? Pad.GOOD : pad.scheme.text);
         pad.middle(perks[TOOLBOX] > 0 ? "Takes crew and stars," : "Takes crew, stars, tools", middle, 47, pad.scheme.faint);
         pad.middle(perks[TOOLBOX] > 0 ? "the rest stays" : "and gems, no more", middle, 57, pad.scheme.faint);
         pad.button(sure ? "Sure? Click again" : "Rebirth", left, 68, wide, more > 0, () -> {
@@ -839,10 +872,10 @@ final class BlockMiner extends MiniGame {
         int top = 30 + (height - 190) / 3;
         pad.item(Items.NETHER_STAR, middle - 14, top, 28);
         pad.middle(big(stars) + (stars == 1 ? " star" : " stars"), middle, top + 32, pad.scheme.accent());
-        pad.middle("+" + big(stars * starPercent()) + "% on everything", middle, top + 43, pad.scheme.text);
+        pad.middle("+" + big(starBoost()) + "% on everything", middle, top + 43, pad.scheme.text);
         pad.middle("Start over for", middle, top + 62, pad.scheme.faint);
         pad.middle("+" + big(more) + (more == 1 ? " star" : " stars"), middle, top + 73, more > 0 ? Pad.GOOD : pad.scheme.faint);
-        pad.middle("next with " + big(Math.pow((more + 1) / (1 + 0.05 * tools[MAP]), 3) * 1e7), middle, top + 84, pad.scheme.faint);
+        pad.middle("next with " + big(Math.pow((more + 1) / (1 + 0.05 * tools[MAP]), 3) * 1e7 * tough()), middle, top + 84, pad.scheme.faint);
         pad.middle("Gems, tools and", middle, top + 100, pad.scheme.faint);
         pad.middle("goals stay", middle, top + 110, pad.scheme.faint);
         pad.button(sure ? "Sure? Click again" : "Start over", left, height - 20, wide, more > 0, () -> {
@@ -852,6 +885,14 @@ final class BlockMiner extends MiniGame {
     }
 
     private static String big(double number) {
-        return number < 100 && number % 1 != 0 ? "%.1f".formatted(number) : number < 1e15 ? Market.coins(number) : "%.2e".formatted(number).replace("+", "");
+        return number < 100 && number % 1 != 0 ? "%.1f".formatted(number) : number < 1e15 ? Market.coins(number) : far(number);
+    }
+
+    private static final String[] FAR = {"Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"};
+
+    /** Names for a thousand trillions and more, as far as there are short ones. */
+    static String far(double number) {
+        int step = (int) (Math.log10(number) / 3 + 1e-9) - 5;
+        return step < FAR.length ? "%.1f%s".formatted(number / Math.pow(10, 15 + 3 * step), FAR[step]) : "%.1e".formatted(number).replace("+", "");
     }
 }

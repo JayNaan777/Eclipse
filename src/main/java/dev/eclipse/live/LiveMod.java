@@ -100,6 +100,8 @@ public final class LiveMod implements Live {
     private final ScytheBeam scytheBeam = new ScytheBeam();
     private final Looks looks = new Looks(mc);
     private final Weapons weapons = new Weapons(looks);
+    private final Inspect inspect = new Inspect();
+    private final Hands ownHands = new Hands(mc);
     private final Runes runes = new Runes(looks.runes);
     private final Swings swings = new Swings();
     private final Supplies supplies = new Supplies(chatAlerts);
@@ -183,6 +185,7 @@ public final class LiveMod implements Live {
         guard("Slot binds", () -> slotBinds.tick(mc));
         guard("Supplies", () -> supplies.tick(mc));
         guard("Weapons", () -> weapons.tick(mc));
+        guard("Inspect", () -> inspect.tick(mc, mc.player == null ? null : weapons.of(mc.player.getMainHandItem())));
         guard("Camera", view::skipFront);
         guard("Quest swap", () -> chatAlerts.questSwap.tick(mc, System.nanoTime() / 1_000_000));
         guard("Copy chat", () -> copyChat.tick(mc));
@@ -296,6 +299,12 @@ public final class LiveMod implements Live {
     public void hand(PoseStack pose, boolean left) {
         // First, because it puts the hand back to where the game has it.
         guard("Weapons", () -> weapons.hand(mc, pose, left));
+        guard("Inspect", () -> {
+            Motion.tossed = 0;
+            View.move(pose, left, 1);
+            if (!Inspect.move(mc, pose, left)) weapons.strike(mc, pose, left);
+            View.move(pose, left, -1);
+        });
         guard("Viewmodel", () -> View.hand(pose, left));
     }
 
@@ -303,17 +312,24 @@ public final class LiveMod implements Live {
     public void hands(PoseStack pose) {
         guard("Weapons", () -> Weapons.hands(pose));
         guard("Viewmodel", () -> View.hands(pose, mc.player.getMainArm() == HumanoidArm.LEFT));
+        guard("Own hands", () -> ownHands.hands(pose));
         guard("Weapons", () -> weapons.moved(pose));
     }
 
     @Override
     public SwingAnimationType swing(ItemStack stack, PoseStack pose, boolean left, float progress, SwingAnimationType type) {
-        return ask("Animation", type, () -> swings.swing(stack, pose, left, progress, weapons.swing(stack, type)));
+        return ask("Animation", type, () -> {
+            if (Hands.isFist(stack)) {
+                ownHands.punches(progress, System.nanoTime() / 1_000_000);
+                return SwingAnimationType.NONE;
+            }
+            return weapons.of(stack) == null ? swings.swing(stack, pose, left, progress, type) : weapons.swing(left, progress);
+        });
     }
 
     @Override
     public int swingTicks(ItemStack stack, int ticks) {
-        return ask("Animation", ticks, () -> swings.ticks(stack, ticks));
+        return ask("Animation", ticks, () -> weapons.of(stack) instanceof Weapons.Arm arm ? weapons.ticks(arm, ticks) : swings.ticks(stack, ticks));
     }
 
     @Override
@@ -324,6 +340,8 @@ public final class LiveMod implements Live {
     @Override
     public void held(ItemStack stack, boolean left, ItemStackRenderState item, Matrix4fc before, Matrix4fc pose) {
         guard("Scythe Beam", () -> scytheBeam.held(mc, stack, left, item, before, pose));
+        // After the scythe, which looks for its blade in the item alone.
+        guard("Own hands", () -> ownHands.held(stack, weapons.of(stack), left, item, pose));
     }
 
     @Override
@@ -332,7 +350,7 @@ public final class LiveMod implements Live {
         guard("Auto clicker", () -> autoClicker.beforeKeys(mc));
         guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
         // After those that make clicks or take them away.
-        guard("Scythe Beam", () -> scytheBeam.beforeKeys(mc));
+        guard("Scythe Beam", () -> scytheBeam.beforeKeys(mc, mc.player != null && weapons.of(mc.player.getMainHandItem()) != null));
         guard("Weapons", () -> weapons.beforeKeys(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.beforeKeys(mc));
     }

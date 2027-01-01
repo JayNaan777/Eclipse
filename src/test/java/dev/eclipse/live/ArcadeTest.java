@@ -166,17 +166,24 @@ final class ArcadeTest {
         assertEquals(List.of(1.0, 3.0, 0.0, 0.0), List.of((double) game.rebirths, game.souls, game.stars, game.gems));
         assertEquals(0, game.tools[6]);
         assertEquals(3 * 1.52, game.perClick(), 1e-9);
-        assertEquals(800, game.rebirthStars());
+        assertEquals(300, game.rebirthStars());
+        // The crew is four times as dear, and the rock as hard.
+        assertEquals(400, game.cost(2, 1));
+        assertEquals(4 * 50 * 1.6, game.through(1), 1e-9);
         // Two perks for three souls: the first helper comes along, and the foreman hires on his own.
         assertTrue(game.learn(BlockMiner.FOREMAN) && game.learn(BlockMiner.FRIENDS));
         assertFalse(game.learn(BlockMiner.FRIENDS) || game.learn(BlockMiner.FOREMAN));
         game.mine(1e7);
+        assertEquals(0, game.starsNow());
+        game.mine(3e7);
         game.startOver();
         assertEquals(10, game.bought[1]);
-        game.blocks = 120;
+        // In one tick he hires until the money is gone.
+        game.blocks = 1e5;
         game.tick(1000);
-        assertEquals(1, game.bought[0]);
-        assertTrue(game.blocks < 120);
+        int crew = java.util.Arrays.stream(game.bought).sum();
+        assertTrue(crew > 30, "" + crew);
+        for (int i = 0; i < game.bought.length; i++) assertTrue(game.blocks < game.cost(i, 1));
         Properties saved = new Properties();
         game.save(saved);
         BlockMiner again = new BlockMiner();
@@ -188,6 +195,25 @@ final class ArcadeTest {
         again.gems = 7;
         again.rebirth();
         assertEquals(List.of(2.0, 7.0), List.of((double) again.rebirths, again.gems));
+    }
+
+    /** Before, a rebirth later was as quick as the first one. */
+    @Test
+    void manyStarsCountLess() {
+        BlockMiner game = new BlockMiner();
+        game.stars = 100;
+        assertEquals(11, game.perClick(), 1e-9);
+        game.stars = 1e6;
+        assertTrue(game.perClick() > 100 && game.perClick() < 200);
+        assertEquals(List.of("1.0Qa", "2.5Qi", "1.0Dc", "1.0e36"), Stream.of(1e15, 2.5e18, 1e33, 1e36).map(BlockMiner::far).toList());
+        // A run from before is not as deep any more.
+        Properties old = new Properties();
+        old.setProperty("miner.rebirths", "2");
+        old.setProperty("miner.run", "3000");
+        old.setProperty("miner.depth", "8");
+        game.load(old, 0);
+        assertEquals(2, game.depth);
+        assertEquals(3000, game.run);
     }
 
     @Test
@@ -202,7 +228,7 @@ final class ArcadeTest {
         assertEquals(0, game.combo);
         // Nobody knows a skill in the first layers, and it takes its time to come back.
         assertFalse(game.use(0));
-        game.mine(BlockMiner.through(12) - game.run);
+        game.mine(game.through(12) - game.run);
         double before = game.blocks;
         assertTrue(game.use(0));
         assertEquals(before + 50, game.blocks, 1e-6);
