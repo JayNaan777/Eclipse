@@ -240,6 +240,11 @@ final class Weapons {
         fire(mc, arm, now);
     }
 
+    void act(Minecraft mc) {
+        acted = System.nanoTime() / 1_000_000;
+        actedWith = mc.player.getInventory().getSelectedSlot();
+    }
+
     /** The game lowers your hand until the next full blow, and nobody would see this one. */
     boolean acts(Minecraft mc) {
         return on() && mc.player != null && System.nanoTime() / 1_000_000 - acted < 1500 && mc.player.getInventory().getSelectedSlot() == actedWith;
@@ -251,8 +256,7 @@ final class Weapons {
 
     private void fire(Minecraft mc, Arm arm, long now) {
         wait = arm.weapon.delay;
-        acted = now;
-        actedWith = mc.player.getInventory().getSelectedSlot();
+        act(mc);
         float loud = Settings.number(KEY + ".volume", 60) / 100;
         float pitch = 0.95f + 0.1f * mc.player.getRandom().nextFloat();
         if (loud > 0) arm.weapon.shot.play((sound, volume, tone) -> mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, tone * pitch, volume * loud)));

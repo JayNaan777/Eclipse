@@ -381,6 +381,7 @@ final class MenuScreen extends Screen {
                 new Option("All others get one", Weapons.KEY + ".all", "", "On", List.of("On", "Off")),
                 new Option("In menus", Weapons.KEY + ".menus", "", "On", List.of("On", "Off")),
                 new Option("Shoots with", Weapons.KEY + ".buttons", "", "Both", Weapons.BUTTONS),
+                new Option("Draw moves", Inspect.DRAWS, "", "On", List.of("On", "Off")),
                 new Option("Right click moves", Inspect.USES, "", "On", List.of("On", "Off")),
                 new Option("Volume", Weapons.KEY + ".volume", "%", "60", Weapons.VOLUME),
                 new Option("Kick", Weapons.KEY + ".recoil", "%", "100", Weapons.KICK),

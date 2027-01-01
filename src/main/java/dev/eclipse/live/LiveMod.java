@@ -185,7 +185,9 @@ public final class LiveMod implements Live {
         guard("Slot binds", () -> slotBinds.tick(mc));
         guard("Supplies", () -> supplies.tick(mc));
         guard("Weapons", () -> weapons.tick(mc));
-        guard("Inspect", () -> inspect.tick(mc, mc.player == null ? null : weapons.of(mc.player.getMainHandItem())));
+        guard("Inspect", () -> {
+            if (inspect.tick(mc, mc.player == null ? null : weapons.of(mc.player.getMainHandItem()))) weapons.act(mc);
+        });
         guard("Camera", view::skipFront);
         guard("Quest swap", () -> chatAlerts.questSwap.tick(mc, System.nanoTime() / 1_000_000));
         guard("Copy chat", () -> copyChat.tick(mc));

@@ -10,10 +10,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
-/** What your hand does apart from blows and shots: a key to look at what you hold from all sides, small moves while nothing happens, and one for a right click. */
+/** What your hand does apart from blows and shots: a move to take a weapon out, a key to look at what you hold from all sides, small moves while nothing happens, and one for a right click. */
 final class Inspect {
     static final String KEY = "inspect";
     static final String IDLE = "idle";
+    static final String DRAWS = Weapons.KEY + ".draws";
     static final String USES = Weapons.KEY + ".uses";
     static final Range SPEEDS = new Range(25, 300, 5);
     static final Range PAUSES = new Range(3, 120, 1);
@@ -24,6 +25,7 @@ final class Inspect {
     private static long since;
     /** Whether you asked to look at it, so that the other hand lets go. */
     private static boolean looks;
+    private static boolean draws;
     /** Where the hand was when the last move was cut off. */
     private static float[] cut;
     private static long cutAt;
@@ -34,9 +36,12 @@ final class Inspect {
     private boolean down;
     private boolean used;
     private int slot;
+    /** The last weapon you held, because a server may take it out of your hand for a moment. */
+    private Weapon taken;
     private long idleAt;
 
-    void tick(Minecraft mc, Weapons.Arm arm) {
+    /** Tells whether you just took out a weapon, which has its own way up. */
+    boolean tick(Minecraft mc, Weapons.Arm arm) {
         long time = clock();
         boolean pressed = mc.screen == null && mc.player != null && Eclipse.CONFIG.on(KEY, true) && Keys.down(mc, KEY + ".key", "V");
         boolean starts = pressed && !down;
@@ -44,7 +49,7 @@ final class Inspect {
         if (mc.player == null) {
             now = null;
             cut = null;
-            return;
+            return false;
         }
         ItemStack stack = mc.player.getMainHandItem();
         held = arm == null ? null : arm.weapon();
@@ -52,23 +57,31 @@ final class Inspect {
         breathes = idles && Eclipse.CONFIG.get(IDLE + ".breath", "On").equals("On");
         int selected = mc.player.getInventory().getSelectedSlot();
         boolean other = stack.isEmpty() || selected != slot;
+        boolean takes = held != null && (other || held != taken) && Eclipse.CONFIG.get(DRAWS, "On").equals("On") && !Eclipse.CONFIG.on("no_reequip", false);
         slot = selected;
+        if (held != null) taken = held;
         boolean uses = mc.screen == null && mc.options.keyUse.isDown();
         boolean clicked = uses && !used;
         used = uses;
         boolean strikes = mc.player.swinging || mc.player.isUsingItem() || mc.screen == null && mc.options.keyAttack.isDown();
         List<Motion> forUse = arm == null || !Eclipse.CONFIG.get(USES, "On").equals("On") ? List.of() : Moves.of(held).uses();
-        if (other) {
+        if (other || takes) {
             now = null;
             cut = null;
         } else if (strikes || uses && (looks || forUse.isEmpty())) stop();
-        if (other || strikes || uses || starts || mc.player.isSprinting() || mc.screen != null || now != null || !idles) idleAt = time + (long) (1000 * Math.max(1, Settings.number(IDLE + ".pause", 12)) * (0.7 + 0.6 * random.nextDouble()));
-        if (other || strikes) return;
+        if (other || takes || strikes || uses || starts || mc.player.isSprinting() || mc.screen != null || now != null || !idles) idleAt = time + (long) (1000 * Math.max(1, Settings.number(IDLE + ".pause", 12)) * (0.7 + 0.6 * random.nextDouble()));
+        if (takes) {
+            start(Moves.of(held).draws(), false);
+            draws = true;
+            return true;
+        }
+        if (other || strikes) return false;
         // Whoever clicks fast sees a new one only once the last is nearly done.
         if (clicked && !forUse.isEmpty()) {
-            if (time() < 0 || time() > 0.6) start(forUse, false);
+            if (time() < 0 || time() > 0.6 || draws) start(forUse, false);
         } else if (starts) start(Moves.of(held).inspects(), true);
         else if (time >= idleAt) start(Moves.of(held).idles(), false);
+        return false;
     }
 
     private static long clock() {
@@ -87,6 +100,7 @@ final class Inspect {
         stop();
         now = motion;
         Inspect.looks = looks;
+        draws = false;
         since = clock();
     }
 
@@ -149,6 +163,8 @@ final class Inspect {
         if (time < 0 && cut == null && !breathes) return false;
         float[] at = time < 0 ? new float[7] : now.at(time);
         add(at, rest());
+        // Punchy brings up its own hand, so the weapon only turns in it.
+        if (time >= 0 && draws && Weapons.punchy()) at[0] = at[1] = at[2] = 0;
         if (breathes) breathe(at);
         Motion.place(pose, left, at);
         return time >= 0;
