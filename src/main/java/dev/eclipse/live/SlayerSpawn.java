@@ -1,20 +1,17 @@
 package dev.eclipse.live;
 
-import dev.eclipse.Eclipse;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Marks where your slayer boss is about to appear. DragSim throws enchant, portal and witch particles there right after its warning. */
+/** Where your slayer boss is about to appear. DragSim throws enchant, portal and witch particles there right after its warning. */
 final class SlayerSpawn {
-    /** Ticks from the warning until the particles are there, and until the boss is. */
+    /** Ticks from the warning until the particles are there, and until the boss surely is. */
     private static final int LOOK = 4;
-    private static final int THERE = 30;
+    private static final int THERE = 60;
     private static final double RANGE = 30;
     private static final double CLOSE = 2;
 
@@ -30,7 +27,7 @@ final class SlayerSpawn {
             spot = null;
             return;
         }
-        if (++ticks != LOOK || !Eclipse.CONFIG.on("slayer_spawn", true)) return;
+        if (++ticks != LOOK) return;
         Vec3 found = thickest(NewParticles.of(mc, LOOK + 2).stream().filter(mote -> mote.at().closerThan(mc.player.position(), RANGE)).toList());
         if (found == null) return;
         // The particles float, the boss stands.
@@ -52,10 +49,16 @@ final class SlayerSpawn {
         return best;
     }
 
-    void draw(Minecraft mc) {
-        if (spot == null) return;
-        try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
-            Gizmos.cuboid(new AABB(spot, spot).inflate(0.7, 0, 0.7).expandTowards(0, 3, 0), GizmoStyle.strokeAndFill(0xFF55FFFF, 3, 0x3055FFFF));
-        }
+    /** As big as a player, or null. */
+    AABB box() {
+        return spot == null ? null : new AABB(spot, spot).inflate(0.3, 0, 0.3).expandTowards(0, 1.8, 0);
+    }
+
+    /** The boss is there, so nothing waits for it any more. */
+    AABB take() {
+        AABB box = box();
+        ticks = THERE;
+        spot = null;
+        return box;
     }
 }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import java.util.Random;
@@ -182,10 +183,22 @@ class DropScenesTest {
         var random = new Random(1);
         for (int last = -1; last < 4; last++) {
             var seen = new HashSet<Integer>();
-            for (int i = 0; i < 200; i++) seen.add(DropScenes.roll(4, last, random));
+            for (int i = 0; i < 200; i++) seen.add(DropScenes.roll(List.of(0, 1, 2, 3), last, random));
             assertEquals(last < 0 ? 4 : 3, seen.size());
             assertTrue(!seen.contains(last) && seen.stream().allMatch(take -> take >= 0 && take < 4));
         }
+    }
+
+    @Test
+    void leavesOutWhatYouDoNotWant() {
+        var phoenix = DropScenes.FILMS.getFirst();
+        assertEquals(List.of(0, 1, 2, 3), DropScenes.without(phoenix));
+        assertEquals(List.of(3), DropScenes.without(phoenix, List.of("Phoenix 1", "Warden Heart 4"), List.of("Phoenix 2", "Phoenix 3")));
+        // The only one left plays again and again.
+        assertEquals(3, DropScenes.roll(List.of(3), 3, new Random(1)));
+        assertEquals("Warden Heart", DropScenesScreen.name("WardenHeartScene"));
+        // Names are what is saved, so no two drops can have the same.
+        assertEquals(DropScenes.all().count(), DropScenes.all().map(DropScenes.Film::title).distinct().count());
     }
 
     @Test

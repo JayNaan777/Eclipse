@@ -11,11 +11,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Outlines the slayer boss you spawned, and marks the beacons and the radiation of a Voidgloom. */
@@ -40,17 +42,25 @@ final class SlayerBoss {
     private String health = "";
     private List<BlockPos> beacons = List.of();
     private int ticks;
+    private final SlayerSpawn spawn = new SlayerSpawn();
+    /** How long the box takes from where the boss appears to the boss, in milliseconds. */
+    private static final float GLIDE = 600;
+    /** Where the box came from, or null, and since when it is on its way. */
+    private AABB from;
+    private long left;
 
     SlayerBoss(ChatAlerts alerts) {
         this.alerts = alerts;
     }
 
     void tick(Minecraft mc) {
+        spawn.tick(mc);
         if (mc.level == null || mc.player == null || !Widget.SLAYER_TIMER.fighting()) {
             boss = outlined = null;
             beams.clear();
             beacons = List.of();
             health = "";
+            from = null;
             return;
         }
         if (ticks++ % EVERY != 0) return;
@@ -58,6 +68,10 @@ final class SlayerBoss {
         health = boss == null ? "" : health(boss);
         // The outline shows through walls.
         outlined = boss != null && Eclipse.CONFIG.on("slayer_outline", true) && MobBoxes.sees(mc, boss) ? boss : null;
+        if (outlined != null && spawn.take() instanceof AABB box) {
+            from = box;
+            left = System.nanoTime() / 1_000_000;
+        }
         beams.clear();
         if (boss != null && Eclipse.CONFIG.on("slayer_beams", true)) for (Entity entity : mc.level.entitiesForRendering()) if (entity instanceof Guardian guardian && isBeam(guardian, boss)) beams.add(guardian);
         List<BlockPos> now = Eclipse.CONFIG.on("slayer_beacons", true) && Widget.INFO.sidebar().contains("seraph") ? beacons(mc) : List.of();
@@ -118,12 +132,26 @@ final class SlayerBoss {
         if (entity == outlined) state.outlineColor = 0xFFFFC46B;
     }
 
+    /** Around the boss, and before that where it will appear. Null without either. */
+    private AABB box(Minecraft mc) {
+        if (!Eclipse.CONFIG.on("slayer_outline", true) || !MobBoxes.marks("slayer_outline")) return null;
+        if (outlined == null || outlined.isRemoved()) return spawn.box();
+        AABB there = MobBoxes.shown(mc, outlined);
+        return from == null ? there : between(from, there, (System.nanoTime() / 1_000_000 - left) / GLIDE);
+    }
+
+    /** From one box at 0 to another at 1, slow at both ends. */
+    static AABB between(AABB from, AABB to, float way) {
+        double part = Mth.smoothstep(Math.clamp(way, 0, 1));
+        return new AABB(from.getMinPosition().lerp(to.getMinPosition(), part), from.getMaxPosition().lerp(to.getMaxPosition(), part));
+    }
+
     void draw(Minecraft mc) {
-        boolean marks = outlined != null && MobBoxes.marks("slayer_outline");
-        if (beacons.isEmpty() && beams.isEmpty() && !marks) return;
+        AABB box = box(mc);
+        if (beacons.isEmpty() && beams.isEmpty() && box == null) return;
         try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
             float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-            if (marks) MobBoxes.mark(mc, outlined, "slayer_outline", 0xFFC46B);
+            if (box != null) MobBoxes.mark(mc, box, "slayer_outline", 0xFFC46B);
             for (Guardian beam : beams) {
                 if (beam.isRemoved() || beam.getActiveAttackTarget() == null) continue;
                 Entity target = beam.getActiveAttackTarget();

@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -177,9 +176,8 @@ final class MenuScreen extends Screen {
     private final Stage stage = new Stage();
     private final List<Module> fixed;
     private final Swings swings;
-    /** For the weapon in your hand, or null. */
-    private final Module held;
-    /** With one for each item that swings in its own way. */
+    private final Looks looks;
+    /** With one for each item that swings in its own way or has its own place. */
     private List<Module> modules;
     /** Names of modules. */
     private final PhraseList favourites = new PhraseList("favourites");
@@ -201,6 +199,7 @@ final class MenuScreen extends Screen {
     MenuScreen(Waypoints waypoints, Storage storage, SlotHighlight highlight, PhraseList spam, PhraseList alerts, CommandKeys commandKeys, ServerText serverText, Looks looks, Swings swings, PhraseList muted, PhraseList hiddenParticles, Swaps shortCommands, Swaps petKeys, Swaps wardrobeKeys, Profiles profiles, Routes routes, Swaps inventoryButtons, DropLog dropLog, PhraseList markedMobs, DropScenes scenes) {
         super(Component.literal("Eclipse"));
         this.swings = swings;
+        this.looks = looks;
         fixed = Stream.of(
             new Module(Group.SETUP, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
                 new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
@@ -353,14 +352,9 @@ final class MenuScreen extends Screen {
                 new Option("Banner", Achievements.KEY + ".banner", "", "On", List.of("On", "Off")),
                 sound(Achievements.KEY, "Level up")),
             new Module(Group.DROPS, "Drop scenes", "One of four films for each rare drop", "drop_scenes", true,
-                Stream.concat(Stream.of(new Option("Key to skip one", "drop_scenes.skip", "Backspace"), new Option("Save a picture of it", "drop_scenes.picture", "", "Off", List.of("Off", "On"))),
-                    Stream.concat(Stream.of(new Option("One of the other dyes", null, "", "Play", List.of(), null, () -> {
-                        scenes.playNext(DropScenes.DYES.get(ThreadLocalRandom.current().nextInt(DropScenes.DYES.size())));
-                        return null;
-                    })), DropScenes.FILMS.stream().map(film -> new Option(film.title(), null, "", "Play", List.of(), null, () -> {
-                        scenes.playNext(film);
-                        return null;
-                    })))).toArray(Option[]::new)),
+                new Option("Every film: play, switch off, remove", () -> new DropScenesScreen(scenes, this)),
+                new Option("Key to skip one", "drop_scenes.skip", "Backspace"),
+                new Option("Save a picture of it", "drop_scenes.picture", "", "Off", List.of("Off", "On"))),
             new Module(Group.DROPS, "Kills per drop", "Chat tells how many a rare one took", "drop_kills", false),
             new Module(Group.WEAPONS, "Damage numbers", "Shorter, only crits, or none at all", "damage_numbers", true,
                 new Option("Numbers", DamageNumbers.SHOW, "", "Short", List.of("Short", "Original", "Hidden")),
@@ -382,7 +376,7 @@ final class MenuScreen extends Screen {
                 new Option("Choose weapons", () -> LookScreen.weapons(looks)),
                 new Option("Charms", () -> LookScreen.charms(looks)),
                 new Option("Charm size", Charm.SIZE, "%", "100", Charm.SIZES),
-                new Option("Move the one you hold", null, "", "Move", List.of(), null, this::moveHeld),
+                new Option("Move only the item you hold", null, "", "Move", List.of(), null, this::moveHeld),
                 new Option("All others get one", Weapons.KEY + ".all", "", "On", List.of("On", "Off")),
                 new Option("In menus", Weapons.KEY + ".menus", "", "On", List.of("On", "Off")),
                 new Option("Shoots with", Weapons.KEY + ".buttons", "", "Both", Weapons.BUTTONS),
@@ -437,16 +431,15 @@ final class MenuScreen extends Screen {
             new Module(Group.SLAYER, "Slayer alert", "When your boss spawns", "slayer_alert", true,
                 sound("slayer_alert", "Pling")),
             new Module(Group.SLAYER, "Quest swap", "A new slayer quest cancels the old one", "quest_swap", false),
-            new Module(Group.SLAYER, "Slayer boss outline", "Finds your boss in a crowd", "slayer_outline", true,
-                new Option("Line to it", "slayer_outline.line", "", "Off", List.of("Off", "On")),
-                new Option("Hitbox", "slayer_outline.hitbox", "", "Off", List.of("Off", "On"))),
+            new Module(Group.SLAYER, "Slayer boss outline", "Your boss, from where it will appear", "slayer_outline", true,
+                new Option("Line to it", "slayer_outline.line", "", "On", List.of("On", "Off")),
+                new Option("Hitbox", "slayer_outline.hitbox", "", "On", List.of("On", "Off"))),
             new Module(Group.SLAYER, "Slayer minibosses", "A banner and an outline when one comes", MarkedMobs.MINIBOSSES, true,
-                new Option("Line to it", MarkedMobs.MINIBOSSES + ".line", "", "Off", List.of("Off", "On")),
-                new Option("Hitbox", MarkedMobs.MINIBOSSES + ".hitbox", "", "Off", List.of("Off", "On")),
+                new Option("Line to it", MarkedMobs.MINIBOSSES + ".line", "", "On", List.of("On", "Off")),
+                new Option("Hitbox", MarkedMobs.MINIBOSSES + ".hitbox", "", "On", List.of("On", "Off")),
                 new Option("Colour", MarkedMobs.MINIBOSSES + ".colour", "", "Red", Shade.NAMES),
                 sound(MarkedMobs.MINIBOSSES, "Pling")),
             new Module(Group.MOBS, "Marked mobs", "Outlines the mobs you name", () -> new PhraseScreen("Marked mobs", "Type part of a name, such as Special Zealot", markedMobs)),
-            new Module(Group.SLAYER, "Slayer spawn marker", "Shows where your boss will appear", "slayer_spawn", true),
             new Module(Group.SERAPH, "Yang Glyphs", "Marks the beacons of a Seraph", "slayer_beacons", true,
                 sound("slayer_beacons", "Bell")),
             new Module(Group.SERAPH, "Radiation beams", "Marks them and how far you can go", "slayer_beams", true),
@@ -636,6 +629,7 @@ final class MenuScreen extends Screen {
                 new Option("Shake when hit", "camera.shake", "", "On", List.of("On", "Off")),
                 new Option("Crosshair in third person", "camera.crosshair", "", "Off", List.of("Off", "On"))),
             new Module(Group.VIEWMODEL, "Viewmodel", "Move, turn and resize your item", "viewmodel", false,
+                new Option("Move only the item you hold", null, "", "Move", List.of(), null, this::moveHeld),
                 new Option("Left to right", "viewmodel.x", " cm", "0", View.MOVES),
                 new Option("Down to up", "viewmodel.y", " cm", "0", View.MOVES),
                 new Option("Near to far", "viewmodel.z", " cm", "0", View.MOVES),
@@ -732,13 +726,11 @@ final class MenuScreen extends Screen {
             new Module(Group.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
             new Module(Group.DEVELOPER, "Paste GitHub token", "From your clipboard, for updates", () -> told("Paste GitHub token", pasteToken())),
             new Module(Group.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText))).map(this::withReset).toList();
-        Player player = Minecraft.getInstance().player;
-        held = player != null && Weapons.on() && Weapons.arm(looks.look(player.getMainHandItem())) instanceof Weapons.Arm arm ? withReset(weapon(arm.weapon())) : null;
         addItems();
     }
 
     private void addItems() {
-        modules = Stream.concat(Stream.concat(fixed.stream(), Stream.ofNullable(held)), swings.items.phrases().stream().map(item -> withReset(new Module(Group.VIEWMODEL, "Animation: " + item, "Only for this item", Swings.key(item), true, swing(Swings.key(item),
+        modules = Stream.concat(Stream.concat(fixed.stream(), ItemMoves.ITEMS.phrases().stream().map(item -> withReset(moved(item)))), swings.items.phrases().stream().map(item -> withReset(new Module(Group.VIEWMODEL, "Animation: " + item, "Only for this item", Swings.key(item), true, swing(Swings.key(item),
             new Option("This item", null, "", "Remove", List.of(), null, () -> {
                 swings.items.remove(item);
                 addItems();
@@ -758,25 +750,33 @@ final class MenuScreen extends Screen {
             new Option("On top of", key + ".style", "", "Normal", List.of("Normal", "Stab", "Spin", "Push", "None"))), Stream.of(more)).toArray(Option[]::new);
     }
 
-    private static Module weapon(Weapon weapon) {
-        String key = Weapons.AT + weapon.name();
-        return new Module(Group.VIEWMODEL, "Weapon: " + weapon.label, "Moves only it, your hands stay", key, true,
+    private Module moved(String item) {
+        String key = ItemMoves.key(item);
+        return new Module(Group.VIEWMODEL, "Item: " + item, "Moves only it, your hands stay", key, true,
             new Option("Left to right", key + ".x", " cm", "0", View.MOVES),
             new Option("Down to up", key + ".y", " cm", "0", View.MOVES),
             new Option("Near to far", key + ".z", " cm", "0", View.MOVES),
             new Option("Tilt", key + ".tilt", "°", "0", View.TURNS),
             new Option("Turn", key + ".turn", "°", "0", View.TURNS),
             new Option("Roll", key + ".roll", "°", "0", View.TURNS),
-            new Option("Size", key + ".size", "%", "100", new Range(10, 300, 5)));
+            new Option("Size", key + ".size", "%", "100", new Range(10, 300, 5)),
+            new Option("This item", null, "", "Remove", List.of(), null, () -> {
+                ItemMoves.ITEMS.remove(item);
+                addItems();
+                return this;
+            }));
     }
 
     private Screen moveHeld() {
-        if (held == null) return told("The weapon you hold", "Switch on Weapons and take one in your hand first.");
-        category = held.group.category;
-        open = held.group;
+        ItemStack stack = minecraft.player == null ? ItemStack.EMPTY : minecraft.player.getMainHandItem();
+        String item = stack.isEmpty() ? "" : ItemMoves.add(stack, Weapons.on() ? Weapons.arm(looks.look(stack)) : null);
+        if (item.isEmpty()) return told("The item you hold", "Take an item in your hand first.");
+        addItems();
+        category = Group.VIEWMODEL.category;
+        open = Group.VIEWMODEL;
         search = "";
-        expanded = held;
-        reveal(held, held.options.size());
+        expanded = modules.stream().filter(module -> ItemMoves.key(item).equals(module.key)).findFirst().orElse(null);
+        reveal(expanded, expanded.options.size());
         return this;
     }
 
@@ -833,14 +833,12 @@ final class MenuScreen extends Screen {
         Stream<String> settings = modules.stream().filter(module -> module.group.category != Category.DEVELOPER).flatMap(module -> Stream.concat(Stream.of(module), module.options.stream()).map(entry -> entry instanceof Module whole ? whole.key : ((Option) entry).key));
         Stream<String> places = Stream.of(Widget.values()).flatMap(widget -> Stream.of(widget.key + ".x", widget.key + ".y", widget.key + ".size"));
         places = Stream.concat(places, Stream.of(Trackers.PLACE + ".x", Trackers.PLACE + ".y"));
-        // Also those you do not hold.
-        places = Stream.concat(places, Stream.of(Weapon.values()).flatMap(weapon -> Stream.concat(Stream.of(""), Weapons.MOVED.stream()).map(what -> Weapons.AT + weapon.name() + what)));
         return Stream.concat(settings, places).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     /** Names of what is switched on, without the tiles, which you can see anyway. */
     String active() {
-        return modules.stream().filter(module -> module.group.category != Category.HUD && module.on() && !module.key.startsWith("hud.") && !module.key.startsWith(Weapons.AT)).map(Module::name).sorted().collect(Collectors.joining("\n"));
+        return modules.stream().filter(module -> module.group.category != Category.HUD && module.on() && !module.key.startsWith("hud.") && !module.key.startsWith(ItemMoves.KEY)).map(Module::name).sorted().collect(Collectors.joining("\n"));
     }
 
     private Screen told(String title, String text) {

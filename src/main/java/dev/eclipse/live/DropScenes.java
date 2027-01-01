@@ -200,6 +200,14 @@ final class DropScenes {
     /** Uncommon, rare and epic. */
     private static final Set<Integer> LOWER = Set.of(0x55FF55, 0x5555FF, 0xAA00AA);
 
+    /** The films you do not want, as their names. In a class of its own, because tests have no settings. */
+    static final class Unwanted {
+        static final PhraseList OFF = new PhraseList("drop_scenes.off");
+        static final PhraseList REMOVED = new PhraseList("drop_scenes.removed");
+
+        private Unwanted() {}
+    }
+
     private final Stage stage = new Stage();
     private final Queue<Showing> waiting = new ArrayDeque<>();
     /** Which of its films came last. */
@@ -299,7 +307,7 @@ final class DropScenes {
         return null;
     }
 
-    private static Stream<Film> all() {
+    static Stream<Film> all() {
         return Stream.concat(FILMS.stream(), DYES.stream());
     }
 
@@ -369,21 +377,41 @@ final class DropScenes {
 
     /** Whether this message is about to start one. */
     static boolean starts(Component message, String player) {
-        return Eclipse.CONFIG.on("drop_scenes", true) && filmOf(message, player) != null;
+        return Eclipse.CONFIG.on("drop_scenes", true) && filmOf(message, player) instanceof Film film && !wanted(film).isEmpty();
     }
 
     private boolean start(Film next, String label) {
-        if (next == null || !Eclipse.CONFIG.on("drop_scenes", true)) return false;
+        if (next == null || !Eclipse.CONFIG.on("drop_scenes", true) || wanted(next).isEmpty()) return false;
         // The server can tell you twice about the same drop.
         if (next == film || waiting.stream().anyMatch(one -> one.film == next)) return true;
         waiting.add(new Showing(next, label));
         return true;
     }
 
-    /** The one after the film that you saw last, so that you can see them all. */
-    void playNext(Film film) {
+    /** What one film is saved as. New ones of a drop go to the end, or the saved ones would be others. */
+    static String id(Film film, int take) {
+        return film.title() + " " + (take + 1);
+    }
+
+    /** The films of a drop that are on none of these lists. */
+    @SafeVarargs
+    static List<Integer> without(Film film, List<String>... lists) {
+        return IntStream.range(0, film.takes.size()).filter(take -> Stream.of(lists).noneMatch(list -> list.contains(id(film, take)))).boxed().toList();
+    }
+
+    private static List<Integer> wanted(Film film) {
+        return without(film, Unwanted.OFF.phrases(), Unwanted.REMOVED.phrases());
+    }
+
+    void stop() {
+        scene = null;
+        film = null;
+    }
+
+    /** From the menu. */
+    void play(Film film, int take) {
         picture = false;
-        play(film, film.label, (seen.getOrDefault(film, -1) + 1) % film.takes.size());
+        play(film, film.label, take);
     }
 
     private void play(Film film, String label, int take) {
@@ -395,9 +423,10 @@ final class DropScenes {
         heard = -1;
     }
 
-    /** A number below count, and another one than the last. Without a last one it is -1. */
-    static int roll(int count, int last, RandomGenerator random) {
-        return last < 0 ? random.nextInt(count) : (last + random.nextInt(1, count)) % count;
+    /** One of these, and another one than the last if there is one. */
+    static int roll(List<Integer> takes, int last, RandomGenerator random) {
+        List<Integer> others = takes.stream().filter(take -> take != last).toList();
+        return others.isEmpty() ? takes.getFirst() : others.get(random.nextInt(others.size()));
     }
 
     private float time() {
@@ -413,13 +442,14 @@ final class DropScenes {
             Showing next = waiting.remove();
             // Nobody wants a picture of every star.
             picture = Eclipse.CONFIG.get("drop_scenes.picture", "Off").equals("On") && !next.film.title().equals("Fallen Star");
-            play(next.film, next.label, roll(next.film.takes.size(), seen.getOrDefault(next.film, -1), ThreadLocalRandom.current()));
+            List<Integer> takes = wanted(next.film);
+            // Switched off while it waited.
+            if (!takes.isEmpty()) play(next.film, next.label, roll(takes, seen.getOrDefault(next.film, -1), ThreadLocalRandom.current()));
         }
         if (scene == null) return;
         float now = time();
         if (mc.level == null || now >= scene.length() || skip) {
-            scene = null;
-            film = null;
+            stop();
             return;
         }
         if (picture && mc.screen == null && now > scene.picture()) {
