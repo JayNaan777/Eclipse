@@ -229,6 +229,7 @@ public final class LiveMod implements Live {
         guard("Hit marker", () -> hitMarker.tick(mc, System.nanoTime() / 1_000_000));
         guard("Achievements", () -> achievements.tick(mc, chatAlerts));
         guard("Hide game bars", GameBars::tick);
+        guard("Kill counter", () -> Widget.KILL_COUNTER.tick(mc));
     }
 
     /** What Eclipse adds to a menu. In every tick, and before the first picture of a new one, or it would be missing there for a moment. */
@@ -521,6 +522,7 @@ public final class LiveMod implements Live {
             Runes.Rune rune = Runes.on(stack, looks.runes.pairs());
             if (rune != null) lines.add(Component.literal("◆ " + rune.label + " Rune").withColor(0xCDB4FF));
         });
+        guard("Kill counter", () -> Widget.KILL_COUNTER.tooltip(stack, lines));
         guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
         guard("Value guard", () -> ValueGuard.tooltip(stack, lines));
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));

@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ObjLongConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -30,10 +31,20 @@ final class Kills implements TextList {
     /** Before this, two quick kills would look like thousands per hour. */
     private static final long RATE_AFTER = 30_000;
 
+    private final ObjLongConsumer<String> killed;
     private final Map<LivingEntity, String> alive = new HashMap<>();
     private final Map<String, Count> counts = new HashMap<>();
     private String current = "";
     private int ticks;
+
+    Kills() {
+        killed = this::add;
+    }
+
+    /** Only tells of each kill. */
+    Kills(ObjLongConsumer<String> killed) {
+        this.killed = killed;
+    }
 
     void restart() {
         alive.clear();
@@ -50,7 +61,7 @@ final class Kills implements TextList {
         // shortcut: you get Combat XP and it died near you, so what someone else kills beside you counts too
         boolean fighting = SkillXp.actionBar(mc).contains(" Combat (");
         alive.entrySet().removeIf(mob -> {
-            if (mob.getKey().isDeadOrDying() && fighting && mob.getKey().distanceToSqr(mc.player) <= NEAR * NEAR) add(mob.getValue(), now);
+            if (mob.getKey().isDeadOrDying() && fighting && mob.getKey().distanceToSqr(mc.player) <= NEAR * NEAR) killed.accept(mob.getValue(), now);
             return mob.getKey().isDeadOrDying() || mob.getKey().isRemoved();
         });
         if (ticks % NAMES_EVERY != 1) return;
