@@ -8,7 +8,7 @@ import java.util.Random;
 
 /** One floor of the Dungeon Run. The same floor with the same seed is always the same. */
 final class Maze {
-    enum Kind { PORTAL, CHEST, BARREL, SHRINE, TORCH, MOBS }
+    enum Kind { PORTAL, CHEST, BARREL, SHRINE, TORCH, MOBS, BOOK }
 
     /** Something on the floor. Those who walk move away from where they were put. */
     static final class Thing {
@@ -22,6 +22,9 @@ final class Maze {
         /** Where it looks: 0 up on the map, then right, down and left. */
         int way;
         boolean gone;
+        /** When somebody opened it, and what flew out of it, for the picture. */
+        long opened = -10_000;
+        List<String> loot = List.of();
         /** Has seen you. */
         boolean hunts;
         long next;
@@ -58,6 +61,19 @@ final class Maze {
         for (int y = 1; y < size - 1; y++) for (int x = 1; x < size - 1; x++) {
             if (!isOpen(x, y) || isOpen(x, y - 1) || Stage.hash(x, y, (int) seed) > 0.16f) continue;
             things.add(new Thing(Kind.TORCH, x, y));
+        }
+        // With numbers of its own and after everything else, so that the floors of a saved run stay as they were.
+        if (!boss) book(new Random(seed * 17 + floor));
+    }
+
+    private void book(Random random) {
+        int[] far = distances(startX, startY);
+        for (int i = 0; i < 500; i++) {
+            int x = random.nextInt(size);
+            int y = random.nextInt(size);
+            if (!isOpen(x, y) || far[y * size + x] < 4 || at(x, y) != null || splits(x, y)) continue;
+            things.add(new Thing(Kind.BOOK, x, y));
+            return;
         }
     }
 

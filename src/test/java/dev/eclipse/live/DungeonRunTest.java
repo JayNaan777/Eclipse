@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.eclipse.live.Fighter.Strike;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -30,12 +31,15 @@ final class DungeonRunTest {
             boolean[] shut = new boolean[maze.size * maze.size];
             int portal = -1;
             int mobs = 0;
+            int books = 0;
             for (Maze.Thing thing : maze.things) {
                 assertTrue(maze.isOpen(thing.x, thing.y));
                 if (thing.kind == Maze.Kind.PORTAL) portal = thing.y * maze.size + thing.x;
                 else if (thing.kind == Maze.Kind.MOBS) mobs++;
-                else if (thing.kind != Maze.Kind.TORCH) shut[thing.y * maze.size + thing.x] = true;
+                else if (thing.kind == Maze.Kind.BOOK) books++;
+                if (thing.kind != Maze.Kind.PORTAL && thing.kind != Maze.Kind.MOBS && thing.kind != Maze.Kind.TORCH) shut[thing.y * maze.size + thing.x] = true;
             }
+            assertEquals(Fighter.isBoss(floor) ? 0 : 1, books, "floor " + floor + " seed " + seed);
             assertTrue(mobs > 0, "floor " + floor + " seed " + seed);
             assertTrue(maze.distances(maze.startX, maze.startY)[portal] > 3, "floor " + floor + " seed " + seed);
             assertEquals(maze.things.size(), new Maze(floor, seed).things.size());
@@ -51,6 +55,118 @@ final class DungeonRunTest {
         return Fighter.mob(new Fighter.Mob("Ghoul", Fighter.PLACES.getFirst().mobs().getFirst().look(), health, power), 1, 2, false);
     }
 
+    /** Always the same blow gets worse and worse, and one against a cover comes back. */
+    @Test
+    void theyLearnAndCover() {
+        Fighter you = hero(0);
+        Fighter foe = ghoul(500, 0.1);
+        Fight fight = new Fight(new ArrayList<>(List.of(you)), List.of(foe), 0, false, new Random(2), 0);
+        int before = you.chance(foe, 1, Strike.SLASH);
+        foe.covers = 1;
+        fight.strike(1, Strike.SLASH);
+        fight.tick(450);
+        assertEquals(foe.most, foe.health);
+        assertTrue(fight.told.contains("parries"));
+        assertEquals(before - 16, you.chance(foe, 1, Strike.SLASH));
+        long clock = 450;
+        // A smash goes through the cover, as soon as it hits.
+        while (!foe.reels) {
+            clock = wait(fight, clock);
+            if (fight.coinFor != null) fight.call(true);
+            if (fight.asks() == null) continue;
+            you.heal(1000);
+            foe.covers = 0;
+            fight.strike(0, Strike.SMASH);
+            fight.tick(clock += 450);
+        }
+        assertEquals(-1, foe.covers);
+        // And so it forgot about its head.
+        assertEquals(0, foe.wary[1]);
+        assertEquals(before + 25, you.chance(foe, 1, Strike.SLASH));
+    }
+
+    /** What a blow does that is blocked in time, and one that is blocked too early. */
+    @Test
+    void aBlockNeedsItsMoment() {
+        double[] harm = new double[2];
+        for (int early = 0; early < 2; early++) for (int seed = 0; seed < 80; seed++) {
+            Fighter you = hero(0);
+            you.most = you.health = 1000;
+            Fighter foe = ghoul(500, 3);
+            Fight fight = new Fight(new ArrayList<>(List.of(you)), List.of(foe), 0, false, new Random(seed), 0);
+            fight.pass("");
+            long clock = 0;
+            while (fight.lands == 0 && clock < 3000) fight.tick(clock += 10);
+            if (fight.lands == 0) continue;
+            long lands = fight.lands;
+            while (clock < lands - (early == 1 ? 400 : 150)) fight.tick(clock += 10);
+            fight.block();
+            // Once more does not help.
+            fight.tick(lands - 20);
+            fight.block();
+            fight.tick(lands + 10);
+            assertEquals(early == 0, foe.reels);
+            harm[early] += 1000 - you.health;
+        }
+        assertTrue(harm[0] * 3 < harm[1], harm[0] + " " + harm[1]);
+    }
+
+    /** Three books tell the secret of the place, and it works once on the boss. */
+    @Test
+    void theBooksKnowHowToHelp() {
+        DungeonRun game = new DungeonRun(new Random(3));
+        game.descend(1);
+        long clock = 0;
+        for (int floor = 1; floor <= 4; floor++) {
+            Maze.Thing book = game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.BOOK).findFirst().orElseThrow();
+            Maze.Thing portal = game.maze.things.getFirst();
+            for (Maze.Thing goal : List.of(book, portal)) {
+                for (Maze.Thing thing : game.maze.things) if (thing.kind == Maze.Kind.MOBS) thing.gone = true;
+                int[] far = game.maze.distances(goal.x, goal.y);
+                for (int steps = 0; steps < 500 && !goal.gone && game.sinks < 0; steps++) for (int way = 0; way < 4; way++) {
+                    int nx = game.x + Maze.X[way];
+                    int ny = game.y + Maze.Y[way];
+                    if (!game.maze.isOpen(nx, ny) || far[ny * game.maze.size + nx] >= far[game.y * game.maze.size + game.x]) continue;
+                    game.step(way);
+                    break;
+                }
+            }
+            assertEquals(Math.min(3, floor), game.pages);
+            game.key(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
+            game.update(clock += 10);
+            assertTrue(game.sinks >= 0);
+            game.update(clock += DungeonRun.SINK);
+            assertEquals(floor + 1, game.floor);
+        }
+        Properties saved = new Properties();
+        game.save(saved);
+        DungeonRun again = new DungeonRun(new Random(9));
+        again.load(saved);
+        assertEquals(3, again.pages);
+        assertEquals(java.util.Arrays.toString(game.secret()), java.util.Arrays.toString(again.secret()));
+        // One from before the books.
+        saved.setProperty("dungeon.run", saved.getProperty("dungeon.run").replaceAll(";3$", ""));
+        again.load(saved);
+        assertNotNull(again.party);
+        assertEquals(0, again.pages);
+
+        Fighter boss = Fighter.mob(Fighter.place(5).boss(), 5, 1, true);
+        game.fight = new Fight(game.party, List.of(boss), 0, false, new Random(1), clock);
+        int[] keys = {org.lwjgl.glfw.GLFW.GLFW_KEY_UP, org.lwjgl.glfw.GLFW.GLFW_KEY_D, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_KEY_A};
+        game.key(keys[(game.secret()[0] + 1) % 4]);
+        for (int key : game.secret()) {
+            assertTrue(game.fight.trick < 0);
+            game.key(keys[key]);
+        }
+        assertTrue(game.fight.trick >= 0);
+        double power = boss.power;
+        game.update(clock += Fight.TRICK + 10);
+        game.update(clock += 800);
+        assertEquals(boss.most - Math.round(boss.most * 0.35), boss.health);
+        assertTrue(boss.tricked && !boss.canCover() && boss.power < power);
+        assertFalse(game.fight.trick());
+    }
+
     /** Lets the time go on until somebody has to decide. */
     private static long wait(Fight fight, long clock) {
         while (fight.asks() == null && fight.end == null && (fight.coinFor == null || fight.flipped >= 0)) fight.tick(clock += 50);
@@ -62,7 +178,7 @@ final class DungeonRunTest {
         Fighter foe = ghoul(50, 1);
         Fight fight = new Fight(new ArrayList<>(List.of(hero(0), hero(2))), List.of(foe), 0, false, new Random(4), 0);
         double before = foe.strength();
-        int body = fight.team.getFirst().chance(foe, 1);
+        int body = fight.team.getFirst().chance(foe, 1, Strike.SLASH);
         long clock = 0;
         // Both arms and the legs.
         for (int part = 2; part <= 4; part++) while (foe.parts[part] > 0) {
@@ -70,19 +186,22 @@ final class DungeonRunTest {
             if (fight.coinFor != null) fight.call(true);
             else {
                 fight.team.forEach(one -> one.heal(1000));
-                fight.strike(part);
+                fight.strike(part, Strike.SLASH);
             }
         }
         assertEquals(java.util.Set.of("right_arm", "left_arm", "legs"), foe.lost());
         assertEquals(before * 0.3, foe.strength(), 1e-9);
         assertFalse(foe.canCharge());
-        assertEquals(body + 25, hero(0).chance(foe, 1));
+        foe.wary[1] = 0;
+        foe.reels = false;
+        assertEquals(body + 20, hero(0).chance(foe, 1, Strike.SLASH));
+        assertFalse(foe.canCover());
         assertTrue(foe.lives());
         // Without its head it falls, whatever is left of it.
         foe.parts[1] = 0.5;
         while (fight.end == null) {
             clock = wait(fight, clock);
-            if (fight.asks() != null) fight.strike(1);
+            if (fight.asks() != null) fight.strike(1, Strike.THRUST);
         }
         assertEquals(Fight.End.WON, fight.end);
     }
@@ -96,7 +215,7 @@ final class DungeonRunTest {
             Fight fight = new Fight(new ArrayList<>(List.of(you)), List.of(foe), 0, false, new Random(seed), 0);
             long clock = wait(fight, 0);
             foe.charges = true;
-            fight.strike(0);
+            fight.strike(0, Strike.THRUST);
             clock = wait(fight, clock);
             assertEquals(you, fight.coinFor);
             assertNull(fight.asks());
@@ -214,6 +333,8 @@ final class DungeonRunTest {
             while (game.party != null && turns++ < 60_000) {
                 game.update(clock += 60);
                 if (game.party == null) break;
+                // Closes the book that was just found.
+                if (game.fight == null) game.key(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
                 assertTrue(game.party.getFirst().lives() || game.fight != null);
                 if (game.fight != null) {
                     decide(game, random);
@@ -222,7 +343,7 @@ final class DungeonRunTest {
                 if (game.party.stream().anyMatch(one -> one.health < one.most / 2)) game.drink();
                 game.bandage();
                 game.eat();
-                if (turns % 4 != 0) continue;
+                if (turns % 4 != 0 || game.sinks >= 0) continue;
                 // To the nearest thing, and down at last.
                 int[] far = game.maze.distances(game.x, game.y);
                 Maze.Thing goal = game.maze.things.stream().filter(thing -> !thing.gone && thing.kind != Maze.Kind.TORCH && far[thing.y * game.maze.size + thing.x] > 0)
@@ -257,7 +378,8 @@ final class DungeonRunTest {
         Fighter foe = fight.foes.get(fight.aim);
         if (foe.charges && random.nextInt(3) > 0) fight.guard();
         else if (one.waits == 0) fight.skill();
-        else fight.strike(foe.parts.length > 1 && one.chance(foe, 1) > 60 ? 1 : 0);
+        else if (foe.covers >= 0 && random.nextBoolean()) fight.strike(foe.covers, Strike.SMASH);
+        else fight.strike(foe.parts.length > 1 && foe.covers != 1 && one.chance(foe, 1, Strike.SLASH) > 60 ? 1 : 0, foe.covers == 0 ? Strike.THRUST : Strike.SLASH);
     }
 
     /** Every place, everyone in it and every hero can be drawn, both ways. */
@@ -284,6 +406,19 @@ final class DungeonRunTest {
                 String id = foes.getFirst().plan.parts.get(part).id();
                 DungeonScene.fight(picture, game, 1300, foes.getFirst().parts.length > 1 ? id : null);
                 if (part > 0) foes.getFirst().parts[part] = 0;
+            }
+            // Every way to strike, for both sides, and what the books tell.
+            for (Fighter.Move move : Fighter.Move.values()) for (Fighter one : List.of(foes.getFirst(), game.party.getFirst())) {
+                one.struck = 2000;
+                one.takes = 400;
+                one.move = move;
+                one.goal = one == foes.getFirst() ? game.party.getFirst() : foes.getFirst();
+                for (int time = 2100; time < 2900; time += 150) DungeonScene.fight(picture, game, time, null);
+            }
+            if (Fighter.isBoss(floor)) {
+                game.fight.trick = 3000;
+                for (int time = 3000; time < 3000 + Fight.TRICK; time += 200) DungeonScene.fight(picture, game, time, null);
+                game.fight.trick = -1;
             }
             game.fight.skill();
             DungeonScene.fight(picture, game, 1400, null);

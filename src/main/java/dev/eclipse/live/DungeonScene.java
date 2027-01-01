@@ -1,6 +1,7 @@
 package dev.eclipse.live;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.eclipse.live.Fighter.Move;
 import dev.eclipse.live.Fighter.Place;
 import dev.eclipse.live.Fighter.Skill;
 import dev.eclipse.live.Figure.Body;
@@ -28,6 +29,8 @@ final class DungeonScene {
         FIGURE.steps = FIGURE.walks = FIGURE.attack = FIGURE.hurt = FIGURE.dead = FIGURE.guards = 0;
         FIGURE.glow = 0.1f;
         FIGURE.lost = Set.of();
+        FIGURE.move = Move.SLAM;
+        FIGURE.crawls = false;
         FIGURE.marked = null;
         return FIGURE;
     }
@@ -52,19 +55,31 @@ final class DungeonScene {
         Place place = Fighter.place(game.floor);
         float time = clock / 1000f;
         boolean first = game.firstPerson;
+        Fighter you = game.party.getFirst();
         float share = game.moveShare(clock);
+        // A pull, and then a rest.
+        if (you.legs == 0) share = Stage.smooth(share, 0.1f, 0.85f);
         float px = Stage.mix(game.fromX, game.x, share) * CELL;
         float pz = Stage.mix(game.fromY, game.y, share) * CELL;
         float yaw = game.yaw(clock);
+        float sink = game.sinks < 0 ? 0 : Stage.clamp((clock - game.sinks) / (float) DungeonRun.SINK);
+        float land = Stage.clamp((clock - game.entered) / (float) DungeonRun.LAND);
+        // Fast at the end, like everything that falls.
+        float falls = land < 0.5f ? 1 - 4 * land * land : 0;
         float flicker = 0.92f + 0.08f * Stage.noise(time * 6, 0, 0);
         int fog = place.fog();
         d.begin(0xFF000000 | fog, 0xFF000000 | fog, first ? 0.2f : 0.34f, first ? 0.19f : 0.33f, first ? 0.25f : 0.4f);
-        Fighter you = game.party.getFirst();
         float bob = share < 1 ? (float) Math.sin(share * Math.PI) : 0;
-        // Without legs you crawl.
-        float eyes = you.legs == 0 ? 0.55f : you.legs == 1 ? 1.3f : 1.6f;
+        // Without legs you crawl, and with one you hop.
+        float eyes = you.legs == 0 ? 0.5f : you.legs == 1 ? 1.45f - 0.14f * bob : 1.6f;
+        float side = (game.x + game.y) % 2 == 0 ? 1 : -1;
+        float reach = Stage.clamp((clock - game.reached) / 900f);
+        float bow = reach < 1 ? (float) Math.sin(Math.PI * reach) : 0;
         if (first) {
-            d.camera(px - (float) Math.sin(yaw) * 0.6f, eyes + 0.05f * bob, pz + (float) Math.cos(yaw) * 0.6f, yaw, 0.08f, 0.85f);
+            float sways = you.legs == 0 ? 0.09f * bob * side : 0;
+            float knees = land > 0.5f ? 0.35f * (float) Math.sin(Math.PI * Stage.clamp((land - 0.5f) * 3)) : 0;
+            d.camera(px - (float) Math.sin(yaw) * 0.6f * (1 - sink), Math.max(0.2f, eyes * (1 - 0.8f * sink) + 0.9f * falls - knees * eyes / 1.6f + (you.legs == 0 ? 0.12f : 0.05f) * bob - 0.12f * bow * eyes), pz + (float) Math.cos(yaw) * 0.6f * (1 - sink),
+                yaw + sways + 5 * sink * sink, (you.legs == 0 ? -0.04f : 0.08f) + 0.2f * bow + 0.7f * sink + 0.4f * falls, 0.85f);
             d.fog(4, 15, fog);
         } else {
             d.orbit(px, 0.6f, pz - 0.6f, 0, 0.98f, 13, 1.35f);
@@ -119,11 +134,30 @@ final class DungeonScene {
             if (thing.gone || Math.abs(thing.x - game.x) > FAR + 2 || Math.abs(thing.y - game.y) > FAR || !first && !maze.seen[thing.y * maze.size + thing.x]) continue;
             thing(d, game, thing, clock, time, first);
         }
+        for (Maze.Thing thing : maze.things) if (thing.gone && clock - thing.opened < DungeonRun.LOOT) opened(d, game, thing, (clock - thing.opened) / (float) DungeonRun.LOOT, px, pz, first);
+        if (sink > 0) for (int i = 0; i < 40; i++) {
+            float way = (time * 1.3f + i / 40f) % 1;
+            float turn = i * 2.4f + time * 7;
+            d.dot(px + (float) Math.cos(turn) * 0.9f * (1 - 0.6f * way), 2.4f * way, pz + (float) Math.sin(turn) * 0.9f * (1 - 0.6f * way), 0.14f, Stage.alpha(i % 2 == 0 ? 0xFFE080FF : 0xFF80C0FF, sink), true);
+        }
+        if (land > 0.5f && land < 1) dust(d, px, pz, (land - 0.5f) * 2, 1.3f);
 
-        float steps = clock * 0.013f;
+        float steps = clock * (you.legs == 0 ? 0.008f : 0.013f);
         if (first) {
             String weapon = you.look.weapon();
-            if (you.rightArm || you.leftArm) d.hand(weapon, 0, bob, !you.rightArm);
+            float uses = (clock - game.usedAt) / 420f;
+            if (you.legs == 0) {
+                // One arm after the other.
+                if (uses >= 2.1f) for (int arm = -1; arm <= 1; arm += 2) {
+                    if (arm > 0 ? !you.rightArm : !you.leftArm) continue;
+                    float pulls = share < 1 ? arm == side ? 1 - share : share : 0.35f;
+                    d.arm(Figure.yours(), Figure.model(ModelLayers.PLAYER).getChild(arm > 0 ? "right_arm" : "left_arm"), arm, pulls);
+                }
+                if (uses < 2.1f && (you.rightArm || you.leftArm)) d.hand(game.used, Move.DRINK, uses, 0, 0, !you.rightArm);
+            } else if (you.rightArm || you.leftArm) {
+                if (uses < 2.1f) d.hand(game.used, Move.DRINK, uses, 0, bob, !you.rightArm);
+                else if (reach >= 1) d.hand(weapon, 0, bob, !you.rightArm);
+            }
         } else {
             for (int i = game.party.size() - 1; i >= 0; i--) {
                 Fighter one = game.party.get(i);
@@ -132,13 +166,101 @@ final class DungeonScene {
                 float x = i == 0 ? px : spot[0] * CELL;
                 float z = i == 0 ? pz : spot[1] * CELL;
                 d.shade(x, 0.02f, z, 0.55f, 0.6f);
-                Figure figure = at(x, over(one.look), z, spot[2]);
+                // One after the other into the hole, and out of it.
+                float down = Stage.smooth(sink, i * 0.12f, 0.64f + i * 0.12f);
+                float up = land < 1 ? Math.max(0, 1 - land * 1.9f + i * 0.15f) : 0;
+                float hops = one.legs == 1 && share < 1 ? 0.18f * Math.abs((float) Math.sin(steps)) : 0;
+                Figure figure = at(x, over(one.look) - 2.2f * down + 7 * up * up + hops, z, spot[2] + 9 * down);
+                figure.crawls = crawls(one);
+                if (i == 0 && bow > 0) {
+                    figure.attack = 0.55f * Math.min(1, reach * 2);
+                    figure.move = Move.STAB;
+                }
+                if (clock - game.usedAt < 800) {
+                    figure.attack = (clock - game.usedAt) / 800f;
+                    figure.move = Move.DRINK;
+                }
                 figure.walks = share < 1 ? 0.8f : 0;
                 figure.steps = steps;
                 figure.lost = one.lost();
                 figure.draw(d, one.look, time + i);
             }
         }
+    }
+
+    /** Only those with legs of their own can lose them. */
+    private static boolean crawls(Fighter one) {
+        return one.look.body().isHumanoid() && (one.hero != null ? one.legs == 0 : !one.has("legs"));
+    }
+
+    private static void dust(Diorama d, float x, float z, float share, float wide) {
+        for (int i = 0; i < 22; i++) {
+            float turn = i * 0.286f;
+            float out = wide * (0.3f + share) * (0.7f + 0.5f * Stage.hash(i, 1, 8));
+            d.dot(x + (float) Math.cos(turn) * out, 0.08f + 0.35f * share * Stage.hash(i, 2, 8), z + (float) Math.sin(turn) * out, 0.14f * (1.2f - share), Stage.alpha(0xFFC8BCA8, 0.8f * (1 - share)), true);
+        }
+    }
+
+    /** What you just opened: its lid goes up, and what was in it flies to you. */
+    private static void opened(Diorama d, DungeonRun game, Maze.Thing thing, float share, float px, float pz, boolean first) {
+        float x = thing.x * CELL;
+        float z = thing.y * CELL;
+        float open = Stage.smooth(share, 0, 0.3f);
+        // In the end it sinks away.
+        float gone = Stage.smooth(share, 0.75f, 1);
+        PoseStack pose = new PoseStack();
+        pose.translate(x, -1.1f * gone, z);
+        switch (thing.kind) {
+            case CHEST -> {
+                pose.mulPose(new Quaternionf().rotateY(-(float) Math.PI / 2 * thing.way));
+                pose.translate(-0.5f, 0, -0.5f);
+                var chest = Figure.model(ModelLayers.CHEST);
+                chest.getAllParts().forEach(part -> part.resetPose());
+                chest.getChild("lid").xRot = -1.5f * open;
+                chest.getChild("lock").xRot = -1.5f * open;
+                d.look(Diorama.skin("entity/chest/ender"), -1, 0.3f, false).model(pose, chest);
+                chest.getAllParts().forEach(part -> part.resetPose());
+                d.dot(x, 0.7f, z, 1.3f * open * (1 - gone), 0xA0A060FF, true);
+            }
+            case BARREL -> {
+                // It shakes until the top is off.
+                pose.mulPose(new Quaternionf().rotateZ(0.12f * (float) Math.sin(share * 70) * (1 - open)));
+                d.look(null, -1, 0.1f, false).box(pose.last(), -0.4f, 0, -0.4f, 0.4f, 0.8f, 0.4f, Diorama.skin("block/barrel_side"), Diorama.skin(open > 0.5f ? "block/barrel_top_open" : "block/barrel_top"));
+                if (open > 0.5f) for (int i = 0; i < 14; i++) {
+                    float fly = (share - 0.15f) * 1.6f;
+                    float turn = i * 0.45f;
+                    d.dot(x + (float) Math.cos(turn) * fly, 0.8f + 2.6f * fly - 3.2f * fly * fly, z + (float) Math.sin(turn) * fly, 0.05f, Stage.alpha(0xFFB08A58, 1 - share), false);
+                }
+            }
+            case BOOK -> lectern(d, pose);
+            case SHRINE -> {
+                var stone = Diorama.skin("block/crying_obsidian");
+                d.look(null, -1, 0.5f, false).box(pose.last(), -0.45f, 0, -0.45f, 0.45f, 0.6f, 0.45f, stone, stone);
+                for (int ring = 0; ring < 3; ring++) {
+                    float way = share * 1.5f - ring * 0.2f;
+                    if (way > 0 && way < 1) for (int i = 0; i < 24; i++) d.dot(x + (float) Math.cos(i * 0.262f) * 2.6f * way, 0.7f + 0.5f * ring * way, z + (float) Math.sin(i * 0.262f) * 2.6f * way, 0.16f, Stage.alpha(0xFF70FFC8, 1 - way), true);
+                }
+            }
+            default -> {}
+        }
+        for (int i = 0; i < thing.loot.size(); i++) {
+            float way = Stage.clamp((share - 0.15f - 0.1f * i) * 1.7f);
+            if (way <= 0 || way >= 1) continue;
+            // Up first, and then to whoever opened it.
+            float to = Stage.smooth(way, 0.45f, 1);
+            PoseStack at = new PoseStack();
+            at.translate(Stage.mix(x + (i - (thing.loot.size() - 1) / 2f) * 0.45f, px, to), Stage.mix(0.7f + 0.7f * Stage.smooth(way, 0, 0.45f), first ? 1 : 1.1f, to), Stage.mix(z, pz, to));
+            at.mulPose(new Quaternionf().rotateY(way * 7 + i));
+            at.scale(0.5f, 0.5f, 0.5f);
+            at.translate(-0.5f, -0.5f, 0);
+            d.look(null, -1, 0.6f, false).item(at.last(), Diorama.skin(thing.loot.get(i)));
+        }
+    }
+
+    private static void lectern(Diorama d, PoseStack pose) {
+        var side = Diorama.skin("block/bookshelf");
+        d.look(null, -1, 0.15f, false).box(pose.last(), -0.45f, 0, -0.45f, 0.45f, 0.12f, 0.45f, Diorama.skin("block/oak_planks"), Diorama.skin("block/oak_planks"));
+        d.box(pose.last(), -0.25f, 0.12f, -0.25f, 0.25f, 0.8f, 0.25f, side, Diorama.skin("block/lectern_top"));
     }
 
     private static boolean beside(Maze maze, int x, int y) {
@@ -194,6 +316,16 @@ final class DungeonScene {
                 at(x, 0.75f, z, time).draw(d, Look.mob(Body.CRYSTAL, "entity/end_crystal/end_crystal", 0xFFA0FFD8, 0.6f), time);
                 d.dot(x, 1.3f, z, 0.8f, 0x8060FFC0, true);
             }
+            case BOOK -> {
+                d.shade(x, 0.02f, z, 0.7f, 0.6f);
+                lectern(d, pose);
+                pose.translate(0, 1.15f + 0.06f * (float) Math.sin(time * 2), 0);
+                pose.mulPose(new Quaternionf().rotateY(time));
+                pose.scale(0.6f, 0.6f, 0.6f);
+                pose.translate(-0.5f, -0.5f, 0);
+                d.look(null, -1, 0.7f, false).item(pose.last(), Diorama.skin("item/written_book"));
+                d.dot(x, 1.15f, z, 0.7f, 0x7070B0FF, true);
+            }
             case MOBS -> mobs(d, game, thing, clock, time);
         }
     }
@@ -235,7 +367,7 @@ final class DungeonScene {
     static float[] foeSpot(List<Fighter> foes, int i) {
         Fighter foe = foes.get(i);
         float beside = (i - (foes.size() - 1) / 2f) * 2.1f;
-        return new float[] {beside, over(foe.look), foe.look.body() == Body.DRAGON && foe.boss ? -4.8f : i % 2 == 1 && foes.size() == 3 ? -3.8f : -3};
+        return new float[] {beside, over(foe.look), foe.look.body() == Body.DRAGON && foe.boss ? -4.8f : i % 2 == 1 && foes.size() == 3 ? -3.8f : -3, 0};
     }
 
     private static final float[][] TEAM = {{0, 1.9f}, {-2.15f, -0.5f}, {2.15f, -0.5f}, {-3.5f, -1.3f}};
@@ -255,7 +387,11 @@ final class DungeonScene {
         Fighter you = fight.team.getFirst();
         float shake = clock - you.wounded < 250 ? 0.06f * (float) Math.sin(clock * 0.09) * (1 - (clock - you.wounded) / 250f) : 0;
         float sway = (float) Math.sin(time * 0.5f);
-        if (first) d.camera(shake + 0.05f * sway, you.legs == 0 ? 0.6f : you.lives() ? 1.65f : 0.3f, 2.7f + shake, 0, you.legs == 0 ? -0.15f : 0.07f, 0.95f);
+        float flees = fight.fled < 0 ? 0 : (clock - fight.fled) / 700f;
+        // Whoever does not get away has to turn around again.
+        float turned = Stage.smooth(flees, 0, 0.45f) * (fight.away ? 1 : 1 - Stage.smooth(flees, 0.55f, 1));
+        float push = struck(you, clock);
+        if (first) d.camera(shake + 0.05f * sway, (you.legs == 0 ? 0.6f : you.lives() ? 1.65f : 0.3f) + 0.06f * (float) Math.sin(flees * 20) * turned, 2.7f + shake - 0.45f * (you.move == Move.DRINK || you.move == Move.CAST ? 0 : reach(push)) + 1.2f * turned, (float) Math.PI * turned, you.legs == 0 ? -0.15f : 0.07f, 0.95f);
         else d.orbit(shake, 0.7f, -1.1f, 0.42f + 0.1f * sway, 0.72f, 10.5f, 1.3f);
         d.fog(9, 22, fog);
         d.light(0, 3, 0.5f, 10, place.light(), 1.15f);
@@ -265,14 +401,17 @@ final class DungeonScene {
         var wall = Diorama.skin(place.wall());
         var other = Diorama.skin(place.other());
         for (int x = -4; x <= 4; x++) {
-            for (int z = -4; z <= 2; z++) {
+            for (int z = -4; z <= (turned > 0 ? 5 : 2); z++) {
                 d.look(Diorama.skin(place.floor()), -1, 0, false);
                 flat(d, x * CELL, 0, z * CELL, 1, 1);
             }
             d.look(Stage.hash(x, 0, game.floor) < 0.3f ? other : wall, -1, 0, false);
             wall(d, x * CELL - 1, -9, x * CELL + 1, -9, 4.2f, 0, 1);
+            // The way back, with a hole in it to run through.
+            if (turned > 0 && x != 0) wall(d, x * CELL + 1, 11, x * CELL - 1, 11, 4.2f, 0, -1);
         }
-        for (int z = -4; z <= 0; z++) {
+        if (turned > 0) flame(d, 1.5f, 1.8f, 10.7f, time, 0.8f, 0xFF000000 | place.light());
+        for (int z = -4; z <= (turned > 0 ? 5 : 0); z++) {
             d.look(Stage.hash(9, z, game.floor) < 0.3f ? other : wall, -1, 0, false);
             wall(d, -9, z * CELL + 1, -9, z * CELL - 1, 4.2f, 1, 0);
             wall(d, 9, z * CELL - 1, 9, z * CELL + 1, 4.2f, -1, 0);
@@ -292,7 +431,18 @@ final class DungeonScene {
             if (aimed && foe.lives()) {
                 d.round(spot[0], 0.03f, spot[2], 0.9f + 0.4f * foe.look.size() + 0.08f * (float) Math.sin(time * 5), 0xFFFF4030);
             }
-            fighter(d, foe, spot, (float) Math.PI - 0.25f * spot[0], clock, time + i, aimed ? marked : null, 1);
+            float comes = (clock - fight.began) / (foe.boss ? 900f : 600f);
+            if (comes < 1) {
+                // A boss falls from the ceiling, and the others run up.
+                if (foe.boss) spot[1] += 6 * (1 - comes * comes);
+                else spot[2] -= 4 * (1 - Stage.smooth(comes, 0, 1));
+            } else if (foe.boss && comes < 1.6f) {
+                dust(d, spot[0], spot[2], (comes - 1) / 0.6f, 2.2f);
+            }
+            float trick = fight.trick < 0 ? 1 : Stage.clamp((clock - fight.trick) / (float) Fight.TRICK);
+            if (trick < 1 && foe.boss) trick(d, fight, (game.floor - 1) / Fighter.FLOORS_EACH % Fighter.PLACES.size(), spot, trick, time);
+            fighter(d, fight, foe, spot, (float) Math.PI - 0.25f * spot[0] + (trick < 1 ? spot[3] : 0), clock, time + i, aimed ? marked : null, 1, first);
+            if (foe.lives() && foe.covers >= 0) cover(d, foe, spot, time);
             if (foe.charges) for (int k = 0; k < 10; k++) {
                 float turn = k * 0.63f + time * 4;
                 float way = (time * 1.2f + k * 0.1f) % 1;
@@ -308,41 +458,281 @@ final class DungeonScene {
                 for (int k = 0; k < 12; k++) d.dot(spot[0] + (Stage.hash(k, 1, 1) - 0.5f), (Stage.hash(k, 2, 2) * 2 + time * 0.5f) % 2, spot[2] + (Stage.hash(k, 3, 3) - 0.5f), 0.08f, 0xB0C050FF, true);
                 continue;
             }
-            fighter(d, one, spot, -0.12f * spot[0], clock, time + i * 2, null, -1);
+            fighter(d, fight, one, new float[] {spot[0], spot[1], spot[2] + 2.5f * turned}, -0.12f * spot[0] + (float) Math.PI * turned, clock, time + i * 2, null, -1, first);
+            if (one.guards) shield(d, spot[0], one.look.tall() * 0.5f, spot[2] - 0.75f, clock - one.guarded, time);
         }
         if (fight.caster != null && clock - fight.cast < 900) cast(d, fight, clock, first);
         if (first && you.lives() && (you.rightArm || you.leftArm)) {
-            float share = (clock - you.struck) / 700f;
-            d.hand(you.look.weapon(), share > 0 && share < 1 ? (float) Math.sin(Math.PI * share) : you.guards ? 0.35f : 0, 0.5f * sway, !you.rightArm);
+            float guard = you.guards ? Stage.smooth(clock - you.guarded, 0, 250) : 0;
+            d.hand(you.move == Move.DRINK && push < 2.1f && !game.used.isEmpty() ? game.used : you.look.weapon(), you.move, push < 2.1f ? push : 0, guard, 0.5f * sway, !you.rightArm);
+            if (you.guards) shield(d, 0, 1.45f, 1.5f, clock - you.guarded, time);
         }
     }
 
-    private static void fighter(Diorama d, Fighter one, float[] spot, float yaw, long clock, float time, String marked, float ahead) {
+    /** 1 when the blow is there, and above 2 it is long over. */
+    private static float struck(Fighter one, long clock) {
+        long since = clock - one.struck;
+        return since < 0 ? 3 : since < one.takes ? since / (float) one.takes : 1 + (since - one.takes) / 420f;
+    }
+
+    /** How far somebody is on the way to the one they strike: back a little, there, and home again. */
+    private static float reach(float t) {
+        return t > 2 ? 0 : Stage.smooth(t, 0.55f, 0.95f) * (1 - Stage.smooth(t, 1.15f, 1.9f)) - 0.12f * (float) Math.sin(Math.PI * Stage.clamp(t / 0.6f));
+    }
+
+    private static float[] spot(Fight fight, Fighter one) {
+        int foe = fight.foes.indexOf(one);
+        return foe >= 0 ? foeSpot(fight.foes, foe) : teamSpot(Math.max(0, fight.team.indexOf(one)));
+    }
+
+    private static void fighter(Diorama d, Fight fight, Fighter one, float[] spot, float yaw, long clock, float time, String marked, float ahead, boolean first) {
         long dead = clock - one.died;
         if (!one.lives() && dead > 1600) return;
-        float struck = (clock - one.struck) / 800f;
+        float t = struck(one, clock);
         Figure figure = at(spot[0], spot[1], spot[2], yaw);
-        if (struck > 0 && struck < 1) {
-            figure.attack = struck;
-            // Up to the others and back.
-            float leap = 0.9f * (float) Math.sin(Math.PI * Math.min(1, struck * 1.2f));
-            figure.x += (float) Math.sin(yaw) * leap;
-            figure.z -= (float) Math.cos(yaw) * leap;
-            figure.walks = 0.5f;
-            figure.steps = time * 12;
+        boolean hidden = false;
+        if (t < 2 && one.goal != null) {
+            figure.attack = t < 1 ? 0.55f * t : 0.55f + 0.45f * (t - 1);
+            figure.move = one.move;
+            float[] to = spot(fight, one.goal);
+            float dx = to[0] - spot[0];
+            float dz = to[2] - spot[2];
+            float far = (float) Math.hypot(dx, dz);
+            if (one.move != Move.SHOT && one.move != Move.BREATH && one.move != Move.CAST && one.move != Move.DRINK && far > 0.1f) {
+                // Not into them.
+                float way = reach(t) * (far - 1.1f - 0.3f * (one.look.size() + one.goal.look.size())) / far;
+                if (one.move == Move.BLINK) {
+                    hidden = t > 0.3f && t < 0.65f || t > 1.35f && t < 1.6f;
+                    way = t < 0.5f || t > 1.5f ? 0 : 0.8f;
+                }
+                figure.x += dx * way;
+                figure.z += dz * way;
+                figure.yaw = (float) Math.atan2(dx, -dz);
+                if (one.move == Move.SLAM || one.move == Move.LEAP) figure.y += (one.move == Move.SLAM ? 1.5f : 1) * (float) Math.sin(Math.PI * Stage.clamp((t - 0.45f) / 0.55f));
+                figure.walks = 0.8f;
+                figure.steps = time * 14;
+            }
+            effects(d, fight, one, new float[] {figure.x, figure.y, figure.z}, to, t, first);
         }
         float wounded = (clock - one.wounded) / 350f;
         if (wounded > 0 && wounded < 1) {
             figure.hurt = 1 - wounded;
-            figure.z -= ahead * 0.15f * (1 - wounded);
+            figure.z -= ahead * 0.25f * (1 - wounded);
         }
+        if (clock - fight.began < 600 && one.hero == null) figure.walks = 0.8f;
+        if (one.reels) figure.x += 0.08f * (float) Math.sin(time * 11);
         if (!one.lives()) figure.dead = Stage.clamp(dead / 900f);
-        figure.guards = one.guards ? 1 : 0;
+        figure.guards = one.guards ? Stage.smooth(clock - one.guarded, 0, 250) : one.covers == 1 || one.covers == 0 ? 0.8f : 0;
         figure.lost = one.lost();
+        figure.crawls = crawls(one);
         figure.marked = marked;
-        if (one.lives()) d.shade(spot[0], 0.02f, spot[2], 0.35f + 0.3f * one.look.size(), 0.6f);
-        figure.draw(d, one.look, time);
+        // The big ones sink down on what is left.
+        if (one.hero == null && one.plan == Fighter.Plan.HUMAN && !one.look.body().isHumanoid() && !one.has("legs")) figure.y -= 0.75f * one.look.size();
+        if (one.lives()) d.shade(figure.x, 0.02f, figure.z, 0.35f + 0.3f * one.look.size(), 0.6f);
+        if (!hidden) figure.draw(d, one.look, time);
         if (!one.lives()) for (int k = 0; k < 10; k++) d.dot(spot[0] + (Stage.hash(k, 4, 1) - 0.5f) * 1.6f, dead / 700f * Stage.hash(k, 5, 1), spot[2] + (Stage.hash(k, 6, 1) - 0.5f), 0.16f, Stage.alpha(0xFFB0A8C0, 1 - dead / 1600f), true);
+    }
+
+    /** What flies, burns and shines while somebody strikes. */
+    private static void effects(Diorama d, Fight fight, Fighter one, float[] from, float[] to, float t, boolean first) {
+        float up = one.look.tall() * 0.7f;
+        float goal = one.goal.look.tall() * 0.6f;
+        // Before your eyes and not behind them.
+        float front = one.hero == null ? to[2] - 0.5f : to[2] + 0.6f;
+        switch (one.move) {
+            case SHOT -> {
+                float way = Stage.clamp((t - 0.55f) / 0.45f);
+                if (way <= 0 || t > 1.05f) break;
+                for (int i = 0; i < 14; i++) {
+                    float at = way - i * 0.022f;
+                    if (at > 0) d.dot(Stage.mix(from[0], to[0], at), Stage.mix(up, goal, at) + 0.3f * (float) Math.sin(Math.PI * at), Stage.mix(from[2], front, at), i == 0 ? 0.09f : 0.045f, i == 0 ? 0xFFFFFFFF : Stage.alpha(0xFFC8A070, 1 - i / 14f), false);
+                }
+            }
+            case BREATH -> {
+                if (t < 0.35f || t > 1.5f) break;
+                int colour = switch (one.look.body()) {
+                    case WARDEN -> 0xFF40E8E0;
+                    case DRAGON, ENDERMAN -> 0xFFD060FF;
+                    default -> 0xFFFF8020;
+                };
+                for (Fighter friend : one.hero == null ? fight.team : fight.foes) {
+                    if (!friend.lives()) continue;
+                    float[] spot = spot(fight, friend);
+                    for (int i = 0; i < 22; i++) {
+                        float way = (t * 2.2f + i / 22f) % 1;
+                        if (way > (t - 0.35f) * 1.6f) continue;
+                        float wide = 0.5f * way;
+                        d.dot(Stage.mix(from[0], spot[0], way) + wide * (Stage.hash(i, 1, 3) - 0.5f), Stage.mix(from[1] + up, 1, way) + wide * (Stage.hash(i, 2, 3) - 0.5f), Stage.mix(from[2], spot[2] - 0.4f, way), 0.12f + 0.25f * way, Stage.alpha(Stage.blend(0xFFFFFFFF, colour, way * 1.5f), 0.85f * (1 - Stage.smooth(t, 1.1f, 1.5f))), true);
+                    }
+                }
+            }
+            case BLINK -> {
+                if (t > 0.2f && t < 0.75f || t > 1.25f && t < 1.7f) for (int i = 0; i < 20; i++) {
+                    float turn = i * 2.4f;
+                    d.dot(from[0] + 0.5f * (float) Math.cos(turn), one.look.tall() * ((t * 2 + i / 20f) % 1), from[2] + 0.5f * (float) Math.sin(turn), 0.09f, 0xD0C050FF, true);
+                }
+            }
+            case SLASH, STAB, SLAM, LEAP -> {
+                float after = (t - 0.9f) / 0.6f;
+                if (after <= 0 || after >= 1) break;
+                int colour = one.hero == null ? 0xFFFF7060 : 0xFFFFF4E0;
+                if (one.move == Move.SLASH) for (int i = 0; i < 20; i++) {
+                    float way = i / 19f - 0.5f;
+                    if (way + 0.5f > after * 3) continue;
+                    d.dot(to[0] + way * 1.7f, goal + 0.5f - 1.4f * way - 1.2f * way * way, front, 0.13f * (1.1f - 2 * Math.abs(way)), Stage.alpha(colour, 1 - after), true);
+                }
+                else if (one.move == Move.STAB) for (int i = 0; i < 10; i++) d.dot(to[0], goal, front + (one.hero == null ? -1 : 1) * 0.12f * i, 0.13f * (1 - i / 11f), Stage.alpha(colour, 1 - after), true);
+                else dust(d, to[0], front, after, 1.5f);
+            }
+            default -> {}
+        }
+        if (one.hero == null && one.reels && t > 0.95f && t < 1.5f) for (int i = 0; i < 16; i++) {
+            float out = (t - 0.95f) * 2.4f;
+            d.dot(to[0] + (float) Math.cos(i * 0.4f) * out, goal + (float) Math.sin(i * 0.4f) * out, front, 0.07f, Stage.alpha(0xFFFFE070, 1.5f - t), false);
+        }
+    }
+
+    /** A wall of light, which flares up when it is new. */
+    private static void shield(Diorama d, float x, float y, float z, long since, float time) {
+        float flare = 1 - Stage.smooth(since, 0, 500);
+        for (int i = 0; i < 28; i++) {
+            float turn = i * 2.4f;
+            float out = 0.17f * (float) Math.sqrt(i) * (1 - 0.6f * flare);
+            d.dot(x + (float) Math.cos(turn + time * 0.4f) * out, y + (float) Math.sin(turn + time * 0.4f) * out * 1.2f, z, 0.07f + 0.08f * flare, Stage.alpha(0xFFFFD870, 0.35f + 0.5f * flare), true);
+        }
+    }
+
+    /** Blue sparks before the part that it covers. */
+    private static void cover(Diorama d, Fighter foe, float[] spot, float time) {
+        String part = foe.plan.parts.get(foe.covers).id();
+        float size = foe.look.tall();
+        float up = part.equals("head") ? 0.88f : part.equals("legs") ? 0.22f : 0.58f;
+        float beside = part.equals("right_arm") ? -0.28f : part.equals("left_arm") ? 0.28f : 0;
+        for (int i = 0; i < 12; i++) {
+            float turn = i * 0.524f + time * 2;
+            d.dot(spot[0] + beside * size + 0.17f * size * (float) Math.cos(turn), spot[1] + up * size + 0.14f * size * (float) Math.sin(turn), spot[2] + 0.35f * foe.look.size() + 0.3f, 0.055f, 0xE070B8FF, true);
+        }
+    }
+
+    /** What the books told you about. It may move the boss: the spot gets its turn as a fourth number. */
+    private static void trick(Diorama d, Fight fight, int place, float[] spot, float share, float time) {
+        float[] home = spot.clone();
+        float tall = fight.foes.getFirst().look.tall();
+        switch (place) {
+            case 0 -> {
+                Look hen = Look.mob(Body.CHICKEN, "entity/chicken/chicken_temperate", -1, 1);
+                for (int i = 0; i < 16; i++) {
+                    float turn = i * 0.393f + time * 1.5f;
+                    float near = Stage.smooth(share, 0.03f * (i % 5), 0.35f + 0.03f * (i % 5));
+                    float far = Stage.mix(9, 1.1f + 0.35f * (i % 3), near);
+                    float peck = near > 0.95f ? Math.abs((float) Math.sin(time * 13 + i)) : 0.4f * Math.abs((float) Math.sin(time * 10 + i));
+                    at(home[0] + (float) Math.cos(turn) * far, 0.7f * peck + (i % 3) * 0.5f * near, home[2] + (float) Math.sin(turn) * far * 0.8f, (float) Math.atan2(-Math.cos(turn), Math.sin(turn))).draw(d, hen, time + i);
+                }
+                if (share > 0.35f) {
+                    for (int i = 0; i < 30; i++) d.dot(home[0] + 3 * (Stage.hash(i, 1, 2) - 0.5f), (Stage.hash(i, 2, 2) * 3 - time * 0.7f + 30) % 3, home[2] + 2 * (Stage.hash(i, 3, 2) - 0.3f), 0.06f, 0xFFF8F8F8, false);
+                    spot[0] += 0.3f * (float) Math.sin(time * 17);
+                    turn(spot, 0.9f * (float) Math.sin(time * 9));
+                }
+            }
+            case 1 -> {
+                float comes = Stage.smooth(share, 0, 0.25f);
+                var wool = Diorama.skin("block/white_wool");
+                for (int i = 0; i < 5; i++) {
+                    PoseStack pose = new PoseStack();
+                    pose.translate(home[0] + Stage.mix(-8, 0, comes) + (i - 2) * 0.6f, tall + 1 + 0.15f * (i % 2), home[2] + 0.3f * (i % 3 - 1));
+                    d.look(null, 0xFFB0B8C8, 0.5f, false).box(pose.last(), -0.6f, -0.2f, -0.5f, 0.6f, 0.25f, 0.5f, wool, wool);
+                }
+                if (share > 0.25f) {
+                    for (int i = 0; i < 90; i++) {
+                        float fall = (time * 1.9f + Stage.hash(i, 1, 4)) % 1;
+                        d.dot(home[0] + 2.6f * (Stage.hash(i, 2, 4) - 0.5f), (tall + 0.9f) * (1 - fall), home[2] + 1.6f * (Stage.hash(i, 3, 4) - 0.4f), 0.035f, 0xFF60A0FF, false);
+                    }
+                    for (int i = 0; i < 12; i++) d.dot(spot[0] + (Stage.hash(i, 5, 4) - 0.5f), tall * 0.6f + 1.6f * ((time + i / 12f) % 1), home[2] + 0.5f, 0.3f, Stage.alpha(0xFFE8E8F0, 0.4f * (1 - (time + i / 12f) % 1)), true);
+                    // She runs from it, and it follows her everywhere.
+                    spot[0] += 0.9f * (float) Math.sin(time * 8);
+                    turn(spot, 1.4f * (float) Math.cos(time * 8));
+                }
+            }
+            case 2 -> {
+                float slides = Stage.smooth(share, 0, 0.35f);
+                float boom = (share - 0.62f) / 0.38f;
+                if (boom < 0) {
+                    PoseStack pose = new PoseStack();
+                    pose.translate(home[0] + Stage.mix(7, 0, slides), 0, home[2] + 1.3f);
+                    var red = Diorama.skin("block/red_wool");
+                    var white = Diorama.skin("block/white_wool");
+                    // It gets ready to burst.
+                    float swells = share > 0.5f ? 1 + 0.12f * (float) Math.sin(time * 30) : 1;
+                    pose.scale(swells, swells, swells);
+                    d.look(null, -1, share > 0.5f ? 0.6f : 0.15f, false).box(pose.last(), -1, 0.2f, -0.5f, 0.45f, 0.6f, 0.5f, red, red);
+                    d.box(pose.last(), 0.45f, 0.2f, -0.5f, 1, 0.66f, 0.5f, white, white);
+                    d.box(pose.last(), -1, 0, -0.5f, 1, 0.2f, 0.5f, Diorama.skin("block/oak_planks"), Diorama.skin("block/oak_planks"));
+                } else {
+                    for (int i = 0; i < 60; i++) {
+                        float turn = i * 2.4f;
+                        float out = 3.6f * (float) Math.sqrt(boom) * (0.4f + 0.6f * Stage.hash(i, 1, 5));
+                        d.dot(home[0] + (float) Math.cos(turn) * out, 0.6f + 2.6f * boom * Stage.hash(i, 2, 5), home[2] + 1 + (float) Math.sin(turn) * out * 0.6f, 0.5f * (1.1f - boom), Stage.alpha(Stage.blend(0xFFFFF0A0, i % 3 == 0 ? 0xFF404040 : 0xFFFF6010, boom * 2), 1 - boom), true);
+                    }
+                    if (boom < 0.3f) d.dot(home[0], 1.2f, home[2] + 1.5f, 6 * (1 - boom * 3), 0xFFFFFFFF, true);
+                    spot[1] += 2.6f * (float) Math.sin(Math.PI * Stage.clamp(boom));
+                    turn(spot, 9 * boom);
+                }
+            }
+            case 3 -> {
+                float comes = Stage.smooth(share, 0, 0.4f);
+                float hop = share < 0.4f ? 1.4f * Math.abs((float) Math.sin(comes * 9.4f)) : 0;
+                float fx = home[0] + Stage.mix(9, 3.1f, comes);
+                at(fx, hop, home[2] + 0.8f, -(float) Math.PI / 2 - 0.2f).draw(d, Look.mob(Body.FROG, "entity/frog/frog_temperate", -1, 4), time);
+                float licks = share < 0.45f ? 0 : Math.abs((float) Math.sin((share - 0.45f) * 17));
+                if (share > 0.45f && share < 0.95f) {
+                    for (int i = 0; i < 30; i++) d.dot(Stage.mix(fx - 1, home[0] + 0.5f, licks * i / 30f), 1 + 0.2f * licks * i / 30f, home[2] + 1.2f, 0.16f, 0xFFF070A0, false);
+                    spot[0] += 1.1f * licks;
+                }
+            }
+            case 4 -> {
+                float down = Stage.smooth(share, 0, 0.18f);
+                PoseStack pose = new PoseStack();
+                pose.translate(home[0] - 2.4f, 5 * (1 - down * down), home[2] + 1);
+                float beat = Math.abs((float) Math.sin(time * 6.5f));
+                pose.scale(1, 1 + 0.1f * beat * down, 1);
+                d.look(null, -1, 0.3f, false).box(pose.last(), -0.5f, 0, -0.5f, 0.5f, 1, 0.5f, Diorama.skin("block/jukebox_side"), Diorama.skin("block/jukebox_top"));
+                if (share > 0.18f) {
+                    int[] colours = {0xFFFF5050, 0xFFFFD040, 0xFF50FF70, 0xFF50B0FF, 0xFFD060FF};
+                    for (int i = 0; i < 24; i++) {
+                        float way = (time * 0.6f + i / 24f) % 1;
+                        d.dot(home[0] - 2.4f + 2.5f * way * (float) Math.cos(i * 1.9f), 1 + 2.4f * way, home[2] + 1 + way * (float) Math.sin(i * 1.9f), 0.1f, Stage.alpha(colours[i % 5], 1 - way), false);
+                    }
+                    for (int i = 0; i < 5; i++) d.light(home[0] + 2 * (float) Math.cos(time * 3 + i * 1.26f), 2.5f, home[2] + 1, 4, colours[i] & 0xFFFFFF, 0.5f);
+                    spot[1] += 0.5f * beat;
+                    spot[0] += 0.5f * (float) Math.sin(time * 3.2f);
+                    turn(spot, time * 5 % 6.283f);
+                }
+            }
+            default -> {
+                float falls = Stage.clamp((share - 0.45f) / 0.27f);
+                d.shade(home[0], 0.04f, home[2] + 0.3f, 0.4f + 1.6f * Stage.clamp(share / 0.7f), 0.9f);
+                float lies = share > 0.72f ? (share - 0.72f) / 0.28f : 0;
+                if (share > 0.45f) {
+                    PoseStack pose = new PoseStack();
+                    pose.translate(home[0] + 1.4f * Stage.smooth(lies, 0.2f, 0.7f), Stage.mix(9, tall * 0.55f, falls * falls) * (1 - Stage.smooth(lies, 0.2f, 0.7f)), home[2] + 0.4f);
+                    pose.mulPose(new Quaternionf().rotateZ(-0.5f * Stage.smooth(lies, 0.2f, 0.7f)));
+                    pose.scale(1.9f, 1.9f, 1.9f);
+                    var iron = Diorama.skin("block/anvil");
+                    d.look(null, -1, 0.25f, false).box(pose.last(), -0.38f, 0, -0.38f, 0.38f, 0.25f, 0.38f, iron, iron);
+                    d.box(pose.last(), -0.16f, 0.25f, -0.25f, 0.16f, 0.62f, 0.25f, iron, iron);
+                    d.box(pose.last(), -0.31f, 0.62f, -0.5f, 0.31f, 1, 0.5f, iron, Diorama.skin("block/anvil_top"));
+                }
+                // Like a nail into the floor.
+                if (lies > 0) {
+                    dust(d, home[0], home[2] + 0.6f, lies, 2.6f);
+                    spot[1] -= tall * 0.45f * (1 - Stage.smooth(lies, 0.6f, 1));
+                }
+            }
+        }
+    }
+
+    private static void turn(float[] spot, float by) {
+        spot[3] = by;
     }
 
     private static void cast(Diorama d, Fight fight, long clock, boolean first) {

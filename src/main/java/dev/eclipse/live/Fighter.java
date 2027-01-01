@@ -37,14 +37,48 @@ final class Fighter {
         }
     }
 
+    /** How you can strike. Cuts are for the part, the times for the health. */
+    enum Strike {
+        SLASH("Slash", "Cuts limbs off twice as fast", 0, 1, 2), THRUST("Thrust", "Hits more often, for less", 15, 0.75, 0.8), SMASH("Smash", "Often misses. Breaks a cover", -18, 1.35, 1);
+
+        final String label;
+        final String about;
+        final int chance;
+        final double times;
+        final double cuts;
+
+        Strike(String label, String about, int chance, double times, double cuts) {
+            this.label = label;
+            this.about = about;
+            this.chance = chance;
+            this.times = times;
+            this.cuts = cuts;
+        }
+    }
+
+    /** What somebody does in the picture. Of those who wait below it also says how hard it is, and how long you see it come. */
+    enum Move {
+        SLASH("slashes at", 750, 1), STAB("lunges at", 620, 0.9), SLAM("jumps at", 1000, 1.35), SHOT("shoots at", 850, 0.95), LEAP("throws itself at", 800, 1.1), BREATH("breathes at", 1150, 0.6), BLINK("vanishes behind", 900, 1.05), CAST("", 420, 1), DRINK("", 420, 1);
+
+        final String verb;
+        final int takes;
+        final double times;
+
+        Move(String verb, int takes, double times) {
+            this.verb = verb;
+            this.takes = takes;
+            this.times = times;
+        }
+    }
+
     record Hero(String name, Rarity rarity, Look look, double health, double power, Skill skill) {}
 
     /** One that can be cut off, or that is deadly to lose. The share is of all its health, the chance is to hit it. */
     record Part(String id, String label, double share, int chance, boolean deadly) {}
 
     enum Plan {
-        HUMAN(new Part("body", "Torso", 1, 95, true), new Part("head", "Head", 0.42, 42, true), new Part("right_arm", "Right arm", 0.32, 78, false), new Part("left_arm", "Left arm", 0.32, 78, false), new Part("legs", "Legs", 0.4, 82, false)),
-        DRAGON(new Part("body", "Body", 1, 95, true), new Part("head", "Head", 0.5, 40, true), new Part("wings", "Wings", 0.35, 75, false), new Part("tail", "Tail", 0.3, 80, false)),
+        HUMAN(new Part("body", "Torso", 1, 95, true), new Part("head", "Head", 0.72, 45, true), new Part("right_arm", "Right arm", 0.32, 78, false), new Part("left_arm", "Left arm", 0.32, 78, false), new Part("legs", "Legs", 0.4, 82, false)),
+        DRAGON(new Part("body", "Body", 1, 95, true), new Part("head", "Head", 0.75, 42, true), new Part("wings", "Wings", 0.35, 75, false), new Part("tail", "Tail", 0.3, 80, false)),
         BLOB(new Part("body", "Body", 1, 95, true));
 
         final List<Part> parts;
@@ -142,9 +176,25 @@ final class Fighter {
     boolean stunned;
     /** Its next blow is the one that takes a limb. */
     boolean charges;
+    /** The part that it holds its arms before, or -1. */
+    int covers = -1;
+    /** Its cover was broken, or its blow was blocked: until its next turn it is easy to hit. */
+    boolean reels;
+    /** How well it knows what comes, for each part. Less, when something else is struck. */
+    final int[] wary;
+    /** How often each part was struck in this round. */
+    final int[] struckAt;
+    /** Your secret worked on it. */
+    boolean tricked;
 
     // For the picture, in the time of the game.
     long struck = -10_000;
+    Move move = Move.SLASH;
+    /** Who it goes for. */
+    Fighter goal;
+    /** How long it takes until the blow is there. */
+    long takes = 420;
+    long guarded = -10_000;
     long wounded = -10_000;
     long died = -10_000;
 
@@ -157,6 +207,8 @@ final class Fighter {
         this.most = health = most;
         this.power = power;
         parts = plan.parts.stream().mapToDouble(part -> part.share * most).toArray();
+        wary = new int[parts.length];
+        struckAt = new int[parts.length];
     }
 
     static Fighter hero(Hero hero, int stars, int level, int sword, int armour) {
@@ -164,10 +216,13 @@ final class Fighter {
         return new Fighter(hero.name, hero.look, Plan.HUMAN, hero, false, Math.round((45 + 10 * level + 4 * armour) * hero.health * more), (8 + 2 * level + 3 * sword) * hero.power * more);
     }
 
+    private static final double BOSS_HEALTH = 11;
+    private static final double BOSS_POWER = 1.45;
+
     /** One of so many who come at once. */
     static Fighter mob(Mob mob, int floor, int of, boolean boss) {
-        double alone = boss ? 7 : of == 1 ? 1.6 : 1;
-        return new Fighter(mob.name, mob.look, mob.plan(), null, boss, Math.round((20 + 9 * floor * (1 + floor / 14d)) * mob.health * alone), (7 + 2.6 * floor * (1 + floor / 16d)) * mob.power * (boss ? 1.25 : of == 1 ? 1.2 : 1));
+        double alone = boss ? BOSS_HEALTH : of == 1 ? 1.6 : 1;
+        return new Fighter(mob.name, mob.look, mob.plan(), null, boss, Math.round((20 + 9 * floor * (1 + floor / 14d)) * mob.health * alone), (7 + 2.6 * floor * (1 + floor / 16d)) * mob.power * (boss ? BOSS_POWER : of == 1 ? 1.45 : 1.2));
     }
 
     boolean lives() {
@@ -207,12 +262,31 @@ final class Fighter {
         return plan == Plan.BLOB || (plan == Plan.HUMAN ? has("right_arm") || has("left_arm") : has("wings"));
     }
 
-    int chance(Fighter target, int part) {
-        int chance = target.plan.parts.get(part).chance;
-        if (target.plan != Plan.BLOB && !target.has(target.plan == Plan.HUMAN ? "legs" : "wings")) chance += 25;
-        if (target.stunned) chance += 20;
+    /** It needs something to cover itself with. */
+    boolean canCover() {
+        return !tricked && !stunned && canCharge();
+    }
+
+    /** What it does when it strikes: one of these. */
+    List<Move> moves() {
+        Body body = look.body();
+        if (look.weapon().endsWith("bow")) return List.of(Move.SHOT);
+        return switch (body) {
+            case DRAGON -> List.of(Move.BREATH, Move.SLASH, Move.SLAM);
+            case ENDERMAN -> boss ? List.of(Move.BLINK, Move.SLASH, Move.BREATH) : List.of(Move.BLINK, Move.SLASH);
+            case WARDEN -> List.of(Move.SLAM, Move.SLASH, Move.BREATH);
+            case GOLEM -> List.of(Move.SLAM, Move.SLASH);
+            case MITE, SLIME, MAGMA, CREEPER -> boss ? List.of(Move.LEAP, Move.SLAM, Move.STAB) : List.of(Move.LEAP, Move.STAB);
+            default -> boss ? List.of(Move.SLASH, Move.STAB, Move.SLAM) : List.of(Move.SLASH, Move.STAB);
+        };
+    }
+
+    int chance(Fighter target, int part, Strike strike) {
+        int chance = target.plan.parts.get(part).chance + strike.chance - 16 * target.wary[part];
+        if (target.plan != Plan.BLOB && !target.has(target.plan == Plan.HUMAN ? "legs" : "wings")) chance += 20;
+        if (target.stunned || target.reels) chance += 25;
         if (eyes < 2) chance -= eyes == 1 ? 10 : 45;
-        return Math.clamp(chance, 10, 100);
+        return Math.clamp(chance, 5, 100);
     }
 
     private static final String[] LIMBS = {"an eye", "a leg", "the left arm", "the right arm", "an eye", "a leg"};
