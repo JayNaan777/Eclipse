@@ -277,7 +277,7 @@ Eclipse knows how DragSim words most of its messages and menus. If something is 
 
 If a module runs into an error, only that module stops, and a red chat message names it.
 
-If something never shows up on your server, open **Developer, Copy server text**. It copies how the server words its sidebar, tab list, boss bars, held item, chest titles, bazaar and recipe menus, and messages, so the pattern can be corrected. Player chat should be left out, but read it before you share it, because names or a stray message can be in it.
+If something never shows up on your server, open **Developer, Copy server text**. It copies how the server words its sidebar, the names of mobs around you and what Eclipse found at the last miniboss, tab list, boss bars, held item, chest titles, bazaar and recipe menus, and messages, so the pattern can be corrected. Player chat should be left out, but read it before you share it, because names or a stray message can be in it.
 
 ## Developer mode
 Every push to `main` builds the mod and replaces `eclipse.jar` in the `dev` release. With developer mode on, the game

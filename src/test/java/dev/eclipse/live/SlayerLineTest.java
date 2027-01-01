@@ -69,6 +69,7 @@ final class SlayerLineTest {
         for (String line : new String[] {"Sam: Revenant Champion has appeared!", "Endstone Protector has appeared!", ""}) assertEquals("", SlayerLine.miniboss(line, true));
         assertTrue(MarkedMobs.isMiniboss("[Lv150] Revenant Champion 3M/3M\u2764"));
         assertTrue(MarkedMobs.isMiniboss("[Lv260] Sven Follower\n1.3M/1.3M\u2764"));
+        assertTrue(MarkedMobs.isMiniboss("[Lv296] SVEN\u00a0Alpha"));
         assertTrue(MarkedMobs.isMiniboss("reklatS gnafksuD"));
         // Slayer bosses and usual mobs.
         for (String name : new String[] {"Revenant Horror", "Abyssal Harbinger", "Voidling Extremist", "[Lv11] Wolf", "Sven Packmaster", ""}) assertFalse(MarkedMobs.isMiniboss(name), name);

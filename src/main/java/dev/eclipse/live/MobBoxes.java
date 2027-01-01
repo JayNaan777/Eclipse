@@ -4,7 +4,9 @@ import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.entity.Entity;
@@ -12,6 +14,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -64,6 +70,20 @@ final class MobBoxes {
             Gizmos.line(camera.position().add(new Vec3(camera.forwardVector())), shown(mc, entity).getCenter(), 0xFF000000 | colour, 3);
         }
         if (isOn(key + ".hitbox")) Gizmos.cuboid(shown(mc, entity), GizmoStyle.stroke(0xFF000000 | colour, 3));
+    }
+
+    /** Whether you could see any part of it. Not LivingEntity.hasLineOfSight, which stops at barriers and only looks for its eyes. */
+    static boolean sees(Minecraft mc, Entity entity) {
+        Vec3 from = mc.gameRenderer.getMainCamera().position();
+        AABB box = entity.getBoundingBox();
+        return Stream.of(entity.getEyePosition(), box.getCenter(), box.getBottomCenter().add(0, 0.1, 0))
+            .anyMatch(to -> !BlockGetter.traverseBlocks(from, to, mc.level, (level, at) -> hides(level, at, from, to) ? true : null, level -> false));
+    }
+
+    /** Barriers and glass do not. Leaves do, or whatever is behind a tree would be marked. */
+    private static boolean hides(Level level, BlockPos at, Vec3 from, Vec3 to) {
+        BlockState state = level.getBlockState(at);
+        return (state.canOcclude() || state.getBlock() instanceof LeavesBlock) && state.getCollisionShape(level, at).clip(from, to, at) != null;
     }
 
     static boolean marks(String key) {

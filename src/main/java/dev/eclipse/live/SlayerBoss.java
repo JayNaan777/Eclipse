@@ -57,7 +57,7 @@ final class SlayerBoss {
         boss = find(mc);
         health = boss == null ? "" : health(boss);
         // The outline shows through walls.
-        outlined = boss != null && Eclipse.CONFIG.on("slayer_outline", true) && mc.player.hasLineOfSight(boss) ? boss : null;
+        outlined = boss != null && Eclipse.CONFIG.on("slayer_outline", true) && MobBoxes.sees(mc, boss) ? boss : null;
         beams.clear();
         if (boss != null && Eclipse.CONFIG.on("slayer_beams", true)) for (Entity entity : mc.level.entitiesForRendering()) if (entity instanceof Guardian guardian && isBeam(guardian, boss)) beams.add(guardian);
         List<BlockPos> now = Eclipse.CONFIG.on("slayer_beacons", true) && Widget.INFO.sidebar().contains("seraph") ? beacons(mc) : List.of();

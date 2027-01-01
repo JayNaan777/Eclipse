@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Slayer minibosses: marked in more places",
         "Best RNG meter for Sven Packmaster IV and Fenrir",
         "Sven slayer: minibosses, boss outline and timer",
         "Slayer boss and minibosses: a line and a hitbox",
