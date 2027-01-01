@@ -197,7 +197,6 @@ public final class LiveMod implements Live {
         guard("Accept key", () -> chatAlerts.invites.tick(mc));
         guard("Pet keys", () -> petKeys.tick(mc));
         guard("Slayer boss", () -> slayerBoss.tick(mc));
-        guard("Slayer boss", () -> Widget.bossHealth = slayerBoss.health(mc));
         guard("Rift time", () -> Widget.RIFT_TIME.tick(mc, chatAlerts));
         guard("Slayer alert", () -> slayerAlert.tick(mc));
         guard("Market key", () -> marketKey.tick(mc));

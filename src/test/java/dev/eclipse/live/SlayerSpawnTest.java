@@ -32,6 +32,30 @@ final class SlayerSpawnTest {
     }
 
     @Test
+    void showsHealthAsABar() {
+        String tag = "[Lv296] Sven Alpha\n861886/2M\u2764";
+        assertEquals("Sven Alpha", MarkedMobs.name(tag));
+        HealthBars.Bar bar = HealthBars.of(MarkedMobs.name(tag), SlayerBoss.health(tag), 0, ", 5m");
+        assertEquals("Sven Alpha 861.8k/2M, 5m", bar.text());
+        assertEquals(0.431f, bar.share(), 0.001f);
+        // Some tags do not say how much it had.
+        assertEquals(new HealthBars.Bar("Boss 5M", 0.5f), HealthBars.of("Boss", "5M\u2764", 10e6, ""));
+        // Not a number at all, and healed.
+        assertEquals(1, HealthBars.of("Boss", "...", 0, "").share());
+        assertEquals(1, HealthBars.of("Boss", "3M/2M", 0, "").share());
+    }
+
+    @Test
+    void tellsHowLongItTakes() {
+        Pace pace = new Pace();
+        assertEquals("", pace.left(10, 0));
+        for (int second = 0; second <= 10; second++) pace.add(100 - 5 * second, second * 1000);
+        assertEquals(", 0:10 to go", pace.left(50, 10_000));
+        // A new phase fills its health up again.
+        assertEquals("", pace.left(100, 11_000));
+    }
+
+    @Test
     void readsTheHealth() {
         assertEquals("7.5B/15B", SlayerBoss.health("4:28\nAlex's SLAYER BOSS\n7.5B/15B"));
         assertEquals("12.5M❤", SlayerBoss.health("Voidgloom Seraph 12.5M❤"));

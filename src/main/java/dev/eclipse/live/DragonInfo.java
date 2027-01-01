@@ -1,6 +1,5 @@
 package dev.eclipse.live;
 
-import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -21,9 +20,6 @@ final class DragonInfo {
     private static final long SUMMARY = 5000;
     private static final long RESULT = 60_000;
     private static final long AWAY = 30_000;
-    /** How far back it looks for how fast the health falls. */
-    private static final long PACE = 15_000;
-    private static final long LEAST_PACE = 4000;
     /** What an eye you placed and the first places are worth. */
     private static final int EYE = 150;
     private static final int[] PLACES = {300, 300, 200, 150};
@@ -36,8 +32,7 @@ final class DragonInfo {
     private long egg = Long.MIN_VALUE;
     private long since;
 
-    /** Health and when it was that much, the oldest first. */
-    private final ArrayDeque<long[]> fall = new ArrayDeque<>();
+    private final Pace pace = new Pace();
     private long seen = -AWAY;
     private long left;
     private long most;
@@ -102,7 +97,7 @@ final class DragonInfo {
     }
 
     private void forget() {
-        fall.clear();
+        pace.clear();
         left = most = mine = 0;
     }
 
@@ -124,18 +119,14 @@ final class DragonInfo {
         most = Math.max(most, left);
         Matcher damage = MINE.matcher(lines);
         mine = damage.find() ? number(damage.group(1)) : 0;
-        if (fall.isEmpty() || now - fall.getLast()[0] >= 1000) fall.add(new long[] {now, left});
-        while (now - fall.getFirst()[0] > PACE) fall.removeFirst();
+        pace.add(left, now);
     }
 
     /** "3.1M, 41%, 0:48 to go" and "You 1.2M, 28%", or how the last one went. */
     String fight(long now) {
         if (left <= 0) return result.isEmpty() || now - told > RESULT ? "" : result;
         long done = most - left;
-        long[] first = fall.getFirst();
-        long hit = first[1] - left;
-        long pace = now - first[0] < LEAST_PACE || hit <= 0 ? 0 : Math.round((double) left * (now - first[0]) / hit / 1000);
-        return DamageNumbers.compact(left) + (whole ? ", " + Math.max(1, Math.round(100.0 * left / most)) + "%" : "") + (pace == 0 || pace >= 3600 ? "" : ", %d:%02d to go".formatted(pace / 60, pace % 60))
+        return DamageNumbers.compact(left) + (whole ? ", " + Math.max(1, Math.round(100.0 * left / most)) + "%" : "") + pace.left(left, now)
             + "\nYou " + DamageNumbers.compact(mine) + (whole && done > 0 ? ", " + Math.min(100, Math.round(100.0 * mine / done)) + "%" : "");
     }
 

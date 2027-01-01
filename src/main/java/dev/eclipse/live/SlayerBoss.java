@@ -40,6 +40,9 @@ final class SlayerBoss {
     private static final float SAFE = 15;
     /** What its tag says, such as "7.5B/15B". */
     private String health = "";
+    private final Pace pace = new Pace();
+    /** The most it had, for a tag that does not say how much that is. */
+    private double most;
     private List<BlockPos> beacons = List.of();
     private int ticks;
     private final SlayerSpawn spawn = new SlayerSpawn();
@@ -60,12 +63,16 @@ final class SlayerBoss {
             beams.clear();
             beacons = List.of();
             health = "";
+            pace.clear();
+            most = 0;
             from = null;
+            HealthBars.boss = List.of();
             return;
         }
         if (ticks++ % EVERY != 0) return;
         boss = find(mc);
         health = boss == null ? "" : health(boss);
+        HealthBars.boss = health.isEmpty() ? List.of() : List.of(bar(mc, System.nanoTime() / 1_000_000));
         // The outline shows through walls.
         outlined = boss != null && Eclipse.CONFIG.on("slayer_outline", true) && MobBoxes.sees(mc, boss) ? boss : null;
         if (outlined != null && spawn.take() instanceof AABB box) {
@@ -103,9 +110,13 @@ final class SlayerBoss {
         return found.group().replaceAll("\\s", "") + (hits.find() ? ", " + hits.group() : "");
     }
 
-    /** Its health and how far away it is, or an empty text. */
-    String health(Minecraft mc) {
-        return health.isEmpty() || boss == null || mc.player == null ? health : health + ", " + Math.round(boss.distanceTo(mc.player)) + "m";
+    /** "Boss 7.5B/15B, 30 Hits, 0:12 to go, 5m". */
+    private HealthBars.Bar bar(Minecraft mc, long now) {
+        String[] parts = health.split(", ", 2);
+        double left = Text.amount(parts[0].split("/")[0].replace("\u2764", ""));
+        most = Math.max(most, left);
+        if (left >= 0) pace.add(left, now);
+        return HealthBars.of("Boss", parts[0], most, (parts.length > 1 ? ", " + parts[1] : "") + pace.left(left, now) + ", " + Math.round(boss.distanceTo(mc.player)) + "m");
     }
 
     /** A radiation beam is an unseen guardian on top of the boss that aims at an unseen armor stand. */
