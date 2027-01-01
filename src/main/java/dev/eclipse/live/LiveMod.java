@@ -289,6 +289,7 @@ public final class LiveMod implements Live {
         guard("Scythe Beam", () -> scytheBeam.draw(mc));
         guard("Weapons", () -> weapons.draw(mc));
         guard("Mob boxes", () -> mobBoxes.draw(mc));
+        guard("Marked mobs", () -> markedMobs.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
         guard("Mining spread", () -> miningSpread.draw(mc));
         guard("Portals", () -> sightings.drawBoxes(mc));

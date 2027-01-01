@@ -119,15 +119,11 @@ final class SlayerBoss {
     }
 
     void draw(Minecraft mc) {
-        boolean line = outlined != null && !outlined.isRemoved() && Eclipse.CONFIG.get("slayer_outline.line", "").equals("On");
-        if (beacons.isEmpty() && beams.isEmpty() && !line) return;
+        boolean marks = outlined != null && MobBoxes.marks("slayer_outline");
+        if (beacons.isEmpty() && beams.isEmpty() && !marks) return;
         try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
             float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-            if (line) {
-                var camera = mc.gameRenderer.getMainCamera();
-                Vec3 middle = outlined.getPosition(part).add(0, outlined.getBbHeight() / 2, 0);
-                Gizmos.line(camera.position().add(new Vec3(camera.forwardVector())), middle, 0xFFFFC46B, 3);
-            }
+            if (marks) MobBoxes.mark(mc, outlined, "slayer_outline", 0xFFC46B);
             for (Guardian beam : beams) {
                 if (beam.isRemoved() || beam.getActiveAttackTarget() == null) continue;
                 Entity target = beam.getActiveAttackTarget();

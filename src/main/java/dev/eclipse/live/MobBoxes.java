@@ -13,6 +13,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Boxes around the Nukekubi heads of a Voidgloom and the parts of a dragon. Walls hide them. */
 final class MobBoxes {
@@ -53,6 +54,24 @@ final class MobBoxes {
             // Its parts are what a hit counts on, the big box around all of them is not.
             for (EnderDragon dragon : dragons) if (!dragon.isRemoved()) for (Entity part : dragon.getSubEntities()) Gizmos.cuboid(shown(mc, part), GizmoStyle.stroke(0xFFFFFFFF, 2));
         }
+    }
+
+    /** The line and the hitbox a module has as options, for what it found. Both are only drawn where you could see it yourself. */
+    static void mark(Minecraft mc, Entity entity, String key, int colour) {
+        if (entity.isRemoved()) return;
+        if (isOn(key + ".line")) {
+            var camera = mc.gameRenderer.getMainCamera();
+            Gizmos.line(camera.position().add(new Vec3(camera.forwardVector())), shown(mc, entity).getCenter(), 0xFF000000 | colour, 3);
+        }
+        if (isOn(key + ".hitbox")) Gizmos.cuboid(shown(mc, entity), GizmoStyle.stroke(0xFF000000 | colour, 3));
+    }
+
+    static boolean marks(String key) {
+        return isOn(key + ".line") || isOn(key + ".hitbox");
+    }
+
+    private static boolean isOn(String key) {
+        return Eclipse.CONFIG.get(key, "Off").equals("On");
     }
 
     private static void box(Minecraft mc, Entity entity, int colour) {
