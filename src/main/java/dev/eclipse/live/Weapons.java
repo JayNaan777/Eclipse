@@ -102,6 +102,9 @@ final class Weapons {
     }
 
     private static long fired = -1000;
+    private static int shots;
+    private long acted = -10_000;
+    private int actedWith;
     private static float kick;
     /** The end of what your hand holds as last drawn, seen from the camera. Null when your hand is not on the screen. */
     private static Vector3f muzzle;
@@ -237,18 +240,26 @@ final class Weapons {
         fire(mc, arm, now);
     }
 
+    /** The game lowers your hand until the next full blow, and nobody would see this one. */
+    boolean acts(Minecraft mc) {
+        return on() && mc.player != null && System.nanoTime() / 1_000_000 - acted < 1500 && mc.player.getInventory().getSelectedSlot() == actedWith;
+    }
+
     private static boolean clicked(KeyMapping key) {
         return (int) ServerText.read(KeyMapping.class, "clickCount", key) > 0;
     }
 
     private void fire(Minecraft mc, Arm arm, long now) {
         wait = arm.weapon.delay;
+        acted = now;
+        actedWith = mc.player.getInventory().getSelectedSlot();
         float loud = Settings.number(KEY + ".volume", 60) / 100;
         float pitch = 0.95f + 0.1f * mc.player.getRandom().nextFloat();
         if (loud > 0) arm.weapon.shot.play((sound, volume, tone) -> mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, tone * pitch, volume * loud)));
         // What you swing is moved by the game.
         if (!arm.weapon.shot.shoots) return;
         fired = now;
+        shots++;
         kick = arm.weapon.recoil;
         HitResult aimed = mc.hitResult instanceof EntityHitResult ? mc.hitResult : mc.player.pick(REACH, 1, false);
         String wanted = Eclipse.CONFIG.get(KEY + ".colour", "Weapon");
@@ -302,11 +313,26 @@ final class Weapons {
 
     /** The blow itself, after the game has put the hand to its place. */
     void strike(Minecraft mc, PoseStack pose, boolean left) {
+        if (left == (mc.player.getMainArm() == HumanoidArm.LEFT) && of(mc.player.getMainHandItem()) instanceof Arm gun && gun.weapon.isGun()) {
+            shoot(gun.weapon, pose, left);
+            return;
+        }
         HumanoidArm swings = mc.player.swingingArm == InteractionHand.OFF_HAND ? mc.player.getMainArm().getOpposite() : mc.player.getMainArm();
         if (swung == 0 || mc.player.isUsingItem() || left != (swings == HumanoidArm.LEFT)) return;
         Arm arm = of(mc.player.getItemInHand(mc.player.swingingArm == null ? InteractionHand.MAIN_HAND : mc.player.swingingArm));
-        List<Motion> blows = arm == null ? List.of() : Motion.attacks(arm.weapon);
+        List<Motion> blows = arm == null ? List.of() : Moves.of(arm.weapon).blows();
         if (!blows.isEmpty()) blows.get(Math.floorMod(blow, blows.size())).move(pose, left, swung);
+    }
+
+    private static void shoot(Weapon gun, PoseStack pose, boolean left) {
+        List<Motion> some = Moves.of(gun).shots();
+        Motion shot = some.get(Math.floorMod(shots, some.size()));
+        // Done before the next one.
+        float time = (System.nanoTime() / 1_000_000 - fired) / (float) Math.min(shot.millis, gun.delay * 50);
+        if (time >= 1) return;
+        float[] at = shot.at(time);
+        for (int i = 0; i < at.length; i++) at[i] *= Settings.number(KEY + ".recoil", 100) / 100;
+        Motion.place(pose, left, at);
     }
 
     /** Where a point of a weapon is, seen from where your own hands hold it. */
@@ -547,11 +573,12 @@ final class Weapons {
             pose.translate(0.5f, 0.5f, 0.5f);
             pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
             // Punchy draws the hand, so only the weapon in it can turn.
-            if (drawn.mine && punchy() && Inspect.time() >= 0) {
+            if (drawn.mine && punchy()) {
                 PoseStack turned = new PoseStack();
                 Vector3f at = pose.last().pose().getTranslation(new Vector3f());
                 turned.translate(at.x, at.y, at.z);
-                Inspect.move(Minecraft.getInstance(), turned, Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT);
+                boolean left = Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT;
+                if (!Inspect.move(Minecraft.getInstance(), turned, left) && arm.weapon.isGun()) shoot(arm.weapon, turned, left);
                 turned.translate(-at.x, -at.y, -at.z);
                 Matrix4f was = new Matrix4f(pose.last().pose());
                 pose.setIdentity();

@@ -336,7 +336,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean reequips() {
-        return !Eclipse.CONFIG.on("no_reequip", false);
+        return !Eclipse.CONFIG.on("no_reequip", false) && !weapons.acts(mc);
     }
 
     @Override
