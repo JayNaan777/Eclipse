@@ -51,6 +51,15 @@ class DropScenesTest {
         for (String line : new String[] {"Sam: STARFALL DROP! Eye of Typhon", "OPHION DROP! Sam found Eye of Typhon", "Sam: \u2726 The star held 9x Storm Core and 9x Stardust."}) assertEquals("", film(line));
     }
 
+    @Test
+    void knowsTheVoidboundDragon() {
+        for (String drop : new String[] {"Empyrean", "Voidstalker Carapace", "Soul of the Forgotten", "Eye of Nihility", "Singularity Core", "Peak of the Void", "Rift Apex", "Void Knight Skin", "Eclipsed Knight Skin"}) {
+            assertEquals(drop, film("CRAZY RARE DROP! " + drop + " (+331% \u272f Magic Find)"));
+            assertEquals(drop, film("WOW! [MVP+] Balthasar found a " + drop + "!"));
+        }
+        for (String other : new String[] {"Voidstalker Cell", "Void Knight Skins Box", "Soul of the Void", "Ender Knight Skin"}) assertEquals(other.equals("Soul of the Void") ? other : "", film("RARE DROP! " + other));
+    }
+
     /** DragSim has a word of its own for dyes. */
     @Test
     void knowsEveryDye() {

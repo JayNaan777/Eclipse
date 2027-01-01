@@ -86,6 +86,24 @@ final class DropScenes {
             VoidCoreScene::new, MagicStories.Portal::new, LootStories.Geode::new, LootStories.Chains::new),
         item(new Look("Soul of the Void", Kind.ITEM, 1.1, DropScenes::voidSoul, 0xFFF2FDFF, 0xFF6C5CF0, 0xFF9CD0FF, 0xFFE8E6A8, () -> SoundEvents.SOUL_ESCAPE.value(), 0xFF6C5CF0, 0xFF9CF6FF, 0xFF24164F), "soul of the void",
             VoidSoulScene::new, MagicStories.Ritual::new, MagicStories.Outline::new, MagicStories.Portal::new),
+        voidbound(new Look("Empyrean", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/nether_star"), 2), 0xFFFFFFFF, 0xFFFFC84A, 0xFFFFE08A, 0xFF7A6CA0, () -> SoundEvents.AMETHYST_BLOCK_CHIME, 0xFFFFF4C8, 0xFFFFC84A, 0xFFB89AFF),
+            VoidboundScene.Empyrean::new, LootStories.Geode::new, MagicStories.Outline::new, MagicStories.Ritual::new),
+        voidbound(new Look("Voidstalker Carapace", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/turtle_scute"), 2), 0xFFF0E4FF, 0xFF7A4CE0, 0xFFB08AFF, 0xFF7A6CA0, () -> SoundEvents.TURTLE_EGG_BREAK, 0xFF7A4CE0, 0xFF3A2A6A, 0xFF4AD0A0),
+            VoidboundScene.Carapace::new, LootStories.Grave::new, LootStories.Forge::new, WildStories.Peek::new),
+        voidbound(new Look("Soul of the Forgotten", Kind.HEAD, 1.4, VoidboundScene::soul, 0xFFF0FFFF, 0xFF2A9AD8, 0xFF7AE8FF, 0xFF7A6CA0, () -> SoundEvents.SOUL_ESCAPE.value(), 0xFF2A9AD8, 0xFF8AF4FF, 0xFF2A4A9A),
+            VoidboundScene.Forgotten::new, LootStories.Grave::new, MagicStories.Ritual::new, LootStories.Chains::new),
+        voidbound(new Look("Eye of Nihility", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/ender_eye"), 2), 0xFFF4E8FF, 0xFF8A2CE0, 0xFFC07AFF, 0xFF7A6CA0, () -> SoundEvents.ENDER_EYE_DEATH, 0xFF8A2CE0, 0xFF2A1040, 0xFFFFE8A0),
+            VoidboundScene.Eye::new, MagicStories.Portal::new, LootStories.Chains::new, MagicStories.Outline::new),
+        voidbound(new Look("Singularity Core", Kind.HEAD, 1.35, VoidboundScene::core, 0xFFFFF0D8, 0xFFFF7A2A, 0xFFFFA45A, 0xFF7A6CA0, () -> SoundEvents.RESPAWN_ANCHOR_CHARGE, 0xFFFF8A3A, 0xFF8A3CE8, 0xFFFFE8B0),
+            VoidboundScene.Singularity::new, MagicStories.Whirl::new, LootStories.Chest::new, LootStories.Geode::new),
+        voidbound(new Look("Peak of the Void", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/ender_eye"), 2), 0xFFFFFFFF, 0xFF6A7AF0, 0xFFA0B4FF, 0xFF7A6CA0, () -> SoundEvents.ENDER_EYE_DEATH, 0xFF6A7AF0, 0xFFE4D8FF, 0xFF3A2E66),
+            VoidboundScene.Peak::new, WildStories.Serpent::new, MagicStories.Portal::new, LootStories.Reel::new),
+        voidbound(new Look("Rift Apex", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/wind_charge"), 2), 0xFFF4F8FF, 0xFF5A8AF0, 0xFF8AC4FF, 0xFF7A6CA0, () -> SoundEvents.WIND_CHARGE_BURST.value(), 0xFF5A8AF0, 0xFFC07AFF, 0xFFD8F0FF),
+            VoidboundScene.Apex::new, MagicStories.Portal::new, MagicStories.Whirl::new, LootStories.Geode::new),
+        voidbound(new Look("Void Knight Skin", Kind.HEAD, 1.4, VoidboundScene::voidHelmet, 0xFFF8E0FF, 0xFF8A2CE0, 0xFFC86AFF, 0xFF7A6CA0, () -> SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0xFF8A2CE0, 0xFF3E2E66, 0xFFE08AFF),
+            VoidboundScene.VoidKnight::new, LootStories.Forge::new, MagicStories.Portal::new, LootStories.Chains::new),
+        voidbound(new Look("Eclipsed Knight Skin", Kind.HEAD, 1.4, VoidboundScene::eclipsedHelmet, 0xFFFFF4D0, 0xFFF08A1A, 0xFFFFB84A, 0xFF7A6CA0, () -> SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0xFFFFB03A, 0xFF2A2230, 0xFFFFD86A),
+            VoidboundScene.EclipsedKnight::new, MagicStories.Ritual::new, LootStories.Forge::new, LootStories.Reel::new),
         item(new Look("Archfiend Dye", Kind.HEAD, 1.4, () -> Textures.head(Textures.ARCHFIEND_DYE, 2), 0xFFFFD9E2, 0xFFB80036, 0xFFFF2A5A, 0xFFA85A50, () -> SoundEvents.DYE_USE, 0xFFB80036, 0xFFE0184A, 0xFF7A0024, 0xFFFF5A7A), "archfiend dye",
             ArchfiendDyeScene::new, WildStories.Cauldron::new, LootStories.Reel::new, MagicStories.Ritual::new),
         star(new Look("Fallen Star", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/nether_star"), 2), 0xFFFFFFFF, 0xFFFF8AF0, 0xFFFF9AF0, 0xFFE8E6A8, () -> SoundEvents.AMETHYST_BLOCK_CHIME, 0xFFFF8AF0, 0xFF9AC4FF, 0xFFFFFFFF), "fallen star",
@@ -173,6 +191,10 @@ final class DropScenes {
 
     private static Film pet(Look look, Supplier<DropScene> own, Story.Take... more) {
         return film("PET DROP!", true, look, look.title().toLowerCase(Locale.ROOT), own, more);
+    }
+
+    private static Film voidbound(Look look, Story.Take own, Story.Take... more) {
+        return item(look, look.title().toLowerCase(Locale.ROOT), () -> own.of(look), more);
     }
 
     private static Film dye(String name, Dyes.Dye dye) {
