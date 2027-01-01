@@ -259,7 +259,7 @@ final class Weapons {
 
     /** The game turns a bow to its side while you draw it, which would point a gun at the wall. */
     void hand(Minecraft mc, PoseStack pose, boolean left) {
-        if (!on() || !mc.player.isUsingItem() || left != (mc.player.getMainArm() == HumanoidArm.LEFT) || punchy() || arm(looks.look(mc.player.getMainHandItem())) == null) return;
+        if (of(mc.player.getMainHandItem()) == null || !mc.player.isUsingItem() || left != (mc.player.getMainArm() == HumanoidArm.LEFT) || punchy()) return;
         // Where the game holds an item at rest.
         Matrix4f rest = new Matrix4f(steady).translate(left ? -0.56f : 0.56f, -0.52f, -0.72f);
         pose.mulPose(new Matrix4f(pose.last().pose()).invert().mul(rest));
@@ -295,10 +295,11 @@ final class Weapons {
         if (!blows.isEmpty()) blows.get(Math.floorMod(blow, blows.size())).move(pose, left, swung);
     }
 
-    /** Where a point of a weapon is, seen from where the game holds an item. */
+    /** Where a point of a weapon is, seen from where your own hands hold it. */
     static Vector3f hold(Weapon weapon, boolean left, double x, double y) {
         PoseStack pose = new PoseStack();
-        place(weapon, left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0).apply(left, pose.last());
+        // A gun stays as the game holds it, and everything else is held as others see it.
+        place(weapon, weapon.isGun() ? left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : Hands.third(left), 0).apply(left, pose.last());
         pose.translate(0.5f, 0.5f, 0.5f);
         return new Vector3f((float) x / 16, (float) y / 16, 0).mulPosition(pose.last().pose());
     }

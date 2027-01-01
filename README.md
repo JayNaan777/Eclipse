@@ -234,7 +234,7 @@ Cancel when outbid and Open a new order click in menus for you, so check DragSim
 
 **Crosshair** draws your own one: its length, gap, thickness, dot and colour, and red on mobs. Minecraft's attack indicator is part of the old crosshair, so set that to Hotbar in the video settings to keep it. **Block outline** draws coloured lines around the block you point at. **Clear weather** and **Time of day** change only the sky you see.
 
-**Own hands** shows your arms in first person without the mod Punchy: they hold your items, both hands take big guns and poles, empty hands punch with the left and the right fist in turn, and they sway as you walk, run, jump and land. **How much they move** makes that weaker or stronger. It works with the viewmodel, the animations and the weapons, and stays off while Punchy is installed.
+**Own hands** shows your arms in first person without the mod Punchy: your items sit in your fist as others see them and move with it, both hands take big guns and poles, empty hands punch with the left and the right fist in turn, and they sway as you walk, run, jump and land. **How much they move** makes that weaker or stronger. It works with the viewmodel, the animations and the weapons, and stays off while Punchy is installed.
 
 **Inspect** lets you look at what you hold, as in shooters: press V (or the key you choose) for one of the ways that fit it, such as both sides, a spin around the finger, a toss, a twirl or over the shoulder. Every weapon has two to four. An attack, a right click or another item ends it.
 
