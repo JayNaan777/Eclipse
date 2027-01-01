@@ -42,16 +42,17 @@ final class DioramaTest {
         assertFalse(picture.project(0, 0, 2));
     }
 
-    /** Every block and everyone of the crew can be drawn, in the End and in the wormhole. */
+    /** Every block and everyone of the crew can be drawn, in the End, in the wormhole and in the star. */
     @Test
     void theMinerHasAPicture() {
         MinerScene scene = new MinerScene();
-        scene.crew = new int[] {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+        scene.crew = new int[20];
+        java.util.Arrays.fill(scene.crew, 1);
         scene.vein = true;
         scene.sinceBreak = scene.sinceHit = 100;
         Diorama picture = new Diorama();
         picture.size(96, 80);
-        for (int depth = 0; depth < 90; depth++) {
+        for (int depth = 0; depth < 130; depth++) {
             scene.depth = depth + 1;
             scene.broken = depth;
             scene.cracks = depth % 10 / 10f;

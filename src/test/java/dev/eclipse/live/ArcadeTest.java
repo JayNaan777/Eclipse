@@ -126,7 +126,7 @@ final class ArcadeTest {
         assertEquals(42, game.gems);
         // As many as it can pay: six cost 876 and seven 1107.
         game.bought[2] = 0;
-        game.amount = 2;
+        game.amount = 3;
         assertTrue(game.buy(2));
         assertEquals(6, game.bought[2]);
         assertTrue(game.blocks >= 0 && game.blocks < game.cost(2, 1));
@@ -148,6 +148,46 @@ final class ArcadeTest {
         assertEquals(1.2, game.perClick(), 1e-9);
         game.startOver();
         assertEquals(2, game.stars);
+    }
+
+    @Test
+    void aRebirthGivesSoulsAndKeepsRelics() {
+        BlockMiner game = new BlockMiner();
+        game.stars = 99;
+        game.rebirth();
+        assertEquals(0, game.rebirths);
+        game.stars = 100;
+        game.gems = 50;
+        game.tools[6] = 2;
+        // The first and the last of a hundred rolls: 2% and 50%.
+        game.find(0);
+        game.find(99);
+        game.rebirth();
+        assertEquals(List.of(1.0, 3.0, 0.0, 0.0), List.of((double) game.rebirths, game.souls, game.stars, game.gems));
+        assertEquals(0, game.tools[6]);
+        assertEquals(3 * 1.52, game.perClick(), 1e-9);
+        assertEquals(800, game.rebirthStars());
+        // Two perks for three souls: the first helper comes along, and the foreman hires on his own.
+        assertTrue(game.learn(BlockMiner.FOREMAN) && game.learn(BlockMiner.FRIENDS));
+        assertFalse(game.learn(BlockMiner.FRIENDS) || game.learn(BlockMiner.FOREMAN));
+        game.mine(1e7);
+        game.startOver();
+        assertEquals(10, game.bought[1]);
+        game.blocks = 120;
+        game.tick(1000);
+        assertEquals(1, game.bought[0]);
+        assertTrue(game.blocks < 120);
+        Properties saved = new Properties();
+        game.save(saved);
+        BlockMiner again = new BlockMiner();
+        again.load(saved);
+        assertEquals(List.of(1, 1, 1, 1, 1), List.of(again.rebirths, again.relics[0], again.relics[11], again.perks[0], again.perks[2]));
+        // Without the box gems and tools would go.
+        again.perks[BlockMiner.TOOLBOX] = 1;
+        again.stars = 2e6;
+        again.gems = 7;
+        again.rebirth();
+        assertEquals(List.of(2.0, 7.0), List.of((double) again.rebirths, again.gems));
     }
 
     @Test

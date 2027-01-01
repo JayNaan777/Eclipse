@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.Random;
+import java.util.function.IntPredicate;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
@@ -12,13 +13,17 @@ import net.minecraft.world.item.Items;
 
 /**
  * Click a block to mine it, and buy a crew that mines on its own while the game runs. Each layer you break through gives a
- * gem for the tools, and starting over gives stars that make everything faster.
+ * gem for the tools, starting over gives stars that make everything faster, and a rebirth trades those for souls and a
+ * bigger factor. Gold veins sometimes hold a relic.
  */
 final class BlockMiner extends MiniGame {
     private record Helper(String name, Item item, double cost, double perSecond) {}
 
-    /** Bought with gems. The next level costs its price once more. */
+    /** Bought with gems or souls. The next level costs its price once more. */
     private record Tool(String name, Item item, int price, int most, String about) {}
+
+    /** So many percent on everything for each one you have, and how many of a hundred finds are one. */
+    private record Relic(String name, Item item, int percent, int chance) {}
 
     private record Goal(String name, Item item, double target, ToDoubleFunction<BlockMiner> now) {}
 
@@ -28,7 +33,7 @@ final class BlockMiner extends MiniGame {
     private record Pop(long born, int x, String text, boolean crit) {}
 
     private enum Page {
-        CREW("Crew", Items.IRON_PICKAXE), TOOLS("Tools", Items.ENCHANTED_BOOK), GOALS("Goals", Items.WRITABLE_BOOK), STARS("Stars", Items.NETHER_STAR);
+        CREW("Crew", Items.IRON_PICKAXE), TOOLS("Tools", Items.ENCHANTED_BOOK), GOALS("Goals", Items.WRITABLE_BOOK), RELICS("Relics", Items.CHEST), STARS("Stars", Items.NETHER_STAR), REBIRTH("Perks", Items.TOTEM_OF_UNDYING);
 
         final String label;
         final Item icon;
@@ -41,28 +46,61 @@ final class BlockMiner extends MiniGame {
 
     private static final List<Helper> HELPERS = List.of(new Helper("Pickaxe", Items.IRON_PICKAXE, 50, 0), new Helper("Endermite", Items.ENDERMITE_SPAWN_EGG, 15, 0.2), new Helper("Miner", Items.EMERALD, 100, 1), new Helper("Enderman", Items.ENDER_PEARL, 1100, 8),
         new Helper("Guardian", Items.IRON_BLOCK, 12_000, 47), new Helper("TNT cart", Items.TNT_MINECART, 130_000, 260), new Helper("Shulker", Items.SHULKER_SHELL, 1.4e6, 1400), new Helper("Dragon", Items.DRAGON_HEAD, 20e6, 7800),
-        new Helper("Voidling", Items.ENDER_EYE, 330e6, 44_000), new Helper("Warden", Items.SCULK_SHRIEKER, 5.1e9, 260_000), new Helper("Devourer", Items.MAGMA_CREAM, 75e9, 1.6e6), new Helper("Crystal", Items.END_CRYSTAL, 1e12, 10e6));
+        new Helper("Voidling", Items.ENDER_EYE, 330e6, 44_000), new Helper("Warden", Items.SCULK_SHRIEKER, 5.1e9, 260_000), new Helper("Devourer", Items.MAGMA_CREAM, 75e9, 1.6e6), new Helper("Crystal", Items.END_CRYSTAL, 1e12, 10e6),
+        new Helper("Creeper", Items.CREEPER_HEAD, 14e12, 65e6), new Helper("Bone lord", Items.WITHER_SKELETON_SKULL, 180e12, 430e6), new Helper("Rift slime", Items.SLIME_BLOCK, 2.4e15, 2.9e9), new Helper("Void golem", Items.NETHERITE_BLOCK, 32e15, 20e9),
+        new Helper("Wither", Items.WITHER_ROSE, 430e15, 140e9), new Helper("Ender king", Items.END_PORTAL_FRAME, 6e18, 1e12), new Helper("Titan", Items.ECHO_SHARD, 85e18, 7.5e12), new Helper("Star dragon", Items.DRAGON_EGG, 1.2e21, 56e12));
     private static final int FORTUNE = 0;
     private static final int BLAST = 1;
     private static final int SWING = 2;
     private static final int NOSE = 3;
     private static final int RUSH = 4;
     private static final int NIGHT = 5;
+    private static final int DRILL = 6;
+    private static final int HANDS = 7;
+    private static final int RICH = 8;
+    private static final int CHEST = 9;
+    private static final int ECHO = 10;
+    private static final int MAP = 11;
     private static final List<Tool> TOOLS = List.of(new Tool("Fortune", Items.LAPIS_LAZULI, 1, 10, "+2% crits"), new Tool("Blast", Items.GUNPOWDER, 1, 10, "crits +1x"), new Tool("Auto swing", Items.CLOCK, 1, 10, "+1 click/s"),
-        new Tool("Gold veins", Items.RAW_GOLD, 2, 5, "sooner"), new Tool("Long rush", Items.SUGAR, 2, 5, "rush +5s"), new Tool("Night shift", Items.RED_BED, 1, 8, "+1h asleep"));
+        new Tool("Gold veins", Items.RAW_GOLD, 2, 5, "sooner"), new Tool("Long rush", Items.SUGAR, 2, 5, "rush +5s"), new Tool("Night shift", Items.RED_BED, 1, 8, "+1h asleep"),
+        new Tool("Drills", Items.PISTON, 3, 10, "crew +20%"), new Tool("Heavy hands", Items.MACE, 3, 10, "clicks +50%"), new Tool("Rich veins", Items.GOLD_BLOCK, 4, 5, "veins +50%"), new Tool("Deep chests", Items.ENDER_CHEST, 5, 5, "+5 gems in tens"),
+        new Tool("Echo", Items.BELL, 8, 5, "crits +1s of crew"), new Tool("Star map", Items.MAP, 10, 10, "+5% stars"));
+    static final int FOREMAN = 0;
+    private static final int BARGAIN = 1;
+    static final int FRIENDS = 2;
+    private static final int SHINE = 3;
+    private static final int SENSE = 4;
+    private static final int LUCK = 5;
+    private static final int SLEEP = 6;
+    private static final int FURY = 7;
+    static final int TOOLBOX = 8;
+    /** Bought with souls. */
+    private static final List<Tool> PERKS = List.of(new Tool("Foreman", Items.VILLAGER_SPAWN_EGG, 1, 1, "hires by himself"), new Tool("Bargain", Items.PAPER, 1, 10, "crew costs -5%"), new Tool("Old friends", Items.LEAD, 1, 5, "start with 10"),
+        new Tool("Star shine", Items.GLOWSTONE_DUST, 1, 10, "stars +2%"), new Tool("Gem sense", Items.EMERALD, 2, 5, "+1 gem a layer"), new Tool("Relic luck", Items.RABBIT_FOOT, 2, 5, "+8% relics"), new Tool("Deep sleep", Items.PHANTOM_MEMBRANE, 1, 5, "asleep +10%"),
+        new Tool("Fury", Items.BLAZE_POWDER, 2, 5, "rush +3x"), new Tool("Toolbox", Items.BUNDLE, 4, 1, "tools, gems stay"));
+    private static final List<Relic> RELICS = List.of(new Relic("Old coin", Items.GOLD_NUGGET, 2, 15), new Relic("Fossil", Items.BONE, 2, 15), new Relic("Odd fruit", Items.CHORUS_FRUIT, 2, 15), new Relic("Lost pearl", Items.ENDER_PEARL, 2, 15),
+        new Relic("Broken clock", Items.CLOCK, 5, 7), new Relic("Silent horn", Items.GOAT_HORN, 5, 7), new Relic("Sea heart", Items.HEART_OF_THE_SEA, 5, 7), new Relic("Black rose", Items.WITHER_ROSE, 5, 7),
+        new Relic("Warden's echo", Items.ECHO_SHARD, 15, 3), new Relic("Heavy core", Items.HEAVY_CORE, 15, 3), new Relic("Elytra", Items.ELYTRA, 15, 3), new Relic("Dragon egg", Items.DRAGON_EGG, 50, 3));
     private static final List<Goal> GOALS = List.of(new Goal("100 clicks", Items.WOODEN_PICKAXE, 100, game -> game.clicks), new Goal("1k clicks", Items.STONE_PICKAXE, 1000, game -> game.clicks), new Goal("10k clicks", Items.NETHERITE_PICKAXE, 10_000, game -> game.clicks),
         new Goal("Crew of 50", Items.LEATHER_HELMET, 50, BlockMiner::crew), new Goal("Crew of 200", Items.IRON_HELMET, 200, BlockMiner::crew), new Goal("Crew of 500", Items.DIAMOND_HELMET, 500, BlockMiner::crew),
         new Goal("1 gold vein", Items.GOLD_NUGGET, 1, game -> game.golds), new Goal("10 gold veins", Items.GOLD_INGOT, 10, game -> game.golds), new Goal("50 gold veins", Items.GOLD_BLOCK, 50, game -> game.golds),
-        new Goal("Layer 25", Items.OBSIDIAN, 25, game -> game.depth), new Goal("Layer 50", Items.CRYING_OBSIDIAN, 50, game -> game.depth), new Goal("10 stars", Items.NETHER_STAR, 10, game -> game.stars));
+        new Goal("Layer 25", Items.OBSIDIAN, 25, game -> game.depth), new Goal("Layer 50", Items.CRYING_OBSIDIAN, 50, game -> game.depth), new Goal("10 stars", Items.NETHER_STAR, 10, game -> game.stars),
+        new Goal("100k clicks", Items.MACE, 100_000, game -> game.clicks), new Goal("Crew of 1k", Items.NETHERITE_HELMET, 1000, BlockMiner::crew), new Goal("Crew of 2.5k", Items.DRAGON_HEAD, 2500, BlockMiner::crew), new Goal("200 gold veins", Items.GOLDEN_APPLE, 200, game -> game.golds),
+        new Goal("Layer 75", Items.GLOWSTONE, 75, game -> game.depth), new Goal("Layer 100", Items.NETHERITE_BLOCK, 100, game -> game.depth), new Goal("Layer 125", Items.BEDROCK, 125, game -> game.depth), new Goal("1k stars", Items.BEACON, 1000, game -> game.stars),
+        new Goal("1 rebirth", Items.TOTEM_OF_UNDYING, 1, game -> game.rebirths), new Goal("5 rebirths", Items.EGG, 5, game -> game.rebirths), new Goal("10 rebirths", Items.TURTLE_EGG, 10, game -> game.rebirths),
+        new Goal("Every relic", Items.CHEST, 12, game -> Arrays.stream(game.relics).filter(count -> count > 0).count()));
     private static final int ROW = 21;
     private static final int MOST = 5000;
+    /** Far more than anybody gets to, and still a number. */
+    private static final int REBIRTHS = 100;
     private static final double TOP = 1e200;
     private static final double RUSH_TIMES = 7;
+    private static final double REBIRTH_GROWS = 8;
     private static final long GOLD_STAYS = 12_000;
     private static final long POP = 900;
     private static final long HOUR = 3_600_000;
     /** 0 stands for as many as you can pay. */
-    private static final int[] AMOUNTS = {1, 10, 0};
+    private static final int[] AMOUNTS = {1, 10, 100, 0};
 
     private final Random random = new Random();
     double blocks;
@@ -72,12 +110,16 @@ final class BlockMiner extends MiniGame {
     int depth;
     double gems;
     double stars;
+    int rebirths;
+    double souls;
     private double clicks;
     private double golds;
     /** One bit for each goal. */
     private int goals;
     final int[] bought = new int[HELPERS.size()];
     final int[] tools = new int[TOOLS.size()];
+    final int[] perks = new int[PERKS.size()];
+    final int[] relics = new int[RELICS.size()];
 
     private Page page = Page.CREW;
     private int sheet;
@@ -117,13 +159,17 @@ final class BlockMiner extends MiniGame {
         depth = (int) Math.min(MOST, number(saved, "miner.depth", 0));
         gems = number(saved, "miner.gems", 0);
         stars = number(saved, "miner.stars", 0);
+        rebirths = (int) Math.min(REBIRTHS, number(saved, "miner.rebirths", 0));
+        souls = number(saved, "miner.souls", 0);
         clicks = number(saved, "miner.clicks", 0);
         golds = number(saved, "miner.golds", 0);
         goals = (int) number(saved, "miner.goals", 0);
         for (int i = 0; i < bought.length; i++) bought[i] = (int) Math.min(MOST, number(saved, "miner.helper" + i, 0));
         for (int i = 0; i < tools.length; i++) tools[i] = (int) Math.min(TOOLS.get(i).most, number(saved, "miner.tool" + i, 0));
+        for (int i = 0; i < perks.length; i++) perks[i] = (int) Math.min(PERKS.get(i).most, number(saved, "miner.perk" + i, 0));
+        for (int i = 0; i < relics.length; i++) relics[i] = (int) Math.min(MOST, number(saved, "miner.relic" + i, 0));
         double away = Math.clamp(clock - number(saved, "miner.left", clock), 0, tools[NIGHT] * (double) HOUR);
-        double slept = perSecond() * away / 1000 / 2;
+        double slept = perSecond() * away / 1000 * (5 + perks[SLEEP]) / 10;
         if (slept >= 1) tell("Asleep +" + big(slept));
         mine(slept);
     }
@@ -140,6 +186,8 @@ final class BlockMiner extends MiniGame {
         saved.setProperty("miner.depth", Integer.toString(depth));
         saved.setProperty("miner.gems", Double.toString(gems));
         saved.setProperty("miner.stars", Double.toString(stars));
+        saved.setProperty("miner.rebirths", Integer.toString(rebirths));
+        saved.setProperty("miner.souls", Double.toString(souls));
         saved.setProperty("miner.clicks", Double.toString(clicks));
         saved.setProperty("miner.golds", Double.toString(golds));
         saved.setProperty("miner.goals", Integer.toString(goals));
@@ -147,6 +195,8 @@ final class BlockMiner extends MiniGame {
         if (tools[NIGHT] > 0) saved.setProperty("miner.left", Long.toString(clock));
         for (int i = 0; i < bought.length; i++) saved.setProperty("miner.helper" + i, Integer.toString(bought[i]));
         for (int i = 0; i < tools.length; i++) saved.setProperty("miner.tool" + i, Integer.toString(tools[i]));
+        for (int i = 0; i < perks.length; i++) saved.setProperty("miner.perk" + i, Integer.toString(perks[i]));
+        for (int i = 0; i < relics.length; i++) saved.setProperty("miner.relic" + i, Integer.toString(relics[i]));
     }
 
     /** How often a helper has doubled: with 10, 25, 50 and every hundred of them. */
@@ -164,21 +214,36 @@ final class BlockMiner extends MiniGame {
         return sum;
     }
 
-    /** What the crew does without anything on top. */
+    /** What the crew does with its drills, without anything else on top. */
     private double plain() {
         double sum = 0;
         for (int i = 0; i < bought.length; i++) sum += bought[i] * HELPERS.get(i).perSecond * Math.pow(2, doubled(bought[i]));
+        return sum * (1 + 0.2 * tools[DRILL]);
+    }
+
+    /** What the relics add, in percent. */
+    private int found() {
+        int sum = 0;
+        for (int i = 0; i < relics.length; i++) sum += relics[i] * RELICS.get(i).percent;
         return sum;
     }
 
-    /** Stars, goals and the rush of a gold vein. */
+    private int starPercent() {
+        return 10 + 2 * perks[SHINE];
+    }
+
+    private double rushTimes() {
+        return RUSH_TIMES + 3 * perks[FURY];
+    }
+
+    /** Stars, goals, relics, rebirths and the rush of a gold vein. */
     private double boost() {
-        return (1 + 0.1 * stars) * (1 + 0.05 * Integer.bitCount(goals)) * (last < rushEnds ? RUSH_TIMES : 1);
+        return (1 + starPercent() * stars / 100) * (1 + 0.05 * Integer.bitCount(goals)) * (1 + found() / 100d) * Math.pow(3, rebirths) * (last < rushEnds ? rushTimes() : 1);
     }
 
     /** A pickaxe also digs with a little of what the crew does. */
     double perClick() {
-        return (1 + bought[0] * (1 + plain() * 0.02)) * boost();
+        return (1 + bought[0] * (1 + plain() * 0.02)) * (1 + 0.5 * tools[HANDS]) * boost();
     }
 
     double perSecond() {
@@ -188,7 +253,7 @@ final class BlockMiner extends MiniGame {
     /** What so many more cost together. Better pickaxes help every click, so they get dear faster. */
     double cost(int helper, int count) {
         double grows = helper == 0 ? 1.5 : 1.15;
-        double one = HELPERS.get(helper).cost * Math.pow(grows, bought[helper]);
+        double one = HELPERS.get(helper).cost * Math.pow(grows, bought[helper]) * Math.pow(0.95, perks[BARGAIN]);
         return Math.ceil(count == 1 ? one : one * (Math.pow(grows, count) - 1) / (grows - 1));
     }
 
@@ -203,7 +268,10 @@ final class BlockMiner extends MiniGame {
     }
 
     boolean buy(int helper) {
-        int count = count(helper);
+        return buy(helper, count(helper));
+    }
+
+    private boolean buy(int helper, int count) {
         double cost = cost(helper, count);
         if (blocks < cost || bought[helper] >= MOST) return false;
         int before = doubled(bought[helper]);
@@ -211,6 +279,13 @@ final class BlockMiner extends MiniGame {
         bought[helper] += count;
         if (helper > 0 && doubled(bought[helper]) > before) tell(HELPERS.get(helper).name + " x2!");
         return true;
+    }
+
+    /** The foreman hires whoever is the cheapest. */
+    private void hire() {
+        int best = -1;
+        for (int i = 0; i < bought.length; i++) if (bought[i] < MOST && (best < 0 || cost(i, 1) < cost(best, 1))) best = i;
+        if (best >= 0) buy(best, 1);
     }
 
     int toolCost(int tool) {
@@ -221,6 +296,17 @@ final class BlockMiner extends MiniGame {
         if (tools[tool] >= TOOLS.get(tool).most || gems < toolCost(tool)) return false;
         gems -= toolCost(tool);
         tools[tool]++;
+        return true;
+    }
+
+    int perkCost(int perk) {
+        return PERKS.get(perk).price * (perks[perk] + 1);
+    }
+
+    boolean learn(int perk) {
+        if (perks[perk] >= PERKS.get(perk).most || souls < perkCost(perk)) return false;
+        souls -= perkCost(perk);
+        perks[perk]++;
         return true;
     }
 
@@ -236,13 +322,13 @@ final class BlockMiner extends MiniGame {
         while (depth < MOST && run >= through(depth + 1)) {
             depth++;
             // A chest in every tenth layer.
-            gems += depth % 10 == 0 ? 5 : 1;
+            gems += perks[SENSE] + (depth % 10 == 0 ? 5 + 5 * tools[CHEST] : 1);
         }
     }
 
     /** The stars that a new start gives now, one more for much more every time. */
     double starsNow() {
-        return Math.floor(Math.cbrt(run / 1e7) + 1e-9);
+        return Math.floor(Math.cbrt(run / 1e7) * (1 + 0.05 * tools[MAP]) + 1e-9);
     }
 
     /** Everything from the start, but faster. Gems, tools and goals stay. */
@@ -250,11 +336,49 @@ final class BlockMiner extends MiniGame {
         double more = starsNow();
         if (more < 1) return;
         stars += more;
+        clear();
+        tell("+" + big(more) + (more == 1 ? " star" : " stars"));
+    }
+
+    private void clear() {
         blocks = run = 0;
         depth = 0;
         rushEnds = 0;
         Arrays.fill(bought, 0);
-        tell("+" + big(more) + (more == 1 ? " star" : " stars"));
+        for (int i = 1; i <= perks[FRIENDS]; i++) bought[i] = 10;
+    }
+
+    /** How many stars the next rebirth needs. */
+    double rebirthStars() {
+        return 100 * Math.pow(REBIRTH_GROWS, rebirths);
+    }
+
+    /** One more with every rebirth. */
+    double soulsNow() {
+        return stars < rebirthStars() || rebirths >= REBIRTHS ? 0 : 3 + rebirths;
+    }
+
+    /** Takes the stars too, and the gems and tools without their box. Goals, relics and perks stay. */
+    void rebirth() {
+        double more = soulsNow();
+        if (more < 1) return;
+        souls += more;
+        rebirths++;
+        stars = 0;
+        if (perks[TOOLBOX] == 0) {
+            gems = 0;
+            Arrays.fill(tools, 0);
+        }
+        clear();
+        tell("Reborn: +" + big(more) + " souls");
+    }
+
+    /** One relic, rare ones less often. The roll goes from 0 to 99. */
+    void find(int roll) {
+        int relic = 0;
+        while (roll >= RELICS.get(relic).chance) roll -= RELICS.get(relic++).chance;
+        relics[relic] = Math.min(MOST, relics[relic] + 1);
+        tell(RELICS.get(relic).name + " +" + RELICS.get(relic).percent + "%");
     }
 
     private void tell(String text) {
@@ -268,6 +392,7 @@ final class BlockMiner extends MiniGame {
         double seconds = last == 0 ? 0 : Math.min(now - last, 1000) / 1000d;
         last = now;
         mine(perSecond() * seconds);
+        if (perks[FOREMAN] > 0) hire();
         for (int i = 0; i < GOALS.size(); i++) {
             Goal goal = GOALS.get(i);
             if ((goals & 1 << i) != 0 || goal.now.applyAsDouble(this) < goal.target) continue;
@@ -280,7 +405,7 @@ final class BlockMiner extends MiniGame {
         clicked = now;
         clicks++;
         crit = random.nextInt(100) < 3 + 2 * tools[FORTUNE];
-        double got = perClick() * (crit ? 5 + tools[BLAST] : 1);
+        double got = perClick() * (crit ? 5 + tools[BLAST] : 1) + (crit ? plain() * boost() * tools[ECHO] : 0);
         mine(got);
         if (pops.size() > 12) pops.removeFirst();
         pops.add(new Pop(now, random.nextInt(61) - 30, "+" + big(got), crit));
@@ -308,10 +433,12 @@ final class BlockMiner extends MiniGame {
             golds++;
             goldDue = 0;
             goldFrom = 0;
-            if (random.nextBoolean()) {
+            if (random.nextInt(100) < 30 + 8 * perks[LUCK]) {
+                find(random.nextInt(100));
+            } else if (random.nextBoolean()) {
                 rushEnds = now + 15_000 + 5000L * tools[RUSH];
             } else {
-                double got = Math.max(perClick() * 25, perSecond() * 120);
+                double got = Math.max(perClick() * 25, perSecond() * 120) * (1 + 0.5 * tools[RICH]);
                 mine(got);
                 tell("Vein +" + big(got));
             }
@@ -353,18 +480,25 @@ final class BlockMiner extends MiniGame {
             stars(pad, left, wide);
             return;
         }
-        List<Row> rows = page == Page.CREW ? crewRows() : page == Page.TOOLS ? toolRows() : goalRows();
-        int fits = (height - 26 - 20) / ROW;
+        List<Row> rows = switch (page) {
+            case CREW -> crewRows();
+            case TOOLS -> toolRows(TOOLS, tools, gems, "gem", this::upgrade);
+            case RELICS -> relicRows();
+            case REBIRTH -> toolRows(PERKS, perks, souls, "soul", this::learn);
+            default -> goalRows();
+        };
+        int top = page == Page.REBIRTH ? rebirth(pad, left, wide) : 25;
+        int fits = (height - top - 21) / ROW;
         int sheets = (rows.size() + fits - 1) / fits;
         sheet = Math.min(sheet, sheets - 1);
-        for (int i = 0; i < fits && sheet * fits + i < rows.size(); i++) row(pad, rows.get(sheet * fits + i), left, 25 + i * ROW, wide);
+        for (int i = 0; i < fits && sheet * fits + i < rows.size(); i++) row(pad, rows.get(sheet * fits + i), left, top + i * ROW, wide);
         int foot = height - 18;
         int free = page == Page.CREW ? wide - 40 : wide;
         if (sheets > 1) {
             pad.button("<", left, foot, 16, sheet > 0, () -> sheet--);
             pad.button(">", left + free - 16, foot, 16, sheet < sheets - 1, () -> sheet++);
         }
-        pad.middle(page == Page.TOOLS ? "A gem each layer" : sheets > 1 ? page.label + " " + (sheet + 1) + "/" + sheets : page.label, left + free / 2, foot + 3, pad.scheme.faint);
+        pad.middle(page == Page.TOOLS ? "A gem each layer" : page == Page.RELICS ? "+" + found() + "%, in veins" : sheets > 1 ? page.label + " " + (sheet + 1) + "/" + sheets : page.label, left + free / 2, foot + 3, pad.scheme.faint);
         if (page == Page.CREW) pad.button(AMOUNTS[amount] == 0 ? "Max" : "x" + AMOUNTS[amount], left + wide - 34, foot, 34, true, () -> amount = (amount + 1) % AMOUNTS.length);
     }
 
@@ -401,7 +535,7 @@ final class BlockMiner extends MiniGame {
         pad.big(big(Math.floor(blocks)) + " blocks", middle, 5, 1.4f, 0xFFFFFFFF);
         pad.middle(big(perSecond()) + " a second", middle, 20, rush ? 0xFFFFD040 : 0xFFB8B0C8);
         if (toldAt == 0 && !told.isEmpty()) toldAt = now;
-        if (rush) pad.middle("Rush x7: " + (rushEnds - now + 999) / 1000 + "s", middle, 34, 0xFFFFD040);
+        if (rush) pad.middle("Rush x" + big(rushTimes()) + ": " + (rushEnds - now + 999) / 1000 + "s", middle, 34, 0xFFFFD040);
         else if (!told.isEmpty() && now - toldAt < 4000) pad.middle(told, middle, 34, Pad.GOOD);
         pops.removeIf(pop -> now - pop.born > POP);
         for (Pop pop : pops) {
@@ -410,7 +544,7 @@ final class BlockMiner extends MiniGame {
             // The game draws a text with almost no colour as a full one.
             if (alpha >>> 24 > 8) pad.big(pop.text, middle + pop.x, Math.round(height * 0.42f - 40 * share), pop.crit ? 1.7f : 1.2f, alpha | (pop.crit ? 0xFFD040 : 0xFFFFFF));
         }
-        pad.text(MinerScene.isCore(depth) ? "Wormhole Core" : MinerScene.tier(depth).name(), 6, height - 34, 0xFFFFFFFF);
+        pad.text(MinerScene.isCore(depth) ? depth >= MinerScene.STAR ? "Star Core" : "Wormhole Core" : MinerScene.tier(depth).name(), 6, height - 34, 0xFFFFFFFF);
         pad.right("Layer " + (depth + 1), view - 6, height - 34, 0xFFB8B0C8);
         pad.bar(6, height - 23, view - 12, (run - through(depth)) / (through(depth + 1) - through(depth)), pad.scheme.accent());
         pad.item(Items.EMERALD, 6, height - 15, 11);
@@ -435,13 +569,14 @@ final class BlockMiner extends MiniGame {
         return rows;
     }
 
-    private List<Row> toolRows() {
+    private List<Row> toolRows(List<Tool> list, int[] levels, double money, String unit, IntPredicate buy) {
         List<Row> rows = new ArrayList<>();
-        for (int i = 0; i < TOOLS.size(); i++) {
-            Tool tool = TOOLS.get(i);
+        for (int i = 0; i < list.size(); i++) {
+            Tool tool = list.get(i);
             int number = i;
-            boolean full = tools[i] >= tool.most;
-            rows.add(new Row(tool.item, tool.name, tool.about, tools[i] + "/" + tool.most, full ? "" : toolCost(i) + (toolCost(i) == 1 ? " gem" : " gems"), !full && gems >= toolCost(i), full, () -> sound = upgrade(number)));
+            boolean full = levels[i] >= tool.most;
+            int cost = tool.price * (levels[i] + 1);
+            rows.add(new Row(tool.item, tool.name, tool.about, levels[i] + "/" + tool.most, full ? "" : cost + " " + unit + (cost == 1 ? "" : "s"), !full && money >= cost, full, () -> sound = buy.test(number)));
         }
         return rows;
     }
@@ -454,6 +589,32 @@ final class BlockMiner extends MiniGame {
             rows.add(new Row(goal.item, goal.name, done ? "+5% on everything" : big(goal.now.applyAsDouble(this)) + " of " + big(goal.target), done ? "✔" : "", "", false, done, null));
         }
         return rows;
+    }
+
+    private List<Row> relicRows() {
+        List<Row> rows = new ArrayList<>();
+        for (int i = 0; i < RELICS.size(); i++) {
+            Relic relic = RELICS.get(i);
+            boolean has = relics[i] > 0;
+            rows.add(new Row(has ? relic.item : Items.GRAY_DYE, has ? relic.name : "???", "+" + relic.percent + "% each", has ? "x" + relics[i] : "", "", false, has, null));
+        }
+        return rows;
+    }
+
+    /** What a rebirth gives and its button. Returns where there is room again. */
+    private int rebirth(Pad pad, int left, int wide) {
+        int middle = left + wide / 2;
+        double more = soulsNow();
+        pad.middle("Rebirth " + rebirths + ": all x" + big(Math.pow(3, rebirths)), middle, 26, pad.scheme.accent());
+        pad.middle(more > 0 ? "+" + big(more) + " souls, all x3" : big(stars) + " of " + big(rebirthStars()) + " stars", middle, 36, more > 0 ? Pad.GOOD : pad.scheme.text);
+        pad.middle(perks[TOOLBOX] > 0 ? "Takes crew and stars," : "Takes crew, stars, tools", middle, 47, pad.scheme.faint);
+        pad.middle(perks[TOOLBOX] > 0 ? "the rest stays" : "and gems, no more", middle, 57, pad.scheme.faint);
+        pad.button(sure ? "Sure? Click again" : "Rebirth", left, 68, wide, more > 0, () -> {
+            if (sure) rebirth();
+            sure = !sure;
+        });
+        pad.middle(big(souls) + (souls == 1 ? " soul" : " souls"), middle, 88, pad.scheme.text);
+        return 99;
     }
 
     /** Whether the last click on a row bought something. */
@@ -478,10 +639,10 @@ final class BlockMiner extends MiniGame {
         int top = 30 + (height - 190) / 3;
         pad.item(Items.NETHER_STAR, middle - 14, top, 28);
         pad.middle(big(stars) + (stars == 1 ? " star" : " stars"), middle, top + 32, pad.scheme.accent());
-        pad.middle("+" + big(stars * 10) + "% on everything", middle, top + 43, pad.scheme.text);
+        pad.middle("+" + big(stars * starPercent()) + "% on everything", middle, top + 43, pad.scheme.text);
         pad.middle("Start over for", middle, top + 62, pad.scheme.faint);
         pad.middle("+" + big(more) + (more == 1 ? " star" : " stars"), middle, top + 73, more > 0 ? Pad.GOOD : pad.scheme.faint);
-        pad.middle("next with " + big(Math.pow(more + 1, 3) * 1e7), middle, top + 84, pad.scheme.faint);
+        pad.middle("next with " + big(Math.pow((more + 1) / (1 + 0.05 * tools[MAP]), 3) * 1e7), middle, top + 84, pad.scheme.faint);
         pad.middle("Gems, tools and", middle, top + 100, pad.scheme.faint);
         pad.middle("goals stay", middle, top + 110, pad.scheme.faint);
         pad.button(sure ? "Sure? Click again" : "Start over", left, height - 20, wide, more > 0, () -> {

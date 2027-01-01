@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import org.joml.Quaternionf;
 
-/** Where the Block Miner digs: an island in the End, and further down a wormhole. */
+/** Where the Block Miner digs: an island in the End, further down a wormhole, and at its end a star. */
 final class MinerScene {
     /** What the block of some layers looks like. A model stands in for the blocks that have none of their own. */
     record Tier(String name, String side, String top, int dust, boolean wormhole) {
@@ -17,8 +17,14 @@ final class MinerScene {
         new Tier("Purpur", "block/purpur_block", 0xFFAA7EAA, false), new Tier("Purpur Pillar", "block/purpur_pillar", "block/purpur_pillar_top", 0xFFB48AB4, false), new Tier("Chorus Flower", "block/chorus_flower", 0xFF9A6A9A, false),
         new Tier("Shulker Shell", "block/shulker_box", 0xFF956295, false), new Tier("Rift Slime", "block/slime_block", 0xFF7AD06A, true), new Tier("Amethyst", "block/amethyst_block", 0xFFA078E0, true),
         new Tier("Crying Obsidian", "block/crying_obsidian", 0xFF8A2AF0, true), new Tier("Volcanic Rock", "block/magma", 0xFFE07020, true), new Tier("Budding Amethyst", "block/budding_amethyst", 0xFFB090F0, true),
-        new Tier("Sculk", "block/sculk", 0xFF20A0A0, true), new Tier("Portal Frame", "block/end_portal_frame_side", "block/end_portal_frame_top", 0xFF50B090, true), new Tier("Void Core", "block/respawn_anchor_side4", "block/respawn_anchor_top", 0xFFB050FF, true));
+        new Tier("Sculk", "block/sculk", 0xFF20A0A0, true), new Tier("Portal Frame", "block/end_portal_frame_side", "block/end_portal_frame_top", 0xFF50B090, true), new Tier("Void Core", "block/respawn_anchor_side4", "block/respawn_anchor_top", 0xFFB050FF, true),
+        new Tier("Star Crust", "block/glowstone", 0xFFFFD080, true), new Tier("Star Vein", "block/raw_gold_block", 0xFFFFC040, true), new Tier("Gilded Rock", "block/gilded_blackstone", 0xFF8A6030, true), new Tier("Glowing Flesh", "block/shroomlight", 0xFFFFA040, true),
+        new Tier("Old Alloy", "block/netherite_block", 0xFF504848, true), new Tier("Star Diamond", "block/diamond_block", 0xFF70F0E8, true), new Tier("Frozen Light", "block/sea_lantern", 0xFFC0E8E0, true), new Tier("Lost Gate", "block/reinforced_deepslate_side", "block/reinforced_deepslate_top", 0xFF707878, true),
+        new Tier("Star Shell", "block/gold_block", 0xFFFFE060, true), new Tier("Bedrock", "block/bedrock", 0xFF606060, true));
     private static final int LAYERS_EACH = 5;
+    /** From this layer on the hole is a star. */
+    static final int STAR = 75;
+    private static final String[] PICKAXES = {"wooden", "stone", "iron", "golden", "diamond", "netherite"};
     /** Every so many layers a crystal takes the place of the block. */
     static final int CORE_EVERY = 10;
     static final long BREAKS = 900;
@@ -29,9 +35,12 @@ final class MinerScene {
     private static final Figure.Look[] CREW = {null, Figure.Look.mob(Figure.Body.MITE, "entity/endermite/endermite", -1, 1.3f), Figure.Look.mob(Figure.Body.HUMAN, "entity/player/wide/sunny", -1, 0.62f).wears("iron", -1, "item/iron_pickaxe"),
         Figure.Look.mob(Figure.Body.ENDERMAN, "entity/enderman/enderman", -1, 0.55f), Figure.Look.mob(Figure.Body.GOLEM, "entity/iron_golem/iron_golem", 0xFFE8D8FF, 0.6f), Figure.Look.mob(Figure.Body.CART, "entity/minecart/minecart", -1, 0.8f),
         Figure.Look.mob(Figure.Body.SHULKER, "entity/shulker/shulker", -1, 0.7f), Figure.Look.mob(Figure.Body.DRAGON, "entity/enderdragon/dragon", 0xFFFFD890, 0.16f), Figure.Look.mob(Figure.Body.ENDERMAN, "entity/enderman/enderman", 0xFFD070FF, 0.7f).wears("leather", 0xFF7030C0, "item/diamond_shovel"),
-        Figure.Look.mob(Figure.Body.WARDEN, "entity/warden/warden", -1, 0.6f), Figure.Look.mob(Figure.Body.MAGMA, "entity/slime/magmacube", -1, 1.6f), Figure.Look.mob(Figure.Body.CRYSTAL, "entity/end_crystal/end_crystal", -1, 0.5f)};
+        Figure.Look.mob(Figure.Body.WARDEN, "entity/warden/warden", -1, 0.6f), Figure.Look.mob(Figure.Body.MAGMA, "entity/slime/magmacube", -1, 1.6f), Figure.Look.mob(Figure.Body.CRYSTAL, "entity/end_crystal/end_crystal", -1, 0.5f),
+        Figure.Look.mob(Figure.Body.CREEPER, "entity/creeper/creeper", -1, 0.6f), Figure.Look.mob(Figure.Body.SKELETON, "entity/skeleton/wither_skeleton", -1, 0.75f).wears("gold", -1, "item/netherite_pickaxe"), Figure.Look.mob(Figure.Body.SLIME, "entity/slime/slime", 0xFFE0A0FF, 2),
+        Figure.Look.mob(Figure.Body.GOLEM, "entity/iron_golem/iron_golem", 0xFF9050E0, 0.7f), Figure.Look.mob(Figure.Body.WITHER, "entity/wither/wither", -1, 0.55f), Figure.Look.mob(Figure.Body.ENDERMAN, "entity/enderman/enderman", 0xFFFFD040, 0.9f).wears("gold", -1, "item/netherite_shovel"),
+        Figure.Look.mob(Figure.Body.WARDEN, "entity/warden/warden", 0xFFFFB060, 0.95f), Figure.Look.mob(Figure.Body.DRAGON, "entity/enderdragon/dragon", 0xFFFF70D0, 0.2f)};
     /** Where on the island each of them works, in turns around the block. */
-    private static final float[] PLACES = {0, 0.1f, 0.87f, 0.2f, 0.77f, 0.3f, 0.68f, 0, 0.39f, 0.6f, 0.46f, 0.53f};
+    private static final float[] PLACES = {0, 0.1f, 0.87f, 0.2f, 0.77f, 0.3f, 0.68f, 0, 0.39f, 0.6f, 0.46f, 0.53f, 0.15f, 0.25f, 0.82f, 0.73f, 0.35f, 0.64f, 0.5f, 0};
 
     // What happens in the picture right now.
     int depth;
@@ -63,19 +72,21 @@ final class MinerScene {
     void build(Diorama d, float time) {
         Tier tier = tier(depth);
         boolean hole = tier.wormhole;
+        boolean star = depth >= STAR;
         float pulse = 0.5f + 0.5f * (float) Math.sin(time * 1.7f);
-        if (hole) d.begin(0xFF12041E, 0xFF3A0E5A, 0.5f, 0.42f, 0.66f);
+        if (star) d.begin(0xFF2A0E04, 0xFF8A4A10, 0.5f, 0.42f, 0.66f);
+        else if (hole) d.begin(0xFF12041E, 0xFF3A0E5A, 0.5f, 0.42f, 0.66f);
         else d.begin(0xFF0E0A18, 0xFF33264A, 0.62f, 0.58f, 0.66f);
         float yaw = 0.62f + 0.12f * (float) Math.sin(time * 0.35f);
         float shake = sinceHit < 120 && crit ? 0.05f * (float) Math.sin(sinceHit) : 0;
         d.orbit(shake, 0.75f, 0, yaw, PITCH, FAR, 1.4f);
-        d.fog(9, 24, hole ? 0x2A0A48 : 0x1C1430);
-        d.light(1.6f, 2.6f, 2.2f, 7, hole ? 0xD890FF : 0xFFE8C0, 0.85f);
-        d.light(-2.5f, 1.2f, -1.5f, 5, hole ? 0xFF50D0 : 0x9060FF, 0.5f + 0.4f * pulse);
+        d.fog(9, 24, star ? 0x50280A : hole ? 0x2A0A48 : 0x1C1430);
+        d.light(1.6f, 2.6f, 2.2f, 7, hole && !star ? 0xD890FF : 0xFFE8C0, 0.85f);
+        d.light(-2.5f, 1.2f, -1.5f, 5, star ? 0xFF9020 : hole ? 0xFF50D0 : 0x9060FF, 0.5f + 0.4f * pulse);
         if (rush) d.light(0, 2, 1.5f, 6, 0xFFC040, 0.8f + 0.3f * pulse);
-        if (hole) tunnel(d, time);
+        if (hole) tunnel(d, star, time);
         else sky(d, time);
-        island(d, hole, time);
+        island(d, hole, star, time);
         block(d, tier, time);
         for (int i = 1; i < CREW.length && i < crew.length; i++) if (crew[i] > 0) helper(d, i, time);
         if (vein) {
@@ -87,7 +98,7 @@ final class MinerScene {
             d.look(null, -1, 0.6f, false).box(pose.last(), -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, Diorama.skin("block/raw_gold_block"), Diorama.skin("block/raw_gold_block"));
             d.dot(at[0], at[1], at[2], 0.55f + 0.1f * pulse, 0x90FFD040, true);
         }
-        d.hand("item/diamond_pickaxe", sinceHit < 220 ? (float) Math.sin(Math.PI * sinceHit / 220) : 0, 0, false);
+        d.hand("item/" + PICKAXES[crew.length == 0 ? 0 : Math.min(PICKAXES.length - 1, crew[0] / 5)] + "_pickaxe", sinceHit < 220 ? (float) Math.sin(Math.PI * sinceHit / 220) : 0, 0, false);
     }
 
     private static void sky(Diorama d, float time) {
@@ -114,13 +125,13 @@ final class MinerScene {
     }
 
     /** Light that turns into the hole behind the island. */
-    private static void tunnel(Diorama d, float time) {
+    private static void tunnel(Diorama d, boolean star, float time) {
         float back = -6.2f;
         for (int i = 0; i < 260; i++) {
             float way = (Stage.hash(i, 1, 1) + time * (0.05f + 0.04f * Stage.hash(i, 2, 2))) % 1;
             float wide = 9 * (1 - way) * (1 - way) + 0.3f;
             float turn = i * 2.4f + time * 0.5f + way * 5;
-            int colour = Stage.blend(i % 3 == 0 ? 0xFFFF60E0 : i % 3 == 1 ? 0xFF7A40FF : 0xFF40D0FF, 0xFFFFFFFF, way * 0.4f);
+            int colour = Stage.blend(star ? i % 3 == 0 ? 0xFFFFE080 : i % 3 == 1 ? 0xFFFF8020 : 0xFFFF4030 : i % 3 == 0 ? 0xFFFF60E0 : i % 3 == 1 ? 0xFF7A40FF : 0xFF40D0FF, 0xFFFFFFFF, way * 0.4f);
             float dx = (float) Math.cos(turn) * wide;
             float dy = 1 + (float) Math.sin(turn) * wide * 0.7f;
             // The way behind the island, seen from the camera.
@@ -128,22 +139,22 @@ final class MinerScene {
             float x = -0.71f * z;
             d.dot(x + dx * 0.81f, dy, z + dx * 0.58f, 0.1f + 0.35f * (1 - way), Stage.alpha(colour, 0.75f * Math.min(1, 4 * way)), true);
         }
-        d.dot(6.5f, 1, back - 3, 2.6f, 0xC0F0B0FF, true);
+        d.dot(6.5f, 1, back - 3, star ? 4.5f : 2.6f, star ? 0xE0FFE0A0 : 0xC0F0B0FF, true);
     }
 
     private static boolean ground(int x, int z) {
         return Math.hypot(x, z) < 3.5 + 1.1 * Stage.hash(x, z, 5);
     }
 
-    private static void island(Diorama d, boolean hole, float time) {
+    private static void island(Diorama d, boolean hole, boolean star, float time) {
         PoseStack.Pose here = new PoseStack().last();
         for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
             if (!ground(x, z)) continue;
             float kind = Stage.hash(x, z, hole ? 8 : 7);
-            String name = hole ? kind < 0.2 ? "block/crying_obsidian" : kind < 0.35 ? "block/obsidian" : kind < 0.45 ? "block/amethyst_block" : "block/end_stone" : kind < 0.08 ? "block/obsidian" : kind < 0.25 ? "block/end_stone_bricks" : "block/end_stone";
+            String name = star ? kind < 0.15 ? "block/glowstone" : kind < 0.3 ? "block/magma" : kind < 0.55 ? "block/gilded_blackstone" : "block/blackstone" : hole ? kind < 0.2 ? "block/crying_obsidian" : kind < 0.35 ? "block/obsidian" : kind < 0.45 ? "block/amethyst_block" : "block/end_stone" : kind < 0.08 ? "block/obsidian" : kind < 0.25 ? "block/end_stone_bricks" : "block/end_stone";
             var skin = Diorama.skin(name);
             float deep = 0.6f + 2.2f * Stage.hash(x, z, 3) * (1 - (float) Math.hypot(x, z) / 5);
-            d.look(null, -1, name.contains("crying") ? 0.35f : 0, false).box(here, x - 0.5f, -deep, z - 0.5f, x + 0.5f, 0, z + 0.5f, skin, skin);
+            d.look(null, -1, name.contains("crying") || name.contains("glow") || name.contains("magma") ? 0.35f : 0, false).box(here, x - 0.5f, -deep, z - 0.5f, x + 0.5f, 0, z + 0.5f, skin, skin);
         }
         // At the back, where nobody works.
         float[][] spots = {{-1.6f, -3.2f}, {3.6f, -1}, {-3.4f, -0.8f}, {0.9f, -3.7f}};
@@ -151,13 +162,13 @@ final class MinerScene {
             float x = spots[i][0];
             float z = spots[i][1];
             if (hole) {
-                var skin = Diorama.skin(i % 2 == 0 ? "block/crying_obsidian" : "block/amethyst_block");
+                var skin = Diorama.skin(star ? i % 2 == 0 ? "block/glowstone" : "block/raw_gold_block" : i % 2 == 0 ? "block/crying_obsidian" : "block/amethyst_block");
                 float tall = 0.9f + 0.9f * Stage.hash(i, 4, 4);
                 PoseStack pose = new PoseStack();
                 pose.translate(x, 0, z);
                 pose.mulPose(new Quaternionf().rotateY(i).rotateZ(0.25f - 0.15f * i));
                 d.look(null, -1, 0.35f, false).box(pose.last(), -0.22f, -0.2f, -0.22f, 0.22f, tall, 0.22f, skin, skin);
-                d.dot(x, tall * 0.7f, z, 0.9f, 0x50C060FF, true);
+                d.dot(x, tall * 0.7f, z, 0.9f, star ? 0x50FFC040 : 0x50C060FF, true);
             } else if (i % 2 == 0) {
                 var plant = Diorama.skin("block/chorus_plant");
                 var flower = Diorama.skin("block/chorus_flower");
@@ -231,7 +242,7 @@ final class MinerScene {
     private void helper(Diorama d, int i, float time) {
         Figure.Look look = CREW[i];
         float turn = PLACES[i] * (float) Math.TAU + 0.62f;
-        float far = i == 9 || i == 10 ? 3.3f : 2.4f;
+        float far = i > 11 ? 3.5f : i == 9 || i == 10 ? 3.3f : 2.4f;
         figure.lost = java.util.Set.of();
         figure.x = (float) Math.sin(turn) * -far;
         figure.z = (float) Math.cos(turn) * far;
@@ -242,7 +253,8 @@ final class MinerScene {
         float speed = (rush ? 2.2f : 1) * (0.5f + Math.min(1.5f, crew[i] / 40f));
         figure.attack = Math.min(1, (time * speed + i * 0.37f) % 1.6f / 0.8f) % 1;
         if (look.body() == Figure.Body.DRAGON) {
-            float fly = time * 0.7f;
+            // The second one on the other side.
+            float fly = time * 0.7f + (i > 11 ? (float) Math.PI : 0);
             figure.x = 1.6f + (float) Math.sin(fly) * 3.4f;
             figure.z = (float) Math.cos(fly) * 3.4f - 2.2f;
             figure.y = 1.9f + 0.25f * (float) Math.sin(time);
@@ -250,6 +262,8 @@ final class MinerScene {
             figure.attack = 0;
         } else if (look.body() == Figure.Body.CRYSTAL) {
             figure.y = 0.9f + 0.1f * (float) Math.sin(time);
+        } else if (look.body() == Figure.Body.WITHER) {
+            figure.y = 1.5f + 0.15f * (float) Math.sin(time * 1.3f);
         }
         if (figure.y == 0) d.shade(figure.x, 0.012f, figure.z, 0.45f, 0.5f);
         figure.glow = 0.15f;
