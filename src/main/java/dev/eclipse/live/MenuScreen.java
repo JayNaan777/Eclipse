@@ -30,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -176,6 +177,8 @@ final class MenuScreen extends Screen {
     private final Stage stage = new Stage();
     private final List<Module> fixed;
     private final Swings swings;
+    /** For the weapon in your hand, or null. */
+    private final Module held;
     /** With one for each item that swings in its own way. */
     private List<Module> modules;
     /** Names of modules. */
@@ -377,6 +380,7 @@ final class MenuScreen extends Screen {
             new Module(Group.WEAPONS, "Etherwarp outline", "Shows where you land while you sneak", "etherwarp", true),
             new Module(Group.PLAYER, "Weapons", "Yours look and shoot like guns and blades", Weapons.KEY, false,
                 new Option("Choose weapons", () -> LookScreen.weapons(looks)),
+                new Option("Move the one you hold", null, "", "Move", List.of(), null, this::moveHeld),
                 new Option("All others get one", Weapons.KEY + ".all", "", "On", List.of("On", "Off")),
                 new Option("In menus", Weapons.KEY + ".menus", "", "On", List.of("On", "Off")),
                 new Option("Shoots with", Weapons.KEY + ".buttons", "", "Both", Weapons.BUTTONS),
@@ -722,11 +726,13 @@ final class MenuScreen extends Screen {
             new Module(Group.DEVELOPER, "Developer mode", "Load new builds while you play", "developer_mode", false),
             new Module(Group.DEVELOPER, "Paste GitHub token", "From your clipboard, for updates", () -> told("Paste GitHub token", pasteToken())),
             new Module(Group.DEVELOPER, "Copy server text", "To report wording Eclipse misses", () -> copy(serverText))).map(this::withReset).toList();
+        Player player = Minecraft.getInstance().player;
+        held = player != null && Weapons.on() && Weapons.arm(looks.look(player.getMainHandItem())) instanceof Weapons.Arm arm ? withReset(weapon(arm.weapon())) : null;
         addItems();
     }
 
     private void addItems() {
-        modules = Stream.concat(fixed.stream(), swings.items.phrases().stream().map(item -> withReset(new Module(Group.VIEWMODEL, "Animation: " + item, "Only for this item", Swings.key(item), true, swing(Swings.key(item),
+        modules = Stream.concat(Stream.concat(fixed.stream(), Stream.ofNullable(held)), swings.items.phrases().stream().map(item -> withReset(new Module(Group.VIEWMODEL, "Animation: " + item, "Only for this item", Swings.key(item), true, swing(Swings.key(item),
             new Option("This item", null, "", "Remove", List.of(), null, () -> {
                 swings.items.remove(item);
                 addItems();
@@ -744,6 +750,28 @@ final class MenuScreen extends Screen {
             new Option("Turn", key + ".turn", "°", "0", View.TURNS),
             new Option("Roll", key + ".roll", "°", "0", View.TURNS),
             new Option("On top of", key + ".style", "", "Normal", List.of("Normal", "Stab", "Spin", "Push", "None"))), Stream.of(more)).toArray(Option[]::new);
+    }
+
+    private static Module weapon(Weapon weapon) {
+        String key = Weapons.AT + weapon.name();
+        return new Module(Group.VIEWMODEL, "Weapon: " + weapon.label, "Moves only it, your hands stay", key, true,
+            new Option("Left to right", key + ".x", " cm", "0", View.MOVES),
+            new Option("Down to up", key + ".y", " cm", "0", View.MOVES),
+            new Option("Near to far", key + ".z", " cm", "0", View.MOVES),
+            new Option("Tilt", key + ".tilt", "°", "0", View.TURNS),
+            new Option("Turn", key + ".turn", "°", "0", View.TURNS),
+            new Option("Roll", key + ".roll", "°", "0", View.TURNS),
+            new Option("Size", key + ".size", "%", "100", new Range(10, 300, 5)));
+    }
+
+    private Screen moveHeld() {
+        if (held == null) return told("The weapon you hold", "Switch on Weapons and take one in your hand first.");
+        category = held.group.category;
+        open = held.group;
+        search = "";
+        expanded = held;
+        reveal(held, held.options.size());
+        return this;
     }
 
     private Screen addHeld() {
@@ -799,12 +827,14 @@ final class MenuScreen extends Screen {
         Stream<String> settings = modules.stream().filter(module -> module.group.category != Category.DEVELOPER).flatMap(module -> Stream.concat(Stream.of(module), module.options.stream()).map(entry -> entry instanceof Module whole ? whole.key : ((Option) entry).key));
         Stream<String> places = Stream.of(Widget.values()).flatMap(widget -> Stream.of(widget.key + ".x", widget.key + ".y", widget.key + ".size"));
         places = Stream.concat(places, Stream.of(Trackers.PLACE + ".x", Trackers.PLACE + ".y"));
+        // Also those you do not hold.
+        places = Stream.concat(places, Stream.of(Weapon.values()).flatMap(weapon -> Stream.concat(Stream.of(""), Weapons.MOVED.stream()).map(what -> Weapons.AT + weapon.name() + what)));
         return Stream.concat(settings, places).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     /** Names of what is switched on, without the tiles, which you can see anyway. */
     String active() {
-        return modules.stream().filter(module -> module.group.category != Category.HUD && module.on() && !module.key.startsWith("hud.")).map(Module::name).sorted().collect(Collectors.joining("\n"));
+        return modules.stream().filter(module -> module.group.category != Category.HUD && module.on() && !module.key.startsWith("hud.") && !module.key.startsWith(Weapons.AT)).map(Module::name).sorted().collect(Collectors.joining("\n"));
     }
 
     private Screen told(String title, String text) {
@@ -959,6 +989,21 @@ final class MenuScreen extends Screen {
             if (line instanceof Card card && !card.module.options.isEmpty()) shown.add(addRenderableWidget(new Expand(card.module, y)));
             if (line instanceof Slider slider) shown.add(addRenderableWidget(slider.box));
         }
+    }
+
+    /** While you change how your hand looks, you have to see it. */
+    private boolean showsHand() {
+        return minecraft.level != null && expanded != null && expanded.group == Group.VIEWMODEL;
+    }
+
+    @Override
+    protected void extractBlurredBackground(GuiGraphicsExtractor g) {
+        if (!showsHand()) super.extractBlurredBackground(g);
+    }
+
+    @Override
+    protected void extractMenuBackground(GuiGraphicsExtractor g) {
+        if (!showsHand()) super.extractMenuBackground(g);
     }
 
     @Override

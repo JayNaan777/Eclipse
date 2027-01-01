@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -34,6 +35,8 @@ final class Hands {
     /** How long your fists stay up after a punch. */
     private static final long READY = 2500;
     private static final float THICK = 0.7f;
+    /** How far the wrist is turned in at rest. */
+    private static final float WRIST = 0.45f;
 
     /** An arm from a hand to where its shoulder is, all seen from the camera. */
     private record Arm(boolean left, Vector3f hand, Vector3f shoulder) {}
@@ -113,7 +116,7 @@ final class Hands {
         float speed = (float) player.getDeltaMovement().horizontalDistance();
         boolean busy = player.swinging || player.isUsingItem() || Inspect.time() >= 0;
         walks = near(walks, player.onGround() ? Math.min(1, speed * 5) : 0, seconds, 9);
-        wrist = near(wrist, Inspect.time() >= 0 ? 0 : 0.45f, seconds, 12);
+        wrist = near(wrist, Inspect.time() >= 0 ? 0 : WRIST, seconds, 12);
         runs = near(runs, player.isSprinting() && !busy ? 1 : 0, seconds, 9);
         if (player.onGround() && !ground) lift.push(-Math.min(8, falls * 7));
         ground = player.onGround();
@@ -157,7 +160,20 @@ final class Hands {
 
     /** Whether the fist holds it as others see it. A gun already has its grip there, and a bow would lie on its side. */
     private static boolean isGripped(ItemStack stack, Weapons.Arm weapon) {
-        return on() && !Minecraft.getInstance().player.isInvisible() && option("arms") && !isFist(stack) && (weapon == null ? !(stack.getItem() instanceof BowItem) : !weapon.weapon().isGun());
+        return hasArms() && !isFist(stack) && (weapon == null ? !(stack.getItem() instanceof BowItem) : !weapon.weapon().isGun());
+    }
+
+    private static boolean hasArms() {
+        return on() && !Minecraft.getInstance().player.isInvisible() && option("arms");
+    }
+
+    /** How a weapon is turned on the screen while your hand is at rest. */
+    static Quaternionf turned(Weapon weapon, boolean left) {
+        PoseStack pose = new PoseStack();
+        boolean fist = !weapon.isGun() && hasArms();
+        if (fist) pose.mulPose(inFist(new Vector3f(), left ? -1 : 1, WRIST));
+        Weapons.place(weapon, fist ? third(left) : left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0).apply(left, pose.last());
+        return pose.last().pose().getUnnormalizedRotation(new Quaternionf());
     }
 
     /** Puts an item into the fist, after everything that moves the hand. */
@@ -169,20 +185,29 @@ final class Hands {
         palm.set(weapon != null && weapon.weapon().isGun() ? Weapons.hold(weapon.weapon(), left, -1, -2.4) : weapon == null && stack.getItem() instanceof BowItem ? new Vector3f(side * 0.07f, 0.24f, -0.08f) : new Vector3f(side * 0.07f, 0.06f, 0.07f));
         Vector3f fist = new Vector3f(palm);
         palm.mulPosition(pose.last().pose());
-        if (isGripped(stack, weapon)) pose.mulPose(inFist(fist, side));
+        if (isGripped(stack, weapon)) pose.mulPose(inFist(fist, side, wrist));
     }
 
     /** From where the game holds an item to where a fist at this place does, with the arm as it is at rest. */
-    private Matrix4f inFist(Vector3f fist, int side) {
+    private static Matrix4f inFist(Vector3f fist, int side, float wrist) {
         Vector3f way = new Vector3f(side * 0.56f, -0.52f, -0.72f).add(fist).sub(shoulder(side));
         // As the game puts an item into the hand of a player: at the end of the arm, and in front of it. The wrist turns in a little, or long things
         // would stand outside of the screen.
         return new Matrix4f().translate(fist).mul(along(way)).rotateY(-side * wrist).translate(0, 1.5f / 16, -1.4f / 16).scale(0.8f).rotateX(-Mth.HALF_PI).rotateY(Mth.PI);
     }
 
+    /** Whether the picture that is made right now is for your own hand, and not for you in a menu. */
+    static boolean drawing;
+
     /** What the game has as the picture for its own way of holding is made anew as others see it. */
     void look(ItemStack stack, Weapons.Arm weapon, boolean left, ItemStackRenderState item) {
-        if (isGripped(stack, weapon)) mc.getItemModelResolver().updateForTopItem(item, stack, third(left), mc.level, mc.player, mc.player.getId() + third(left).ordinal());
+        if (!isGripped(stack, weapon)) return;
+        drawing = true;
+        try {
+            mc.getItemModelResolver().updateForTopItem(item, stack, third(left), mc.level, mc.player, mc.player.getId() + third(left).ordinal());
+        } finally {
+            drawing = false;
+        }
     }
 
     static ItemDisplayContext third(boolean left) {
