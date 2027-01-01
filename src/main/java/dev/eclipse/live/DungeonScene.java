@@ -780,16 +780,20 @@ final class DungeonScene {
                     d.dot(Stage.mix(from[0], to[0], at), Stage.mix(up, goal, at), Stage.mix(from[2], to[2], at), skill != Skill.SNIPE ? 0.2f : 0.08f, Stage.alpha(colour, 0.9f), true);
                 }
             }
-            case FIRE, BOOM -> {
+            case FIRE, BOOM, ECLIPSE, STARFALL, NOVA -> {
+                int one = skill == Skill.ECLIPSE ? 0xE0A040FF : skill == Skill.NOVA || skill == Skill.STARFALL ? 0xE080F0FF : 0xE0FF9020;
+                int two = skill == Skill.ECLIPSE ? 0xE0301060 : skill == Skill.NOVA || skill == Skill.STARFALL ? 0xE0FFFFFF : 0xE0FFE060;
+                if (skill == Skill.NOVA) d.dot(0, 1.5f, -3, 7 * Stage.smooth(share, 0.2f, 0.6f) * (1 - share), 0xC0E0FFFF, true);
                 for (int f = 0; f < fight.foes.size(); f++) {
                     float[] spot = foeSpot(fight.foes, f);
-                    for (int i = 0; i < 14; i++) d.dot(spot[0] + (Stage.hash(i, f, 1) - 0.5f) * 1.6f, 2.4f * ((share * 2 + Stage.hash(i, f, 2)) % 1), spot[2] + 0.4f, 0.28f * (1 - share), i % 2 == 0 ? 0xE0FF9020 : 0xE0FFE060, true);
+                    for (int i = 0; i < 14; i++) d.dot(spot[0] + (Stage.hash(i, f, 1) - 0.5f) * 1.6f, (skill == Skill.STARFALL ? 3.5f * (1 - (share * 2 + Stage.hash(i, f, 2)) % 1) : 2.4f * ((share * 2 + Stage.hash(i, f, 2)) % 1)), spot[2] + 0.4f, 0.28f * (1 - share), i % 2 == 0 ? one : two, true);
                 }
             }
-            case HEAL, WARD, DRAIN, TELEPORT, CHEER -> {
-                int colour = skill == Skill.CHEER ? 0xFFFFE040 : skill == Skill.HEAL ? 0xFF60FF80 : skill == Skill.WARD ? 0xFFFFD060 : skill == Skill.DRAIN ? 0xFFFF4060 : 0xFFC060FF;
+            case HEAL, WARD, DRAIN, TELEPORT, CHEER, BULWARK, RESURRECT -> {
+                boolean all = List.of(Skill.HEAL, Skill.CHEER, Skill.BULWARK, Skill.RESURRECT).contains(skill);
+                int colour = skill == Skill.BULWARK ? 0xFFFFD060 : skill == Skill.RESURRECT ? 0xFFFFFFD0 : skill == Skill.CHEER ? 0xFFFFE040 : skill == Skill.HEAL ? 0xFF60FF80 : skill == Skill.WARD ? 0xFFFFD060 : skill == Skill.DRAIN ? 0xFFFF4060 : 0xFFC060FF;
                 for (int t = 0; t < fight.team.size(); t++) {
-                    if (skill != Skill.HEAL && skill != Skill.CHEER && fight.team.get(t) != fight.caster) continue;
+                    if (!all && fight.team.get(t) != fight.caster) continue;
                     float[] spot = teamSpot(t);
                     float ahead = first && t == 0 ? -1.4f : 0;
                     for (int i = 0; i < 12; i++) d.dot(spot[0] + 0.7f * (float) Math.cos(i * 0.52f + share * 6), 2 * ((share + i / 12f) % 1), spot[2] + ahead + 0.7f * (float) Math.sin(i * 0.52f + share * 6), 0.12f, Stage.alpha(colour, 1 - share), true);

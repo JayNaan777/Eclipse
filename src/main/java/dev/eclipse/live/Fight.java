@@ -4,8 +4,10 @@ import dev.eclipse.live.Fighter.Move;
 import dev.eclipse.live.Fighter.Part;
 import dev.eclipse.live.Fighter.Strike;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /** One fight of the Dungeon Run: your team one after the other, then all the others. What happens takes its time, so that you see it. */
 final class Fight {
@@ -30,6 +32,10 @@ final class Fight {
     private final Random random;
     /** How many of each blessing the team has. */
     int[] blessed = new int[Blessing.values().length];
+    /** The secrets that somebody found in it. */
+    final Set<Deed> did = EnumSet.noneOf(Deed.class);
+    /** How many coins you called right in a row. */
+    int lucky;
     final List<Note> notes = new ArrayList<>();
     private final List<Later> later = new ArrayList<>();
     /** What is done by now, for whoever plays the sounds. */
@@ -209,9 +215,14 @@ final class Fight {
                 note(foe, hurt.label() + " off!", 0xFFFF6040);
                 sounds.add("cut");
                 if (foe.charges && !foe.canCharge()) foe.charges = false;
+                if (foe.health > 0 && foe.plan == Fighter.Plan.HUMAN && foe.lost().containsAll(List.of("right_arm", "left_arm", "legs"))) did.add(Deed.KNIGHT);
             }
         }
-        if (foe.health <= 0) fall(foe, hurt.id().equals("head") ? " falls without its head." : " falls.");
+        if (foe.health <= 0) {
+            // Without its head, and not only hit there at last.
+            if (hurt.id().equals("head") && foe.parts[part] <= 0) did.add(Deed.HEAD);
+            fall(foe, hurt.id().equals("head") ? " falls without its head." : " falls.");
+        }
         return damage;
     }
 
@@ -240,11 +251,7 @@ final class Fight {
                     one.guarded = now;
                 }
                 case SNIPE -> hit(one, foe, foe.parts.length > 1 ? 1 : 0, 1.8, 1, 100);
-                case HEAL -> team.forEach(friend -> {
-                    if (!friend.lives()) return;
-                    friend.heal(friend.most / 3);
-                    note(friend, "+" + Math.round(friend.most / 3), Pad.GOOD);
-                });
+                case HEAL -> heal(1 / 3d);
                 case TWIN -> {
                     for (int i = 0; i < 3; i++) hit(one, foe, random.nextInt(foe.parts.length), 0.6, 1, 85);
                 }
@@ -265,6 +272,32 @@ final class Fight {
                     }
                 }
                 case FIRE -> foes.forEach(each -> hit(one, each, 0, 1.1, 1, 100));
+                case ECLIPSE -> foes.forEach(each -> {
+                    if (hit(one, each, 0, 1.2, 1, 100) == 0 || !each.lives()) return;
+                    each.stunned = true;
+                    each.charges = false;
+                });
+                case STARFALL -> {
+                    for (int i = 0; i < 7; i++) {
+                        List<Fighter> there = foes.stream().filter(Fighter::lives).toList();
+                        if (there.isEmpty()) break;
+                        Fighter each = there.get(random.nextInt(there.size()));
+                        hit(one, each, random.nextInt(each.parts.length), 0.8, 1, 90);
+                    }
+                }
+                case BULWARK -> {
+                    one.guards = one.taunts = true;
+                    one.guarded = now;
+                    heal(0.25);
+                }
+                case RESURRECT -> {
+                    for (Fighter friend : team) if (!friend.lives()) {
+                        friend.health = 1;
+                        friend.died = -10_000;
+                    }
+                    heal(0.5);
+                }
+                case NOVA -> foes.forEach(each -> hit(one, each, 0, 2.5, 1, 100));
                 case CHEER -> team.forEach(friend -> {
                     if (!friend.lives()) return;
                     friend.poised = true;
@@ -281,9 +314,17 @@ final class Fight {
                 }
             }
             // Only those that hit use it up.
-            if (!List.of(Fighter.Skill.TELEPORT, Fighter.Skill.CHEER, Fighter.Skill.HEAL, Fighter.Skill.WARD).contains(one.hero.skill())) one.poised = false;
+            if (!one.hero.skill().helps()) one.poised = false;
         });
         after(PAUSE + 150, this::next);
+    }
+
+    private void heal(double share) {
+        for (Fighter friend : team) {
+            if (!friend.lives()) continue;
+            friend.heal(friend.most * share);
+            note(friend, "+" + Math.round(friend.most * share), Pad.GOOD);
+        }
     }
 
     void guard() {
@@ -448,7 +489,9 @@ final class Fight {
         double back = Math.max(1, Math.round(damage * 0.25 * has(Blessing.THORNS)));
         foe.health -= back;
         note(foe, String.valueOf((long) back), 0xFF90E070);
-        if (foe.health <= 0) fall(foe, " dies of your thorns.");
+        if (foe.health > 0) return;
+        did.add(Deed.SELF);
+        fall(foe, " dies of your thorns.");
     }
 
     private void hurt(Fighter target, double damage) {
@@ -472,6 +515,8 @@ final class Fight {
             Fighter target = coinFor;
             Fighter foe = coinBy;
             coinFor = null;
+            lucky = called == heads ? lucky + 1 : 0;
+            if (lucky == 3) did.add(Deed.COIN);
             move(foe, foe.moves().getFirst() == Move.SHOT ? Move.SHOT : Move.SLAM, target, 1);
             if (called == heads || random.nextInt(100) < 35 * has(Blessing.LUCK)) {
                 told = "The blow goes past " + (target == team.getFirst() ? "you" : target.name) + ".";
@@ -496,7 +541,9 @@ final class Fight {
             if (!foe.lives() || foe.poison == 0) continue;
             foe.health -= foe.poison;
             note(foe, String.valueOf((long) foe.poison), 0xFF70E050);
-            if (foe.health <= 0) fall(foe, " dies of the poison.");
+            if (foe.health > 0) continue;
+            did.add(Deed.SELF);
+            fall(foe, " dies of the poison.");
         }
         cover();
         turn = -1;
