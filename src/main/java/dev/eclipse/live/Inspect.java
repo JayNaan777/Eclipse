@@ -6,57 +6,151 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
-/** A key to look at what you hold from all sides, until you attack or take something else. */
+/** What your hand does apart from blows and shots: a key to look at what you hold from all sides, small moves while nothing happens, and one for a right click. */
 final class Inspect {
     static final String KEY = "inspect";
+    static final String IDLE = "idle";
+    static final String USES = Weapons.KEY + ".uses";
     static final Range SPEEDS = new Range(25, 300, 5);
+    static final Range PAUSES = new Range(3, 120, 1);
+    /** How long one move goes over into the next. */
+    private static final int FADE = 140;
 
     private static Motion now;
     private static long since;
+    /** Whether you asked to look at it, so that the other hand lets go. */
+    private static boolean looks;
+    /** Where the hand was when the last move was cut off. */
+    private static float[] cut;
+    private static long cutAt;
+    private static boolean breathes;
+    private static Weapon held;
     private final Random random = new Random();
     private Motion last;
     private boolean down;
+    private boolean used;
     private int slot;
+    private long idleAt;
 
     void tick(Minecraft mc, Weapons.Arm arm) {
+        long time = clock();
         boolean pressed = mc.screen == null && mc.player != null && Eclipse.CONFIG.on(KEY, true) && Keys.down(mc, KEY + ".key", "V");
         boolean starts = pressed && !down;
         down = pressed;
         if (mc.player == null) {
             now = null;
+            cut = null;
             return;
         }
-        ItemStack held = mc.player.getMainHandItem();
+        ItemStack stack = mc.player.getMainHandItem();
+        held = arm == null ? null : arm.weapon();
+        boolean idles = Eclipse.CONFIG.on(IDLE, true) && !stack.isEmpty() && (arm != null || Eclipse.CONFIG.get(IDLE + ".for", "Weapons").equals("Everything"));
+        breathes = idles && Eclipse.CONFIG.get(IDLE + ".breath", "On").equals("On");
         int selected = mc.player.getInventory().getSelectedSlot();
-        if (held.isEmpty() || selected != slot || mc.player.swinging || mc.player.isUsingItem() || mc.screen == null && (mc.options.keyAttack.isDown() || mc.options.keyUse.isDown())) now = null;
-        else if (starts) start(arm == null ? null : arm.weapon());
+        boolean other = stack.isEmpty() || selected != slot;
         slot = selected;
+        boolean uses = mc.screen == null && mc.options.keyUse.isDown();
+        boolean clicked = uses && !used;
+        used = uses;
+        boolean strikes = mc.player.swinging || mc.player.isUsingItem() || mc.screen == null && mc.options.keyAttack.isDown();
+        List<Motion> forUse = arm == null || !Eclipse.CONFIG.get(USES, "On").equals("On") ? List.of() : Moves.of(held).uses();
+        if (other) {
+            now = null;
+            cut = null;
+        } else if (strikes || uses && (looks || forUse.isEmpty())) stop();
+        if (other || strikes || uses || starts || mc.player.isSprinting() || mc.screen != null || now != null || !idles) idleAt = time + (long) (1000 * Math.max(1, Settings.number(IDLE + ".pause", 12)) * (0.7 + 0.6 * random.nextDouble()));
+        if (other || strikes) return;
+        // Whoever clicks fast sees a new one only once the last is nearly done.
+        if (clicked && !forUse.isEmpty()) {
+            if (time() < 0 || time() > 0.6) start(forUse, false);
+        } else if (starts) start(Moves.of(held).inspects(), true);
+        else if (time >= idleAt) start(Moves.of(held).idles(), false);
+    }
+
+    private static long clock() {
+        return System.nanoTime() / 1_000_000;
     }
 
     /** Any but the one before. */
-    void start(Weapon weapon) {
-        List<Motion> some = new ArrayList<>(Motion.inspects(weapon));
+    void start(List<Motion> from, boolean looks) {
+        List<Motion> some = new ArrayList<>(from);
         if (some.size() > 1) some.remove(last);
-        now = last = some.get(random.nextInt(some.size()));
-        since = System.nanoTime() / 1_000_000;
+        play(some.get(random.nextInt(some.size())), looks);
+        last = now;
+    }
+
+    static void play(Motion motion, boolean looks) {
+        stop();
+        now = motion;
+        Inspect.looks = looks;
+        since = clock();
+    }
+
+    /** The hand goes back from where it is, and does not jump. */
+    private static void stop() {
+        float time = time();
+        if (time < 0) return;
+        float[] at = now.at(time);
+        add(at, rest());
+        // Not back through all the turns.
+        for (int i = 3; i < 6; i++) at[i] = (float) Math.IEEEremainder(at[i], 360);
+        cut = at;
+        cutAt = clock();
+        now = null;
+    }
+
+    /** What is left of the move that was cut off. */
+    private static float[] rest() {
+        float left = cut == null ? 0 : 1 - (float) Mth.smoothstep(Math.clamp((clock() - cutAt) / (float) FADE, 0, 1));
+        float[] rest = new float[7];
+        if (left == 0) cut = null;
+        else for (int i = 0; i < rest.length; i++) rest[i] = cut[i] * left;
+        return rest;
+    }
+
+    private static void add(float[] to, float[] more) {
+        for (int i = 0; i < to.length; i++) to[i] += more[i];
     }
 
     /** How far it is, from 0 to 1, or -1 when there is none. */
     static float time() {
         if (now == null) return -1;
-        float time = (System.nanoTime() / 1_000_000 - since) * Math.max(1, Settings.number(KEY + ".speed", 100)) / 100 / now.millis;
+        float time = (clock() - since) * (looks ? Math.max(1, Settings.number(KEY + ".speed", 100)) / 100 : 1) / now.millis;
         if (time < 1) return time;
         now = null;
         return -1;
     }
 
-    /** Only the hand with your weapon does it. */
+    static boolean looking() {
+        return time() >= 0 && looks;
+    }
+
+    /** Heavy things go slowly and far, and an engine shakes. */
+    private static void breathe(float[] at) {
+        boolean heavy = held != null && (held.support() != null || held.shot == Weapon.Shot.BONK);
+        double time = clock() % 1_000_000 / 1000d;
+        float breath = (float) Math.sin(time * (heavy ? 1.5 : 2));
+        at[1] += (heavy ? 0.007f : 0.005f) * breath;
+        at[3] += (heavy ? 1 : 0.7f) * (float) Math.sin(time * (heavy ? 1.5 : 2) - 0.8);
+        at[5] += 0.6f * (float) Math.sin(time * 0.9);
+        if (held != Weapon.CHAINSAW) return;
+        at[1] += 0.002f * (float) Math.sin(time * 90);
+        at[3] += 0.3f * (float) Math.sin(time * 77);
+    }
+
+    /** Only the hand with your weapon does it. Tells whether it is busy with that. */
     static boolean move(Minecraft mc, PoseStack pose, boolean left) {
-        float time = left == (mc.player.getMainArm() == HumanoidArm.LEFT) ? time() : -1;
-        if (time >= 0) now.move(pose, left, time);
+        if (left != (mc.player.getMainArm() == HumanoidArm.LEFT)) return false;
+        float time = time();
+        if (time < 0 && cut == null && !breathes) return false;
+        float[] at = time < 0 ? new float[7] : now.at(time);
+        add(at, rest());
+        if (breathes) breathe(at);
+        Motion.place(pose, left, at);
         return time >= 0;
     }
 }

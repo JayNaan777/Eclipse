@@ -4,8 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.joml.Matrix4f;
@@ -23,15 +24,18 @@ class MotionTest {
     /** Or the hand would jump at the end. */
     @Test
     void everythingEndsWhereItBegan() {
-        List<Motion> all = new ArrayList<>(Motion.inspects(null));
+        Set<Motion> all = new HashSet<>(Moves.of(null).inspects());
+        all.addAll(Moves.of(null).idles());
         for (Weapon weapon : Weapon.values()) {
-            List<Motion> some = Motion.inspects(weapon);
-            assertTrue(some.size() >= 2, weapon.label);
-            for (Motion motion : some) assertTrue(motion.millis > 1000, weapon.label);
-            assertEquals(weapon.isGun(), Motion.attacks(weapon).isEmpty(), weapon.label);
-            all.addAll(some);
-            all.addAll(Motion.attacks(weapon));
+            Moves moves = Moves.of(weapon);
+            assertTrue(moves.inspects().size() >= 4 && moves.idles().size() >= 3, weapon.label);
+            for (Motion motion : moves.inspects()) assertTrue(motion.millis >= 2000, weapon.label);
+            for (Motion motion : moves.idles()) assertTrue(motion.millis >= 1000, weapon.label);
+            assertEquals(weapon.isGun(), moves.blows().isEmpty() && moves.uses().isEmpty(), weapon.label);
+            assertEquals(weapon.isGun(), !moves.shots().isEmpty(), weapon.label);
+            for (List<Motion> some : List.of(moves.inspects(), moves.idles(), moves.blows(), moves.shots(), moves.uses())) all.addAll(some);
         }
+        System.out.println(all.size() + " motions");
         for (Motion motion : all) for (float time : new float[] {0, 1}) for (boolean left : new boolean[] {false, true}) {
             PoseStack pose = new PoseStack();
             motion.move(pose, left, time);

@@ -116,7 +116,7 @@ final class Hands {
         float speed = (float) player.getDeltaMovement().horizontalDistance();
         boolean busy = player.swinging || player.isUsingItem() || Inspect.time() >= 0;
         walks = near(walks, player.onGround() ? Math.min(1, speed * 5) : 0, seconds, 9);
-        wrist = near(wrist, Inspect.time() >= 0 ? 0 : WRIST, seconds, 12);
+        wrist = near(wrist, Inspect.looking() ? 0 : WRIST, seconds, 12);
         runs = near(runs, player.isSprinting() && !busy ? 1 : 0, seconds, 9);
         if (player.onGround() && !ground) lift.push(-Math.min(8, falls * 7));
         ground = player.onGround();
@@ -239,7 +239,7 @@ final class Hands {
         List<Vector3f> second = List.of();
         if (main && mc.player.getOffhandItem().isEmpty() && option("both")) {
             Vector3f other = other(weapon, left);
-            boolean frees = Inspect.time() >= 0 || weapon != null && !weapon.weapon().isGun() && mc.player.swinging;
+            boolean frees = Inspect.looking() || weapon != null && !weapon.weapon().isGun() && mc.player.swinging;
             helps = near(helps, other == null || frees ? 0 : 1, mc.getDeltaTracker().getRealtimeDeltaTicks() / 20, 12);
             if (other != null && helps > 0.02f) second = List.of(new Vector3f(side * -0.5f, -1.5f, -0.5f).mulPosition(base).lerp(other.mulPosition(pose), helps));
         }
