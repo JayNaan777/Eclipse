@@ -70,6 +70,7 @@ final class PriceCheck {
         say(mc, "/eclipse recap shows what you did since the game started");
         say(mc, "/eclipse achievements shows your medals and the way to the next ones");
         say(mc, "/eclipse friends shows who is online and where");
+        say(mc, "/eclipse note Alex good tank keeps a note on a player, shown when they join your party");
         say(mc, "/eclipse rng lists the best RNG meters, /eclipse rng 5 judgement core tells how long that takes");
         say(mc, "/eclipse player shows your skills, items and pets, /eclipse player Alex those of someone else");
         say(mc, "/eclipse networth Alex asks DragSim's site what someone has");

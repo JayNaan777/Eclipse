@@ -64,6 +64,7 @@ final class Achievements {
         SNAKE("Long boy", "Points in one game of Snake", Items.LIME_WOOL, of -> of.arcade.applyAsDouble("snake.best"), 10, 20, 40, 70, 120),
         PHANTOM("Night flight", "Points in one flight of Flappy Phantom", Items.PHANTOM_MEMBRANE, of -> of.arcade.applyAsDouble("phantom.best"), 5, 15, 30, 60, 120),
         MERGE("Power of two", "Score in one game of 2048", Items.GOLD_INGOT, of -> of.arcade.applyAsDouble("merge.best"), 1_000, 4_000, 10_000, 25_000, 60_000),
+        BLOCKS("Brick by brick", "Score in one game of Falling Blocks", Items.BRICKS, of -> of.arcade.applyAsDouble("blocks.best"), 1_000, 5_000, 15_000, 50_000, 150_000),
         CHIPS("High roller", "Chips you have now", Items.SUNFLOWER, of -> of.arcade.applyAsDouble("chips"), 2_500, 10_000, 50_000, 250_000, 1_000_000),
         ROCK("Rock solid", "Minutes as a rock without a break", Items.STONE, of -> Math.floor(of.arcade.applyAsDouble("rock.longest") / 60_000), 1, 5, 15, 30, 60);
 

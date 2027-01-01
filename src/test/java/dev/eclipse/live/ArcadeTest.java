@@ -30,7 +30,7 @@ final class ArcadeTest {
     void everyGameFitsOnItsTile() {
         Purse purse = new Purse();
         purse.chips = 123_456_789;
-        for (MiniGame game : List.of(new BlockMiner(), new DungeonRun(), new RockSimulator(), new FlappyPhantom(), new Snake(), new Merge(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse))) {
+        for (MiniGame game : List.of(new BlockMiner(), new DungeonRun(), new RockSimulator(), new FlappyPhantom(), new Snake(), new Merge(), new FallingBlocks(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse))) {
             assertEquals(2, game.info().size(), game.name);
             for (String line : game.info()) assertTrue(!line.isBlank() && line.length() < 30, game.name + ": " + line);
         }
@@ -176,6 +176,63 @@ final class ArcadeTest {
         saved.setProperty("merge.board", "1,x,2");
         again.load(saved);
         assertTrue(again.isOver());
+    }
+
+    @Test
+    void fullRowsGoAway() {
+        FallingBlocks game = new FallingBlocks();
+        // All but the place of a standing bar at the right, and something on top.
+        for (int row = 14; row < 18; row++) for (int column = 0; column < 9; column++) game.board[row][column] = 1;
+        game.board[13][0] = 3;
+        game.appear(0);
+        assertTrue(game.turn());
+        while (game.move(1, 0)) ;
+        game.drop();
+        assertEquals(4, game.lines);
+        assertEquals(800 + 2 * 14, game.score);
+        for (int row = 0; row < 17; row++) for (int cell : game.board[row]) assertEquals(0, cell);
+        assertEquals(3, game.board[17][0]);
+        // At the left wall a bar still turns back.
+        game.appear(0);
+        game.turn();
+        while (game.move(-1, 0)) ;
+        assertTrue(game.turn());
+        assertEquals(0, game.x);
+        // Four turns are none, for every shape.
+        for (int shape = 0; shape < 7; shape++) {
+            game.start();
+            game.appear(shape);
+            game.move(0, 5);
+            int x = game.x;
+            for (int i = 0; i < 4; i++) assertTrue(game.turn());
+            assertEquals(x, game.x);
+        }
+    }
+
+    @Test
+    void aFullBoardEndsIt() {
+        FallingBlocks game = new FallingBlocks();
+        // Every shape once, and then again.
+        java.util.Set<Integer> shapes = new java.util.HashSet<>();
+        for (int i = 0; i < 7; i++) {
+            shapes.add(game.shape);
+            game.drop();
+            for (int[] row : game.board) Arrays.fill(row, 0);
+        }
+        assertEquals(7, shapes.size());
+        int pieces = 0;
+        while (game.info().getLast().startsWith("Waits") || pieces == 0) {
+            game.drop();
+            assertTrue(++pieces < 100);
+        }
+        assertTrue(pieces >= 9);
+    }
+
+    @Test
+    void onlyANewHitGoesUp() {
+        assertTrue(HitMarker.isHit(0, 10));
+        assertTrue(HitMarker.isHit(4, 9));
+        assertFalse(HitMarker.isHit(9, 8));
     }
 
     @Test
