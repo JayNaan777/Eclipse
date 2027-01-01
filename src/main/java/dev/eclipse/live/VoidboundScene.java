@@ -23,13 +23,6 @@ abstract class VoidboundScene extends Story {
         super(look, got, leave);
     }
 
-    /** The night, the ground and the light behind everything. */
-    void night(Stage stage, float t, float light) {
-        stage.glow(stage.lightBehind, 0, 36, -50, 85, alpha(look.light(), light * shown));
-        sky(stage, t, look.light());
-        floor(stage, STONE);
-    }
-
     // ---- What they drop ----
 
     /** A closed helmet with a face in the dark of its visor. It looks along Z. */

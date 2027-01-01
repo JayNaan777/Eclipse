@@ -28,6 +28,8 @@ abstract class StarfallScene extends Film {
     private final int top;
     private final int bottom;
     private final Leave leave;
+    /** How far the prize leans towards you. */
+    protected float tilt;
     /** How much of the scene is there. */
     protected float shown;
 
@@ -120,7 +122,8 @@ abstract class StarfallScene extends Film {
         stage.glow(stage.lightBehind, 0, cy, -4, 40 * beat, alpha(argb, 0.5f * clamp(grown)));
         stage.rays(0, cy, -6, 60 * clamp(grown), t * 0.25f, alpha(argb, 0.24f));
         if (t < out + 0.4f) {
-            stage.place(0, cy, 14, turn, 0, 0.06f * sin(t * 1.3), size * grown);
+            stage.place(0, cy, 14, 0, tilt, 0, 1);
+            stage.join(0, 0, 0, turn, 0, 0.06f * sin(t * 1.3), size * grown);
             show(stage, item, 0.38f, move);
             stage.still();
         }

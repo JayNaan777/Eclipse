@@ -86,23 +86,62 @@ final class DropScenes {
             VoidCoreScene::new, MagicStories.Portal::new, LootStories.Geode::new, LootStories.Chains::new),
         item(new Look("Soul of the Void", Kind.ITEM, 1.1, DropScenes::voidSoul, 0xFFF2FDFF, 0xFF6C5CF0, 0xFF9CD0FF, 0xFFE8E6A8, () -> SoundEvents.SOUL_ESCAPE.value(), 0xFF6C5CF0, 0xFF9CF6FF, 0xFF24164F), "soul of the void",
             VoidSoulScene::new, MagicStories.Ritual::new, MagicStories.Outline::new, MagicStories.Portal::new),
-        voidbound(new Look("Empyrean", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/nether_star"), 2), 0xFFFFFFFF, 0xFFFFC84A, 0xFFFFE08A, 0xFF7A6CA0, () -> SoundEvents.AMETHYST_BLOCK_CHIME, 0xFFFFF4C8, 0xFFFFC84A, 0xFFB89AFF),
+        // The Astral Dragon.
+        drop(new Look("Astral Core", Kind.ITEM, 1.1, () -> Textures.flat(Textures.game("item/nether_star"), 2), 0xFFFFFFFF, 0xFFFFE070, 0xFFBFE4FF, 0xFF6A78B0, () -> SoundEvents.BEACON_ACTIVATE, 0xFFFFFFFF, 0xFFBFE4FF, 0xFFFFF0A0),
+            AstralScene.Core::new, MagicStories.Outline::new, LootStories.Geode::new, MagicStories.Ritual::new),
+        drop(new Look("Astral Rune I", Kind.MAGIC, 1, () -> Textures.flat(Textures.game("item/light_blue_dye"), 2), 0xFFF0F8FF, 0xFF6AA8F0, 0xFF8AC4FF, 0xFF6A78B0, () -> SoundEvents.ENCHANTMENT_TABLE_USE, 0xFF8AC4FF, 0xFFC8E4FF, 0xFFB06AFF),
+            AstralScene.Rune::new, MagicStories.Enchant::new, MagicStories.Portal::new, WildStories.Brush::new),
+        drop(new Look("Captured Starlight", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/echo_shard"), 2), 0xFFE8FFFF, 0xFF1E9AA0, 0xFF7AF0F0, 0xFF6A78B0, () -> SoundEvents.AMETHYST_BLOCK_CHIME, 0xFF2AC8D0, 0xFFC8FFFF, 0xFF0E5A66),
+            AstralScene.Starlight::new, MagicStories.Outline::new, LootStories.Chains::new, MagicStories.Swarm::new),
+        drop(new Look("Astral Orrery", Kind.OPEN, 1.5, AstralScene::orrery, 0xFFFBE0FF, 0xFFA03CE0, 0xFFD07AFF, 0xFF6A78B0, () -> SoundEvents.BEACON_POWER_SELECT, 0xFF8A3CB0, 0xFFFFD0FF, 0xFF4A78C8),
+            AstralScene.Orrery::new, MagicStories.Whirl::new, LootStories.Chest::new, MagicStories.Portal::new),
+        drop(new Look("Stagehand's Binding", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/lead"), 2), 0xFFFFEBD0, 0xFFC8703A, 0xFFFFC07A, 0xFF6A78B0, () -> SoundEvents.LEAD_TIED, 0xFFD08A50, 0xFF7A1E7E, 0xFFFFD86A),
+            AstralScene.Binding::new, LootStories.Chest::new, LootStories.Chains::new, LootStories.Reel::new),
+        drop(new Look("Arcane Capacitor", Kind.ITEM, 1, AstralScene::rod, 0xFFFFF0E4, 0xFFE0703A, 0xFFB89AFF, 0xFF6A78B0, () -> SoundEvents.COPPER_PLACE, 0xFFD87A4A, 0xFFB89AFF, 0xFFFFE8D0),
+            AstralScene.Capacitor::new, LootStories.Forge::new, MagicStories.Ritual::new, LootStories.Geode::new),
+        drop(new Look("Astral Dye", Kind.DYE, 1, () -> Textures.flat(Textures.game("item/lapis_lazuli"), 2), 0xFFE4ECFF, 0xFF4A5CF0, 0xFF7A9AFF, 0xFF6A78B0, () -> SoundEvents.DYE_USE, 0xFF2A3CC8, 0xFF5A8AFF, 0xFF8A5AF0, 0xFFB8D8FF),
+            AstralScene.Dye::new, WildStories.Cauldron::new, WildStories.Brush::new, WildStories.Bloom::new),
+        drop(new Look("Astral Egg", Kind.HEAD, 0.9, AstralScene::egg, 0xFFF4E4FF, 0xFF7A3CE0, 0xFFB07AFF, 0xFF6A78B0, () -> SoundEvents.ENDER_DRAGON_AMBIENT, 0xFFB07AFF, 0xFFFFFFFF, 0xFF7AB0FF),
+            AstralScene.Egg::new, LootStories.Grave::new, LootStories.Geode::new, MagicStories.Ritual::new),
+        // The Glacial Dragon.
+        drop(new Look("Glacial Heart", Kind.OPEN, 1.4, GlacialScene::heart, 0xFFF8FEFF, 0xFF7AA0B4, 0xFF8AE0FF, 0xFFB4D4E8, () -> SoundEvents.WARDEN_HEARTBEAT, 0xFFB0BEC6, 0xFF7AE0FF, 0xFFFFFFFF),
+            GlacialScene.Heart::new, LootStories.Geode::new, LootStories.Grave::new, LootStories.Chains::new),
+        drop(new Look("Glacial Snow Globe", Kind.HEAD, 1.4, GlacialScene::globe, 0xFFFFFFFF, 0xFF5AB0E0, 0xFFBFE8FF, 0xFFB4D4E8, () -> SoundEvents.SNOW_PLACE, 0xFFFFFFFF, 0xFF7AC0DC, 0xFF3A88B0),
+            GlacialScene.Globe::new, MagicStories.Whirl::new, LootStories.Chest::new, LootStories.Reel::new),
+        pet(new Look("Glacial Whelp", Kind.HEAD, 1.3, GlacialScene::whelp, 0xFFF0FCFF, 0xFF2A9AE8, 0xFF7AD4FF, 0xFFB4D4E8, () -> SoundEvents.PARROT_AMBIENT, 0xFF6AD0F8, 0xFFFFFFFF, 0xFF1E6AA8),
+            GlacialScene.Whelp::new, WildStories.Peek::new, MagicStories.Swarm::new, MagicStories.Whirl::new),
+        drop(new Look("Glacial Dye", Kind.OPEN, 1.4, GlacialScene::dyePot, 0xFFF0FFFC, 0xFFE040B8, 0xFF7AE8F0, 0xFFB4D4E8, () -> SoundEvents.DYE_USE, 0xFF3AA8C8, 0xFF5ACCA8, 0xFFE83AC0, 0xFF2A62C0),
+            GlacialScene.Dye::new, WildStories.Cauldron::new, WildStories.Brush::new, WildStories.Bloom::new),
+        // Sven and Fenrir.
+        drop(new Look("Howl Rune I", Kind.MAGIC, 1, () -> Textures.flat(Textures.game("item/light_gray_dye"), 2), 0xFFFFFFFF, 0xFF98A8C0, 0xFFDCE8FF, 0xFF7C8490, () -> SoundEvents.ENCHANTMENT_TABLE_USE, 0xFFDCE8FF, 0xFF98A8C0, 0xFFFFFFFF),
+            FenrirScene.Howl::new, MagicStories.Enchant::new, MagicStories.Ritual::new, LootStories.Grave::new),
+        drop(new Look("Gleipnir Link", Kind.ITEM, 1.1, () -> Textures.flat(Textures.game("item/iron_chain"), 2), 0xFFFFF8E0, 0xFFD09A3A, 0xFFFFD27A, 0xFF7C8490, () -> SoundEvents.CHAIN_PLACE, 0xFF6A7088, 0xFFFFD27A, 0xFF9AA0B4),
+            FenrirScene.Gleipnir::new, LootStories.Chains::new, LootStories.Forge::new, LootStories.Grave::new),
+        drop(new Look("Red Claw Egg", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/mooshroom_spawn_egg"), 2), 0xFFFFF0EC, 0xFFE02A20, 0xFFFF6A4A, 0xFF7C8490, () -> SoundEvents.TURTLE_EGG_CRACK, 0xFFD01A14, 0xFFFFFFFF, 0xFF8A0E0E),
+            FenrirScene.Claw::new, WildStories.Peek::new, LootStories.Chest::new, WildStories.Cauldron::new),
+        drop(new Look("Moonbitten Fang", Kind.HEAD, 1, FenrirScene::fang, 0xFFFFFBEC, 0xFFD8AC84, 0xFFFFEEC8, 0xFF7C8490, () -> SoundEvents.BONE_BLOCK_PLACE, 0xFFF2E2C4, 0xFFC8A48E, 0xFFFFFFFF),
+            FenrirScene.Fang::new, LootStories.Grave::new, MagicStories.Outline::new, WildStories.Serpent::new),
+        drop(new Look("Grizzly Salmon", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/salmon"), 2), 0xFFFFE8E0, 0xFFE0584A, 0xFFFF9A7A, 0xFF7C8490, () -> SoundEvents.SALMON_FLOP, 0xFFD85048, 0xFF7A9A86, 0xFFFFC8B0),
+            FenrirScene.Salmon::new, WildStories.Cauldron::new, WildStories.Serpent::new, LootStories.Reel::new),
+        drop(new Look("High Class Archfiend Dice", Kind.HEAD, 1.25, () -> Textures.head(Textures.HIGH_CLASS_DICE, 2), 0xFFFFF0B8, 0xFFE0184A, 0xFFFF5A7A, 0xFF7C8490, () -> SoundEvents.NOTE_BLOCK_BELL.value(), 0xFFB80036, 0xFFFFC83A, 0xFFFF5A7A),
+            FenrirScene.Dice::new, LootStories.Reel::new, MagicStories.Ritual::new, LootStories.Chest::new),
+        drop(new Look("Empyrean", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/nether_star"), 2), 0xFFFFFFFF, 0xFFFFC84A, 0xFFFFE08A, 0xFF7A6CA0, () -> SoundEvents.AMETHYST_BLOCK_CHIME, 0xFFFFF4C8, 0xFFFFC84A, 0xFFB89AFF),
             VoidboundScene.Empyrean::new, LootStories.Geode::new, MagicStories.Outline::new, MagicStories.Ritual::new),
-        voidbound(new Look("Voidstalker Carapace", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/turtle_scute"), 2), 0xFFF0E4FF, 0xFF7A4CE0, 0xFFB08AFF, 0xFF7A6CA0, () -> SoundEvents.TURTLE_EGG_BREAK, 0xFF7A4CE0, 0xFF3A2A6A, 0xFF4AD0A0),
+        drop(new Look("Voidstalker Carapace", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/turtle_scute"), 2), 0xFFF0E4FF, 0xFF7A4CE0, 0xFFB08AFF, 0xFF7A6CA0, () -> SoundEvents.TURTLE_EGG_BREAK, 0xFF7A4CE0, 0xFF3A2A6A, 0xFF4AD0A0),
             VoidboundScene.Carapace::new, LootStories.Grave::new, LootStories.Forge::new, WildStories.Peek::new),
-        voidbound(new Look("Soul of the Forgotten", Kind.HEAD, 1.4, VoidboundScene::soul, 0xFFF0FFFF, 0xFF2A9AD8, 0xFF7AE8FF, 0xFF7A6CA0, () -> SoundEvents.SOUL_ESCAPE.value(), 0xFF2A9AD8, 0xFF8AF4FF, 0xFF2A4A9A),
+        drop(new Look("Soul of the Forgotten", Kind.HEAD, 1.4, VoidboundScene::soul, 0xFFF0FFFF, 0xFF2A9AD8, 0xFF7AE8FF, 0xFF7A6CA0, () -> SoundEvents.SOUL_ESCAPE.value(), 0xFF2A9AD8, 0xFF8AF4FF, 0xFF2A4A9A),
             VoidboundScene.Forgotten::new, LootStories.Grave::new, MagicStories.Ritual::new, LootStories.Chains::new),
-        voidbound(new Look("Eye of Nihility", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/ender_eye"), 2), 0xFFF4E8FF, 0xFF8A2CE0, 0xFFC07AFF, 0xFF7A6CA0, () -> SoundEvents.ENDER_EYE_DEATH, 0xFF8A2CE0, 0xFF2A1040, 0xFFFFE8A0),
+        drop(new Look("Eye of Nihility", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/ender_eye"), 2), 0xFFF4E8FF, 0xFF8A2CE0, 0xFFC07AFF, 0xFF7A6CA0, () -> SoundEvents.ENDER_EYE_DEATH, 0xFF8A2CE0, 0xFF2A1040, 0xFFFFE8A0),
             VoidboundScene.Eye::new, MagicStories.Portal::new, LootStories.Chains::new, MagicStories.Outline::new),
-        voidbound(new Look("Singularity Core", Kind.HEAD, 1.35, VoidboundScene::core, 0xFFFFF0D8, 0xFFFF7A2A, 0xFFFFA45A, 0xFF7A6CA0, () -> SoundEvents.RESPAWN_ANCHOR_CHARGE, 0xFFFF8A3A, 0xFF8A3CE8, 0xFFFFE8B0),
+        drop(new Look("Singularity Core", Kind.HEAD, 1.35, VoidboundScene::core, 0xFFFFF0D8, 0xFFFF7A2A, 0xFFFFA45A, 0xFF7A6CA0, () -> SoundEvents.RESPAWN_ANCHOR_CHARGE, 0xFFFF8A3A, 0xFF8A3CE8, 0xFFFFE8B0),
             VoidboundScene.Singularity::new, MagicStories.Whirl::new, LootStories.Chest::new, LootStories.Geode::new),
-        voidbound(new Look("Peak of the Void", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/ender_eye"), 2), 0xFFFFFFFF, 0xFF6A7AF0, 0xFFA0B4FF, 0xFF7A6CA0, () -> SoundEvents.ENDER_EYE_DEATH, 0xFF6A7AF0, 0xFFE4D8FF, 0xFF3A2E66),
+        drop(new Look("Peak of the Void", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/ender_eye"), 2), 0xFFFFFFFF, 0xFF6A7AF0, 0xFFA0B4FF, 0xFF7A6CA0, () -> SoundEvents.ENDER_EYE_DEATH, 0xFF6A7AF0, 0xFFE4D8FF, 0xFF3A2E66),
             VoidboundScene.Peak::new, WildStories.Serpent::new, MagicStories.Portal::new, LootStories.Reel::new),
-        voidbound(new Look("Rift Apex", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/wind_charge"), 2), 0xFFF4F8FF, 0xFF5A8AF0, 0xFF8AC4FF, 0xFF7A6CA0, () -> SoundEvents.WIND_CHARGE_BURST.value(), 0xFF5A8AF0, 0xFFC07AFF, 0xFFD8F0FF),
+        drop(new Look("Rift Apex", Kind.ITEM, 1, () -> Textures.flat(Textures.game("item/wind_charge"), 2), 0xFFF4F8FF, 0xFF5A8AF0, 0xFF8AC4FF, 0xFF7A6CA0, () -> SoundEvents.WIND_CHARGE_BURST.value(), 0xFF5A8AF0, 0xFFC07AFF, 0xFFD8F0FF),
             VoidboundScene.Apex::new, MagicStories.Portal::new, MagicStories.Whirl::new, LootStories.Geode::new),
-        voidbound(new Look("Void Knight Skin", Kind.HEAD, 1.4, VoidboundScene::voidHelmet, 0xFFF8E0FF, 0xFF8A2CE0, 0xFFC86AFF, 0xFF7A6CA0, () -> SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0xFF8A2CE0, 0xFF3E2E66, 0xFFE08AFF),
+        drop(new Look("Void Knight Skin", Kind.HEAD, 1.4, VoidboundScene::voidHelmet, 0xFFF8E0FF, 0xFF8A2CE0, 0xFFC86AFF, 0xFF7A6CA0, () -> SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0xFF8A2CE0, 0xFF3E2E66, 0xFFE08AFF),
             VoidboundScene.VoidKnight::new, LootStories.Forge::new, MagicStories.Portal::new, LootStories.Chains::new),
-        voidbound(new Look("Eclipsed Knight Skin", Kind.HEAD, 1.4, VoidboundScene::eclipsedHelmet, 0xFFFFF4D0, 0xFFF08A1A, 0xFFFFB84A, 0xFF7A6CA0, () -> SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0xFFFFB03A, 0xFF2A2230, 0xFFFFD86A),
+        drop(new Look("Eclipsed Knight Skin", Kind.HEAD, 1.4, VoidboundScene::eclipsedHelmet, 0xFFFFF4D0, 0xFFF08A1A, 0xFFFFB84A, 0xFF7A6CA0, () -> SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0xFFFFB03A, 0xFF2A2230, 0xFFFFD86A),
             VoidboundScene.EclipsedKnight::new, MagicStories.Ritual::new, LootStories.Forge::new, LootStories.Reel::new),
         item(new Look("Archfiend Dye", Kind.HEAD, 1.4, () -> Textures.head(Textures.ARCHFIEND_DYE, 2), 0xFFFFD9E2, 0xFFB80036, 0xFFFF2A5A, 0xFFA85A50, () -> SoundEvents.DYE_USE, 0xFFB80036, 0xFFE0184A, 0xFF7A0024, 0xFFFF5A7A), "archfiend dye",
             ArchfiendDyeScene::new, WildStories.Cauldron::new, LootStories.Reel::new, MagicStories.Ritual::new),
@@ -193,8 +232,13 @@ final class DropScenes {
         return film("PET DROP!", true, look, look.title().toLowerCase(Locale.ROOT), own, more);
     }
 
-    private static Film voidbound(Look look, Story.Take own, Story.Take... more) {
-        return item(look, look.title().toLowerCase(Locale.ROOT), () -> own.of(look), more);
+    private static Film pet(Look look, Story.Take own, Story.Take... more) {
+        return pet(look, () -> own.of(look), more);
+    }
+
+    private static Film drop(Look look, Story.Take own, Story.Take... more) {
+        // Messages leave the ' out now and then.
+        return item(look, look.title().toLowerCase(Locale.ROOT).replace("'", "'?"), () -> own.of(look), more);
     }
 
     private static Film dye(String name, Dyes.Dye dye) {
