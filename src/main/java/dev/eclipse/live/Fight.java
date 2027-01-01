@@ -1,6 +1,8 @@
 package dev.eclipse.live;
 
+import dev.eclipse.live.Fighter.Move;
 import dev.eclipse.live.Fighter.Part;
+import dev.eclipse.live.Fighter.Strike;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -16,6 +18,10 @@ final class Fight {
 
     private static final long BLOW = 420;
     private static final long PAUSE = 850;
+    /** So long before a blow lands you can still block it, and longer on guard. */
+    static final long BLOCK = 260;
+    static final long TRICK = 3200;
+    private static final double TRICKED = 0.6;
     static final long COIN = 1500;
 
     final List<Fighter> team;
@@ -42,19 +48,29 @@ final class Fight {
     long flipped = -1;
     boolean heads;
     boolean called;
+    /** When the blow that is on its way lands, and who strikes. 0 when there is none. */
+    long lands;
+    Fighter striker;
+    private long blocked;
+    /** When your secret began, or -1. */
+    long trick = -1;
+    final long began;
+    long fled = -1;
+    boolean away;
 
     Fight(List<Fighter> team, List<Fighter> foes, int armour, boolean ambush, Random random, long now) {
         this.team = team;
         this.foes = foes;
         this.armour = armour;
         this.random = random;
-        this.now = now;
+        this.now = began = now;
         told = ambush ? "They got you by surprise!" : (foes.size() == 1 ? foes.getFirst().name : foes.size() + " of them") + " in your way!";
         for (Fighter one : team) {
             one.guards = one.away = one.taunts = one.poised = false;
             one.waits = 0;
         }
-        if (ambush) after(PAUSE + 300, () -> foe(0));
+        cover();
+        if (ambush) after(PAUSE + 600, () -> foe(0));
         else next();
     }
 
@@ -115,24 +131,53 @@ final class Fight {
 
     // What the team can do.
 
-    void strike(int part) {
+    void strike(int part, Strike strike) {
         Fighter one = asks();
         Fighter foe = foes.get(aim);
-        told = one.name + " strikes at " + foe.name + ".";
-        one.struck = now;
+        told = one.name + (strike == Strike.SLASH ? " slashes at " : strike == Strike.THRUST ? " thrusts at " : " smashes down on ") + foe.name + ".";
+        move(one, one.look.weapon().endsWith("bow") ? Move.SHOT : strike == Strike.SLASH ? Move.SLASH : strike == Strike.THRUST ? Move.STAB : Move.SLAM, foe, BLOW);
         sounds.add("swing");
         after(BLOW, () -> {
-            hit(one, foe, part, 1, 1, false);
+            strike(one, foe, foe.parts[part] > 0 ? part : 0, strike);
             one.poised = false;
         });
         after(PAUSE, this::next);
     }
 
+    private void move(Fighter one, Move move, Fighter goal, long takes) {
+        one.struck = now;
+        one.move = move;
+        one.goal = goal;
+        one.takes = takes;
+    }
+
+    private void strike(Fighter one, Fighter foe, int part, Strike strike) {
+        if (!foe.lives()) return;
+        boolean covered = foe.covers == part;
+        int chance = one.chance(foe, part, strike);
+        // It learns where you strike, and forgets the rest.
+        for (int i = 0; i < foe.wary.length; i++) foe.wary[i] = i == part && foe.parts.length > 1 ? Math.min(4, foe.wary[i] + 1) : Math.max(0, foe.wary[i] - 1);
+        foe.struckAt[part]++;
+        if (covered && strike == Strike.SLASH) {
+            note(foe, "Parried", 0xFF70B0FF);
+            sounds.add("block");
+            told = foe.name + " parries and strikes back!";
+            harm(foe, one, 1);
+            return;
+        }
+        if (hit(one, foe, part, strike.times * (covered && strike == Strike.THRUST ? 0.5 : 1), strike.cuts / strike.times, chance) == 0 || !covered || strike != Strike.SMASH || !foe.lives()) return;
+        foe.covers = -1;
+        foe.reels = true;
+        told = foe.name + " reels, its cover is broken!";
+        note(foe, "Broken!", 0xFFFFD040);
+        sounds.add("slam");
+    }
+
     /** What it did. */
-    private double hit(Fighter one, Fighter foe, int part, double times, double cuts, boolean sure) {
+    private double hit(Fighter one, Fighter foe, int part, double times, double cuts, int chance) {
         if (!foe.lives()) return 0;
         if (foe.parts[part] <= 0) part = 0;
-        if (!sure && random.nextInt(100) >= one.chance(foe, part)) {
+        if (random.nextInt(100) >= chance) {
             note(foe, "Miss", 0xFFB0B0B8);
             sounds.add("miss");
             return 0;
@@ -168,40 +213,44 @@ final class Fight {
         Fighter foe = foes.get(aim);
         one.waits = one.hero.skill().waits + 1;
         told = one.name + ": " + one.hero.skill().label + "!";
-        one.struck = now;
+        boolean hits = List.of(Fighter.Skill.TWIN, Fighter.Skill.REND, Fighter.Skill.DRAIN).contains(one.hero.skill());
+        move(one, one.hero.skill() == Fighter.Skill.SNIPE ? Move.SHOT : hits ? Move.SLASH : Move.CAST, foe, BLOW);
         caster = one;
         cast = now;
         sounds.add("skill");
         after(BLOW, () -> {
             switch (one.hero.skill()) {
                 case TELEPORT -> one.away = one.poised = true;
-                case WARD -> one.guards = one.taunts = true;
-                case SNIPE -> hit(one, foe, foe.parts.length > 1 ? 1 : 0, 2.2 * (foe.parts.length > 1 ? 0.6 : 1), 1, true);
+                case WARD -> {
+                    one.guards = one.taunts = true;
+                    one.guarded = now;
+                }
+                case SNIPE -> hit(one, foe, foe.parts.length > 1 ? 1 : 0, 1.8, 1, 100);
                 case HEAL -> team.forEach(friend -> {
                     if (!friend.lives()) return;
                     friend.heal(friend.most / 3);
                     note(friend, "+" + Math.round(friend.most / 3), Pad.GOOD);
                 });
                 case TWIN -> {
-                    for (int i = 0; i < 3; i++) hit(one, foe, random.nextInt(foe.parts.length), 0.6, 1, false);
+                    for (int i = 0; i < 3; i++) hit(one, foe, random.nextInt(foe.parts.length), 0.6, 1, 85);
                 }
                 case REND -> {
                     int limb = foe.parts.length - 1;
                     for (int i = 2; i < foe.parts.length; i++) if (foe.parts[i] > 0) limb = i;
-                    hit(one, foe, limb, 1, 3, true);
+                    hit(one, foe, limb, 1, 3, 100);
                 }
                 case DRAIN -> {
-                    double got = hit(one, foe, 0, 1.5, 1, false);
+                    double got = hit(one, foe, 0, 1.5, 1, 95);
                     one.heal(got);
                     if (got > 0) note(one, "+" + Math.round(got), Pad.GOOD);
                 }
                 case STUN -> {
-                    if (hit(one, foe, 0, 1.3, 1, false) > 0 && foe.lives()) {
+                    if (hit(one, foe, 0, 1.3, 1, 90) > 0 && foe.lives()) {
                         foe.stunned = true;
                         foe.charges = false;
                     }
                 }
-                case FIRE -> foes.forEach(each -> hit(one, each, 0, 1.1, 1, true));
+                case FIRE -> foes.forEach(each -> hit(one, each, 0, 1.1, 1, 100));
             }
         });
         after(PAUSE + 150, this::next);
@@ -210,28 +259,58 @@ final class Fight {
     void guard() {
         Fighter one = asks();
         one.guards = true;
+        one.guarded = now;
         told = one.name + " is on guard.";
-        after(250, this::next);
+        sounds.add("guard");
+        after(450, this::next);
     }
 
     /** After a potion or a bandage. */
     void pass(String what) {
         told = what;
-        after(500, this::next);
+        move(asks(), Move.DRINK, asks(), BLOW);
+        after(900, this::next);
     }
 
     void flee() {
         Fighter you = team.getFirst();
-        boolean away = random.nextInt(100) < 25 + 15 * you.legs;
+        away = random.nextInt(100) < 25 + 15 * you.legs;
         told = away ? "You get away." : "You do not get away!";
+        fled = now;
+        sounds.add("run");
         after(700, () -> {
             if (away) {
                 end = End.FLED;
                 return;
             }
+            fled = -1;
             turn = team.size();
             foe(0);
         });
+    }
+
+    /** What you found out about the boss. Once in a fight, and it costs no turn. */
+    boolean trick() {
+        if (asks() == null || trick >= 0 || !foes.getFirst().boss) return false;
+        Fighter foe = foes.getFirst();
+        trick = now;
+        told = foe.name + " hears something...";
+        sounds.add("trick");
+        after(TRICK, () -> {
+            foe.tricked = true;
+            foe.charges = false;
+            foe.covers = -1;
+            foe.power *= TRICKED;
+            double damage = Math.min(foe.health - 1, Math.round(foe.most * 0.35));
+            foe.health -= damage;
+            foe.wounded = now;
+            note(foe, String.valueOf((long) damage), 0xFFFFD040);
+            sounds.add("slam");
+            told = foe.name + " will never be the same again.";
+        });
+        // So that the last of it can be seen.
+        after(TRICK + 700, () -> {});
+        return true;
     }
 
     // What the others do.
@@ -239,18 +318,19 @@ final class Fight {
     private void foe(int number) {
         if (over()) return;
         turn = team.size();
-        if (number >= foes.size() * 2) {
+        if (number >= foes.size() * 3) {
             round();
             return;
         }
-        // Bosses strike once more after everyone else.
+        // Bosses strike again after everyone else, and once more for as long as nobody has found out how to stop that.
         Fighter foe = foes.get(number % foes.size());
-        if (!foe.lives() || number >= foes.size() && !foe.boss) {
+        if (!foe.lives() || number >= foes.size() && !foe.boss || number >= foes.size() * 2 && foe.tricked) {
             foe(number + 1);
             return;
         }
+        foe.reels = false;
         if (foe.stunned) {
-            foe.stunned = number < foes.size() && foe.boss;
+            foe.stunned = false;
             told = foe.name + " can not move.";
             after(500, () -> foe(number + 1));
             return;
@@ -259,7 +339,7 @@ final class Fight {
             foe.charges = false;
             Fighter target = target();
             if (target.guards || target.away) {
-                blow(foe, target, 1.6, number);
+                blow(foe, target, 1.6, number, true);
                 return;
             }
             coinFor = target;
@@ -278,7 +358,7 @@ final class Fight {
             after(PAUSE, () -> foe(number + 1));
             return;
         }
-        blow(foe, target(), 1, number);
+        blow(foe, target(), 1, number, false);
     }
 
     private int coinNumber;
@@ -289,12 +369,37 @@ final class Fight {
         return there.isEmpty() ? team.getFirst() : there.get(random.nextInt(there.size()));
     }
 
-    private void blow(Fighter foe, Fighter target, double times, int number) {
-        told = foe.name + " attacks " + (target == team.getFirst() ? "you" : target.name) + ".";
-        foe.struck = now;
+    private void blow(Fighter foe, Fighter target, double times, int number, boolean terrible) {
+        List<Move> moves = foe.moves();
+        Move move = terrible && moves.contains(Move.SLAM) ? Move.SLAM : moves.get(random.nextInt(moves.size()));
+        boolean all = move == Move.BREATH && !terrible;
+        told = foe.name + " " + move.verb + " " + (all ? "all of you" : target == team.getFirst() ? "you" : target.name) + "!";
+        // The faster ones are harder to block.
+        long takes = Math.round(move.takes * (0.85 + 0.35 * random.nextDouble()));
+        move(foe, move, target, takes);
+        striker = foe;
+        lands = now + takes;
+        blocked = 0;
         sounds.add("growl");
-        after(BLOW, () -> harm(foe, target, times));
-        after(PAUSE, () -> foe(number + 1));
+        sounds.add(move.name());
+        after(takes, () -> {
+            lands = 0;
+            List<Fighter> hits = all ? team.stream().filter(Fighter::lives).toList() : List.of(target);
+            boolean saved = blocked > 0 && now - blocked <= (hits.stream().anyMatch(one -> one.guards) ? 2 * BLOCK : BLOCK);
+            if (saved) {
+                sounds.add("block");
+                foe.reels = true;
+            }
+            for (Fighter one : hits) harm(foe, one, move.times * times * (saved ? 0.2 : 1));
+            if (saved) told = "Blocked! " + foe.name + " reels.";
+            else if (move == Move.STAB && target.lives() && !target.guards && random.nextInt(100) < 30) target.bleeds = true;
+        });
+        after(takes + 650, () -> foe(number + 1));
+    }
+
+    /** Your hand on the shield. Only the first try for each blow counts. */
+    void block() {
+        if (lands > 0 && blocked == 0) blocked = now;
     }
 
     private void harm(Fighter foe, Fighter target, double times) {
@@ -330,7 +435,7 @@ final class Fight {
             Fighter target = coinFor;
             Fighter foe = coinBy;
             coinFor = null;
-            foe.struck = now;
+            move(foe, foe.moves().getFirst() == Move.SHOT ? Move.SHOT : Move.SLAM, target, 1);
             if (called == heads) {
                 told = "The blow goes past " + (target == team.getFirst() ? "you" : target.name) + ".";
                 note(target, "Lucky!", Pad.GOOD);
@@ -350,7 +455,22 @@ final class Fight {
     /** When everyone had their turn. */
     private void round() {
         for (Fighter one : team) if (one.lives() && one.bleeds) hurt(one, Math.max(1, Math.round(one.most * 0.04)));
+        cover();
         turn = -1;
         after(200, this::next);
+    }
+
+    /** Whoever can, holds something before the part that was struck most, or before any other. */
+    private void cover() {
+        for (Fighter foe : foes) {
+            foe.covers = -1;
+            if (foe.lives() && foe.canCover() && random.nextInt(100) < (foe.boss ? 85 : foe.parts.length == 1 ? 25 : 60)) {
+                int most = 0;
+                for (int i = 1; i < foe.parts.length; i++) if (foe.parts[i] > 0 && foe.struckAt[i] > foe.struckAt[most]) most = i;
+                int any = random.nextInt(foe.parts.length);
+                foe.covers = foe.struckAt[most] > 0 && random.nextInt(4) > 0 ? most : foe.parts[any] > 0 ? any : 0;
+            }
+            java.util.Arrays.fill(foe.struckAt, 0);
+        }
     }
 }

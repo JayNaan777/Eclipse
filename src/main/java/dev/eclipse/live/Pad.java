@@ -101,6 +101,15 @@ final class Pad {
         g.text(font, text, x, y, argb, scheme.shadow());
     }
 
+    /** Without a shadow, for ink on paper. */
+    void plain(String text, int x, int y, int argb) {
+        g.text(font, text, x, y, argb, false);
+    }
+
+    int wide(String text) {
+        return font.width(text);
+    }
+
     void middle(String text, int x, int y, int argb) {
         text(text, x - font.width(text) / 2, y, argb);
     }

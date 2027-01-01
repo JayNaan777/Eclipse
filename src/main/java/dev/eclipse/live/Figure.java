@@ -17,7 +17,7 @@ final class Figure {
     enum Body {
         HUMAN(ModelLayers.PLAYER, 1.5f, 1.9f), SLIM(ModelLayers.PLAYER_SLIM, 1.5f, 1.9f), ZOMBIE(ModelLayers.ZOMBIE, 1.5f, 1.95f), SKELETON(ModelLayers.SKELETON, 1.5f, 1.95f), ENDERMAN(ModelLayers.ENDERMAN, 1.5f, 2.9f),
         CREEPER(ModelLayers.CREEPER, 1.5f, 1.6f), GOLEM(ModelLayers.IRON_GOLEM, 1.5f, 2.6f), WARDEN(ModelLayers.WARDEN, 1.5f, 2.9f), DRAGON(ModelLayers.ENDER_DRAGON, 1.5f, 3), MITE(ModelLayers.ENDERMITE, 1.5f, 0.35f),
-        SLIME(ModelLayers.SLIME, 1.5f, 0.55f), MAGMA(ModelLayers.MAGMA_CUBE, 1.5f, 0.55f), WITHER(ModelLayers.WITHER, 1.5f, 2.6f), SHULKER(ModelLayers.SHULKER, 1.5f, 1), CART(ModelLayers.TNT_MINECART, 0.4f, 0.8f), CRYSTAL(ModelLayers.END_CRYSTAL, 1.5f, 2);
+        SLIME(ModelLayers.SLIME, 1.5f, 0.55f), MAGMA(ModelLayers.MAGMA_CUBE, 1.5f, 0.55f), WITHER(ModelLayers.WITHER, 1.5f, 2.6f), SHULKER(ModelLayers.SHULKER, 1.5f, 1), CART(ModelLayers.TNT_MINECART, 0.4f, 0.8f), CRYSTAL(ModelLayers.END_CRYSTAL, 1.5f, 2), CHICKEN(ModelLayers.CHICKEN, 1.5f, 0.9f), FROG(ModelLayers.FROG, 1.5f, 0.5f);
 
         final ModelLayerLocation model;
         /** How high the model stands over its feet, in its own blocks. */
@@ -69,6 +69,9 @@ final class Figure {
     float steps;
     float walks;
     float attack;
+    Fighter.Move move = Fighter.Move.SLAM;
+    /** Without legs they lie on the ground and pull themselves along. */
+    boolean crawls;
     float hurt;
     float dead;
     float guards;
@@ -84,6 +87,11 @@ final class Figure {
             Minecraft mc = Minecraft.getInstance();
             return mc != null ? mc.getEntityModels().bakeLayer(key) : LayerDefinitions.createRoots().get(key).bakeRoot();
         });
+    }
+
+    /** What you look like, or somebody else for as long as nobody knows. */
+    static Diorama.Skin yours() {
+        return skin(YOU);
     }
 
     private static Diorama.Skin skin(String name) {
@@ -102,6 +110,12 @@ final class Figure {
         at.translate(x, y, z);
         at.mulPose(new Quaternionf().rotateY(-yaw));
         if (dead > 0) at.mulPose(new Quaternionf().rotateX(1.5f * Stage.smooth(dead, 0, 0.6f)));
+        if (crawls && dead == 0) {
+            at.translate(0, 0.2f * look.size, 1.15f * look.size);
+            at.mulPose(new Quaternionf().rotateX(-1.42f).rotateZ(0.12f * (float) Math.sin(steps) * walks));
+        }
+        // With the whole body into it.
+        if (move == Fighter.Move.SLASH && attack > 0 && body != Body.DRAGON) at.mulPose(new Quaternionf().rotateY(0.7f * (float) Math.sin(Math.PI * 2 * Stage.smooth(attack, 0.1f, 1))));
         // Whoever strikes leaps a little.
         float leap = (float) Math.sin(Math.PI * attack);
         if (body != Body.DRAGON) at.translate(0, 0, -0.25f * leap);
@@ -149,6 +163,14 @@ final class Figure {
                     left.yRot = Stage.mix(left.yRot, 0.7f, guards);
                 }
                 root.getChild("head").xRot = 0.05f * breath - 0.3f * hurt;
+                if (attack > 0) strikes(right, left);
+                if (crawls && dead == 0) {
+                    root.getChild("head").xRot = -1.15f;
+                    // One hand after the other reaches ahead and pulls.
+                    float pull = (float) Math.sin(steps) * Math.max(0.15f, walks);
+                    if (attack <= 0) right.xRot = -2.7f + 0.9f * pull;
+                    left.xRot = -2.7f - 0.9f * pull;
+                }
             }
             case WARDEN -> {
                 ModelPart bone = root.getChild("bone");
@@ -194,6 +216,32 @@ final class Figure {
             default -> {}
         }
         for (String part : lost) for (ModelPart one : find(body, root, part)) one.visible = false;
+    }
+
+    private void strikes(ModelPart right, ModelPart left) {
+        float out = Stage.smooth(attack, 0, 0.3f) * (1 - Stage.smooth(attack, 0.75f, 1));
+        float go = Stage.smooth(attack, 0.38f, 0.56f);
+        switch (move) {
+            case SLASH, BLINK -> {
+                right.xRot = Stage.mix(0, -1.5f, out);
+                right.yRot = out * (0.9f - 1.9f * go);
+            }
+            case STAB -> right.xRot = Stage.mix(0, 0.8f - 2.35f * go, out);
+            case SHOT -> {
+                right.xRot = left.xRot = Stage.mix(0, -1.5f, out);
+                left.yRot = 0.5f * out;
+            }
+            case CAST, BREATH -> {
+                right.xRot = left.xRot = Stage.mix(0, -2.6f, out);
+                right.zRot = 0.4f * out;
+                left.zRot = -0.4f * out;
+            }
+            case DRINK -> {
+                right.xRot = Stage.mix(0, -2, out);
+                right.yRot = -0.5f * out;
+            }
+            default -> left.xRot = right.xRot;
+        }
     }
 
     private static void spin(ModelPart part, float time) {

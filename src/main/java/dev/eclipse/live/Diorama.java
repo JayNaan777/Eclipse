@@ -90,7 +90,13 @@ final class Diorama implements VertexConsumer {
 
     static Skin of(BufferedImage picture) {
         int high = picture.getHeight() % picture.getWidth() == 0 ? picture.getWidth() : picture.getHeight();
-        return new Skin(picture.getWidth(), high, picture.getRGB(0, 0, picture.getWidth(), high, null, 0, picture.getWidth()));
+        int wide = picture.getWidth();
+        int[] argb = picture.getRGB(0, 0, wide, high, null, 0, wide);
+        // A few, like that of the frog, have other sizes.
+        int w = wide == Integer.highestOneBit(wide) ? wide : Integer.highestOneBit(wide) * 4;
+        int h = high == Integer.highestOneBit(high) ? high : Integer.highestOneBit(high) * 4;
+        if (w == wide && h == high) return new Skin(wide, high, argb);
+        return new Skin(w, h, IntStream.range(0, w * h).map(i -> argb[i / w * high / h * wide + i % w * wide / w]).toArray());
     }
 
     /** One colour. */
@@ -374,6 +380,71 @@ final class Diorama implements VertexConsumer {
         pose.scale(0.62f * side, 0.62f, 0.62f);
         pose.translate(-0.5f, -0.4f, 0);
         look(null, -1, 0.35f, false).item(pose.last(), skin(item));
+    }
+
+    /** The same for somebody who fights. At a time of 1 the blow is there. */
+    void hand(String item, Fighter.Move move, float t, float guard, float bob, boolean left) {
+        float side = left ? -1 : 1;
+        float back = Stage.smooth(t, 1.3f, 2.1f);
+        float go = Stage.smooth(t, 0.55f, 1) * (1 - back);
+        float wind = Stage.smooth(t, 0, 0.5f) * (1 - Stage.smooth(t, 0.55f, 1));
+        float x = 0.3f - 0.32f * guard;
+        float y = -0.42f + 0.03f * bob + 0.16f * guard;
+        float z = -1.1f;
+        float down = 0;
+        float roll = 1.25f * guard;
+        switch (move) {
+            case SLASH, BLINK -> {
+                x += 0.25f * wind - 0.8f * go;
+                y += 0.28f * wind + 0.05f * go;
+                down = -0.7f * go;
+                roll += -0.5f * wind + 1.5f * go;
+            }
+            case STAB -> {
+                x -= 0.25f * go;
+                y += 0.14f * go;
+                z += 0.25f * wind - 0.6f * go;
+                down = -1 * go;
+            }
+            case SHOT, CAST, BREATH -> {
+                x -= 0.25f * (wind + go);
+                y += 0.24f * (wind + go);
+                roll += 0.35f * (float) Math.sin(t * 9) * go;
+            }
+            case DRINK -> {
+                x -= 0.27f * (wind + go);
+                y += (0.22f + 0.05f * (float) Math.sin(t * 14)) * (wind + go);
+                down = 0.45f * go;
+            }
+            default -> {
+                x -= 0.2f * go;
+                y += 0.42f * wind;
+                z -= 0.3f * go;
+                down = 0.5f * wind - 1.6f * go;
+            }
+        }
+        PoseStack pose = new PoseStack();
+        pose.translate(eyeX, eyeY, eyeZ);
+        pose.mulPose(new Quaternionf().rotateY(-yaw).rotateX(-pitch));
+        pose.translate(side * x, y, z);
+        pose.mulPose(new Quaternionf().rotateY(side * 0.5f).rotateX(down).rotateY(side * 1.25f).rotateZ((-0.2f + roll) * side));
+        pose.scale(0.62f * side, 0.62f, 0.62f);
+        pose.translate(-0.5f, -0.4f, 0);
+        look(null, -1, 0.35f, false).item(pose.last(), skin(item));
+    }
+
+    /** Your own arm on the ground before you. It reaches ahead at 1 and has pulled you there at 0. */
+    void arm(Skin skin, ModelPart arm, float side, float reach) {
+        PoseStack pose = new PoseStack();
+        pose.translate(eyeX, eyeY, eyeZ);
+        pose.mulPose(new Quaternionf().rotateY(-yaw).rotateX(-pitch));
+        pose.translate(side * (0.42f - 0.12f * reach), -0.42f + 0.1f * (float) Math.sin(Math.PI * reach), -0.3f - 0.55f * reach);
+        pose.mulPose(new Quaternionf().rotateY(side * 0.35f).rotateX(1.35f));
+        pose.scale(-0.75f, -0.75f, 0.75f);
+        arm.setPos(0, 0, 0);
+        arm.setRotation(0, 0, 0);
+        arm.visible = true;
+        look(skin, -1, 0.2f, false).model(pose, arm);
     }
 
     private static boolean empty(Skin item, int column, int row) {
