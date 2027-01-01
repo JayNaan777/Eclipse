@@ -423,7 +423,7 @@ final class MenuScreen extends Screen {
                 new Option("Discount on slayer quests", "tracker.discount", "%", "0", new Range(0, 100, 5))),
             tracker(dropLog, storage, Group.SLAYER, Widget.CACHES_PROFIT, Trackers.Kind.CACHES, "Profit of the Crypt Caches you open"),
             new Module(Group.SLAYER, "Kill times", "Tells in chat how long a boss took", "kill_messages", true),
-            new Module(Group.SLAYER, "Slayer levels", "Tells how many bosses are left", "slayer_levels", true),
+            new Module(Group.SLAYER, "Slayer levels", "How many bosses are left, and how long it takes", "slayer_levels", true),
             new Module(Group.SLAYER, "Best RNG meter", "What to pick in /rng to earn the most", "rng_meter", true,
                 new Option("All meters", Widget.METER::screen),
                 new Option("You sell to", "rng_meter.sell", "", RngMeter.WAYS.getFirst(), RngMeter.WAYS),
