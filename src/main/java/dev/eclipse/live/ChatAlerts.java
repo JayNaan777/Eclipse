@@ -14,7 +14,8 @@ import net.minecraft.sounds.SoundEvents;
 
 /** Reacts to new chat messages: markers for posted coordinates, a banner for your own phrases, a sound for your name, a counter for repeats. */
 final class ChatAlerts {
-    private static final Pattern LOOT = Pattern.compile("(?:(?:very |crazy )?rare|epic|legendary|mythic|divine|insane|pet|(?:pray (?:to )?)?rngesus) drop!");
+    /** DragSim says "RARE DYE! Antares Dye" for a dye. It can also be somebody else's. */
+    private static final Pattern LOOT = Pattern.compile("(?:(?:very |crazy )?rare|epic|legendary|mythic|divine|insane|pet|(?:pray (?:to )?)?rngesus) drop!|(?:(?:very |crazy )?rare|legendary|mythic) dye!(?!.* found )");
     private static final Pattern PRIVATE = Pattern.compile("(?i)from (?:\\[[^]]*] ?)*\\w{1,16}(?: ?\\[[^]]*])* ?: ");
     /** As the menu shows and saves them. */
     static final List<String> SOUNDS = List.of("Level up", "Orb", "Bell", "Pling", "Off");

@@ -21,7 +21,7 @@ final class DropLog {
 
     private static final int MOST = 500;
     /** "RARE DROP! (2x Null Ovoid) (+120% Magic Find)". */
-    private static final Pattern ITEM = Pattern.compile("(?i).*?drop! *\\(?([^()]+?)\\)?(?: *\\(.*)?");
+    private static final Pattern ITEM = Pattern.compile("(?i).*?(?:drop|dye)! *\\(?([^()]+?)!?\\)?(?: *\\(.*)?");
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH);
 
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-rare-drops.txt");
