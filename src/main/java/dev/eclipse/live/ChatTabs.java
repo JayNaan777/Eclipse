@@ -28,7 +28,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 
 /** Buttons and a search box above the chat box that narrow which messages are shown. */
 final class ChatTabs {
@@ -106,6 +105,7 @@ final class ChatTabs {
     private int slayer;
     private Set<String> orion = Set.of();
     private int held = Integer.MAX_VALUE;
+    private boolean heads;
     private Predicate<GuiMessage> allowed;
     private Predicate<GuiMessage> filter;
     private LongChat<GuiMessage.Line> lines;
@@ -174,7 +174,7 @@ final class ChatTabs {
         try {
             if (!(HISTORY.get(chat) instanceof LongChat)) HISTORY.set(chat, new LongChat<>(history(chat), LongChat::limit));
             if (LINES.get(chat) == lines) return;
-            lines = new LongChat<>((List<GuiMessage.Line>) LINES.get(chat), LongChat::limit);
+            lines = new ChatHeads.Lines((List<GuiMessage.Line>) LINES.get(chat));
             LINES.set(chat, lines);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
@@ -190,12 +190,12 @@ final class ChatTabs {
             older = List.copyOf(history(chat)).iterator();
         }
         if (!older.hasNext()) return;
-        int width = Mth.floor((int) CopyChat.read(chat, "getWidth") / (double) CopyChat.read(chat, "getScale"));
+        int width = ChatHeads.width(mc);
         long end = System.nanoTime() + FILLING;
         while (older.hasNext() && System.nanoTime() < end) {
             GuiMessage message = older.next();
             if (!shows(chat, message)) continue;
-            List<FormattedCharSequence> parts = message.splitLines(mc.font, width);
+            List<FormattedCharSequence> parts = ChatHeads.lines(mc, message, width);
             for (int i = parts.size() - 1; i >= 0; i--) lines.add(new GuiMessage.Line(message, parts.get(i), i == parts.size() - 1));
         }
     }
@@ -208,7 +208,8 @@ final class ChatTabs {
         double near = ServerChatter.close();
         int lines = SlayerLine.chosen();
         Set<String> stars = OrionTexts.chosen();
-        if (chosen != chatter || near != close || lines != slayer || !stars.equals(orion) || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed || held != Widget.SCENES.held) {
+        boolean faces = Eclipse.CONFIG.on(ChatHeads.KEY, true);
+        if (faces != heads || chosen != chatter || near != close || lines != slayer || !stars.equals(orion) || selected != applied || !search.equals(searched) || spam.phrases() != hidden || Widget.HIDDEN_DROPS.phrases() != hiddenDrops || nowAllowed != allowed || held != Widget.SCENES.held) {
             Tab tab = selected;
             applied = tab;
             String words = search;
@@ -219,6 +220,7 @@ final class ChatTabs {
             chatter = chosen;
             close = near;
             slayer = lines;
+            heads = faces;
             orion = stars;
             held = Widget.SCENES.held;
             allowed = nowAllowed;

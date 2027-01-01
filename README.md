@@ -113,6 +113,10 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Party invite alert** and **Trade alert** show a banner when someone invites you or wants to trade. With **Accept key** on, press Y within a minute to say yes to the newest one. **Broadcasts** does it for giveaways and other news, once you switch it on.
 
+**Chat heads** puts the head of whoever wrote a message in front of it. Copies, the search and alerts still see only the message. For players on other servers of DragSim the game looks up the skin by their name.
+
+**Sidebar**, once you switch it on, turns the sidebar of the server into a tile: move it, size it, and hide lines by a word such as `www`. The old one is back when you switch it off.
+
 **Hide server chatter** keeps who joins and leaves, the advent calendar, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Hide slayer messages** does the same for what your slayer says, from the boss spawning to its streak, each message with its own switch. **Death hider** hides who was killed by what, except yourself. **Golden Dragon math** shows the answer to its question.
 
 **Nukekubi heads** draws boxes that walls hide. **Dragon hitboxes** shows the parts of a dragon that you can hit, and nothing on other mobs.
@@ -198,6 +202,8 @@ The screen edges turn red when your health is low, and a banner tells you when y
 **Stack price** warns in red when the buyers of the bazaar do not want a whole stack for the best price. **Price movers** lists what rose or fell since the last day you played.
 
 **DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer. Type what the market keeps into **Market fee** in its settings, and Flips and Worth crafting count it in. **Deal alert**, once you switch it on, tells you when something is listed that earns enough coins when you sell it on, and then asks the market every 30 seconds. **Auction deals** lists everything that does. Both take off the listing fee and the tax of the auction house. Items with upgrades and pets are left out of the auction prices, because they cost something else.
+
+**Value guard**, once you switch it on, asks before you throw away something worth a million or more, or sell it to a shop: the first try only tells you what it is worth, the second one within five seconds goes through. Set from which worth on it asks.
 
 **Overprice guard** makes an auction ask for a second click when it costs far more than its item usually does; the item's description then says how many times. Upgrades on the item do not count, so some of those are fair.
 

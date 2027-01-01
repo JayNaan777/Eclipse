@@ -7,7 +7,7 @@ import java.util.ListIterator;
 import java.util.function.IntSupplier;
 
 /** Takes the place of the game's own list of messages, or of their lines, which the game cuts to 100. */
-final class LongChat<T> extends ArrayList<T> {
+class LongChat<T> extends ArrayList<T> {
     // shortcut: a message takes about 2 KB, so not really without end, raise it when someone gets there
     private static final int MOST = 20_000;
     private static final int GAME = 100;

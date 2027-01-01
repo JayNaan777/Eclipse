@@ -62,6 +62,7 @@ enum Widget {
     NOTES("Notes", 1, 0.17f, true, mc -> Widget.notes()),
     EFFECTS("Effects", 1, 0.45f, false, Widget::effects),
     TAB_LINES("Tab lines", 1, 0.3f, true, mc -> Widget.tabLines()),
+    SIDEBAR("Sidebar", 1, 0.5f, false, Sidebar::update),
     KILLS_PER_HOUR("Kills", 0.5f, 0.8f, false, Widget::kills),
     RIFT("Rift", 0.5f, 0.36f, true, mc -> Widget.rift()),
     DISTURBED("Disturbed", 0.5f, 0.43f, true, mc -> Widget.disturbed()),
@@ -110,7 +111,7 @@ enum Widget {
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, SIDEBAR, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     /** What each boss and the rest brings you. */
     static final Set<Widget> PROFITS = EnumSet.range(REVENANT_PROFIT, MINING_PROFIT);
     static final Range SIZES = new Range(50, 200, 5);
@@ -159,6 +160,7 @@ enum Widget {
     static final Checklist TASKS = new Checklist();
     static final PhraseList NOTED = new PhraseList("notes");
     static final PhraseList TAB_WANTED = new PhraseList("hud.tab_lines.wanted");
+    static final PhraseList SIDEBAR_HIDDEN = new PhraseList("hud.sidebar.hidden");
     private static final int MOST_TAB_LINES = 8;
     private static final int MOST_EFFECTS = 10;
     static final LearnedDrops DROPS = new LearnedDrops();
@@ -278,7 +280,7 @@ enum Widget {
     private int fullHeight() {
         if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
         if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
-        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
+        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + lines.size() * LINE;
     }
 
     /** Before scaling. */
@@ -286,6 +288,7 @@ enum Widget {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (this == KEYS) return HudKeys.WIDTH;
         if (this == MUSIC) return SONG.wide();
+        if (this == SIDEBAR) return Sidebar.wide(mc);
         if (this == HEALTH || this == MANA) return BAR;
         if (this == ARMOR && !worn.isEmpty()) {
             var pieces = IntStream.range(0, worn.size()).map(piece -> armorWidth(mc, piece));
@@ -369,6 +372,8 @@ enum Widget {
             drawInventory(g, mc);
         } else if (this == MUSIC) {
             SONG.draw(g, mc, from, to);
+        } else if (this == SIDEBAR) {
+            Sidebar.draw(g, mc, width);
         } else if (this == KEYS) {
             HudKeys.draw(g, mc, from);
         } else if (this == HEALTH || this == MANA) {
