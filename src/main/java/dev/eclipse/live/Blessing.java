@@ -19,4 +19,9 @@ enum Blessing {
         this.icon = icon;
         this.about = about;
     }
+
+    /** How much harder a team with these strikes. */
+    static double harm(int[] blessed) {
+        return 1 + 0.2 * blessed[EDGE.ordinal()] + 0.5 * blessed[PACT.ordinal()];
+    }
 }

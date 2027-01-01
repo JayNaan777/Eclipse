@@ -118,6 +118,15 @@ final class Pad {
         text(text, x - font.width(text), y, argb);
     }
 
+    /** As many lines as it takes. Says where the next one would be. */
+    int lines(String text, int x, int y, int width, int argb) {
+        for (var line : font.split(net.minecraft.network.chat.Component.literal(text), width)) {
+            g.text(font, line, x, y, argb);
+            y += 10;
+        }
+        return y;
+    }
+
     void big(String text, int x, int y, float size, int argb) {
         g.pose().pushMatrix();
         g.pose().translate(x, y).scale(size);
