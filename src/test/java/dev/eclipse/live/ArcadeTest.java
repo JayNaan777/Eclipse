@@ -258,6 +258,40 @@ final class ArcadeTest {
     }
 
     @Test
+    void secretsAreFoundOnce() {
+        assertTrue(BlockMiner.GOALS.size() <= 53);
+        BlockMiner game = new BlockMiner();
+        game.tick(1000);
+        assertEquals(0, game.goals);
+        for (int i = 0; i < 20; i++) game.hit(null, 1000 + 200 * i, true);
+        game.hit(null, 5000, false);
+        game.tick(5100);
+        assertEquals(1, BlockMiner.secrets(game.goals));
+        for (int i = 0; i < 10; i++) game.hit(null, 9000 + 100 * i, false);
+        game.bought[3] = 42;
+        game.tick(10_000);
+        assertEquals(3, BlockMiner.secrets(game.goals));
+        // A thief takes a twentieth, and the third one is a secret.
+        game.blocks = 1000;
+        game.rob();
+        assertEquals(950, game.blocks);
+        game.rob();
+        game.rob();
+        double gems = game.gems;
+        game.seize();
+        assertEquals(gems + game.pay(), game.gems);
+        game.tick(10_000);
+        assertEquals(4, BlockMiner.secrets(game.goals));
+        Properties saved = new Properties();
+        game.save(saved);
+        BlockMiner again = new BlockMiner();
+        again.load(saved);
+        assertEquals(game.goals, again.goals);
+        again.tick(1000);
+        assertEquals(game.goals, again.goals);
+    }
+
+    @Test
     void mergesTheSame() {
         Merge game = new Merge(new Random(1));
         game.board = new int[] {1, 1, 1, 1, 0, 2, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0};
