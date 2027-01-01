@@ -306,6 +306,7 @@ public final class LiveMod implements Live {
             View.move(pose, left, -1);
         });
         guard("Viewmodel", () -> View.hand(pose, left));
+        guard("Own hands", () -> ownHands.grip(weapons, pose, left));
     }
 
     @Override
@@ -339,6 +340,7 @@ public final class LiveMod implements Live {
 
     @Override
     public void held(ItemStack stack, boolean left, ItemStackRenderState item, Matrix4fc before, Matrix4fc pose) {
+        guard("Own hands", () -> ownHands.look(stack, weapons.of(stack), left, item));
         guard("Scythe Beam", () -> scytheBeam.held(mc, stack, left, item, before, pose));
         // After the scythe, which looks for its blade in the item alone.
         guard("Own hands", () -> ownHands.held(stack, weapons.of(stack), left, item, pose));

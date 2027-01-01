@@ -55,4 +55,25 @@ class MotionTest {
             assertTrue(way.dot(new Vector3f(shoulder).sub(hand).normalize()) > 0.999);
         }
     }
+
+    /** A jump used to end at once. */
+    @Test
+    void handsComeDownWithoutAJump() {
+        for (float frame : new float[] {0.004f, 0.016f, 0.05f}) {
+            Hands.Spring lift = new Hands.Spring();
+            for (float time = 0; time < 1; time += frame) lift.move(0.4f, frame);
+            assertEquals(0.4f, lift.at, 0.02f);
+            lift.push(-3);
+            float least = 0;
+            for (float time = 0; time < 2; time += frame) {
+                float before = lift.at;
+                lift.move(0, frame);
+                assertTrue(Math.abs(lift.at - before) < 7 * frame, "from " + before + " to " + lift.at);
+                least = Math.min(least, lift.at);
+            }
+            // A little below, and then back.
+            assertTrue(least < -0.05f && least > -0.5f, "" + least);
+            assertEquals(0, lift.at, 0.01f);
+        }
+    }
 }

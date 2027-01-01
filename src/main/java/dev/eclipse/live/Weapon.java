@@ -282,7 +282,7 @@ enum Weapon {
     /** Where the other hand takes it, or null when one is enough. */
     Vector3f support() {
         if (isGun()) return Motion.isHandgun(this) ? null : new Vector3f(Math.min(9, shape().most.x / 2), 1, 0);
-        return shot == Shot.HEAVY_SWING || Motion.isPole(this) ? new Vector3f(0, 6, 0) : null;
+        return shot == Shot.HEAVY_SWING || Motion.isPole(this) ? new Vector3f(0, -5, 0) : null;
     }
 
     Shape shape() {
