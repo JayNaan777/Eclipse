@@ -30,6 +30,15 @@ class MotionTest {
             Moves moves = Moves.of(weapon);
             assertTrue(moves.inspects().size() >= 4 && moves.idles().size() >= 3, weapon.label);
             for (Motion motion : moves.inspects()) assertTrue(motion.millis >= 2000, weapon.label);
+            assertEquals(2, moves.draws().size(), weapon.label);
+            for (Motion motion : moves.draws()) {
+                assertTrue(motion.millis <= 1000, weapon.label);
+                float[] first = motion.at(0);
+                assertTrue(Math.abs(first[1] + first[6]) >= 0.6, weapon.label + " comes from out of sight");
+                PoseStack pose = new PoseStack();
+                motion.move(pose, false, 1);
+                assertTrue(pose.last().pose().equals(new Matrix4f(), 1e-3f), weapon.label);
+            }
             for (Motion motion : moves.idles()) assertTrue(motion.millis >= 1000, weapon.label);
             assertEquals(weapon.isGun(), moves.blows().isEmpty() && moves.uses().isEmpty(), weapon.label);
             assertEquals(weapon.isGun(), !moves.shots().isEmpty(), weapon.label);
