@@ -31,7 +31,7 @@ final class EnderDragonScene extends Film {
     private final Voxels body = new Voxels();
     private final Voxels link = new Voxels();
     private final Voxels head = new Voxels();
-    private final Voxels wing = new Voxels();
+    private final Voxels wing = wing(0xFF77708A, 0xFF6A4A9A, 0xFF3A2A5C);
 
     EnderDragonScene() {
         for (int i = 0; i < pillars.length; i++) {
@@ -57,6 +57,11 @@ final class EnderDragonScene extends Film {
         head.add(Textures.head(Textures.ENDER_DRAGON, 1), 0, 1, 2);
         for (int side = -1; side <= 1; side += 2) head.bar(side * 3, 6, -1, side * 4, 10, -6, 1, 0.6f, spike);
         head.done();
+    }
+
+    /** The right one. Its tip is at 33, and its front edge at 0. */
+    static Voxels wing(int bones, int skin, int edge) {
+        Voxels wing = new Voxels();
         // Three long bones with skin between them; the edge at the back is cut in arcs.
         for (int x = 0; x <= 33; x++) {
             float across = x / 33f;
@@ -65,11 +70,11 @@ final class EnderDragonScene extends Film {
             int back = Math.round(-15 + 7 * across - 3.5f * arc + (across > 0.92f ? 6 : 0));
             for (int z = back; z <= front; z++) {
                 boolean bone = z >= front - 1 || Math.abs(x - 11 - (front - z) * 0.15f) < 0.6f || Math.abs(x - 22 - (front - z) * 0.3f) < 0.6f;
-                wing.put(x, 0, z, bone ? bright(0xFF77708A, 0.8f + 0.3f * hash(x, 1, z)) : bright(blend(0xFF6A4A9A, 0xFF3A2A5C, noise(x * 0.3f, 3, z * 0.3f)), 0.85f + 0.3f * hash(x, 2, z)));
-                if (z >= front - 1 && x < 24) wing.put(x, 1, z, bright(0xFF8A8498, 0.8f + 0.3f * hash(x, 3, z)));
+                wing.put(x, 0, z, bone ? bright(bones, 0.8f + 0.3f * hash(x, 1, z)) : bright(blend(skin, edge, noise(x * 0.3f, 3, z * 0.3f)), 0.85f + 0.3f * hash(x, 2, z)));
+                if (z >= front - 1 && x < 24) wing.put(x, 1, z, bright(blend(bones, 0xFFFFFFFF, 0.12f), 0.8f + 0.3f * hash(x, 3, z)));
             }
         }
-        wing.done();
+        return wing.done();
     }
 
     @Override

@@ -11,8 +11,8 @@ import net.minecraft.sounds.SoundEvents;
 
 /** A film that many drops can have. How the drop gets to you is the story, and its look makes the film its own. */
 abstract class Story extends StarfallScene {
-    /** What runs over the drop: nothing, the colours of a dye, or the light of something enchanted. A head turns further than something flat. */
-    enum Kind { HEAD, ITEM, DYE, MAGIC }
+    /** What runs over the drop: nothing, the colours of a dye, or the light of something enchanted. A head turns further than something flat, and you look into an open one from above. */
+    enum Kind { HEAD, OPEN, ITEM, DYE, MAGIC }
 
     interface Take {
         DropScene of(Look look);
@@ -41,6 +41,7 @@ abstract class Story extends StarfallScene {
         this.look = look;
         this.got = (float) got;
         item = look.model.get();
+        tilt = look.kind == Kind.OPEN ? 0.42f : 0;
     }
 
     /** The colour and light of the cube that is about to be drawn, as the drop has it. */
@@ -50,6 +51,13 @@ abstract class Story extends StarfallScene {
             case MAGIC -> shimmer(Math.round(x + y), t);
             default -> glow = Math.max(glow, 0.38f);
         }
+    }
+
+    /** The night, the ground and the light behind everything. */
+    protected void night(Stage stage, float t, float light) {
+        stage.glow(stage.lightBehind, 0, 36, -50, 85, alpha(look.light, light * shown));
+        sky(stage, t, look.light);
+        floor(stage, look.ground);
     }
 
     /** The drop itself, before it is yours. */
@@ -67,7 +75,7 @@ abstract class Story extends StarfallScene {
     protected void prize(Stage stage, float t) {
         stage.flash(alpha(blend(look.light, 0xFFFFFFFF, 0.6f), 0.5f * kick(t, got, 6)));
         shock(stage, t, got, 0.9f, 110, 13, look.light);
-        prize(stage, item, t, got, 30, (float) look.size, (look.kind == Kind.HEAD ? 0.9f : 0.5f) * sin((t - got) * 1.5), look.light, i -> finish(look, t));
+        prize(stage, item, t, got, 30, (float) look.size, (look.kind == Kind.HEAD || look.kind == Kind.OPEN ? 0.9f : 0.5f) * sin((t - got) * 1.5), look.light, i -> finish(look, t));
     }
 
     protected List<Cue> cues(Cue... own) {

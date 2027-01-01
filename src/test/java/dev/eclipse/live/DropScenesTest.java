@@ -60,6 +60,23 @@ class DropScenesTest {
         for (String other : new String[] {"Voidstalker Cell", "Void Knight Skins Box", "Soul of the Void", "Ender Knight Skin"}) assertEquals(other.equals("Soul of the Void") ? other : "", film("RARE DROP! " + other));
     }
 
+    @Test
+    void knowsTheDragonsAndTheWolves() {
+        for (String drop : new String[] {"Astral Core", "Captured Starlight", "Astral Orrery", "Stagehand's Binding", "Arcane Capacitor", "Astral Dye", "Astral Egg", "Glacial Heart", "Glacial Snow Globe", "Glacial Whelp", "Glacial Dye", "Gleipnir Link", "Red Claw Egg", "Moonbitten Fang", "Grizzly Salmon", "High Class Archfiend Dice"}) {
+            assertEquals(drop, film("CRAZY RARE DROP! " + drop + " (+331% \u272f Magic Find)"));
+            assertEquals(drop, film("WOW! [MVP+] Balthasar found a " + drop + "!"));
+        }
+        // Runes have a sign in front, and the site and the menus show two different ones.
+        for (String sign : new String[] {"", "\u2726 ", "\u25c6 "}) for (String rune : new String[] {"Astral Rune I", "Howl Rune I"}) {
+            assertEquals(rune, film("\u00a75\u00a7lRARE DROP! \u00a75" + sign + rune + " \u00a7b(+331% Magic Find)"));
+            assertEquals(rune, film("WOW! Balthasar found a " + sign + rune + "!"));
+        }
+        assertEquals("Stagehand's Binding", film("RARE DROP! (Stagehands Binding)"));
+        assertEquals("Glacial Whelp", film("\u00a76\u00a7lPET DROP! \u00a77[Lvl 1] \u00a76Glacial Whelp"));
+        assertEquals("Astral Dye", film("RARE DYE! Astral Dye"));
+        for (String other : new String[] {"Howl Rune II", "Glacial Scythe", "Astral Talisman", "Glacial Urn"}) assertEquals("", film("RARE DROP! " + other));
+    }
+
     /** DragSim has a word of its own for dyes. */
     @Test
     void knowsEveryDye() {
@@ -118,7 +135,7 @@ class DropScenesTest {
     @Test
     void anArchfiendDiceGivesItsDyeForASeven() {
         for (String line : new String[] {"\u00a7eYour \u00a76High Class Archfiend Dice \u00a7erolled a \u00a757\u00a7e!", "Your Archfiend Dice rolled a 7! Nice!", "RARE DROP! Archfiend Dye", "WOW! [MVP+] Balthasar found an Archfiend Dye!", "WOW! Balthasar found an Archfiend Dye rolling an Archfiend Dice!"}) assertEquals("Archfiend Dye", film(line), line);
-        for (String line : new String[] {"Your High Class Archfiend Dice rolled a 6! Nice! Bonus: +100,000,000 Coins", "Sam: Your Archfiend Dice rolled a 7!", "WOW! Steve found an Archfiend Dye!", "RARE DROP! High Class Archfiend Dice"}) assertEquals("", film(line), line);
+        for (String line : new String[] {"Your High Class Archfiend Dice rolled a 6! Nice! Bonus: +100,000,000 Coins", "Sam: Your Archfiend Dice rolled a 7!", "WOW! Steve found an Archfiend Dye!", "RARE DROP! Archfiend Dice"}) assertEquals("", film(line), line);
     }
 
     @Test
