@@ -161,11 +161,10 @@ enum Weapon {
         .rod(GRIP, 0, -7, 0, 13, 0.9, 0.9).box(BODY, -5.4, 12, 5.4, 18, 2.6).box(METAL, -6.2, 11.4, -4.6, 18.6, 3).box(METAL, 4.6, 11.4, 6.2, 18.6, 3).box(GLOW, -2, 14, 2, 16, 2.7).box(METAL, -1.1, -8, 1.1, -7, 1.1).box(METAL, -1.3, 11, 1.3, 12, 1.3)),
     MACE("Mace", Shot.BONK, 11, false, 0.9, 0, 0, 0x8A919B, 0xFF5040, s -> flanges(s)
         .rod(GRIP, 0, -5, 0, 10, 0.8, 0.8).ball(BODY, 0, 13, 2).rod(METAL, 0, 15, 0, 18, 0.9, 0.1).rod(METAL, 0, 9, 0, 11, 1.2, 1.2).ball(METAL, 0, -5.6, 1.1)),
-    FLAIL("Flail", Shot.BONK, 11, false, 0.9, 0, 0, 0x777E88, 0xFF5040, s -> spikes(s, 6.5, 9.4)
-        .rod(GRIP, 0, -5, 0, 10, 0.8, 0.8).rod(METAL, 0, 10, 0, 11, 1.1, 1).ring(METAL, 1, 12, 0.5, 0.9, 0.25).ring(METAL, 2.5, 12.8, 0.5, 0.9, 0.25).ring(METAL, 4, 12.8, 0.5, 0.9, 0.25).ring(METAL, 5.4, 12.2, 0.5, 0.9, 0.25).ball(BODY, 6.5, 9.4, 2.4)),
-    NUNCHUCKS("Nunchucks", Shot.SWING, 7, false, 0.5, 0, 0, 0x6A4226, 0xFFC040, s -> s
-        .rod(BODY, 0, -5, 0, 5, 0.95, 0.8).rod(METAL, 0, 4.4, 0, 5.6, 1, 1).ring(METAL, 0.6, 6.4, 0.4, 0.75, 0.2).ring(METAL, 1.8, 7.2, 0.4, 0.75, 0.2).ring(METAL, 3.2, 7.4, 0.4, 0.75, 0.2).ring(METAL, 4.5, 6.8, 0.4, 0.75, 0.2).rod(BODY, 5.2, 5.6, 7.6, -4, 0.8, 0.95).rod(METAL, 5, 6, 5.3, 5, 1, 1)
-        .box(GLOW, -1, -3.6, 1, -3, 1)),
+    FLAIL("Flail", Shot.BONK, 11, false, 0.9, 0, 0, 0x777E88, 0xFF5040, s -> spikes(flail(s), 6.5, 9.4)
+        .ring(METAL, 1, 12, 0.5, 0.9, 0.25).ring(METAL, 2.5, 12.8, 0.5, 0.9, 0.25).ring(METAL, 4, 12.8, 0.5, 0.9, 0.25).ring(METAL, 5.4, 12.2, 0.5, 0.9, 0.25).ball(BODY, 6.5, 9.4, 2.4)),
+    NUNCHUCKS("Nunchucks", Shot.SWING, 7, false, 0.5, 0, 0, 0x6A4226, 0xFFC040, s -> nunchuck(s)
+        .ring(METAL, 0.6, 6.4, 0.4, 0.75, 0.2).ring(METAL, 1.8, 7.2, 0.4, 0.75, 0.2).ring(METAL, 3.2, 7.4, 0.4, 0.75, 0.2).ring(METAL, 4.5, 6.8, 0.4, 0.75, 0.2).rod(BODY, 5.2, 5.6, 7.6, -4, 0.8, 0.95).rod(METAL, 5, 6, 5.3, 5, 1, 1)),
     BAT("Baseball Bat", Shot.BONK, 10, false, 0.8, 0, 0, 0xB98A54, 0xFF5040, s -> s
         .rod(GRIP, 0, -5, 0, 1, 0.7, 0.75).rod(METAL, 0, -5.8, 0, -5, 1.2, 1.1).rod(BODY, 0, 1, 0, 9, 0.75, 1.4).rod(BODY, 0, 9, 0, 17, 1.4, 1.7).rod(BODY, 0, 17, 0, 18, 1.7, 1)),
     SPIKED_BAT("Spiked Bat", Shot.BONK, 10, false, 0.8, 0, 0, 0x8C6238, 0xC02020, s -> nails(s)
@@ -327,7 +326,16 @@ enum Weapon {
         return s.sword(BODY, 0.5, -1, 9.8, 1, 9.8, -3.6, 13, 3.6, 13, -1, 16.2, 1, 16.2).box(BODY, -0.4, 10.4, -3, 0.4, 15.6, 3);
     }
 
-    private static Shape spikes(Shape s, double x, double y) {
+    // What you hold of a weapon with a chain.
+    static Shape flail(Shape s) {
+        return s.rod(GRIP, 0, -5, 0, 10, 0.8, 0.8).rod(METAL, 0, 10, 0, 11, 1.1, 1);
+    }
+
+    static Shape nunchuck(Shape s) {
+        return s.rod(BODY, 0, -5, 0, 5, 0.95, 0.8).rod(METAL, 0, 4.4, 0, 5.6, 1, 1).box(GLOW, -1, -3.6, 1, -3, 1);
+    }
+
+    static Shape spikes(Shape s, double x, double y) {
         for (int i = 0; i < 8; i++) s.rod(METAL, x + 2.1 * Math.cos(i * Math.PI / 4), y + 2.1 * Math.sin(i * Math.PI / 4), x + 4 * Math.cos(i * Math.PI / 4), y + 4 * Math.sin(i * Math.PI / 4), 0.6, 0.05);
         return s.box(METAL, x - 0.4, y - 0.4, -3.4, x + 0.4, y + 0.4, 3.4);
     }

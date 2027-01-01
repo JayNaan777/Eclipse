@@ -55,6 +55,10 @@ final class Motion {
     static final Motion FLOP = new Motion(2800, 0.14, -0.28, 0.12, 0, 0, 60, 70, 0, 0.2, -0.28, 0.14, 0, 0, 30, 60, 0, 0.26, -0.28, 0.12, 0, 0, 82, 76, 0, 0.32, -0.28, 0.14, 0, 0, 34, 60, 0, 0.38, -0.28, 0.12, 0, 0, 78, 76, 0, 0.5, -0.28, 0.06, 0, 0, 60, 70, 0, 0.64, -0.28, 0.14, 0, -180, 60, 70, 0.4, 0.78, -0.26, 0.06, 0, -366, 40, 40, 0, 0.88, -0.2, 0.02, 0, -372, 20, 20, 0, 1, 0, 0, 0, -360, 0, 0, 0);
     static final Motion MAGIC_CIRCLES = new Motion(2600, 0.1, -0.3, 0.14, -0.1, -10, 10, 0, 0, 0.18, -0.3, 0.14, -0.1, -34, 38, 0, 0, 0.26, -0.3, 0.14, -0.1, -58, 10, 0, 0, 0.34, -0.3, 0.14, -0.1, -34, -18, 0, 0, 0.42, -0.3, 0.14, -0.1, -10, 10, 0, 0, 0.5, -0.3, 0.14, -0.1, -34, 38, 0, 0, 0.58, -0.3, 0.14, -0.1, -58, 10, 0, 0, 0.66, -0.3, 0.14, -0.1, -34, -18, 0, 0, 0.74, -0.3, 0.14, -0.1, -10, 10, 0, 0, 0.86, -0.3, 0.2, -0.05, 20, 10, 0, 0);
     static final Motion TURNING_STAFF = new Motion(3000, 0.16, -0.34, 0.06, -0.08, 0, 0, 0, 0, 0.6, -0.34, 0.14, -0.08, 0, 720, 0, 0, 0.72, -0.34, 0.02, -0.08, 0, 740, 0, 0, 0.86, -0.34, 0.06, -0.08, 4, 712, 0, 0, 1, 0, 0, 0, 0, 720, 0, 0);
+    static final Motion OVERHEAD = new Motion(2800, 0.16, -0.14, 0.2, -0.12, -12, 0, 0, 0, 0.8, -0.14, 0.22, -0.12, -12, 0, 0, 0).circling(8, 30, 0.03);
+    static final Motion HANGING = new Motion(3400, 0.16, -0.16, 0.42, -0.1, 0, 10, 50, 0, 0.3, -0.16, 0.43, -0.1, 0, 12, 52, 0, 0.36, -0.16, 0.5, -0.1, 0, 12, 48, 0, 0.44, -0.16, 0.38, -0.1, 0, 12, 54, 0, 0.56, -0.16, 0.42, -0.1, 0, 14, 50, 0, 0.7, -0.14, 0.42, -0.1, 0, 50, 40, 0, 0.84, -0.14, 0.42, -0.1, 4, -20, 44, 0);
+    static final Motion HOP = new Motion(2600, 0.14, -0.16, 0, -0.02, 14, 0, 0, 0, 0.24, -0.16, 0.28, -0.05, -12, 0, 0, 0, 0.4, -0.16, 0.1, -0.02, 4, 0, 0, 0, 0.54, -0.16, 0, -0.02, 14, 0, 0, 0, 0.64, -0.16, 0.3, -0.05, -14, 0, 20, 0, 0.82, -0.1, 0.06, 0, 4, 0, 0, 0);
+    static final Motion SNAPS = new Motion(2600, 0.1, -0.18, 0.12, 0, 36, 0, 0, 0, 0.2, -0.22, 0.18, -0.12, -80, 0, 0, 0, 0.34, -0.18, 0.14, 0, 36, 0, 0, 0, 0.44, -0.22, 0.18, -0.12, -80, 0, 0, 0, 0.58, -0.18, 0.14, 0, 36, 0, 30, 0, 0.68, -0.26, 0.16, -0.12, -70, 20, 50, 0, 0.84, -0.14, 0.08, 0, 10, 0, 0, 0);
 
     // Taking it out. These begin out of sight, and are short, because you swap in the middle of a fight.
     static final Motion QUICK_DRAW = new Motion(500, 0, -0.05, -0.7, 0.1, 50, 20, 0, 0, 0.4, -0.02, 0.05, 0.04, 18, 6, 0, 0, 0.65, 0, -0.015, 0, -4, 0, 0, 0);
@@ -82,6 +86,9 @@ final class Motion {
     static final Motion FIRST_CHORD = new Motion(850, 0, -0.2, -0.7, 0, 0, 10, 60, 0, 0.35, -0.14, 0.05, 0.02, 0, 0, 46, 0, 0.45, -0.14, 0.01, 0.02, -7, 0, 43, 0, 0.55, -0.14, 0.07, 0.02, 5, 0, 49, 0, 0.75, -0.04, 0.02, 0, 2, 0, 10, 0);
     static final Motion SPARK = new Motion(700, 0, 0, -0.6, 0, 30, 0, 0, 0, 0.35, -0.1, 0.1, 0, 24, 26, 0, 0, 0.5, -0.14, 0.08, -0.12, -36, -12, 0, 0, 0.65, -0.12, 0.08, -0.1, -28, -12, 0, 0, 0.86, 0, 0, 0, 2, 0, 0, 0);
     static final Motion SLIPPERY = new Motion(900, 0, 0, -0.7, 0, 0, 30, 0, 0, 0.25, -0.05, 0.02, 0, 10, 30, 10, 0.25, 0.42, -0.05, -0.04, 0, -6, -20, -10, 0, 0.58, -0.05, 0.02, 0, 10, 26, 10, 0.18, 0.74, -0.04, -0.03, 0, -4, -10, -6, 0, 0.88, 0, 0, 0, 1, 4, 2, 0);
+    static final Motion WHIRLED_IN = new Motion(900, 0, 0, -0.8, 0, -20, 0, 0, 0, 0.35, -0.08, 0.14, -0.06, -8, 0, 0, 0, 0.7, -0.06, 0.1, -0.04, -4, 0, 0, 0, 0.88, 0, -0.01, 0, 0, 0, 0, 0).circling(3, 26, 0.03);
+    static final Motion YANKED_UP = new Motion(750, 0, 0, -0.8, 0, 30, 0, 0, 0, 0.35, -0.06, 0.26, -0.04, -14, 0, 0, 0, 0.56, -0.03, -0.06, 0, 12, 0, 0, 0, 0.74, 0, 0.04, 0, -5, 0, 0, 0, 0.88, 0, -0.01, 0, 2, 0, 0, 0);
+    static final Motion FLUNG_OPEN = new Motion(750, 0, -0.6, -0.6, 0, 20, 0, 100, 0, 0.4, -0.2, 0.12, -0.05, -10, 0, 60, 0, 0.62, 0.04, 0.06, 0, 8, 0, -24, 0, 0.82, 0, -0.01, 0, -2, 0, 5, 0);
 
     // While nothing happens. Small ones, because nobody asked for them.
     static final Motion WRIST = new Motion(1600, 0.25, -0.04, 0.03, 0, 4, 10, 26, 0, 0.5, -0.04, 0.03, 0, 6, 12, 32, 0, 0.75, -0.02, 0.02, 0, 2, -6, -12, 0);
@@ -94,7 +101,7 @@ final class Motion {
     static final Motion GUN_SPIN = new Motion(1000, 0.15, -0.04, 0.02, 0, -14, 8, 0, 0, 0.7, -0.06, 0.05, 0, 346, 8, 0, 0, 0.85, -0.02, 0.01, 0, 372, 0, 0, 0, 1, 0, 0, 0, 360, 0, 0, 0);
     static final Motion LEAN = new Motion(2000, 0.3, -0.06, 0.02, 0, 8, 8, -16, 0, 0.6, -0.08, 0.02, 0, 10, 12, -20, 0, 0.8, -0.03, 0.01, 0, 3, 4, -6, 0);
     static final Motion KNOCK = new Motion(1500, 0.25, -0.06, 0.08, 0, 2, 4, 0, 0, 0.38, -0.06, -0.06, 0, 0, 4, 0, 0, 0.5, -0.06, 0.05, 0, 2, 4, 0, 0, 0.62, -0.06, -0.06, 0, 0, 4, 0, 0, 0.8, -0.02, -0.02, 0, 0, 0, 0, 0);
-    static final Motion DANGLE = new Motion(1900, 0.2, -0.03, 0.03, 0, 20, 0, 0, 0, 0.4, -0.03, 0.03, 0, -18, 0, 0, 0, 0.6, -0.02, 0.02, 0, 13, 0, 0, 0, 0.8, -0.01, 0.01, 0, -8, 0, 0, 0);
+    static final Motion DANGLE = new Motion(1900, 0.2, -0.05, 0.04, 0, 0, 0, 24, 0, 0.4, -0.05, 0.04, 0, 0, 0, -10, 0, 0.6, -0.04, 0.03, 0, 0, 0, 18, 0, 0.8, -0.01, 0.01, 0, 0, 0, -5, 0);
     static final Motion STRUM = new Motion(1400, 0.25, -0.14, 0.05, 0.02, 0, 0, 46, 0, 0.35, -0.14, 0.02, 0.02, -6, 0, 43, 0, 0.45, -0.14, 0.06, 0.02, 4, 0, 48, 0, 0.55, -0.14, 0.02, 0.02, -6, 0, 43, 0, 0.7, -0.14, 0.05, 0.02, 0, 0, 46, 0);
     static final Motion TASTE = new Motion(1800, 0.3, -0.38, -0.1, -0.06, 8, 12, 8, 0, 0.45, -0.38, -0.05, -0.04, 14, -8, 12, 0, 0.6, -0.38, -0.1, -0.06, 8, 12, 8, 0);
     static final Motion TWITCH = new Motion(1000, 0.15, 0, 0.02, 0, 0, 22, 0, 0, 0.3, 0, 0, 0, 0, -20, 0, 0, 0.45, 0, 0.02, 0, 0, 17, 0, 0, 0.6, 0, 0, 0, 0, -13, 0, 0, 0.8, 0, 0.01, 0, 0, 6, 0, 0);
@@ -102,6 +109,8 @@ final class Motion {
     static final Motion REVS = new Motion(1300, 0.15, -0.04, 0.04, 0, 10, 0, 0, 0, 0.25, -0.04, 0.03, 0, 7, 1, 2, 0, 0.35, -0.04, 0.045, 0, 11, -1, -2, 0, 0.45, -0.04, 0.03, 0, 7, 1, 2, 0, 0.55, -0.04, 0.045, 0, 11, -1, -2, 0, 0.65, -0.04, 0.03, 0, 7, 1, 2, 0, 0.8, -0.02, 0.02, 0, 4, 0, 0, 0);
     static final Motion CLENCH = new Motion(1400, 0.2, -0.06, 0.07, 0.02, 18, 8, 20, 0, 0.35, -0.06, 0.05, 0.02, 6, 8, 24, 0, 0.5, -0.06, 0.07, 0.02, 20, 8, 20, 0, 0.65, -0.06, 0.05, 0.02, 6, 8, 24, 0, 0.8, -0.03, 0.03, 0.01, 6, 4, 10, 0);
     static final Motion LISTEN = new Motion(1900, 0.25, -0.1, 0.05, 0, 0, 14, 28, 0, 0.5, 0.02, 0.05, 0, 0, -10, -26, 0, 0.75, -0.06, 0.04, 0, 0, 8, 16, 0);
+    static final Motion SMALL_CIRCLES = new Motion(2000, 0.2, -0.05, 0.05, -0.03, -6, 0, 0, 0, 0.78, -0.05, 0.05, -0.03, -6, 0, 0, 0).circling(4, 12, 0.015);
+    static final Motion LET_IT_HOP = new Motion(1400, 0.3, 0, -0.04, 0, 6, 0, 0, 0, 0.42, 0, 0.1, 0, -6, 0, 0, 0, 0.6, 0, 0.03, 0, 2, 0, 0, 0, 0.8, 0, -0.01, 0, 0, 0, 0, 0);
 
     // Attacks. What strikes is there after a third of the time.
     static final Motion SLASH_LEFT = new Motion(0, 0.12, 0.08, 0.16, 0.06, 6, -30, -34, 0, 0.4, -0.5, 0.14, -0.25, -72, 46, 50, 0, 0.55, -0.56, 0.05, -0.2, -84, 54, 58, 0);
@@ -160,6 +169,10 @@ final class Motion {
     /** How long it takes. An attack takes as long as your swing. */
     final int millis;
     private final float[] rows;
+    /** On top of the rows the hand goes around in circles: how many, how far the handle tilts, and how far the hand goes. */
+    private float circles;
+    private float tilt;
+    private float reach;
 
     private Motion(int millis, double... rows) {
         this.millis = millis;
@@ -171,6 +184,13 @@ final class Motion {
         this.rows[this.rows.length - ROW] = 1;
     }
 
+    private Motion circling(double circles, double tilt, double reach) {
+        this.circles = (float) circles;
+        this.tilt = (float) tilt;
+        this.reach = (float) reach;
+        return this;
+    }
+
     /** Right, up, back, and the turns, and how high it flies. */
     float[] at(float time) {
         float[] now = new float[ROW - 1];
@@ -178,6 +198,14 @@ final class Motion {
         while (row < rows.length - ROW && rows[row] < time) row += ROW;
         float share = (float) Mth.smoothstep(Math.clamp((time - rows[row - ROW]) / (rows[row] - rows[row - ROW]), 0, 1));
         for (int i = 0; i < now.length; i++) now[i] = Mth.lerp(share, rows[row - ROW + 1 + i], rows[row + 1 + i]);
+        if (circles > 0) {
+            float much = (float) Mth.smoothstep(Math.clamp(5 * Math.min(time, 1 - time), 0, 1));
+            float turn = time * circles * Mth.TWO_PI;
+            now[0] += much * reach * Mth.cos(turn);
+            now[2] += much * reach * Mth.sin(turn);
+            now[3] -= much * tilt * Mth.sin(turn);
+            now[5] -= much * tilt * Mth.cos(turn);
+        }
         return now;
     }
 

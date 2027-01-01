@@ -10,12 +10,14 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -90,7 +92,7 @@ final class Weapons {
     }
 
     /** The turn of the flash at its end, or -1 without one. Only what your own hand holds has one, and tells where its end is. */
-    private record Drawn(Arm arm, boolean mine, int flash, int kills, ItemStackRenderState charm, String place) {}
+    private record Drawn(Arm arm, boolean mine, Chain chain, int flash, int kills, ItemStackRenderState charm, String place) {}
 
     private record Tracer(Vec3 eye, Vec3 to, long at, int colour, boolean thick) {}
 
@@ -410,7 +412,9 @@ final class Weapons {
             String hangs = stack.get(DataComponents.CUSTOM_MODEL_DATA).getString(3);
             // Yours are on your own weapon, and not on one with the same name.
             ItemStackRenderState charm = hangs != null && context != ItemDisplayContext.GUI && owner != null && mc.player != null && owner.asLivingEntity() == mc.player ? Charm.picture(hangs) : null;
-            Drawn drawn = new Drawn(arm, mine, mine && arm.weapon.shot.shoots && since < FLASH && Eclipse.CONFIG.get(KEY + ".flash", "On").equals("On") ? (int) (fired % 360) : -1, mine ? Widget.KILL_COUNTER.of(stack) : -1, charm, mine ? ItemMoves.of(stack) : null);
+            boolean swings = Chain.of(arm.weapon) != null && (mine || context.firstPerson() || outside(mc, context, owner));
+            Chain chain = swings ? CHAINS.computeIfAbsent(new Held(arm.weapon, context, mine || context.firstPerson()), held -> new Chain(Chain.of(held.weapon), held.first)) : null;
+            Drawn drawn = new Drawn(arm, mine, chain, mine && arm.weapon.shot.shoots && since < FLASH && Eclipse.CONFIG.get(KEY + ".flash", "On").equals("On") ? (int) (fired % 360) : -1, mine ? Widget.KILL_COUNTER.of(stack) : -1, charm, mine ? ItemMoves.of(stack) : null);
             state.appendModelIdentityElement(drawn);
             if (arm.finish.moves()) state.setAnimated();
             ItemStackRenderState.LayerRenderState layer = state.newLayer();
@@ -420,6 +424,17 @@ final class Weapons {
             layer.setExtents(() -> corners(arm.weapon.shape()));
             layer.setupSpecialModel(RENDERER, drawn);
         }
+    }
+
+    private record Held(Weapon weapon, ItemDisplayContext context, boolean first) {}
+
+    // Of your own weapons, one for each hand and view.
+    private static final Map<Held, Chain> CHAINS = new HashMap<>();
+
+    /** Your own hand as you see it from behind. Pictures of you in menus have no time to swing. */
+    private static boolean outside(Minecraft mc, ItemDisplayContext context, ItemOwner owner) {
+        boolean hand = context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        return hand && mc.player != null && owner != null && owner.asLivingEntity() == mc.player && (mc.screen == null || mc.screen instanceof ChatScreen);
     }
 
     private static Vector3fc[] corners(Shape shape) {
@@ -502,7 +517,7 @@ final class Weapons {
 
     static Vector3f plate(Weapon weapon) {
         boolean gun = weapon.isGun();
-        float along = gun ? 1.5f : 7;
+        float along = gun ? 1.5f : Chain.of(weapon) instanceof Chain.Make chain ? Math.min(7, chain.top() - 2) : 7;
         // Not what hangs below a gun.
         float[] part = part(weapon, along, 1, gun ? 1 : -99, gun ? BARREL : 0);
         float middle = (part[0] + part[1]) / 2;
@@ -513,6 +528,8 @@ final class Weapons {
 
     /** Where a charm hangs: under the end of a barrel, and beside a blade. */
     static Vector3f hook(Weapon weapon) {
+        // The chain swings, and its handle does not.
+        if (Chain.of(weapon) instanceof Chain.Make chain) return new Vector3f(1, chain.top() - 1.5f, 0);
         boolean gun = weapon.isGun();
         float along = gun ? weapon.muzzle.x - 0.8f : Math.min(17, weapon.shape().most.y - 2);
         float[] part = part(weapon, along, 0, -99, gun ? weapon.muzzle.y : 0);
@@ -598,7 +615,9 @@ final class Weapons {
             }
             boolean plain = arm.finish == Finish.NORMAL;
             Identifier paint = arm.finish.texture();
-            nodes.submitCustomGeometry(pose, RenderTypes.entityCutout(paint), (at, buffer) -> put(arm.weapon.quads(), at, buffer, light, overlay, plain ? arm.weapon.tone : -1, plain ? arm.weapon.glow : -1));
+            BiConsumer<List<Shape.Quad>, PoseStack> draws = (quads, there) -> nodes.submitCustomGeometry(there, RenderTypes.entityCutout(paint), (at, buffer) -> put(quads, at, buffer, light, overlay, plain ? arm.weapon.tone : -1, plain ? arm.weapon.glow : -1));
+            if (drawn.chain == null) draws.accept(arm.weapon.quads(), pose);
+            else drawn.chain.draw(pose, draws);
             if (drawn.charm != null) Charm.draw(drawn.charm, HOOKS.computeIfAbsent(arm.weapon, Weapons::hook), drawn.mine, pose, nodes, light, overlay, outline);
             if (drawn.kills >= 0) count(arm.weapon, drawn.kills, pose, nodes);
             if (drawn.flash >= 0) {
@@ -641,7 +660,7 @@ final class Weapons {
         @Override
         public Drawn extractArgument(ItemStack stack) {
             Arm arm = arm(stack);
-            return arm == null ? null : new Drawn(arm, false, -1, -1, null, null);
+            return arm == null ? null : new Drawn(arm, false, null, -1, -1, null, null);
         }
     }
 }
