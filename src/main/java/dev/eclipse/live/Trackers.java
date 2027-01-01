@@ -121,10 +121,10 @@ final class Trackers {
             return name.matches("warden|endstone protector") ? WARDENS : name.equals("the disturbed") ? DISTURBED : null;
         }
 
-        /** The slayer a boss belongs to, such as "Atoned Horror". */
+        /** The slayer a boss belongs to, such as "Atoned Horror", or null for one without a tracker. */
         static Kind slayer(String boss) {
             String name = boss.toLowerCase(Locale.ROOT);
-            return name.contains("horror") ? REVENANT : name.contains("seraph") ? VOIDGLOOM : VOIDBOUND;
+            return name.contains("horror") ? REVENANT : name.contains("seraph") ? VOIDGLOOM : name.matches("sven packmaster.*|fenrir.*") ? null : VOIDBOUND;
         }
     }
 
@@ -290,6 +290,7 @@ final class Trackers {
     private final Map<String, Long> sacked = new HashMap<>();
     /** The slayer whose quest you have, or null. */
     private Kind quest;
+    /** The last one you fought, or null when that has no tracker. */
     private Kind slayer = Kind.REVENANT;
     private Kind title;
     private boolean golden;
@@ -538,10 +539,11 @@ final class Trackers {
         } else if ((found = VOIDBOUND_QUEST.matcher(line)).matches()) {
             quest(Kind.VOIDBOUND, tier(Text.whole(found.group(1)), 1_000, 2_250, 4_500, 7_500, -1), discount, now);
         } else if (SPAWNING.matcher(line).matches()) {
-            touch(boss.isEmpty() ? slayer : Kind.slayer(boss), now);
+            if (!boss.isEmpty()) slayer = Kind.slayer(boss);
+            if (slayer != null) touch(slayer, now);
         } else if (SLAIN.matcher(line).matches()) {
             if (!boss.isEmpty()) slayer = Kind.slayer(boss);
-            killed(slayer, 1, now);
+            if (slayer != null) killed(slayer, 1, now);
         } else if ((found = DOWN.matcher(line)).matches()) {
             title = found.group(1) == null ? Kind.WARDENS : Kind.DRAGONS;
             golden = "GOLDEN".equals(found.group(1));

@@ -3,8 +3,11 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
@@ -15,8 +18,10 @@ final class MarkedMobs {
     static final String MINIBOSSES = "minibosses";
     private static final int EVERY = 5;
     /** The last three are those of the Voidbound boss itself. */
-    private static final List<String> MINIBOSS = List.of("Deformed Revenant", "Revenant Sycophant", "Revenant Champion", "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac", "Duskfang Stalker", "Voidscale Reaper",
+    private static final List<String> MINIBOSS = List.of("Deformed Revenant", "Revenant Sycophant", "Revenant Champion", "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac", "Pack Enforcer", "Sven Follower", "Sven Alpha", "Duskfang Stalker", "Voidscale Reaper",
         "Abyssal Reflection", "Abyssal Wraith", "Wraith Harbinger");
+    /** What the chat said has come, for those that are not in the list. */
+    static final Set<String> APPEARED = new HashSet<>();
 
     final PhraseList names = new PhraseList("marked_mobs");
     private Map<Entity, Integer> marked = Map.of();
@@ -48,7 +53,7 @@ final class MarkedMobs {
 
     /** The Rift writes names backwards. */
     static boolean isMiniboss(String text) {
-        return !text.isEmpty() && MINIBOSS.stream().anyMatch(name -> text.contains(name) || text.contains(RiftNames.backwards(name)));
+        return !text.isEmpty() && Stream.concat(MINIBOSS.stream(), APPEARED.stream()).anyMatch(name -> text.contains(name) || text.contains(RiftNames.backwards(name)));
     }
 
     void draw(Minecraft mc) {

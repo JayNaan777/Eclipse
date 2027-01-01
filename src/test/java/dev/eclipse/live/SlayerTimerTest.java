@@ -54,6 +54,7 @@ final class SlayerTimerTest {
         assertEquals("Voidgloom Seraph IV", SlayerTimer.name("slayer quest\nvoidgloom seraph iv\nboss slain!"));
         assertEquals("Nihil, The Eclipsed One", SlayerTimer.name("nihil, the eclipsed one"));
         assertEquals("Endermauler", SlayerTimer.name(" endermauler\npurse: 5"));
+        assertEquals("Sven Packmaster IV", SlayerTimer.name("2h 32m left\nsven packmaster iv\nxp: 947/3,300"));
         assertEquals("", SlayerTimer.name("slayer quest"));
     }
 

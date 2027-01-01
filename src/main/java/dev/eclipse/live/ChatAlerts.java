@@ -90,8 +90,9 @@ final class ChatAlerts {
                 show(Component.literal(event).withColor(0xFFC46B));
                 play(mc, "event_alerts.sound", "Bell");
             }
-            String miniboss = Eclipse.CONFIG.on(MarkedMobs.MINIBOSSES, true) ? SlayerLine.miniboss(plain) : "";
+            String miniboss = Eclipse.CONFIG.on(MarkedMobs.MINIBOSSES, true) ? SlayerLine.miniboss(plain, !SlayerTimer.name(Widget.INFO.sidebar()).isEmpty()) : "";
             if (!miniboss.isEmpty()) {
+                MarkedMobs.APPEARED.add(miniboss);
                 show(Component.literal(miniboss + "!").withColor(0xFF5555));
                 play(mc, MarkedMobs.MINIBOSSES + ".sound", "Pling");
             }

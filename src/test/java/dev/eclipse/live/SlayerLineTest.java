@@ -60,12 +60,17 @@ final class SlayerLineTest {
 
     @Test
     void knowsWhichMinibossCame() {
-        assertEquals("Revenant Champion", SlayerLine.miniboss(Text.plain("\u00a7c\u00a7l\u26a0 Revenant Champion has appeared!")));
-        assertEquals("Duskfang Stalker", SlayerLine.miniboss("Duskfang Stalker has appeared!"));
-        for (String line : new String[] {"Sam: Revenant Champion has appeared!", "Endstone Protector has appeared!", ""}) assertEquals("", SlayerLine.miniboss(line));
+        assertEquals("Revenant Champion", SlayerLine.miniboss(Text.plain("\u00a7c\u00a7l\u26a0 Revenant Champion has appeared!"), false));
+        assertEquals("Duskfang Stalker", SlayerLine.miniboss("Duskfang Stalker has appeared!", false));
+        assertEquals("Sven Follower", SlayerLine.miniboss(Text.plain("\u00a7c\u26a0 Sven Follower has appeared!"), false));
+        // One that is not in the list.
+        assertEquals("Moonlit Howler", SlayerLine.miniboss("Moonlit Howler has appeared!", true));
+        assertEquals("", SlayerLine.miniboss("Moonlit Howler has appeared!", false));
+        for (String line : new String[] {"Sam: Revenant Champion has appeared!", "Endstone Protector has appeared!", ""}) assertEquals("", SlayerLine.miniboss(line, true));
         assertTrue(MarkedMobs.isMiniboss("[Lv150] Revenant Champion 3M/3M\u2764"));
+        assertTrue(MarkedMobs.isMiniboss("[Lv260] Sven Follower\n1.3M/1.3M\u2764"));
         assertTrue(MarkedMobs.isMiniboss("reklatS gnafksuD"));
         // Slayer bosses and usual mobs.
-        for (String name : new String[] {"Revenant Horror", "Abyssal Harbinger", "Voidling Extremist", ""}) assertFalse(MarkedMobs.isMiniboss(name), name);
+        for (String name : new String[] {"Revenant Horror", "Abyssal Harbinger", "Voidling Extremist", "[Lv11] Wolf", "Sven Packmaster", ""}) assertFalse(MarkedMobs.isMiniboss(name), name);
     }
 }

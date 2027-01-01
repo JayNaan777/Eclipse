@@ -125,6 +125,9 @@ final class TrackersProfitTest {
         chat(500, "RARE DROP! (Summoning Eye)");
         chat(1_000, "SLAYER BOSS SLAIN!");
         trackers.chat("SLAYER BOSS SLAIN!", "Alex", "Voidgloom Seraph IV", 0, 20_000);
+        // One without a tracker counts for no other, and neither when the sidebar is away.
+        trackers.chat("SLAYER BOSS SLAIN!", "Alex", "Sven Packmaster IV", 0, 21_000);
+        trackers.chat("SLAYER BOSS SLAIN!", "Alex", "", 0, 22_000);
         trackers.killed(Kind.ZEALOTS, 1, 20_100);
         chat(20_200, "RARE DROP! (Summoning Eye)");
         trackers.pickedUp("End Stone", 4, 21_000);
