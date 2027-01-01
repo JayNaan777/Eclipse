@@ -8,7 +8,7 @@ import java.util.Random;
 
 /** One floor of the Dungeon Run. The same floor with the same seed is always the same. */
 final class Maze {
-    enum Kind { PORTAL, CHEST, BARREL, SHRINE, TORCH, MOBS, BOOK }
+    enum Kind { PORTAL, CHEST, BARREL, SHRINE, TORCH, MOBS, BOOK, ALTAR }
 
     /** Something on the floor. Those who walk move away from where they were put. */
     static final class Thing {
@@ -63,16 +63,17 @@ final class Maze {
             things.add(new Thing(Kind.TORCH, x, y));
         }
         // With numbers of its own and after everything else, so that the floors of a saved run stay as they were.
-        if (!boss) book(new Random(seed * 17 + floor));
+        if (!boss) anywhere(Kind.BOOK, new Random(seed * 17 + floor));
+        if (floor % Fighter.FLOORS_EACH == 1 || floor % Fighter.FLOORS_EACH == 3) anywhere(Kind.ALTAR, new Random(seed * 19 + floor));
     }
 
-    private void book(Random random) {
+    private void anywhere(Kind kind, Random random) {
         int[] far = distances(startX, startY);
         for (int i = 0; i < 500; i++) {
             int x = random.nextInt(size);
             int y = random.nextInt(size);
             if (!isOpen(x, y) || far[y * size + x] < 4 || at(x, y) != null || splits(x, y)) continue;
-            things.add(new Thing(Kind.BOOK, x, y));
+            things.add(new Thing(kind, x, y));
             return;
         }
     }

@@ -233,6 +233,7 @@ final class DungeonScene {
                 }
             }
             case BOOK -> lectern(d, pose);
+            case ALTAR -> table(d, pose);
             case SHRINE -> {
                 var stone = Diorama.skin("block/crying_obsidian");
                 d.look(null, -1, 0.5f, false).box(pose.last(), -0.45f, 0, -0.45f, 0.45f, 0.6f, 0.45f, stone, stone);
@@ -261,6 +262,10 @@ final class DungeonScene {
         var side = Diorama.skin("block/bookshelf");
         d.look(null, -1, 0.15f, false).box(pose.last(), -0.45f, 0, -0.45f, 0.45f, 0.12f, 0.45f, Diorama.skin("block/oak_planks"), Diorama.skin("block/oak_planks"));
         d.box(pose.last(), -0.25f, 0.12f, -0.25f, 0.25f, 0.8f, 0.25f, side, Diorama.skin("block/lectern_top"));
+    }
+
+    private static void table(Diorama d, PoseStack pose) {
+        d.look(null, -1, 0.3f, false).box(pose.last(), -0.5f, 0, -0.5f, 0.5f, 0.75f, 0.5f, Diorama.skin("block/enchanting_table_side"), Diorama.skin("block/enchanting_table_top"));
     }
 
     private static boolean beside(Maze maze, int x, int y) {
@@ -326,6 +331,15 @@ final class DungeonScene {
                 d.look(null, -1, 0.7f, false).item(pose.last(), Diorama.skin("item/written_book"));
                 d.dot(x, 1.15f, z, 0.7f, 0x7070B0FF, true);
             }
+            case ALTAR -> {
+                d.shade(x, 0.02f, z, 0.8f, 0.6f);
+                table(d, pose);
+                for (int i = 0; i < 3; i++) {
+                    float turn = time + i * 2.09f;
+                    d.dot(x + 0.45f * (float) Math.cos(turn), 1.2f + 0.1f * (float) Math.sin(time * 2 + i), z + 0.45f * (float) Math.sin(turn), 0.3f, i == 0 ? 0xFFFF6060 : i == 1 ? 0xFF60FF60 : 0xFF6080FF, true);
+                }
+                d.dot(x, 1.2f, z, 0.9f, 0x80FFF0A0, true);
+            }
             case MOBS -> mobs(d, game, thing, clock, time);
         }
     }
@@ -349,7 +363,19 @@ final class DungeonScene {
             figure.walks = share < 1 ? 0.8f : 0;
             figure.steps = clock * 0.011f + i;
             figure.draw(d, look, time + i * 1.7f);
+            Fighter.Trait trait = i == 0 ? game.trait(thing) : null;
+            if (trait != null) aura(d, sx, sz, look.tall(), trait.colour, time);
         }
+    }
+
+    /** So that you see from afar who is a champion. */
+    private static void aura(Diorama d, float x, float z, float tall, int colour, float time) {
+        for (int i = 0; i < 14; i++) {
+            float way = (time * 0.6f + i / 14f) % 1;
+            float turn = i * 2.4f + time * 1.5f;
+            d.dot(x + 0.6f * (float) Math.cos(turn), way * (tall + 0.3f), z + 0.6f * (float) Math.sin(turn), 0.13f, Stage.alpha(colour, 0.9f * (1 - way)), true);
+        }
+        d.dot(x, tall * 0.5f, z, 1.1f, Stage.alpha(colour, 0.35f), true);
     }
 
     static void flame(Diorama d, float x, float y, float z, float time, float size, int colour) {
@@ -448,6 +474,8 @@ final class DungeonScene {
                 float way = (time * 1.2f + k * 0.1f) % 1;
                 d.dot(spot[0] + (float) Math.cos(turn) * 0.8f * foe.look.size(), way * foe.look.tall(), spot[2] + (float) Math.sin(turn) * 0.8f * foe.look.size(), 0.1f, Stage.alpha(0xFFFF3020, 1 - way), true);
             }
+            if (foe.trait != null && foe.lives()) aura(d, spot[0], spot[2], foe.look.tall(), foe.trait.colour, time);
+            if (foe.poison > 0 && foe.lives()) for (int k = 0; k < 8; k++) d.dot(spot[0] + 0.5f * (float) Math.cos(k * 2.4f), foe.look.tall() * ((time * 0.5f + k / 8f) % 1), spot[2] + 0.5f * (float) Math.sin(k * 2.4f), 0.09f, 0xC060E040, true);
             if (foe.stunned) for (int k = 0; k < 5; k++) d.dot(spot[0] + 0.45f * (float) Math.cos(time * 3 + k * 1.26f), foe.look.tall() + 0.2f, spot[2] + 0.45f * (float) Math.sin(time * 3 + k * 1.26f), 0.07f, 0xFFFFF060, false);
         }
         for (int i = first ? 1 : 0; i < fight.team.size(); i++) {
@@ -743,25 +771,25 @@ final class DungeonScene {
         float up = fight.caster.look.tall() * 0.7f;
         float goal = fight.foes.get(fight.aim).look.tall() * 0.6f;
         switch (skill) {
-            case STUN, SNIPE -> {
-                int colour = skill == Skill.STUN ? 0xFF60E0FF : 0xFFFFE0A0;
+            case STUN, SNIPE, POISON -> {
+                int colour = skill == Skill.STUN ? 0xFF60E0FF : skill == Skill.POISON ? 0xFF60E040 : 0xFFFFE0A0;
                 float way = Stage.clamp(share * 2.2f);
                 for (int i = 0; i < 26; i++) {
-                    float at = skill == Skill.STUN ? i / 26f * way : way - i * 0.012f;
+                    float at = skill != Skill.SNIPE ? i / 26f * way : way - i * 0.012f;
                     if (at < 0 || share > 0.75f) continue;
-                    d.dot(Stage.mix(from[0], to[0], at), Stage.mix(up, goal, at), Stage.mix(from[2], to[2], at), skill == Skill.STUN ? 0.2f : 0.08f, Stage.alpha(colour, 0.9f), true);
+                    d.dot(Stage.mix(from[0], to[0], at), Stage.mix(up, goal, at), Stage.mix(from[2], to[2], at), skill != Skill.SNIPE ? 0.2f : 0.08f, Stage.alpha(colour, 0.9f), true);
                 }
             }
-            case FIRE -> {
+            case FIRE, BOOM -> {
                 for (int f = 0; f < fight.foes.size(); f++) {
                     float[] spot = foeSpot(fight.foes, f);
                     for (int i = 0; i < 14; i++) d.dot(spot[0] + (Stage.hash(i, f, 1) - 0.5f) * 1.6f, 2.4f * ((share * 2 + Stage.hash(i, f, 2)) % 1), spot[2] + 0.4f, 0.28f * (1 - share), i % 2 == 0 ? 0xE0FF9020 : 0xE0FFE060, true);
                 }
             }
-            case HEAL, WARD, DRAIN, TELEPORT -> {
-                int colour = skill == Skill.HEAL ? 0xFF60FF80 : skill == Skill.WARD ? 0xFFFFD060 : skill == Skill.DRAIN ? 0xFFFF4060 : 0xFFC060FF;
+            case HEAL, WARD, DRAIN, TELEPORT, CHEER -> {
+                int colour = skill == Skill.CHEER ? 0xFFFFE040 : skill == Skill.HEAL ? 0xFF60FF80 : skill == Skill.WARD ? 0xFFFFD060 : skill == Skill.DRAIN ? 0xFFFF4060 : 0xFFC060FF;
                 for (int t = 0; t < fight.team.size(); t++) {
-                    if (skill != Skill.HEAL && fight.team.get(t) != fight.caster) continue;
+                    if (skill != Skill.HEAL && skill != Skill.CHEER && fight.team.get(t) != fight.caster) continue;
                     float[] spot = teamSpot(t);
                     float ahead = first && t == 0 ? -1.4f : 0;
                     for (int i = 0; i < 12; i++) d.dot(spot[0] + 0.7f * (float) Math.cos(i * 0.52f + share * 6), 2 * ((share + i / 12f) % 1), spot[2] + ahead + 0.7f * (float) Math.sin(i * 0.52f + share * 6), 0.12f, Stage.alpha(colour, 1 - share), true);
