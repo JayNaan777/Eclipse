@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -58,6 +60,24 @@ class WeaponsTest {
         for (String name : List.of("Terminator", "Scythe Bow", "Juju Shortbow", "")) assertTrue(Weapons.standard(name, Runes.Kind.BOW).weapon().isGun(), name);
         for (Runes.Kind kind : List.of(Runes.Kind.HOE, Runes.Kind.PICKAXE, Runes.Kind.DRILL, Runes.Kind.HELMET)) assertNull(Weapons.standard("Scythe", kind));
         assertNull(Weapons.standard("Scythe", null));
+    }
+
+    /** A gun that points away from you, with 1/16 of a block per pixel. */
+    @Test
+    void movesAWeaponAsYouSeeIt() {
+        Quaternionf turned = new Quaternionf().rotateY((float) Math.PI / 2);
+        Matrix4f held = new Matrix4f().rotate(turned).scale(1 / 16f);
+        Vector3f grip = new Vector3f(-1, -2.4f, 0);
+        Vector3f at = new Vector3f(grip).mulPosition(held);
+        for (boolean left : new boolean[] {false, true}) {
+            Matrix4f moved = new Matrix4f(held).mul(Weapons.moved(new float[] {10, 20, 30, 40, 50, 60, 200}, turned, 1 / 16f, grip, left));
+            assertTrue(new Vector3f(grip).mulPosition(moved).sub(at).equals(new Vector3f(left ? -0.1f : 0.1f, 0.2f, -0.3f), 1e-4f));
+            assertEquals(2 / 16f, moved.getScale(new Vector3f()).x, 1e-4f);
+        }
+        // Its end, which points away from you, goes up with the tilt.
+        Vector3f end = new Vector3f(15, -2.4f, 0);
+        Matrix4f tilted = new Matrix4f(held).mul(Weapons.moved(new float[] {0, 0, 0, 30, 0, 0, 100}, turned, 1 / 16f, grip, false));
+        assertEquals(0.5f, new Vector3f(end).mulPosition(tilted).y - new Vector3f(end).mulPosition(held).y, 1e-4f);
     }
 
     @Test

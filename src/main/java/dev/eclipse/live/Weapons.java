@@ -52,6 +52,9 @@ import org.joml.Vector3fc;
 /** Your weapons look, sound and shoot like others. Only you see it: no click is made or changed, and nothing is sent. */
 final class Weapons {
     static final String KEY = "weapons";
+    /** Where you moved one to, with its name behind it. */
+    static final String AT = KEY + ".at.";
+    static final List<String> MOVED = List.of(".x", ".y", ".z", ".tilt", ".turn", ".roll", ".size");
     static final List<String> BUTTONS = List.of("Both", "Right click", "Left click", "Never");
     static final List<String> COLOURS = Stream.concat(Stream.of("Weapon"), Shade.NAMES.stream()).toList();
     static final Range VOLUME = new Range(0, 200, 5);
@@ -360,7 +363,7 @@ final class Weapons {
                 return;
             }
             // Punchy draws your arm as others see it. You yourself are not in the world while you look through your own eyes.
-            boolean byArm = !context.firstPerson() && context != ItemDisplayContext.GUI && owner != null && mc.player != null && owner.asLivingEntity() == mc.player && mc.screen == null && mc.options.getCameraType().isFirstPerson();
+            boolean byArm = !context.firstPerson() && context != ItemDisplayContext.GUI && owner != null && mc.player != null && owner.asLivingEntity() == mc.player && (mc.screen == null || mc.screen instanceof MenuScreen || Hands.drawing) && mc.options.getCameraType().isFirstPerson();
             boolean mine = (context.firstPerson() || byArm) && mc.player != null && context.leftHand() == (mc.player.getMainArm() == HumanoidArm.LEFT);
             long since = System.nanoTime() / 1_000_000 - fired;
             Drawn drawn = new Drawn(arm, mine, mine && arm.weapon.shot.shoots && since < FLASH && Eclipse.CONFIG.get(KEY + ".flash", "On").equals("On") ? (int) (fired % 360) : -1);
@@ -381,7 +384,7 @@ final class Weapons {
         return corners;
     }
 
-    private static ItemTransform place(Weapon weapon, ItemDisplayContext context, double lower) {
+    static ItemTransform place(Weapon weapon, ItemDisplayContext context, double lower) {
         // What is held at its end, a little above it is the middle of what the game holds.
         Vector3f hold = new Vector3f(0, weapon.isGun() ? 0 : Math.clamp(weapon.shape().most.y - 9, 2, 6), 0);
         boolean gun = weapon.isGun();
@@ -421,6 +424,26 @@ final class Weapons {
         return new Quaternionf().rotationXYZ((float) Math.toRadians(x), (float) Math.toRadians(y), (float) Math.toRadians(z));
     }
 
+    /** Moves the weapon as you see it, and turns and sizes it around its grip. Your hands stay. */
+    private static void move(Weapon weapon, PoseStack pose) {
+        String key = AT + weapon.name();
+        if (!Eclipse.CONFIG.on(key, true)) return;
+        float[] by = new float[MOVED.size()];
+        for (int i = 0; i < by.length; i++) by[i] = Settings.number(key + MOVED.get(i), i == 6 ? 100 : 0);
+        if (Arrays.equals(by, new float[] {0, 0, 0, 0, 0, 0, 100})) return;
+        boolean left = Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT;
+        pose.mulPose(moved(by, Hands.turned(weapon, left), pose.last().pose().getScale(new Vector3f()).x, weapon.isGun() ? new Vector3f(-1, -2.4f, 0) : new Vector3f(), left));
+    }
+
+    /** In the pixels of a weapon that is turned and sized like this on the screen. The left hand is a mirror. */
+    static Matrix4f moved(float[] by, Quaternionf turned, float size, Vector3f grip, boolean left) {
+        int side = left ? -1 : 1;
+        Vector3f way = new Vector3f(side * by[0], by[1], -by[2]).div(100 * size);
+        return new Matrix4f().translate(grip).rotate(new Quaternionf(turned).conjugate()).translate(way)
+            .rotateX((float) Math.toRadians(by[3])).rotateY((float) Math.toRadians(side * by[4])).rotateZ((float) Math.toRadians(side * by[5]))
+            .rotate(turned).scale(by[6] / 100).translate(new Vector3f(grip).negate());
+    }
+
     private static final class Renderer implements SpecialModelRenderer<Drawn> {
         @Override
         public void submit(Drawn drawn, PoseStack pose, SubmitNodeCollector nodes, int light, int overlay, boolean foil, int outline) {
@@ -441,6 +464,7 @@ final class Weapons {
                 pose.mulPose(was);
             }
             if (drawn.mine) {
+                move(arm.weapon, pose);
                 var camera = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
                 // The hand has its own field of view.
                 float zoom = (float) (1 / (camera.projectionMatrix.m11() * Math.tan(Math.toRadians(camera.hudFov) / 2)));
