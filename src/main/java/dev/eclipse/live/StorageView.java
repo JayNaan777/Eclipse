@@ -422,6 +422,7 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
             left = System.nanoTime() / 1_000_000;
             leaving = this;
             going = page;
+            storage.leave(this);
             minecraft.player.connection.sendCommand(StorageOverview.command(page == 0 ? "Ender Chest" : "Storage Page " + page));
             return true;
         }

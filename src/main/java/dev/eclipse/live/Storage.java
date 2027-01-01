@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
@@ -70,6 +71,11 @@ final class Storage {
         where = open == null || mc.level == null ? null : where(mc, open);
         world = where == null ? null : Waypoints.world(mc);
         registries = where == null ? null : mc.level.registryAccess();
+    }
+
+    /** Before you ask for another page, because DragSim empties this one before it opens the next. */
+    void leave(Screen screen) {
+        if (screen != null && screen == open && where != null) remember(open.getMenu());
     }
 
     /** Whether this is a storage, and not one of the server's menus. */
