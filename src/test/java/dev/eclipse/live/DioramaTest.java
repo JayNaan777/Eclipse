@@ -48,7 +48,9 @@ final class DioramaTest {
         MinerScene scene = new MinerScene();
         scene.crew = new int[20];
         java.util.Arrays.fill(scene.crew, 1);
-        scene.vein = true;
+        scene.vein = scene.frenzy = true;
+        scene.weak = new float[] {0, 1.2f, 0};
+        scene.sinceBlast = 300;
         scene.sinceBreak = scene.sinceHit = 100;
         Diorama picture = new Diorama();
         picture.size(96, 80);

@@ -191,6 +191,47 @@ final class ArcadeTest {
     }
 
     @Test
+    void weakSpotsSkillsAndJobs() {
+        BlockMiner game = new BlockMiner();
+        game.tick(1000);
+        // Always a crit of five, and a tenth more for each one in a row.
+        game.hit(null, 1000, true);
+        game.hit(null, 1000, true);
+        assertEquals(5 * 1.1 + 5 * 1.2, game.blocks, 1e-9);
+        game.hit(null, 1000, false);
+        assertEquals(0, game.combo);
+        // Nobody knows a skill in the first layers, and it takes its time to come back.
+        assertFalse(game.use(0));
+        game.mine(BlockMiner.through(12) - game.run);
+        double before = game.blocks;
+        assertTrue(game.use(0));
+        assertEquals(before + 50, game.blocks, 1e-6);
+        assertFalse(game.use(0) || game.use(1));
+        game.tick(90_999);
+        assertFalse(game.use(0));
+        game.tick(91_000);
+        assertTrue(game.use(0));
+        // Three different jobs, which are paid once.
+        assertEquals(3, Stream.of(game.jobs).map(job -> job[0]).distinct().count());
+        game.jobs[1] = new int[] {0, 2, 0};
+        assertFalse(game.collect(1));
+        game.hit(null, 91_000, false);
+        game.hit(null, 91_000, false);
+        game.hit(null, 91_000, false);
+        double gems = game.gems;
+        assertEquals(2, game.jobs[1][2]);
+        Properties saved = new Properties();
+        game.save(saved);
+        saved.setProperty("miner.job2", "9:1:1");
+        BlockMiner again = new BlockMiner();
+        again.load(saved);
+        assertTrue(again.jobs[2][0] < 9);
+        assertTrue(again.collect(1));
+        assertEquals(gems + 4, again.gems);
+        assertFalse(again.collect(1));
+    }
+
+    @Test
     void mergesTheSame() {
         Merge game = new Merge(new Random(1));
         game.board = new int[] {1, 1, 1, 1, 0, 2, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0};
