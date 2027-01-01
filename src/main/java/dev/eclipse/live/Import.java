@@ -32,7 +32,10 @@ final class Import {
     private static final Pattern HEADING = Pattern.compile("(.{0,40}?)\\W*\\b(?:kills?|bosses|opened|stars|fights)\\b\\W*([\\d,]{1,12})\\W*", Pattern.CASE_INSENSITIVE);
     private static final Pattern COUNT_FIRST = Pattern.compile("\\W*([\\d,]{1,12})\\s*x?\\s+(\\[?[A-Za-z].*)");
     private static final Pattern COUNT_LAST = Pattern.compile("\\W*(\\[?[A-Za-z].*?)[\\s:=,;(]+x?([\\d,]{1,12})x?\\W*");
-    private static final List<String> KILLS = List.of("kills", "bosses", "opened", "stars", "fights");
+    /** Orion has kills too, but Eclipse counts its stars. */
+    private static final List<String> KILLS = List.of("stars", "kills", "bosses", "opened", "fights");
+    /** Each boss of these can have a file of its own. Two files about any other kind counted the same. */
+    private static final Set<Trackers.Kind> SEVERAL = Set.of(Trackers.Kind.DRAGONS, Trackers.Kind.WARDENS);
     private static final long MOST = 1_000_000_000_000L;
     private static final int DEEPEST = 12;
 
@@ -40,6 +43,8 @@ final class Import {
     record Spot(String place, String name, int x, int y, int z) {}
 
     final Map<Trackers.Kind, Trackers.Stats> totals = new EnumMap<>(Trackers.Kind.class);
+    /** Those of the file it reads. */
+    private final Map<Trackers.Kind, Trackers.Stats> inFile = new EnumMap<>(Trackers.Kind.class);
     /** Entries to add, by the list they belong to. */
     final Map<String, Set<String>> lists = new LinkedHashMap<>();
     final List<Spot> spots = new ArrayList<>();
@@ -54,7 +59,12 @@ final class Import {
 
     /** One file, or what is on the clipboard. The name helps to know the boss and can be empty. */
     void read(String file, String text) {
-        String name = file.replaceFirst("\\.\\w+$", "");
+        inFile.clear();
+        parse(file.replaceFirst("\\.\\w+$", ""), text);
+        inFile.forEach((kind, stats) -> totals.computeIfAbsent(kind, key -> new Trackers.Stats()).take(stats, SEVERAL.contains(kind)));
+    }
+
+    private void parse(String name, String text) {
         if (text.stripLeading().startsWith("{") || text.stripLeading().startsWith("[")) {
             try {
                 walk(name, JsonParser.parseString(text), 0);
@@ -84,6 +94,8 @@ final class Import {
             settings(from);
         } else if (from.get("drops") instanceof JsonObject drops) {
             totals(name, from, drops);
+        } else if (number(from, "stars") != null && kind(name) != null) {
+            totals(name, from, new JsonObject());
         } else if (isDrops(from)) {
             totals(name, new JsonObject(), from);
         } else if (number(from, "x") != null && number(from, "y") != null && number(from, "z") != null) {
@@ -121,6 +133,8 @@ final class Import {
             case "fights" -> Trackers.Kind.DISTURBED;
             default -> null;
         };
+        // How many Zealots ago the last special one was, which always drops an eye.
+        if (kind == Trackers.Kind.ZEALOTS && number(counts, "since") != null) stats.dropped.put("summoning eye", (int) Math.max(0, stats.kills - whole(about, counts, "since")));
         take(kind, name, stats);
     }
 
@@ -178,7 +192,7 @@ final class Import {
         }
         if (kind == Trackers.Kind.CACHES) cost(stats, "crypt cache", stats.kills);
         // Wardens and Protectors are one tracker.
-        totals.computeIfAbsent(kind, key -> new Trackers.Stats()).take(stats, true);
+        inFile.computeIfAbsent(kind, key -> new Trackers.Stats()).take(stats, true);
     }
 
     static Trackers.Kind kind(String boss) {
@@ -215,6 +229,8 @@ final class Import {
     }
 
     private static void count(Trackers.Stats stats, String name, Double count) {
+        // "SLAYER QUEST STARTED!" and "» Slay 13,750 Combat XP worth of Zombies." are lines of the chat that Zenith took for drops.
+        if (name.strip().matches("».*|.*[!.]")) return;
         String item = item(name);
         if (count != null && count >= 1 && !item.isEmpty() && item.length() < 60) stats.drops.merge(item, (long) Math.min(MOST, count), Long::sum);
     }

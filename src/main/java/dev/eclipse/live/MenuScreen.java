@@ -3,6 +3,8 @@ package dev.eclipse.live;
 import dev.eclipse.DevMode;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -656,6 +658,7 @@ final class MenuScreen extends Screen {
                 new Option("About every", Inspect.IDLE + ".pause", " s", "12", Inspect.PAUSES),
                 new Option("Breathing", Inspect.IDLE + ".breath", "", "On", List.of("On", "Off")),
                 new Option("For", Inspect.IDLE + ".for", "", "Weapons", List.of("Weapons", "Everything"))),
+            new Module(Group.VIEWMODEL, "Weapon speed", "How fast all or each one moves", Weapons.SPEED, true, speeds()),
             new Module(Group.VIEWMODEL, "No re-equip", "Items change at once when you swap", "no_reequip", false),
             new Module(Group.SKY, "No fog", "Clear view to the horizon", "no_fog", false,
                 new Option("In water and lava", "no_fog.fluids", "", "Off", List.of("Off", "On"))),
@@ -723,7 +726,8 @@ final class MenuScreen extends Screen {
                 new Option("Paste a route", () -> told("Paste a route", routes.paste(minecraft))),
                 new Option("Copy the route in use", () -> told("Copy the route in use", routes.copy(minecraft)))),
             new Module(Group.WINDOW, "Hide pop-ups", "Recipes, advancements and tutorial", "hide_popups", false),
-            new Module(Group.PROFILES, "Import from another mod", "Drop totals, lists, keys and waypoints", () -> new ImportScreen(Map.of(Import.HIDDEN, spam, Import.KEYS, commandKeys, Import.SHORT, shortCommands, Import.BUTTONS, inventoryButtons, Import.REPLIES, Widget.OWN_REPLIES, Import.PRICES, Widget.PRICES.own), waypoints)),
+            new Module(Group.PROFILES, "Import from another mod", "Drop totals, lists, keys and waypoints", () -> new ImportScreen(Map.of(Import.HIDDEN, spam, Import.KEYS, commandKeys, Import.SHORT, shortCommands, Import.BUTTONS, inventoryButtons, Import.REPLIES, Widget.OWN_REPLIES, Import.PRICES, Widget.PRICES.own), waypoints),
+                new Option("Drops when you join", ImportScreen.AUTO, "", "On", List.of("On", "Off"))),
             new Module(Group.PROFILES, "What's new", "What the last builds brought", () -> new PhraseScreen("What's new", "", new Finds(() -> News.LINES, null)),
                 new Option("Banner after an update", News.KEY + ".banner", "", "On", List.of("On", "Off"))),
             new Module(Group.PROFILES, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
@@ -743,6 +747,16 @@ final class MenuScreen extends Screen {
                 addItems();
                 return this;
             })))))).toList();
+    }
+
+    /** The weapon in your hand comes first. */
+    private Option[] speeds() {
+        Player player = Minecraft.getInstance().player;
+        Weapons.Arm arm = player == null || !Weapons.on() ? null : Weapons.arm(looks.look(player.getMainHandItem()));
+        Weapon held = arm == null ? null : arm.weapon();
+        return Stream.concat(Stream.of(new Option("All weapons", Weapons.SPEED + ".all", "%", "100", Inspect.SPEEDS)),
+            Arrays.stream(Weapon.values()).sorted(Comparator.comparing((Weapon weapon) -> weapon != held).thenComparing(weapon -> weapon.label))
+                .map(weapon -> new Option(weapon.label + (weapon == held ? " (in your hand)" : ""), Weapons.speedKey(weapon), "%", "100", Inspect.SPEEDS))).toArray(Option[]::new);
     }
 
     private static Option[] swing(String key, Option... more) {
@@ -800,7 +814,7 @@ final class MenuScreen extends Screen {
     /** Swings your hand while you change how it swings. Without the server, so nobody else sees it and nothing is hit. */
     @Override
     public void tick() {
-        if (expanded != null && expanded.key != null && expanded.key.startsWith(Swings.ALL) && minecraft.player != null && !minecraft.player.swinging) minecraft.player.swing(InteractionHand.MAIN_HAND, false);
+        if (expanded != null && expanded.key != null && (expanded.key.startsWith(Swings.ALL) || expanded.key.equals(Weapons.SPEED)) && minecraft.player != null && !minecraft.player.swinging) minecraft.player.swing(InteractionHand.MAIN_HAND, false);
     }
 
     /** One more button under the settings, for modules with a few of them. */

@@ -16,6 +16,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -117,6 +118,8 @@ public final class LiveMod implements Live {
     private final InventoryButtons inventoryButtons = new InventoryButtons();
     private final Zoom zoom = new Zoom();
     private final ChatTimes chatTimes = new ChatTimes();
+    /** The server you are on, to notice the next one. */
+    private ClientPacketListener connection;
     private final ChatSize chatSize = new ChatSize();
     private final Profiles profiles = new Profiles(() -> menu().keys());
     private final SlotSearch slotSearch = new SlotSearch();
@@ -161,6 +164,10 @@ public final class LiveMod implements Live {
         guard("Sacks", () -> Widget.SACKS.tick(mc));
         guard("Forge timers", () -> forgeTimers.tick(mc));
         guard("Profit trackers", () -> Widget.TRACKERS.update(mc, System.nanoTime() / 1_000_000));
+        if (mc.getConnection() != connection) {
+            connection = mc.getConnection();
+            if (connection != null) guard("Import from another mod", () -> ImportScreen.joined(mc));
+        }
         for (Widget widget : Widget.values()) guard(widget.label, () -> widget.tick(mc));
         guard("Waypoints", () -> waypoints.tick(mc));
         guard("Damage numbers", () -> damageNumbers.tick(mc));
