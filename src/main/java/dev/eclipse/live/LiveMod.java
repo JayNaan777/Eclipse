@@ -441,6 +441,7 @@ public final class LiveMod implements Live {
         if (!ask("Slot lock", true, () -> slotLock.allowClick(slot, button, input))) return false;
         if (!ask("Slot binds", true, () -> slotBinds.allowClick(mc, slot, input))) return false;
         if (!ask("Overprice guard", true, () -> OverpriceGuard.allow(mc, slot))) return false;
+        if (!ask("Value guard", true, () -> ValueGuard.allowClick(mc, slot, input))) return false;
         guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
@@ -450,7 +451,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean allowDrop() {
-        return ask("Slot lock", true, slotLock::allowDrop);
+        return ask("Slot lock", true, slotLock::allowDrop) && ask("Value guard", true, () -> ValueGuard.allowDrop(mc));
     }
 
     @Override
@@ -474,6 +475,7 @@ public final class LiveMod implements Live {
             if (rune != null) lines.add(Component.literal("◆ " + rune.label + " Rune").withColor(0xCDB4FF));
         });
         guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
+        guard("Value guard", () -> ValueGuard.tooltip(stack, lines));
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));
         guard("What you paid", () -> Widget.PAID.tooltip(stack, lines));
         guard("Recipes", () -> Widget.RECIPES.tooltip(mc, stack, lines));
