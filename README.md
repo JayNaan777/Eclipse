@@ -201,11 +201,11 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 ## Bazaar
 
-**Outbid alert:** Eclipse asks DragSim's market once a minute whether someone pays more than your buy order or asks less than your sell offer, and tells you with a banner, a sound and a line in chat. It learns your orders when you open them in the bazaar, or when you put one in, and notices when one is gone from the market because it was filled. DragSim updates its market every 30 seconds, so a new order counts after that. **Watched orders** in its settings lists them and says whether each one is still at the top. Nothing but the question itself is sent.
+**Outbid alert:** Eclipse asks DragSim's market every 30 seconds whether someone pays more than your buy order or asks less than your sell offer, and tells you with a banner, a sound and a line in chat. It learns your orders when you open them in the bazaar. A new one it finds by itself: when an order with the amount and the price you just had in the bazaar shows up in the market, it is yours. It also notices when one is gone from the market because it was filled. DragSim updates its market every 30 seconds, so all that can take up to a minute. **Watched orders** in its settings lists them and says whether each one is still at the top. Nothing but the question itself is sent.
 
 **Cancel when outbid** opens your orders and cancels the one that was beaten. **Open a new order** then goes to the page where you put in the next one, and leaves the amount and the price to you. Both are off at first, wait until you have no menu open, and stop when you close one. Together they cancel first and open the new one after that.
 
-**Best price:** on the sign for an order's price, a button types one coin more than the best buy order, or one less than the lowest sell offer. **Filled alert** tells you when an order is complete, and the **Orders** tile keeps all of them on the screen: green at the top, red when outbid, with how many items are ahead of yours.
+**Best price:** on the sign for an order's price, a button types one coin more than the best buy order, or one less than the lowest sell offer. **Filled alert** tells you when an order is complete, and the **Orders** tile keeps all of them on the screen: green at the top, red when outbid, with how many items are ahead of yours and how many yours still waits for, and "filled" once it is complete. When somebody else has the same price, the market does not tell how much is left of yours.
 
 **Stack price** warns in red when the buyers of the bazaar do not want a whole stack for the best price. **Price movers** lists what rose or fell since the last day you played.
 

@@ -148,6 +148,7 @@ public final class LiveMod implements Live {
         guard("Server info", () -> Widget.INFO.tick(mc));
         guard("Hidden commands", () -> CommandOwner.hide(mc));
         guard("Suggestions", () -> suggestions.tick(mc, shortCommands, () -> menu().switches(), profiles::phrases));
+        guard("Face lookup", () -> FaceLookup.tick(mc));
         guard("TPS", () -> Widget.SERVER.tick(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.tick(mc));
         guard("Mining ability", () -> Widget.MINING_ABILITY.tick(mc, System.nanoTime() / 1_000_000, chatAlerts));
@@ -489,6 +490,8 @@ public final class LiveMod implements Live {
         guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
+        // The first row is where DragSim has the buttons to the other pages.
+        if (slot >= 0 && slot < 9) guard("Storage search", () -> storage.leave(mc.screen));
         guard("Quest swap", () -> chatAlerts.questSwap.clicked(mc, slot, System.nanoTime() / 1_000_000));
         return true;
     }

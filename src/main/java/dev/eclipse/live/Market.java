@@ -43,8 +43,12 @@ import net.minecraft.network.chat.Component;
 
 /** What DragSim's public market says: the bazaar's orders, the auctions and the last sales. */
 final class Market {
-    /** The highest buy order and the lowest sell offer, or 0 when there is none, the prices of all of them, and how many each buy order wants and each sell offer has. */
-    record Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded, List<Double> wanted, List<Double> offered) {
+    /** The highest buy order and the lowest sell offer, or 0 when there is none, the prices of all of them, and how many each buy order wants and each sell offer has. Several orders can share a price, and the last two count them. */
+    record Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded, List<Double> wanted, List<Double> offered, List<Double> buyers, List<Double> sellers) {
+        Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded, List<Double> wanted, List<Double> offered) {
+            this(bid, ask, bids, asks, traded, wanted, offered, List.of(), List.of());
+        }
+
         Best(double bid, double ask, List<Double> bids, List<Double> asks, long traded) {
             this(bid, ask, bids, asks, traded, List.of(), List.of());
         }
@@ -75,6 +79,14 @@ final class Market {
                 if (all.stream().noneMatch(other -> other.buy() == order.buy() && other.id().equals(order.id()) && other.isAt(price))) ahead += amounts.get(i);
             }
             return Math.round(ahead);
+        }
+
+        /** How many this order still waits for, or 0 when the market cannot tell because others have the same price. */
+        long left(Order order) {
+            List<Double> prices = order.buy() ? bids : asks;
+            List<Double> orders = order.buy() ? buyers : sellers;
+            for (int i = 0; i < orders.size(); i++) if (order.isAt(prices.get(i))) return orders.get(i) == 1 ? Math.round((order.buy() ? wanted : offered).get(i)) : 0;
+            return 0;
         }
 
         /** What selling that many right now does, when they do not all get the best price. Otherwise an empty text. */
@@ -144,7 +156,7 @@ final class Market {
     boolean tick(Minecraft mc, long now, boolean urgent, boolean deals) {
         if (!urgent && !Eclipse.CONFIG.on("market_prices", true) || !isDragSim(mc)) return false;
         // The site itself looks every 30 seconds, and a deal is gone in a moment.
-        long every = deals ? 30_000 : urgent ? (long) (Settings.number("bazaar.every", 60) * 1000) : SLOW;
+        long every = deals ? 30_000 : urgent ? (long) (Settings.number("bazaar.every", 30) * 1000) : SLOW;
         if (now >= next || next - now > every) {
             next = now + every;
             ask();
@@ -307,7 +319,7 @@ final class Market {
         JsonObject all = JsonParser.parseString(json).getAsJsonObject();
         Map<String, Best> bazaar = new HashMap<>();
         each(all.getAsJsonArray("products"), product -> bazaar.put(product.get("id").getAsString(), new Best(number(product, "best_bid"), number(product, "best_ask"), prices(product, "buys"), prices(product, "sells"),
-            (long) number(product, "traded"), levels(product, "buys", "amount"), levels(product, "sells", "amount"))));
+            (long) number(product, "traded"), levels(product, "buys", "amount"), levels(product, "sells", "amount"), levels(product, "buys", "orders"), levels(product, "sells", "orders"))));
         List<Auction> auctions = auctions(all, "auctions");
         List<Auction> sales = auctions(all, "sales");
         Map<String, Double> lowest = new HashMap<>();

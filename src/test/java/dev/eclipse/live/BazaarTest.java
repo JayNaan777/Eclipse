@@ -168,6 +168,28 @@ class BazaarTest {
         assertEquals("No networth for Alex.", Market.networth("Alex", "{\"total\":null}"));
     }
 
+    private static Map<String, Best> goop(List<Double> bids, List<Double> wanted, List<Double> buyers) {
+        return Map.of("goop", new Best(12, 20, bids, List.of(20.0), 5, wanted, List.of(1.0), buyers, List.of(1.0)));
+    }
+
+    @Test
+    void findsNewOrdersOfYoursInTheMarket() {
+        Map<String, Best> before = goop(List.of(12.0, 10.0), List.of(5.0, 30.0), List.of(1.0, 2.0));
+        Map<String, Best> higher = goop(List.of(13.0, 12.0, 10.0), List.of(64.0, 5.0, 30.0), List.of(1.0, 1.0, 2.0));
+        Map<String, Best> same = goop(List.of(12.0, 10.0), List.of(5.0, 94.0), List.of(1.0, 3.0));
+        Order yours = new Order(true, "Goop", "13", "goop");
+        // DragSim's confirmation has the quantity and what it costs, and on signs you type the amount and the price.
+        assertEquals(List.of(yours), Bazaar.yours(before, higher, Set.of("goop"), Set.of(Bazaar.numbers("Quantity: 64x\nTotal price: 832 coins"))));
+        assertEquals(List.of(yours), Bazaar.yours(before, higher, Set.of("goop", ""), Set.of(Set.of(64.0, 13.0))));
+        assertEquals(List.of(new Order(true, "Goop", "10", "goop")), Bazaar.yours(before, same, Set.of("goop"), Set.of(Set.of(64.0, 10.0))));
+        // Somebody else's: you never saw both numbers together, or looked at something else.
+        assertEquals(List.of(), Bazaar.yours(before, higher, Set.of("goop"), Set.of(Set.of(64.0), Set.of(13.0))));
+        assertEquals(List.of(), Bazaar.yours(before, higher, Set.of("null_ovoid"), Set.of(Set.of(64.0, 13.0))));
+        assertEquals(List.of(), Bazaar.yours(higher, higher, Set.of("goop"), Set.of(Set.of(64.0, 13.0))));
+        assertEquals(64, higher.get("goop").left(yours));
+        assertEquals(0, same.get("goop").left(new Order(true, "Goop", "10", "goop")));
+    }
+
     @Test
     void countsWhatIsAhead() {
         Best market = new Best(12, 20, List.of(12.0, 11.0, 10.0, 9.0), List.of(20.0, 21.0, 22.0), 5, List.of(5.0, 60.0, 700.0, 8.0), List.of(1.0, 2.0, 4.0));
