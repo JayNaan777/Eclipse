@@ -208,7 +208,7 @@ final class Fight {
             return 0;
         }
         boolean critical = random.nextInt(100) < 12;
-        double damage = Math.max(1, Math.round(about(one.strength()) * times * (critical ? 1.8 : 1) * (one.poised ? 2 : 1) * (1 + 0.2 * has(Blessing.EDGE) + 0.5 * has(Blessing.PACT)) * (foe.trait == Fighter.Trait.ARMOURED ? 0.67 : 1)));
+        double damage = Math.max(1, Math.round(about(one.strength()) * times * (critical ? 1.8 : 1) * (one.poised ? 2 : 1) * Blessing.harm(blessed) * (foe.trait == Fighter.Trait.ARMOURED ? 0.67 : 1)));
         Part hurt = foe.plan.parts.get(part);
         foe.parts[part] -= damage * cuts * (1 + 0.5 * has(Blessing.SAW));
         one.heal(damage * 0.1 * has(Blessing.THIRST));
@@ -251,6 +251,7 @@ final class Fight {
         caster = one;
         cast = now;
         sounds.add("skill");
+        double times = one.hero.skill().times;
         after(BLOW, () -> {
             switch (one.hero.skill()) {
                 case TELEPORT -> one.away = one.poised = true;
@@ -258,30 +259,30 @@ final class Fight {
                     one.guards = one.taunts = true;
                     one.guarded = now;
                 }
-                case SNIPE -> hit(one, foe, foe.parts.length > 1 ? 1 : 0, 1.8, 1, 100);
+                case SNIPE -> hit(one, foe, foe.parts.length > 1 ? 1 : 0, times, 1, 100);
                 case HEAL -> heal(1 / 3d);
                 case TWIN -> {
-                    for (int i = 0; i < 3; i++) hit(one, foe, random.nextInt(foe.parts.length), 0.6, 1, 85);
+                    for (int i = 0; i < 3; i++) hit(one, foe, random.nextInt(foe.parts.length), times, 1, 85);
                 }
                 case REND -> {
                     int limb = foe.parts.length - 1;
                     for (int i = 2; i < foe.parts.length; i++) if (foe.parts[i] > 0) limb = i;
-                    hit(one, foe, limb, 1, 3, 100);
+                    hit(one, foe, limb, times, 3, 100);
                 }
                 case DRAIN -> {
-                    double got = hit(one, foe, 0, 1.5, 1, 95);
+                    double got = hit(one, foe, 0, times, 1, 95);
                     one.heal(got);
                     if (got > 0) note(one, "+" + Math.round(got), Pad.GOOD);
                 }
                 case STUN -> {
-                    if (hit(one, foe, 0, 1.3, 1, 90) > 0 && foe.lives()) {
+                    if (hit(one, foe, 0, times, 1, 90) > 0 && foe.lives()) {
                         foe.stunned = true;
                         foe.charges = false;
                     }
                 }
-                case FIRE -> foes.forEach(each -> hit(one, each, 0, 1.1, 1, 100));
+                case FIRE, NOVA -> foes.forEach(each -> hit(one, each, 0, times, 1, 100));
                 case ECLIPSE -> foes.forEach(each -> {
-                    if (hit(one, each, 0, 1.2, 1, 100) == 0 || !each.lives()) return;
+                    if (hit(one, each, 0, times, 1, 100) == 0 || !each.lives()) return;
                     each.stunned = true;
                     each.charges = false;
                 });
@@ -290,7 +291,7 @@ final class Fight {
                         List<Fighter> there = foes.stream().filter(Fighter::lives).toList();
                         if (there.isEmpty()) break;
                         Fighter each = there.get(random.nextInt(there.size()));
-                        hit(one, each, random.nextInt(each.parts.length), 0.8, 1, 90);
+                        hit(one, each, random.nextInt(each.parts.length), times, 1, 90);
                     }
                 }
                 case BULWARK -> {
@@ -305,18 +306,17 @@ final class Fight {
                     }
                     heal(0.5);
                 }
-                case NOVA -> foes.forEach(each -> hit(one, each, 0, 2.5, 1, 100));
                 case CHEER -> team.forEach(friend -> {
                     if (!friend.lives()) return;
                     friend.poised = true;
                     note(friend, "x2", 0xFFFFD040);
                 });
                 case POISON -> {
-                    if (hit(one, foe, 0, 0.6, 1, 100) > 0) foe.poison = Math.max(foe.poison, Math.round(one.strength() * 0.6));
+                    if (hit(one, foe, 0, times, 1, 100) > 0) foe.poison = Math.max(foe.poison, Math.round(one.strength() * times));
                 }
                 case BOOM -> {
                     sounds.add("slam");
-                    foes.forEach(each -> hit(one, each, 0, 1.8, 1, 100));
+                    foes.forEach(each -> hit(one, each, 0, times, 1, 100));
                     one.health = Math.max(1, one.health - Math.round(one.most * 0.2));
                     one.wounded = now;
                 }

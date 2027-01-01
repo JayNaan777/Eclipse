@@ -10,10 +10,23 @@ import java.util.Set;
 /** Somebody in the Dungeon Run: one of your team, or one of those who wait below. */
 final class Fighter {
     enum Skill {
-        TELEPORT("Teleport", 3, "Dodges all, then hits x2"), WARD("Taunt", 3, "Draws all blows, half the harm"), SNIPE("Aimed shot", 3, "Never misses the head"), HEAL("Heal", 3, "A third for everyone"),
-        TWIN("Flurry", 2, "Three quick hits, anywhere"), REND("Rend", 3, "Cuts limbs off 3x as fast"), DRAIN("Thirst", 3, "x1.5, and heals as much"), STUN("Beam", 4, "x1.3, it loses its turn"), FIRE("Fire", 3, "x1.1 to all of them"),
-        CHEER("Cheer", 4, "Everyone's next strike x2"), POISON("Poison", 4, "x0.6, and again every round"), BOOM("Boom", 4, "x1.8 to all, and hurts itself"),
-        ECLIPSE("Eclipse", 5, "x1.2 to all, none can move"), STARFALL("Starfall", 3, "Seven stars, x0.8 each"), BULWARK("Bulwark", 4, "Draws all blows, heals all"), RESURRECT("Resurrect", 5, "The dead rise, all are healed"), NOVA("Supernova", 4, "x2.5 to all of them");
+        TELEPORT("Teleport", 3, 0, "Dodges all, then hits x2", "Nothing can hit this hero until their next turn, and their next strike does twice the harm."),
+        WARD("Taunt", 3, 0, "Draws all blows, half the harm", "Until the next turn, enemies go for this hero and do only half the harm. A block also has twice the time."),
+        SNIPE("Aimed shot", 3, 1.8, "Never misses the head", "%1$s to the head of one enemy. Never misses, and without its head it is dead."),
+        HEAL("Heal", 3, 0, "A third for everyone", "Everyone who lives gets back a third of their full health."),
+        TWIN("Flurry", 2, 0.6, "Three quick hits, anywhere", "Three hits on one enemy, %1$s each, on parts picked at random. Each hits with 85%%."),
+        REND("Rend", 3, 1, "Cuts limbs off 3x as fast", "%1$s to a limb, the legs first and then the arms. Never misses, and cuts three times as deep."),
+        DRAIN("Thirst", 3, 1.5, "x1.5, and heals as much", "%1$s to the torso of one enemy, with 95%% to hit. Heals this hero by just as much."),
+        STUN("Beam", 4, 1.3, "x1.3, it loses its turn", "%1$s to the torso of one enemy, with 90%% to hit. It then loses its turn, and its terrible blow if it had one ready."),
+        FIRE("Fire", 3, 1.1, "x1.1 to all of them", "%1$s to the torso of every enemy. Never misses."),
+        CHEER("Cheer", 4, 0, "Everyone's next strike x2", "The next strike of everyone in the team does twice the harm. That goes for harmful skills too."),
+        POISON("Poison", 4, 0.6, "x0.6, and again every round", "%1$s to the torso of one enemy, and %2$s more after every round until it dies. Never misses. More poison does not add up."),
+        BOOM("Boom", 4, 1.8, "x1.8 to all, and hurts itself", "%1$s to the torso of every enemy. Never misses, but costs this hero a fifth of their full health. It never kills them."),
+        ECLIPSE("Eclipse", 5, 1.2, "x1.2 to all, none can move", "%1$s to the torso of every enemy. Never misses. All of them lose their turn, and a terrible blow if one was ready."),
+        STARFALL("Starfall", 3, 0.8, "Seven stars, x0.8 each", "Seven stars, %1$s each, on enemies and parts picked at random. Each hits with 90%%."),
+        BULWARK("Bulwark", 4, 0, "Draws all blows, heals all", "Everyone gets back a quarter of their full health. Until the next turn, enemies go for this hero and do only half the harm."),
+        RESURRECT("Resurrect", 5, 0, "The dead rise, all are healed", "The dead get up again, and everyone gets back half of their full health."),
+        NOVA("Supernova", 4, 2.5, "x2.5 to all of them", "%1$s to the torso of every enemy. Never misses.");
 
         /** Whether it is for the team and harms nobody. */
         boolean helps() {
@@ -22,12 +35,23 @@ final class Fighter {
 
         final String label;
         final int waits;
+        /** How hard each of its hits is, or 0. */
+        final double times;
         final String about;
+        /** All of it, with places for the harm of a hit and of the poison. */
+        private final String exactly;
 
-        Skill(String label, int waits, String about) {
+        Skill(String label, int waits, double times, String about, String exactly) {
             this.label = label;
             this.waits = waits;
+            this.times = times;
             this.about = about;
+            this.exactly = exactly;
+        }
+
+        /** What it does for somebody who is that strong. Blessings do not make poison stronger. */
+        String exactly(double strength, double blessed) {
+            return exactly.formatted(Math.round(strength * times * blessed) + " harm", Math.round(strength * times));
         }
     }
 
@@ -266,6 +290,12 @@ final class Fighter {
     static Fighter mob(Mob mob, int floor, int of, boolean boss) {
         double alone = boss ? BOSS_HEALTH : of == 1 ? 1.6 : 1;
         return new Fighter(mob.name, mob.look, mob.plan(), null, boss, Math.round((20 + 9 * floor * (1 + floor / 14d)) * mob.health * alone), (7 + 2.6 * floor * (1 + floor / 16d)) * mob.power * (boss ? BOSS_POWER : of == 1 ? 1.45 : 1.2));
+    }
+
+    /** For somebody that strong to show on what they can. It hardly strikes back. */
+    static Fighter target(double strength) {
+        Mob mob = PLACES.getFirst().mobs().getFirst();
+        return new Fighter("Target", mob.look, mob.plan(), null, false, Math.round(7 * strength), 1);
     }
 
     /** Stronger than the others, and with a trait. */

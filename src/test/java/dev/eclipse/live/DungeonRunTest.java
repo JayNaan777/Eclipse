@@ -395,6 +395,41 @@ final class DungeonRunTest {
         assertEquals(0, fight.lies(clock + 1000));
     }
 
+    /** The page of every hero has the numbers of the fight, and its show goes on and on. */
+    @Test
+    void everyHeroShowsWhatTheyCan() {
+        assertEquals("13 harm to the torso of every enemy. Never misses.", Fighter.Skill.FIRE.exactly(10, 1.2));
+        assertTrue(Fighter.Skill.POISON.exactly(10, 1.5).startsWith("9 harm to the torso of one enemy, and 6 more"));
+        Diorama picture = new Diorama();
+        picture.size(64, 48);
+        DungeonRun game = new DungeonRun(new Random(3));
+        long clock = 1;
+        for (int i = 0; i < Fighter.HEROES.size(); i++) {
+            game.stars[i] = Math.max(1, game.stars[i]);
+            Fighter.Skill skill = Fighter.HEROES.get(i).skill();
+            game.open(i);
+            game.rehearse();
+            DungeonRun first = game.show;
+            double health = first.fight.foes.stream().mapToDouble(one -> one.health).sum();
+            boolean did = false;
+            double least = health;
+            while (game.show == first) {
+                game.update(clock += 50);
+                game.rehearse();
+                did |= first.fight.told.endsWith(skill.label + "!");
+                if (first.fight.turn == 0) least = first.fight.foes.stream().mapToDouble(one -> one.health).sum();
+                if (clock % 20 == 1) DungeonScene.fight(picture, game.show, clock, null);
+                assertTrue(clock < 20_000 * (i + 1), skill.label);
+            }
+            assertTrue(did, skill.label);
+            assertNull(first.fight.end);
+            if (skill.helps()) assertEquals(health, least, skill.label);
+            if (skill == Fighter.Skill.NOVA) assertTrue(least < health);
+        }
+        assertNull(game.party);
+        assertEquals(0, game.gold);
+    }
+
     /** What you do with people counts, and the story ends at the bottom like you were. */
     @Test
     void theStoryEndsLikeYouWere() {
