@@ -5,7 +5,7 @@ A Fabric mod for DragSim (Minecraft 26.1.2, Java 25, needs Fabric API).
 
 ## HUD
 
-The tiles hide while the F3 screen is open, and **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines. Scroll over a tile to make it bigger or smaller. **Inventory** can hide while there is nothing in it.
+The tiles hide while the F3 screen is open. With **Translucent blocks** they stay, and those behind its text fade to an opacity from 1 to 100%. **All tiles** in the menu hides them all or changes their background. **Move HUD** has a grid you can switch on: scroll there to change its size, and tiles snap to its lines. Scroll over a tile to make it bigger or smaller. **Inventory** can hide while there is nothing in it.
 
 The Profit, Speed, Session, Pickups, CPS, Keys, TPS, Skill, Dragon, Drill, Second chat, Third chat, Party, Music, Disturbed, Boss health, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
 
