@@ -1,5 +1,6 @@
 package dev.eclipse.live;
 
+import dev.eclipse.Eclipse;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -36,6 +38,9 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Looks {
     static final String DYE = "dye:";
     static final String SKIN = "skin:";
+    static final String WEAPON = "weapon:";
+    /** Before a kind, in place of a name: "every sword". */
+    static final String EVERY = "every ";
     private static final EquipmentSlot[] ARMOUR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     /** The dye is null when its colour stays, and there are no faces when its head does. */
@@ -102,11 +107,16 @@ final class Looks {
     }
 
     ItemStack look(ItemStack stack) {
-        if (items.pairs().isEmpty() || stack.isEmpty()) return stack;
+        if (items.pairs().isEmpty() && !Weapons.on() || stack.isEmpty() || Weapons.isDressed(stack)) return stack;
         Look look = itemLooks.computeIfAbsent(stack, this::make);
         if (look.stack.isEmpty()) return stack;
         look.move(Dyes.now());
         return look.stack;
+    }
+
+    /** When something else than the list decides about the looks. */
+    void changed() {
+        itemLooks.clear();
     }
 
     /** Puts the looks of what you wear on you, too. */
@@ -152,6 +162,7 @@ final class Looks {
         Minecraft.getInstance().getItemModelResolver().updateForLiving(state.getMainHandItemState(), look, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, player);
         if (left) state.leftHandItemStack = look;
         else state.rightHandItemStack = look;
+        Weapons.tried(state, look);
     }
 
     private static void hat(LocalPlayer player, HumanoidRenderState state, ItemStack look) {
@@ -190,7 +201,12 @@ final class Looks {
     static boolean exists(String text) {
         if (text.startsWith(DYE)) return Dyes.read(text.substring(DYE.length())) != null;
         if (text.startsWith(SKIN)) return Skins.read(text.substring(SKIN.length())) != null;
+        if (text.startsWith(WEAPON)) return isNoWeapon(text) || Weapons.read(text.substring(WEAPON.length())) != null;
         return find(BuiltInRegistries.ITEM, text).isPresent();
+    }
+
+    private static boolean isNoWeapon(String text) {
+        return text.equalsIgnoreCase(WEAPON + Weapons.NONE);
     }
 
     /** An item's id, or a dye or a skin after its word. Null when there is no such thing. A dye has no item, because that depends on what is dyed. */
@@ -209,11 +225,26 @@ final class Looks {
     }
 
     private Look make(ItemStack stack) {
-        String fits = fits(stack.getHoverName().getString(), items.pairs().keySet());
-        return fits == null ? OWN : make(stack, items.pairs().get(fits));
+        String name = stack.getHoverName().getString();
+        String fits = fits(name, items.pairs().keySet());
+        Runes.Kind kind = Runes.Kind.of(stack);
+        if (fits == null) fits = every(stack, kind).stream().filter(items.pairs()::containsKey).findFirst().orElse(null);
+        String text = fits == null ? null : items.pairs().get(fits);
+        if (text != null) return text.startsWith(WEAPON) && !Weapons.on() ? OWN : make(stack, text);
+        Weapons.Arm arm = Weapons.on() && Eclipse.CONFIG.get(Weapons.KEY + ".all", "On").equals("On") ? Weapons.standard(Text.uncoloured(name), kind) : null;
+        return arm == null ? OWN : new Look(Weapons.dress(stack, arm), null);
+    }
+
+    /** What stands for all items like this one in the list, the closest first. */
+    static List<String> every(ItemStack stack, Runes.Kind kind) {
+        String weapon = EVERY + "weapon";
+        if (kind != null) return kind.isWorn() ? List.of(EVERY + kind.name().toLowerCase(Locale.ROOT)) : List.of(EVERY + kind.name().toLowerCase(Locale.ROOT), weapon);
+        // Such as a gauntlet, a fishing rod or a shovel.
+        return stack.has(DataComponents.WEAPON) || stack.has(DataComponents.TOOL) || stack.getItem() instanceof FishingRodItem || Lore.of(stack).stream().anyMatch(line -> Rarity.of(List.of(line)) != null && line.matches(".*\\b(WEAPON|ROD|GAUNTLET|SHOVEL)\\b.*")) ? List.of(weapon) : List.of();
     }
 
     private static Look make(ItemStack stack, String text) {
+        if (text.startsWith(WEAPON)) return isNoWeapon(text) ? OWN : new Look(Weapons.dress(stack, Weapons.read(text.substring(WEAPON.length()))), null);
         Look look = look(text);
         if (look == null) return OWN;
         if (look.dye != null) look = new Look(leather(stack), look.dye);

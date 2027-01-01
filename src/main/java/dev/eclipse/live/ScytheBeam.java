@@ -230,14 +230,25 @@ final class ScytheBeam {
                 var camera = mc.gameRenderer.getMainCamera();
                 Vec3 from = hand == null || beam.look.player != own ? null : camera.position().add(new Vec3(new Vector3f(hand).rotate(camera.rotation())));
                 Vec3 way = from == null ? beam.look.way : to.subtract(from).normalize();
-                // Straight up and down there is no side, so any will do.
-                Vec3 side = Math.abs(way.y) > 0.999 ? new Vec3(1, 0, 0) : way.cross(new Vec3(0, 1, 0)).normalize();
+                Vec3 side = side(way);
                 Vec3 up = side.cross(way).normalize();
                 // From the hand, because from the eye you would only see its end.
                 if (from == null) from = beam.look.eye.add(way.scale(1.6)).add(side.scale(0.5)).add(up.scale(-0.4));
                 bar(from, to, side.scale(width), up.scale(height), GizmoStyle.fill(alpha << 24 | colour));
             }
         }
+    }
+
+    /** A line of its own, as wide and high to both sides. */
+    static void beam(Vec3 from, Vec3 to, double width, double height, GizmoStyle style) {
+        Vec3 way = to.subtract(from).normalize();
+        Vec3 side = side(way);
+        bar(from, to, side.scale(width), side.cross(way).normalize().scale(height), style);
+    }
+
+    /** Straight up and down there is no side, so any will do. */
+    private static Vec3 side(Vec3 way) {
+        return Math.abs(way.y) > 0.999 ? new Vec3(1, 0, 0) : way.cross(new Vec3(0, 1, 0)).normalize();
     }
 
     private static int part(String name) {

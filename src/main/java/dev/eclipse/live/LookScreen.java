@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -25,13 +26,14 @@ import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Your inventory on the left. Click an item there, and beside it what it should look like: another item, a dye or a head's skin, or which rune it gets. You on the right wear what the mouse is on. */
+/** Your inventory on the left. Click an item there, and beside it what it should look like: another item, a dye, a head's skin or a weapon, or which rune it gets. You on the right wear what the mouse is on. */
 final class LookScreen extends Screen {
     /** What Looks calls it. Its stack has no name of its own, so no look changes it. A dye has a colour in place of a stack. */
     private record Choice(String id, String name, Supplier<ItemStack> stack, Dyes.Dye dye) {}
 
     private enum Page {
-        ITEMS("Item", "Click your item", 0), DYES("Dye", "Click your armour", 72), SKINS("Skin", "Click your helmet", 44), RUNES("Rune", "Click any item", 12);
+        ITEMS("Item", "Click your item", 0), DYES("Dye", "Click your armour", 72), SKINS("Skin", "Click your helmet", 44), RUNES("Rune", "Click any item", 12),
+        WEAPONS("Weapon", "Click your weapon", 12), PAINTS("Paint", "Click your weapon", 12);
 
         final String name;
         final String first;
@@ -49,13 +51,19 @@ final class LookScreen extends Screen {
                 case ITEMS -> all;
                 case DYES -> Dyes.ALL.entrySet().stream().map(dye -> new Choice(Looks.DYE + dye.getKey(), dye.getKey() + " Dye" + (dye.getValue().colours().length > 1 ? " (animated)" : ""), null, dye.getValue())).toList();
                 case SKINS -> Skins.all().stream().map(skin -> new Choice(Looks.SKIN + skin.text(), skin.name() + (skin.pictures().size() > 1 ? " (animated)" : ""), Suppliers.memoize(() -> unnamed(Skins.head(Skins.profile(Skins.value(skin.pictures().getFirst()))))), null)).toList();
+                case WEAPONS -> Stream.concat(Stream.of(new Choice(Looks.WEAPON + Weapons.NONE, "No weapon", Suppliers.ofInstance(unnamed(new ItemStack(Items.BARRIER))), null)), Arrays.stream(Weapon.values()).map(weapon -> weapon(new Weapons.Arm(weapon, arm.finish()), weapon.label))).toList();
+                case PAINTS -> Arrays.stream(Finish.values()).map(finish -> weapon(new Weapons.Arm(arm.weapon(), finish), finish.label + (finish.moves() ? " (animated)" : ""))).toList();
                 case RUNES -> Arrays.stream(Runes.Rune.values()).map(rune -> new Choice(rune.label, rune.label + " Rune (" + rune.places() + ") - " + rune.about, Suppliers.memoize(() -> unnamed(new ItemStack(Looks.find(BuiltInRegistries.ITEM, rune.icon).orElse(Items.NAME_TAG)))), null)).toList();
             };
         }
 
+        private static Choice weapon(Weapons.Arm arm, String name) {
+            return new Choice(Looks.WEAPON + arm.text(), name, Suppliers.memoize(() -> Weapons.picture(arm)), null);
+        }
+
         boolean fits(ItemStack stack) {
             return switch (this) {
-                case ITEMS, RUNES -> true;
+                case ITEMS, RUNES, WEAPONS, PAINTS -> true;
                 case DYES -> !Looks.leather(stack).isEmpty();
                 case SKINS -> Looks.isHelmet(stack);
             };
@@ -73,6 +81,8 @@ final class LookScreen extends Screen {
     private static final Range SECONDS = new Range(0.1, 10, 0.1);
 
     private static List<Choice> all;
+    /** The weapon picked last, which the paints are shown on. */
+    private static Weapons.Arm arm = new Weapons.Arm(Weapon.ASSAULT_RIFLE, Finish.NORMAL);
 
     private final Looks looks;
     private Page page = Page.ITEMS;
@@ -91,6 +101,8 @@ final class LookScreen extends Screen {
     private ItemStack chosenStack = ItemStack.EMPTY;
     private Runes.Kind kind;
     private Button reset;
+    /** Goes from the one item to all like it. */
+    private Button target;
     private int left;
     private int right;
     private int columns;
@@ -98,6 +110,14 @@ final class LookScreen extends Screen {
     private int first;
 
     LookScreen(Looks looks) {
+        this(looks, Page.ITEMS);
+    }
+
+    static LookScreen weapons(Looks looks) {
+        return new LookScreen(looks, Page.WEAPONS);
+    }
+
+    private LookScreen(Looks looks, Page start) {
         super(Component.literal("Item looks"));
         this.looks = looks;
         if (all == null) {
@@ -113,7 +133,7 @@ final class LookScreen extends Screen {
         if (own == null) own = new Dyes.Dye(new int[] {0xFFFF7800}, 20);
         Arrays.stream(own.colours()).limit(MOST_COLOURS).forEach(colours::add);
         ticks = own.ticks();
-        open(Page.ITEMS);
+        open(start);
     }
 
     private static ItemStack unnamed(ItemStack stack) {
@@ -140,7 +160,7 @@ final class LookScreen extends Screen {
     private boolean fits(Choice choice) {
         if (chosen == null) return true;
         return switch (page) {
-            case ITEMS, DYES -> true;
+            case ITEMS, DYES, WEAPONS, PAINTS -> true;
             case SKINS -> page.fits(chosenStack);
             // The set does not take null.
             case RUNES -> kind != null && Runes.Rune.named(choice.id).on.contains(kind);
@@ -161,20 +181,41 @@ final class LookScreen extends Screen {
             find();
         });
         addRenderableWidget(box);
-        reset = addRenderableWidget(Sleek.of(Component.literal(page == Page.RUNES ? "No rune" : "Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, OWN, 20).build());
+        reset = addRenderableWidget(Sleek.of(Component.literal(page == Page.RUNES ? "No rune" : "Its own look"), button -> clear()).bounds(left, TOP + 5 * CELL + 28, (OWN - 2) / 2, 20).build());
+        target = addRenderableWidget(Sleek.of(Component.empty(), button -> {
+            List<String> all = targets();
+            chosen = all.get((all.indexOf(chosen) + 1) % all.size());
+            retarget();
+        }).bounds(left + OWN / 2 + 1, TOP + 5 * CELL + 28, (OWN - 2) / 2, 20).build());
+        retarget();
         reset.active = look() != null;
-        int wide = (OWN - 4) / Page.values().length;
+        int wide = (OWN - 4) / 3;
         for (Page each : Page.values()) {
             Button button = addRenderableWidget(Sleek.of(Component.literal(each.name), pressed -> {
                 open(each);
                 rebuildWidgets();
-            }).bounds(left + each.ordinal() * (wide + 2), TOP + 5 * CELL + 52, wide, 20).build());
+            }).bounds(left + each.ordinal() % 3 * (wide + 2), TOP + 5 * CELL + 52 + each.ordinal() / 3 * 22, wide, 20).build());
             Sleek.choose(button, each == page);
         }
         // Below you.
         if (stageX() + STAGE - 12 <= width) addRenderableWidget(Sleek.of(Component.literal("Outfits"), button -> minecraft.setScreen(Outfits.screen(looks))).bounds(stageX(), TOP + stageHigh() + 4, STAGE - 12, 20).build());
         if (page == Page.DYES) mixer();
         if (page == Page.SKINS) paste();
+    }
+
+    /** What the next look can be for: the item, or all of its kind. Runes only go by the name. */
+    private List<String> targets() {
+        List<String> all = new ArrayList<>(List.of(name(chosenStack)));
+        if (page != Page.RUNES) all.addAll(Looks.every(chosenStack, kind));
+        return all;
+    }
+
+    private void retarget() {
+        if (chosen != null && !targets().contains(chosen)) chosen = name(chosenStack);
+        boolean one = chosen == null || chosen.equals(name(chosenStack));
+        target.setMessage(Component.literal(one ? "For this item" : "E" + chosen.substring(1)));
+        target.active = chosen != null && targets().size() > 1;
+        reset.active = look() != null;
     }
 
     private int below() {
@@ -268,6 +309,12 @@ final class LookScreen extends Screen {
         hint = "";
         swaps().add(chosen + " > " + look);
         reset.active = true;
+        if (page != Page.WEAPONS && page != Page.PAINTS) return true;
+        if (Weapons.read(look.substring(Looks.WEAPON.length())) instanceof Weapons.Arm picked) arm = picked;
+        // One that is picked should be seen.
+        if (Weapons.on()) return true;
+        Eclipse.CONFIG.set(Weapons.KEY, "true");
+        Settings.save();
         return true;
     }
 
@@ -373,7 +420,7 @@ final class LookScreen extends Screen {
             int slot = slot(x, y);
             if (slot == -1) continue;
             ItemStack stack = own.getItem(slot);
-            if (chosen != null && !stack.isEmpty() && name(stack).equals(chosen)) g.fill(x, y, x + CELL, y + CELL, 0x80000000 | Scheme.title() & 0xFFFFFF);
+            if (chosen != null && !stack.isEmpty() && name(stack).equals(name(chosenStack))) g.fill(x, y, x + CELL, y + CELL, 0x80000000 | Scheme.title() & 0xFFFFFF);
             g.item(stack, x + 1, y + 1);
         }
         if (chosen != null) g.text(font, font.plainSubstrByWidth(chosen, OWN), left, TOP + 5 * CELL + 10, Scheme.title());
@@ -456,9 +503,13 @@ final class LookScreen extends Screen {
             chosenStack = minecraft.player.getInventory().getItem(slot);
             chosen = name(chosenStack);
             kind = Runes.Kind.of(chosenStack);
+            if (Weapons.arm(looks.look(chosenStack)) instanceof Weapons.Arm worn) arm = worn;
+            if (page == Page.WEAPONS || page == Page.PAINTS) choices = page.choices();
+            int before = first;
             find();
+            first = before;
             hint = "";
-            reset.active = look() != null;
+            retarget();
             return true;
         }
         int own = ownColour(event.x(), event.y());

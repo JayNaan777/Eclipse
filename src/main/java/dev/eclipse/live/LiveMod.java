@@ -99,6 +99,7 @@ public final class LiveMod implements Live {
 
     private final ScytheBeam scytheBeam = new ScytheBeam();
     private final Looks looks = new Looks(mc);
+    private final Weapons weapons = new Weapons(looks);
     private final Runes runes = new Runes(looks.runes);
     private final Swings swings = new Swings();
     private final Supplies supplies = new Supplies(chatAlerts);
@@ -181,6 +182,7 @@ public final class LiveMod implements Live {
         guard("Slot lock", slotLock::tick);
         guard("Slot binds", () -> slotBinds.tick(mc));
         guard("Supplies", () -> supplies.tick(mc));
+        guard("Weapons", () -> weapons.tick(mc));
         guard("Camera", view::skipFront);
         guard("Quest swap", () -> chatAlerts.questSwap.tick(mc, System.nanoTime() / 1_000_000));
         guard("Copy chat", () -> copyChat.tick(mc));
@@ -280,6 +282,7 @@ public final class LiveMod implements Live {
         guard("Route", () -> routes.draw(mc));
         guard("Runes", () -> runes.draw(mc));
         guard("Scythe Beam", () -> scytheBeam.draw(mc));
+        guard("Weapons", () -> weapons.draw(mc));
         guard("Mob boxes", () -> mobBoxes.draw(mc));
         guard("End nodes", () -> endNodes.draw(mc));
         guard("Mining spread", () -> miningSpread.draw(mc));
@@ -291,17 +294,21 @@ public final class LiveMod implements Live {
 
     @Override
     public void hand(PoseStack pose, boolean left) {
+        // First, because it puts the hand back to where the game has it.
+        guard("Weapons", () -> weapons.hand(mc, pose, left));
         guard("Viewmodel", () -> View.hand(pose, left));
     }
 
     @Override
     public void hands(PoseStack pose) {
+        guard("Weapons", () -> Weapons.hands(pose));
         guard("Viewmodel", () -> View.hands(pose, mc.player.getMainArm() == HumanoidArm.LEFT));
+        guard("Weapons", () -> weapons.moved(pose));
     }
 
     @Override
     public SwingAnimationType swing(ItemStack stack, PoseStack pose, boolean left, float progress, SwingAnimationType type) {
-        return ask("Animation", type, () -> swings.swing(stack, pose, left, progress, type));
+        return ask("Animation", type, () -> swings.swing(stack, pose, left, progress, weapons.swing(stack, type)));
     }
 
     @Override
@@ -326,6 +333,7 @@ public final class LiveMod implements Live {
         guard("Eye guard", () -> eyeGuard.beforeKeys(mc, System.nanoTime() / 1_000_000));
         // After those that make clicks or take them away.
         guard("Scythe Beam", () -> scytheBeam.beforeKeys(mc));
+        guard("Weapons", () -> weapons.beforeKeys(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.beforeKeys(mc));
     }
 
@@ -523,6 +531,7 @@ public final class LiveMod implements Live {
     public void look(Entity entity, EntityRenderState state) {
         // Before Hide armour takes it all off.
         guard("Item looks", () -> looks.wear(entity, state));
+        guard("Weapons", () -> weapons.aim(state));
         guard("Player looks", () -> view.look(entity, state));
         guard("Hide Orion texts", () -> OrionTexts.look(entity, state));
         // First, so the outline of your boss stays the one it is.
