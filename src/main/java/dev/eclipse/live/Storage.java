@@ -128,7 +128,7 @@ final class Storage {
 
     private void remember(AbstractContainerMenu menu) {
         // Closed before the server sent the items, which is not the same as empty.
-        if (menu.getStateId() == 0) return;
+        if (!isFilled(menu)) return;
         Map<String, Integer> items = new TreeMap<>();
         List<ItemStack> stacks = menu.slots.stream().filter(slot -> !(slot.container instanceof Inventory)).map(slot -> slot.getItem().copy()).toList();
         for (Slot slot : menu.slots) {
@@ -145,6 +145,11 @@ final class Storage {
         if (items.isEmpty()) storages.remove(where);
         else storages.put(where, items);
         save();
+    }
+
+    /** Whether the server has sent the items. Some servers do not number their menus, and then the buttons tell. */
+    static boolean isFilled(AbstractContainerMenu menu) {
+        return menu.getStateId() != 0 || menu.slots.stream().anyMatch(slot -> !(slot.container instanceof Inventory) && slot.hasItem());
     }
 
     private static boolean sameItems(List<ItemStack> now, List<ItemStack> before) {

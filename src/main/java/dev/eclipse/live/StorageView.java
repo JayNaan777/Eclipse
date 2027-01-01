@@ -216,7 +216,7 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         List<ItemStack> live = menu.slots.stream().filter(this::isPage).map(Slot::getItem).toList();
         // Until the items are there, the page looks as you left it.
         int skipped = live.stream().allMatch(ItemStack::isEmpty) && all.containsKey(open) ? live.size() - all.get(open).size() : buttons(live);
-        arriving = menu.getStateId() == 0 && all.containsKey(open);
+        arriving = !Storage.isFilled(menu) && all.containsKey(open);
         if (open >= 0 && !arriving) all.put(open, live.subList(Math.clamp(skipped, 0, live.size()), live.size()));
         else if (open < 0) for (ItemStack button : live) known = Math.max(known, number(button.getHoverName().getString()));
         for (int page = 0; page <= known; page++) all.putIfAbsent(page, List.of());
