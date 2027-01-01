@@ -4,11 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -31,23 +27,10 @@ final class Sidebar {
 
     private Sidebar() {}
 
-    /** Stands in for the element of the game. A live update finds the real one behind it, instead of putting one in front of the other. */
-    private record Cover(HudElement game) implements HudElement, Supplier<HudElement> {
-        @Override
-        public HudElement get() {
-            return game;
-        }
-
-        @Override
-        public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker delta) {
-            // After a crash of a live update nobody ticks the tile any more.
-            if (!Widget.SIDEBAR.shown() || Widget.SIDEBAR.empty() || System.nanoTime() - ticked > FRESH) game.extractRenderState(g, delta);
-        }
-    }
-
     /** Empty when the server shows none. */
     static String update(Minecraft mc) {
-        if (!installed) HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, now -> new Cover(now instanceof Supplier<?> cover && cover.get() instanceof HudElement game ? game : now));
+        // After a crash of a live update nobody ticks the tile any more.
+        if (!installed) HudCover.over(VanillaHudElements.SCOREBOARD, () -> Widget.SIDEBAR.shown() && !Widget.SIDEBAR.empty() && System.nanoTime() - ticked <= FRESH);
         installed = true;
         ticked = System.nanoTime();
         var board = mc.level == null ? null : mc.level.getScoreboard();

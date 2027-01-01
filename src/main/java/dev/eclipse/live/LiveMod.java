@@ -74,6 +74,7 @@ public final class LiveMod implements Live {
     private final HubCrowd hubCrowd = new HubCrowd();
     private final PartyOutline partyOutline = new PartyOutline();
     private final News news = new News();
+    private final Achievements achievements = new Achievements();
     private final SellPrice sellPrice = new SellPrice();
     private final AuctionTotal auctionTotal = new AuctionTotal();
     private final EyeGuard eyeGuard = new EyeGuard();
@@ -218,6 +219,8 @@ public final class LiveMod implements Live {
         guard("RNG meter", () -> Widget.METER.tick(mc, System.nanoTime() / 1_000_000));
         guard("Profiles", () -> profiles.tick(mc));
         guard("Recap", Widget.RECAP::tick);
+        guard("Achievements", () -> achievements.tick(mc, chatAlerts));
+        guard("Hide game bars", GameBars::tick);
     }
 
     /** What Eclipse adds to a menu. In every tick, and before the first picture of a new one, or it would be missing there for a moment. */
@@ -360,6 +363,10 @@ public final class LiveMod implements Live {
             }
             if (profile.equalsIgnoreCase("recap")) {
                 mc.schedule(() -> mc.setScreen(new RecapScreen(Widget.RECAP, chatAlerts.dropLog, null)));
+                return null;
+            }
+            if (profile.equalsIgnoreCase("achievements")) {
+                mc.schedule(() -> mc.setScreen(new AchievementsScreen(null)));
                 return null;
             }
             if (profile.equalsIgnoreCase("profit reset")) {

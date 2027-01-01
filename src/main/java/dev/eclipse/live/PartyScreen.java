@@ -2,6 +2,7 @@ package dev.eclipse.live;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -150,6 +151,8 @@ final class PartyScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
         int members = Widget.PARTY_LIST.members().size();
+        String me = minecraft.getUser().getName();
+        boolean leads = Widget.PARTY_LIST.isLeader(me);
         g.centeredText(font, members == 0 ? "You are not in a party" : "Party of " + members, width / 2, 14, Scheme.title());
         if (rows.isEmpty()) g.centeredText(font, "Invite somebody to start one", width / 2, LIST_TOP + 6, 0xFF9A9AAE);
         for (int i = first; i < Math.min(rows.size(), first + fit); i++) {
@@ -158,8 +161,16 @@ final class PartyScreen extends Screen {
             int y = LIST_TOP + (i - first) * ROW;
             face(g, row.name, x, y + 2, 16);
             g.text(font, row.name, x + 21, y + 1, 0xFFFFFFFF);
-            int room = 2 * half - 24 - (row.rank.isEmpty() ? 1 : 4) * (BUTTON + 2);
-            g.text(font, font.plainSubstrByWidth(row.rank.isEmpty() ? "Friend, " + row.place : row.rank, room), x + 21, y + 11, row.rank.equals("Leader") ? 0xFFFFC857 : row.rank.isEmpty() ? 0xFF7CE38B : 0xFF9A9AAE);
+            int buttons = row.rank.isEmpty() ? 1 : leads && !row.name.equals(me) ? 4 : 0;
+            int room = 2 * half - 24 - buttons * (BUTTON + 2);
+            String rank = font.plainSubstrByWidth(row.rank.isEmpty() ? "Friend, " + row.place : row.rank, room);
+            g.text(font, rank, x + 21, y + 11, row.rank.equals("Leader") ? 0xFFFFC857 : row.rank.isEmpty() ? 0xFF7CE38B : 0xFF9A9AAE);
+            List<ProfilePage.Line> levels = Widget.LEVELS.of(row.name);
+            if (levels.isEmpty()) continue;
+            // Beside the rank as far as there is room, and all of it when you point at it.
+            int from = font.width(rank) + 6;
+            g.text(font, font.plainSubstrByWidth(PlayerLevels.text(levels), Math.max(0, room - from)), x + 21 + from, y + 11, 0xFF7FB8FF);
+            if (mouseX >= x && mouseX < x + 21 + room && mouseY >= y && mouseY < y + ROW) g.setComponentTooltipForNextFrame(font, Stream.concat(Stream.of(Component.literal(row.name).withColor(Scheme.title() & 0xFFFFFF)), levels.stream().map(level -> Component.literal("§7" + level.name() + " §f" + level.number()))).map(line -> (Component) line).toList(), mouseX, mouseY);
         }
     }
 

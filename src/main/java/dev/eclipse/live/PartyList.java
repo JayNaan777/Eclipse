@@ -36,6 +36,11 @@ final class PartyList {
         for (String line : message.split("\n")) read(Text.plain(line), me);
     }
 
+    /** Who the server says came in, or an empty text. */
+    static String joined(String message, String me) {
+        return message.lines().map(line -> JOINED.matcher(Text.plain(line))).filter(Matcher::matches).map(found -> found.group(1)).filter(name -> !name.equals(me)).findFirst().orElse("");
+    }
+
     private void read(String line, String me) {
         if (line.isEmpty() || line.matches("[-=]{5,}")) return;
         if (line.startsWith(HEADER)) {

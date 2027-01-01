@@ -191,12 +191,7 @@ final class ProfilePage extends Screen {
         List<Line> facts = new ArrayList<>();
         for (String key : List.of("coins", "bank_balance", "bank", "bits", "motes")) if (Market.number(profile, key) > 0) facts.add(new Line(Catalog.words(key), Market.coins(Market.number(profile, key))));
         if (Market.number(profile, "dragon_essence") > 0) facts.add(new Line("Essence", Market.coins(Market.number(profile, "dragon_essence"))));
-        JsonObject slayer = object(profile, "slayer");
-        for (String key : slayer.keySet()) if (key.endsWith("_level")) facts.add(new Line(switch (key) {
-            case "zombie_level" -> "Revenant";
-            case "enderman_level" -> "Voidgloom";
-            default -> Catalog.words(key.substring(0, key.length() - 6));
-        }, "" + (int) Market.number(slayer, key)));
+        facts.addAll(slayers(profile));
         int tier = (int) Market.number(object(profile, "hotd"), "tier");
         if (tier > 0) facts.add(new Line("HotD tier", "" + tier));
         JsonObject dungeons = object(profile, "dungeons");
@@ -207,6 +202,16 @@ final class ProfilePage extends Screen {
             facts.add(new Line(floor + (best > 0 ? ", best " + best : ""), "%,.0f runs".formatted(Market.number(runs, floor))));
         }
         return facts;
+    }
+
+    /** The level of each slayer. */
+    static List<Line> slayers(JsonObject profile) {
+        JsonObject slayer = object(profile, "slayer");
+        return slayer.keySet().stream().filter(key -> key.endsWith("_level")).map(key -> new Line(switch (key) {
+            case "zombie_level" -> "Revenant";
+            case "enderman_level" -> "Voidgloom";
+            default -> Catalog.words(key.substring(0, key.length() - 6));
+        }, "" + (int) Market.number(slayer, key))).toList();
     }
 
     /** What a player killed and mined, the most first. */

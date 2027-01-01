@@ -100,6 +100,11 @@ final class ChatAlerts {
                 show(Component.literal(invite).withColor(0x55FFFF));
                 play(mc, (Invites.party(plain).isEmpty() ? "trade_alert" : "party_alert") + ".sound", "Pling");
             }
+            String joined = Eclipse.CONFIG.on("party_joins", false) ? PartyList.joined(text, mc.getUser().getName()) : "";
+            if (!joined.isEmpty()) Widget.LEVELS.text(joined).thenAccept(levels -> mc.execute(() -> {
+                show(Component.literal(joined + " joined" + (levels.isEmpty() ? "" : ": " + levels)).withColor(0x55FFFF));
+                play(mc, "party_joins.sound", "Pling");
+            }));
             String news = Eclipse.CONFIG.on("broadcast_alert", false) ? EventAlerts.broadcast(plain) : "";
             if (!news.isEmpty()) {
                 show(Component.literal(news).withColor(0xFFC46B));

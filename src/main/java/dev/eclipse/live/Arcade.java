@@ -94,6 +94,11 @@ final class Arcade {
         return games.stream().filter(game -> game.name.equals(name)).findFirst().orElseThrow();
     }
 
+    /** One of the saved numbers, or 0. It can be a minute old. */
+    double number(String key) {
+        return MiniGame.number(saved, key, 0);
+    }
+
     /** For its tile. Empty while the games are on the screen anyway. */
     String info(String name) {
         return open || !Eclipse.CONFIG.on(KEY, true) ? "" : String.join("\n", game(name).info());

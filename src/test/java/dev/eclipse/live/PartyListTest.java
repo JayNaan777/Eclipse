@@ -19,6 +19,20 @@ final class PartyListTest {
     }
 
     @Test
+    void knowsWhoCameIn() {
+        assertEquals("Bob", PartyList.joined("§9-----\n§a[VIP] Bob §ejoined the party.\n§9-----", "Me"));
+        assertEquals("", PartyList.joined("Me joined the party.", "Me"));
+        assertEquals("", PartyList.joined("[VIP] Alex: Bob joined the party.", "Me"));
+    }
+
+    @Test
+    void tellsLevels() {
+        var profile = com.google.gson.JsonParser.parseString("{'skills':{'mining':50,'combat':150},'slayer':{'zombie_level':9,'enderman_level':0,'voidbound_level':4,'zombie_xp':5}}").getAsJsonObject();
+        assertEquals("Combat 2, Revenant 9, Voidbound 4", PlayerLevels.text(PlayerLevels.levels(profile, skill -> new double[] {50, 125, 200})));
+        assertEquals("", PlayerLevels.text(PlayerLevels.levels(new com.google.gson.JsonObject(), skill -> new double[0])));
+    }
+
+    @Test
     void followsTheMessages() {
         party.chat(LIST, "Me");
         party.chat("[VIP] Bob joined the party.", "Me");
