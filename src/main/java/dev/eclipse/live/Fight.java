@@ -32,6 +32,9 @@ final class Fight {
     private final Random random;
     /** How many of each blessing the team has. */
     int[] blessed = new int[Blessing.values().length];
+    /** All of the team lie on each other until the others had their turn, and when they got up. */
+    boolean piled;
+    private long rose = -10_000;
     /** The secrets that somebody found in it. */
     final Set<Deed> did = EnumSet.noneOf(Deed.class);
     /** How many coins you called right in a row. */
@@ -111,7 +114,7 @@ final class Fight {
 
     private void next() {
         if (over()) return;
-        do turn++; while (turn < team.size() && !team.get(turn).lives());
+        do turn++; while (turn < team.size() && (!team.get(turn).lives() || team.get(turn).isGuest()));
         if (turn >= team.size()) {
             foe(0);
             return;
@@ -127,6 +130,11 @@ final class Fight {
             aim = Math.floorMod(aim + way, foes.size());
             if (foes.get(aim).lives()) return;
         }
+    }
+
+    /** From 1 in the pile to 0 for standing. */
+    float lies(long clock) {
+        return piled ? 1 : 1 - Stage.smooth(clock - rose, 0, 600);
     }
 
     private int has(Blessing blessing) {
@@ -443,7 +451,8 @@ final class Fight {
     private void blow(Fighter foe, Fighter target, double times, int number, boolean terrible) {
         List<Move> moves = foe.moves();
         Move move = terrible && moves.contains(Move.SLAM) ? Move.SLAM : moves.get(random.nextInt(moves.size()));
-        boolean all = move == Move.BREATH && !terrible;
+        // In the pile a blow hits everyone, but nobody as hard.
+        boolean all = (move == Move.BREATH || piled) && !terrible;
         told = foe.name + " " + move.verb + " " + (all ? "all of you" : target == team.getFirst() ? "you" : target.name) + "!";
         // The faster ones are harder to block.
         long takes = Math.round(move.takes * (0.85 + 0.35 * random.nextDouble()));
@@ -461,7 +470,7 @@ final class Fight {
                 sounds.add("block");
                 foe.reels = true;
             }
-            for (Fighter one : hits) harm(foe, one, move.times * times * (saved ? 0.2 : 1));
+            for (Fighter one : hits) harm(foe, one, move.times * times * (saved ? 0.2 : 1) * (piled && all ? 0.5 : 1));
             if (saved) told = "Blocked! " + foe.name + " reels.";
             else if (move == Move.STAB && target.lives() && !target.guards && random.nextInt(100) < 30) target.bleeds = true;
         });
@@ -474,7 +483,7 @@ final class Fight {
     }
 
     private void harm(Fighter foe, Fighter target, double times) {
-        if (target.away || random.nextInt(100) < 3 * target.legs + 8 * has(Blessing.NIMBLE)) {
+        if (target.away || !piled && random.nextInt(100) < 3 * target.legs + 8 * has(Blessing.NIMBLE)) {
             note(target, "Dodged", 0xFFB0B0B8);
             sounds.add("miss");
             return;
@@ -547,7 +556,13 @@ final class Fight {
         }
         cover();
         turn = -1;
-        after(200, this::next);
+        boolean rises = piled;
+        if (rises) {
+            piled = false;
+            rose = now;
+            told = "Everyone gets up again.";
+        }
+        after(rises ? 800 : 200, this::next);
     }
 
     /** Whoever can, holds something before the part that was struck most, or before any other. */

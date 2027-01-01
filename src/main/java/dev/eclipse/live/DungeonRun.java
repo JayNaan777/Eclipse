@@ -30,11 +30,15 @@ import org.lwjgl.glfw.GLFW;
  * what is around them. Every fifth floor has a boss.
  */
 final class DungeonRun extends MiniGame {
-    private enum Page { TEAM, SUMMON, SHOP, SECRETS }
+    private enum Page { TEAM, SUMMON, SHOP, SECRETS, STORY }
 
     private static final int TEAM = 3;
     private static final int STARS = 5;
     private static final int HOARD = 10_000;
+    /** The last floor of the last place. Here the story ends. */
+    static final int BOTTOM = Fighter.FLOORS_EACH * Fighter.PLACES.size();
+    /** How long you fall over each other. */
+    static final long TRIP = 900;
     private static final int EYE_COST = 250;
     static final int MOB_STEP = 420;
     private static final int TURN = 170;
@@ -78,8 +82,17 @@ final class DungeonRun extends MiniGame {
 
     /** The secrets you found, and the last one of them, for the picture. */
     final Set<Deed> deeds = EnumSet.noneOf(Deed.class);
-    private Deed fresh;
-    private long freshAt;
+    private Item toastIcon;
+    private String toast = "";
+    private String toastUnder = "";
+    private long toastAt;
+    /** How often you did what with the people down there, since the last ending and for all time. */
+    final int[] story = new int[Fate.WANDERER.ordinal()];
+    final int[] did = new int[Fate.WANDERER.ordinal()];
+    /** How it ended so far. Each of them leaves you something for good. */
+    final Set<Fate> endings = EnumSet.noneOf(Fate.class);
+    /** The one you read right now, or null. */
+    Fate ending;
     private int lucky;
     private int fled;
     private int walls;
@@ -123,6 +136,11 @@ final class DungeonRun extends MiniGame {
     final int[] blessed = new int[Blessing.values().length];
     /** The one that waits for your choice, or null. */
     Maze.Thing altar;
+    /** The same for somebody you talk to. */
+    Maze.Thing meets;
+    /** When you fell over each other, or -1, and who was behind you. */
+    long tripped = -1;
+    private Maze.Thing chaser;
     private final List<Integer> typed = new ArrayList<>();
     private String told = "";
     private long toldAt = -10_000;
@@ -179,9 +197,16 @@ final class DungeonRun extends MiniGame {
         eyes = read(saved, "eyes", 2, 0);
         // Before there was a map, this was the floor of the next fight.
         deepest = read(saved, "deepest", read(saved, "floor", 1, 1), 1);
-        long did = (long) number(saved, "dungeon.secrets", 0);
+        long secrets = (long) number(saved, "dungeon.secrets", 0);
         deeds.clear();
-        for (Deed deed : Deed.values()) if ((did & 1L << deed.ordinal()) != 0) deeds.add(deed);
+        for (Deed deed : Deed.values()) if ((secrets & 1L << deed.ordinal()) != 0) deeds.add(deed);
+        long ends = (long) number(saved, "dungeon.endings", 0);
+        endings.clear();
+        for (Fate fate : Fate.values()) if ((ends & 1L << fate.ordinal()) != 0) endings.add(fate);
+        for (int i = 0; i < did.length; i++) {
+            story[i] = read(saved, "story" + i, 0, 0);
+            did[i] = read(saved, "did" + i, 0, 0);
+        }
         firstPerson = !saved.getProperty("dungeon.view", "").equals("above");
         String[] all = saved.getProperty("dungeon.stars", "").split(",");
         for (int i = 0; i < stars.length; i++) stars[i] = i < all.length && all[i].matches("[0-" + STARS + "]") ? Integer.parseInt(all[i]) : 0;
@@ -210,6 +235,11 @@ final class DungeonRun extends MiniGame {
         String[] names = {"level", "xp", "gold", "sword", "armour", "potions", "food", "bandages", "eyes", "deepest"};
         for (int i = 0; i < names.length; i++) saved.setProperty("dungeon." + names[i], Integer.toString(numbers[i]));
         saved.setProperty("dungeon.secrets", Long.toString(deeds.stream().mapToLong(deed -> 1L << deed.ordinal()).sum()));
+        saved.setProperty("dungeon.endings", Long.toString(endings.stream().mapToLong(fate -> 1L << fate.ordinal()).sum()));
+        for (int i = 0; i < did.length; i++) {
+            saved.setProperty("dungeon.story" + i, Integer.toString(story[i]));
+            saved.setProperty("dungeon.did" + i, Integer.toString(did[i]));
+        }
         saved.setProperty("dungeon.view", firstPerson ? "eyes" : "above");
         saved.setProperty("dungeon.stars", Arrays.stream(stars).mapToObj(String::valueOf).collect(Collectors.joining(",")));
         saved.setProperty("dungeon.team", chosen.stream().map(String::valueOf).collect(Collectors.joining(",")));
@@ -219,7 +249,7 @@ final class DungeonRun extends MiniGame {
     /** The floor grows again from its seed. Only what is gone from it, and how everyone is, has to be kept. */
     private String run() {
         String gone = maze.things.stream().map(thing -> thing.gone ? "1" : "0").collect(Collectors.joining());
-        String team = party.stream().map(one -> Fighter.HEROES.indexOf(one.hero) + ":" + one.health + ":" + (one.rightArm ? 1 : 0) + ":" + (one.leftArm ? 1 : 0) + ":" + one.legs + ":" + one.eyes + ":" + (one.bleeds ? 1 : 0)).collect(Collectors.joining("|"));
+        String team = party.stream().map(one -> number(one) + ":" + one.health + ":" + (one.rightArm ? 1 : 0) + ":" + (one.leftArm ? 1 : 0) + ":" + one.legs + ":" + one.eyes + ":" + (one.bleeds ? 1 : 0)).collect(Collectors.joining("|"));
         return String.join(";", String.valueOf(floor), String.valueOf(seed), String.valueOf(x), String.valueOf(y), String.valueOf(way), String.valueOf(hunger), String.valueOf(found), gone, team, String.valueOf(pages), Arrays.stream(blessed).mapToObj(String::valueOf).collect(Collectors.joining(",")));
     }
 
@@ -251,7 +281,7 @@ final class DungeonRun extends MiniGame {
             fighter.bleeds = parts[6].equals("1");
             team.add(fighter);
         }
-        if (team.size() > 1 + TEAM || team.getFirst().hero != Fighter.HEROES.getFirst() || !team.getFirst().lives()) throw new IllegalArgumentException("not a team");
+        if (team.size() > 1 + TEAM + 2 || team.getFirst().hero != Fighter.HEROES.getFirst() || !team.getFirst().lives()) throw new IllegalArgumentException("not a team");
         party = team;
         // Runs from before there were books have none.
         pages = all.length > 9 ? Math.clamp(Integer.parseInt(all[9]), 0, PAGES) : 0;
@@ -260,10 +290,141 @@ final class DungeonRun extends MiniGame {
 
     // The way down.
 
-    private Fighter fighter(int hero) {
-        Fighter one = Fighter.hero(Fighter.HEROES.get(hero), Math.max(1, stars[hero]), level, sword, armour);
+    /** Of a hero, or from 100 on of somebody who came along. */
+    private static int number(Fighter one) {
+        return one.npc == null ? Fighter.HEROES.indexOf(one.hero) : 100 * (1 + one.bond.ordinal()) + one.npc.ordinal();
+    }
+
+    private Fighter fighter(int number) {
+        Fighter one;
+        if (number < 100) {
+            one = Fighter.hero(Fighter.HEROES.get(number), Math.max(1, stars[number]), level, sword, armour);
+        } else {
+            Npc npc = Npc.values()[number % 100];
+            one = Fighter.hero(npc.hero, 2, level, sword, armour);
+            one.npc = npc;
+            one.bond = List.of(Fate.SAVIOUR, Fate.CAPTAIN, Fate.PUPPETEER).get(number / 100 - 1);
+        }
+        if (endings.contains(Fate.BUTCHER)) one.power *= 1.1;
+        if (endings.contains(Fate.SAVIOUR)) one.most *= 1.1;
         one.most = one.health = Math.round(one.most * (1 + 0.2 * has(Blessing.SKIN)) * Math.pow(0.75, has(Blessing.PACT)));
         return one;
+    }
+
+    /** How much more gold you find. */
+    private double riches() {
+        return 1 + 0.5 * has(Blessing.GREED) + (endings.contains(Fate.PILGRIM) ? 0.25 : 0);
+    }
+
+    // The people.
+
+    /** Who sits there. */
+    Npc npc(Maze.Thing thing) {
+        return Npc.values()[(int) (Stage.hash(maze.things.indexOf(thing), floor, (int) seed + 5) * Npc.values().length)];
+    }
+
+    int recruitCost() {
+        return endings.contains(Fate.CAPTAIN) ? 0 : 20 + 8 * floor;
+    }
+
+    private boolean canHypnotise() {
+        return endings.contains(Fate.PUPPETEER) || party.stream().anyMatch(one -> one.lives() && one.hero.isMage() && !one.isGuest());
+    }
+
+    boolean can(Fate fate) {
+        return fate == Fate.CAPTAIN ? gold >= recruitCost() : fate != Fate.PUPPETEER || canHypnotise();
+    }
+
+    /** What you do with the one you talk to. */
+    void answer(Fate fate) {
+        if (!can(fate)) return;
+        Maze.Thing thing = meets;
+        Npc npc = npc(thing);
+        String name = npc.hero.name();
+        meets = null;
+        switch (fate) {
+            case SAVIOUR -> {
+                join(thing, npc, fate);
+                tell(name + " follows you. Find the way down!");
+            }
+            case CAPTAIN -> {
+                pay(recruitCost());
+                join(thing, npc, fate);
+                count(fate);
+                tell(name + " fights for you now.");
+            }
+            case PUPPETEER -> {
+                if (!endings.contains(fate) && random.nextInt(4) == 0) {
+                    attack(thing, npc, name + " wakes up, and is furious!");
+                    return;
+                }
+                join(thing, npc, fate);
+                count(fate);
+                tell(name + " does what you say.");
+                sound(pad -> pad.play(SoundEvents.ILLUSIONER_CAST_SPELL, 0.6f, 1));
+            }
+            case PILGRIM -> {
+                thing.gone = true;
+                int luck = random.nextInt(10);
+                if (luck == 0) eyes++;
+                else if (luck < 4) potions++;
+                else if (luck < 7) bandages++;
+                else food++;
+                count(fate);
+                tell(name + " leaves you " + (luck == 0 ? "a Summoning Eye." : luck < 4 ? "a potion." : luck < 7 ? "a bandage." : "something to eat."));
+            }
+            default -> {
+                boolean ran = party.removeIf(one -> one.bond == Fate.SAVIOUR || one.bond == Fate.CAPTAIN);
+                attack(thing, npc, name + ": Why?" + (ran ? " Your friends run away from you!" : ""));
+            }
+        }
+        sound(pad -> pad.play(fate == Fate.BUTCHER ? SoundEvents.VILLAGER_HURT : SoundEvents.VILLAGER_YES, 0.5f, 1));
+    }
+
+    /** There is room for one who fights. Whoever did that before goes home. */
+    private void join(Maze.Thing thing, Npc npc, Fate bond) {
+        thing.gone = true;
+        party.removeIf(one -> one.npc != null && one.isGuest() == (bond == Fate.SAVIOUR));
+        Fighter one = fighter(100 * (1 + bond.ordinal()) + npc.ordinal());
+        if (npc == Npc.KNIGHT) one.legs = 1;
+        party.add(one);
+    }
+
+    private void attack(Maze.Thing thing, Npc npc, String says) {
+        begin(thing, new ArrayList<>(List.of(Fighter.mob(new Fighter.Mob(npc.hero.name(), npc.hero.look(), npc.hero.health(), npc.hero.power()), floor, 1, false))), false);
+        fight.told = says;
+    }
+
+    private void count(Fate fate) {
+        story[fate.ordinal()]++;
+        int now = ++did[fate.ordinal()];
+        for (int i = 0; i < Fate.STEPS.length; i++) {
+            if (now != Fate.STEPS[i]) continue;
+            eyes += i + 1;
+            toast(fate.icon, "Goal reached: " + fate.label + " " + "I".repeat(i + 1), "+" + (i + 1) + (i == 0 ? " Summoning Eye" : " Summoning Eyes"));
+        }
+    }
+
+    /** Those you brought here safely. */
+    private String deliver() {
+        Fighter guest = party.stream().filter(one -> one.isGuest() && one.lives()).findFirst().orElse(null);
+        if (guest == null) return "";
+        party.remove(guest);
+        int got = (int) Math.round((25 + 9 * floor) * riches());
+        gold += got;
+        found += got;
+        boolean eye = random.nextInt(100) < 35;
+        if (eye) eyes++;
+        count(Fate.SAVIOUR);
+        return guest.name + " is safe! +" + got + " gold" + (eye ? " and a Summoning Eye." : ".") + gain(8 + 5 * floor);
+    }
+
+    /** The one at the bottom fell. */
+    private void finish() {
+        ending = Fate.of(story);
+        Arrays.fill(story, 0);
+        if (!endings.add(ending)) eyes += 3;
+        sound(pad -> pad.play(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 0.8f));
     }
 
     private int has(Blessing blessing) {
@@ -305,6 +466,11 @@ final class DungeonRun extends MiniGame {
         party = new ArrayList<>(List.of(fighter(0)));
         for (int hero : chosen) party.add(fighter(hero));
         floor = from;
+        if (endings.contains(Fate.WANDERER)) {
+            blessed[random.nextInt(blessed.length)]++;
+            refresh();
+            for (Fighter one : party) one.health = one.most;
+        }
         hunger = 100;
         found = fled = 0;
         steps = pages = 0;
@@ -317,7 +483,7 @@ final class DungeonRun extends MiniGame {
         x = fromX = maze.startX;
         y = fromY = maze.startY;
         fight = null;
-        sinks = -1;
+        sinks = tripped = -1;
         entered = clock;
         if (floor % Fighter.FLOORS_EACH == 1) pages = 0;
         path.clear();
@@ -340,11 +506,12 @@ final class DungeonRun extends MiniGame {
         tell(!Fighter.isBoss(floor) ? "" : pages > 0 ? "You remember what the books said." : "Something big waits here.");
     }
 
-    private void leave() {
+    void leave() {
         party = null;
         maze = null;
         fight = null;
-        altar = null;
+        altar = meets = null;
+        tripped = -1;
         Arrays.fill(blessed, 0);
         sure = aiming = bag = reading = false;
         sinks = -1;
@@ -360,8 +527,14 @@ final class DungeonRun extends MiniGame {
     private void found(Deed deed) {
         if (!deeds.add(deed)) return;
         eyes++;
-        fresh = deed;
-        freshAt = clock;
+        toast(deed.icon, "Secret found: " + deed.label, "+1 Summoning Eye");
+    }
+
+    private void toast(Item icon, String title, String under) {
+        toastIcon = icon;
+        toast = title;
+        toastUnder = under;
+        toastAt = clock;
         sound(pad -> pad.play(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.5f, 1));
     }
 
@@ -375,8 +548,33 @@ final class DungeonRun extends MiniGame {
     }
 
     private long stepTime() {
-        int legs = party.getFirst().legs;
-        return legs == 2 ? 240 : legs == 1 ? 400 : 700;
+        return Math.min(1100, 240 + 90 * lostLegs());
+    }
+
+    /** You only go as fast as all of you together. */
+    int lostLegs() {
+        return party.stream().filter(Fighter::lives).mapToInt(one -> 2 - one.legs).sum();
+    }
+
+    /** With somebody behind you, all of you can fall over each other: the more you are, and the fewer legs you have, the sooner. */
+    private void stumble() {
+        Maze.Thing behind = maze.things.stream().filter(thing -> thing.kind == Maze.Kind.MOBS && !thing.gone && thing.hunts && far[thing.y * maze.size + thing.x] > 0 && far[thing.y * maze.size + thing.x] <= 6)
+            .min(java.util.Comparator.comparingInt(thing -> far[thing.y * maze.size + thing.x])).orElse(null);
+        if (behind == null || party.size() < 2 || random.nextInt(100) >= Math.min(30, 1 + party.size() + 2 * lostLegs())) return;
+        chaser = behind;
+        tripped = clock;
+        tell("You trip over each other!");
+        sound(pad -> pad.play(SoundEvents.PLAYER_BIG_FALL, 0.8f, 0.9f));
+    }
+
+    /** From 0 for standing to 1 for lying on each other. */
+    float fallen(long now) {
+        return tripped < 0 ? 0 : Stage.smooth(now - tripped, 0, 500);
+    }
+
+    /** Whether everything stands still until you chose or read something. */
+    private boolean waits() {
+        return reading || altar != null || meets != null || ending != null;
     }
 
     float moveShare(long now) {
@@ -458,6 +656,7 @@ final class DungeonRun extends MiniGame {
             return true;
         }
         arrive();
+        stumble();
         return true;
     }
 
@@ -478,11 +677,16 @@ final class DungeonRun extends MiniGame {
             sound(pad -> pad.play(SoundEvents.BEACON_POWER_SELECT, 0.5f, 1.2f));
             return;
         }
+        if (thing.kind == Maze.Kind.NPC) {
+            meets = thing;
+            sound(pad -> pad.play(SoundEvents.VILLAGER_AMBIENT, 0.6f, 1));
+            return;
+        }
         thing.gone = true;
         thing.opened = reached = clock;
         switch (thing.kind) {
             case CHEST -> {
-                int got = (int) Math.round((12 + 7 * floor) * (0.7 + 0.6 * random.nextDouble()) * (1 + 0.5 * has(Blessing.GREED)));
+                int got = (int) Math.round((12 + 7 * floor) * (0.7 + 0.6 * random.nextDouble()) * riches());
                 gold += got;
                 found += got;
                 String more = "";
@@ -548,20 +752,40 @@ final class DungeonRun extends MiniGame {
     }
 
     private void meet(Maze.Thing thing, boolean ambush) {
-        typed.clear();
-        against = thing;
         Fighter.Place place = Fighter.place(floor);
         List<Fighter> foes = new ArrayList<>();
         if (thing.mobs.length == 0) foes.add(Fighter.mob(place.boss(), floor, 1, true));
         else for (int mob : thing.mobs) foes.add(Fighter.mob(place.mobs().get(mob), floor, thing.mobs.length, false));
         Fighter.Trait trait = trait(thing);
         if (trait != null) foes.set(0, Fighter.champion(place.mobs().get(thing.mobs[0]), floor, thing.mobs.length, trait));
+        begin(thing, foes, ambush);
+        if (trait != null) fight.told = foes.getFirst().name + "! " + trait.about + ".";
+        Fate fate = Fate.of(story);
+        if (floor % BOTTOM != 0 || fate == Fate.WANDERER) return;
+        Fighter boss = foes.getFirst();
+        fight.told = fate.helps + ".";
+        switch (fate) {
+            case SAVIOUR -> {
+                for (Fighter one : party) {
+                    one.health = one.most;
+                    one.poised = true;
+                }
+            }
+            case CAPTAIN -> boss.poison = Math.round(boss.most * 0.015);
+            case PUPPETEER -> boss.stunned = true;
+            case PILGRIM -> boss.power *= 0.85;
+            default -> boss.health = Math.round(boss.most * 0.85);
+        }
+    }
+
+    private void begin(Maze.Thing thing, List<Fighter> foes, boolean ambush) {
+        typed.clear();
+        against = thing;
         // The dead stay where they fell.
         party.removeIf(one -> !one.lives());
         fight = new Fight(party, foes, armour, ambush, random, clock);
         fight.blessed = blessed;
         fight.lucky = lucky;
-        if (trait != null) fight.told = foes.getFirst().name + "! " + trait.about + ".";
         ended = 0;
         aiming = bag = false;
         sound(pad -> pad.play(voice(foes.getFirst().look.body(), 0), 0.7f, 1));
@@ -585,7 +809,10 @@ final class DungeonRun extends MiniGame {
         fight = null;
         aiming = bag = false;
         party.removeIf(one -> !one.lives());
+        boolean npc = against.kind == Maze.Kind.NPC;
         if (how == Fight.End.FLED) {
+            // Nobody waits for somebody who tried to kill them.
+            against.gone = npc;
             against.hunts = false;
             against.next = clock + 3500;
             return;
@@ -596,10 +823,12 @@ final class DungeonRun extends MiniGame {
         if (boss) {
             found(helped ? Deed.BOOKS : Deed.STRONG);
             if (party.size() == 1) found(Deed.ALONE);
-            if (party.stream().anyMatch(one -> one.hero.skill() == Fighter.Skill.CHEER)) found(Deed.HEN);
+            if (party.stream().anyMatch(one -> one.npc == null && one.hero.skill() == Fighter.Skill.CHEER)) found(Deed.HEN);
+            if (floor % BOTTOM == 0) finish();
         }
+        if (npc) count(Fate.BUTCHER);
         for (Fighter one : party) one.heal(one.most * 0.15 * has(Blessing.WIND));
-        int got = (int) Math.round((5 + 3 * floor) * foes * (boss ? 8 : champion ? 3 : 1) * (0.8 + 0.4 * random.nextDouble()) * (1 + 0.5 * has(Blessing.GREED)));
+        int got = (int) Math.round((5 + 3 * floor) * foes * (boss ? 8 : champion || npc ? 3 : 1) * (0.8 + 0.4 * random.nextDouble()) * riches());
         gold += got;
         found += got;
         String more = "";
@@ -638,7 +867,7 @@ final class DungeonRun extends MiniGame {
     /** After a new level or a blessing. */
     private void refresh() {
         for (Fighter one : party) {
-            Fighter now = fighter(Fighter.HEROES.indexOf(one.hero));
+            Fighter now = fighter(number(one));
             if (one.lives()) one.health = Math.max(1, one.health + now.most - one.most);
             one.most = now.most;
             one.power = now.power;
@@ -711,12 +940,14 @@ final class DungeonRun extends MiniGame {
     void update(long time) {
         clock = time;
         if (gold >= HOARD) found(Deed.RICH);
-        if (party == null || reading || altar != null) return;
+        if (party == null || waits()) return;
         if (sinks >= 0) {
             if (clock - sinks < SINK) return;
             if (isBlind()) found(Deed.BLIND);
+            String safe = deliver();
             floor++;
             enter();
+            if (!safe.isEmpty()) tell(safe);
         }
         if (fight != null) {
             fight.tick(clock);
@@ -727,6 +958,14 @@ final class DungeonRun extends MiniGame {
             if (fight.end == null) return;
             if (ended == 0) ended = clock;
             if (clock - ended > (fight.end == Fight.End.FLED ? 300 : AFTER)) end();
+            return;
+        }
+        if (tripped >= 0) {
+            if (clock - tripped < TRIP) return;
+            tripped = -1;
+            meet(chaser, true);
+            fight.piled = true;
+            fight.told = "You lie in a pile, and " + fight.foes.getFirst().name + " is there!";
             return;
         }
         for (Maze.Thing thing : maze.things) {
@@ -782,12 +1021,13 @@ final class DungeonRun extends MiniGame {
     private void listen() {
         if (clock < listened) return;
         listened = clock + (isBlind() ? 900 : 4500) + random.nextInt(500);
-        List<Maze.Thing> near = maze.things.stream().filter(thing -> !thing.gone && (thing.kind == Maze.Kind.MOBS || isBlind() && (thing.kind == Maze.Kind.PORTAL || thing.kind == Maze.Kind.SHRINE))
+        List<Maze.Thing> near = maze.things.stream().filter(thing -> !thing.gone && (thing.kind == Maze.Kind.MOBS || isBlind() && (thing.kind == Maze.Kind.PORTAL || thing.kind == Maze.Kind.SHRINE || thing.kind == Maze.Kind.NPC))
             && far[thing.y * maze.size + thing.x] >= 0 && far[thing.y * maze.size + thing.x] <= (thing.kind == Maze.Kind.PORTAL ? 14 : 9)).toList();
         if (near.isEmpty()) return;
         Maze.Thing thing = near.get(random.nextInt(near.size()));
         float loud = 1 - far[thing.y * maze.size + thing.x] / 16f;
         if (thing.kind == Maze.Kind.MOBS) voice(thing, loud * loud);
+        else if (thing.kind == Maze.Kind.NPC) sound(pad -> from(pad, thing, SoundEvents.VILLAGER_AMBIENT, loud * loud, 1, "Somebody mumbles"));
         else sound(pad -> from(pad, thing, thing.kind == Maze.Kind.PORTAL ? SoundEvents.PORTAL_AMBIENT : SoundEvents.BEACON_AMBIENT, loud * loud, 1, thing.kind == Maze.Kind.PORTAL ? "The way down hums" : "A crystal hums"));
     }
 
@@ -862,7 +1102,7 @@ final class DungeonRun extends MiniGame {
 
     /** The keys that are down right now. In first person they turn you, from above they are the ways on the map. */
     private void walk(Pad pad) {
-        if (clock - moved < stepTime() || clock - turned < TURN || sinks >= 0 || reading || altar != null || clock - entered < LAND * 2 / 3 || clock - reached < 700) return;
+        if (clock - moved < stepTime() || clock - turned < TURN || sinks >= 0 || tripped >= 0 || waits() || clock - entered < LAND * 2 / 3 || clock - reached < 700) return;
         boolean up = pad.held(GLFW.GLFW_KEY_W) || pad.held(GLFW.GLFW_KEY_UP);
         boolean down = pad.held(GLFW.GLFW_KEY_S) || pad.held(GLFW.GLFW_KEY_DOWN);
         boolean left = pad.held(GLFW.GLFW_KEY_A) || pad.held(GLFW.GLFW_KEY_LEFT);
@@ -881,7 +1121,13 @@ final class DungeonRun extends MiniGame {
 
     @Override
     void key(int key) {
-        if (altar != null) {
+        if (ending != null) {
+            if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_ENTER) ending = null;
+        } else if (meets != null) {
+            int number = key - GLFW.GLFW_KEY_1;
+            if (number == did.length) meets = null;
+            else if (number >= 0 && number < did.length) answer(Fate.values()[number]);
+        } else if (altar != null) {
             if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_3) bless(key - GLFW.GLFW_KEY_1);
         } else if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9 && !reading) {
             int number = key - GLFW.GLFW_KEY_1;
@@ -977,22 +1223,82 @@ final class DungeonRun extends MiniGame {
         keys.clear();
         if (party != null && fight == null) walk(pad);
         // While you read, everyone waits.
-        update(reading || altar != null ? clock : clock + passed);
+        update(waits() ? clock : clock + passed);
         if (party == null) camp(pad, now);
         else if (fight == null) floor(pad, now);
         else fight(pad, now);
         if (reading && party != null) book(pad);
         if (altar != null) altar(pad);
-        if (fresh != null && clock - freshAt < 5000) {
-            int wide = Math.max(150, pad.wide("Secret found: " + fresh.label) + 38);
+        if (meets != null) talk(pad, now);
+        if (ending != null) ending(pad);
+        if (toastIcon != null && clock - toastAt < 5000) {
+            int wide = Math.max(150, pad.wide(toast) + 38);
             int left = (width - wide) / 2;
             pad.above();
             pad.fill(left - 1, 33, wide + 2, 30, 0xFFFFD040);
             pad.fill(left, 34, wide, 28, 0xF0181024);
-            pad.item(fresh.icon, left + 6, 39, 18);
-            pad.text("Secret found: " + fresh.label, left + 30, 39, 0xFFFFE080);
-            pad.text("+1 Summoning Eye", left + 30, 50, 0xFFC890FF);
+            pad.item(toastIcon, left + 6, 39, 18);
+            pad.text(toast, left + 30, 39, 0xFFFFE080);
+            pad.text(toastUnder, left + 30, 50, 0xFFC890FF);
         }
+    }
+
+    private void talk(Pad pad, long now) {
+        Npc npc = npc(meets);
+        int wide = 236;
+        int left = (width - wide) / 2;
+        int row = Math.min(23, (height - 62) / (did.length + 1));
+        int top = Math.max(2, (height - 46 - row * (did.length + 1)) / 2);
+        pad.above();
+        pad.fill(0, 0, width, height, 0x90000000);
+        pad.spot(0, 0, width, height, () -> {});
+        pad.fill(left - 1, top - 1, wide + 2, 30, 0xFF60C060);
+        pad.fill(left, top, wide, 28, 0xF0181024);
+        pad.text(npc.hero.name(), left + 8, top + 5, 0xFF80FF80);
+        pad.text(npc.says, left + 8, top + 16, 0xFFFFFFFF);
+        for (int i = 0; i < did.length; i++) {
+            Fate fate = Fate.values()[i];
+            boolean can = can(fate);
+            int y = top + 34 + i * row;
+            pad.plate(left, y, wide, row - 1, can ? pad.scheme.card : pad.scheme.inner, can, can && pad.over(left, y, wide, row - 1));
+            pad.item(fate.icon, left + 4, y + (row - 15) / 2f, 14);
+            pad.text((i + 1) + " " + fate.verb + (fate == Fate.CAPTAIN && recruitCost() > 0 ? " for " + recruitCost() + " gold" : ""), left + 23, y + (row - 20) / 2 + 1, can ? pad.scheme.text : pad.scheme.faint);
+            pad.text(fate == Fate.PUPPETEER && !can ? "You need a mage in your team" : fate.about, left + 23, y + (row - 20) / 2 + 11, can ? pad.scheme.accent() : pad.scheme.faint);
+            if (can) pad.spot(left, y, wide, row - 1, () -> answer(fate));
+        }
+        pad.button((did.length + 1) + " Not now", left, top + 36 + did.length * row, wide, true, () -> meets = null);
+    }
+
+    private void ending(Pad pad) {
+        int y = height / 2 - 70;
+        pad.above();
+        pad.fill(0, 0, width, height, 0xE8000000);
+        pad.middle("You have reached the bottom", width / 2, y, 0xFFB8B0C8);
+        pad.big(ending.ending, width / 2, y + 16, 2, 0xFFFFE080);
+        for (int i = 0; i < ending.story.size(); i++) pad.middle(ending.story.get(i), width / 2, y + 44 + i * 13, 0xFFFFFFFF);
+        pad.item(ending.icon, width / 2f - 10, y + 88, 20);
+        pad.middle(ending.label + ": " + ending.gift + ", for good", width / 2, y + 112, Pad.GOOD);
+        pad.middle(endings.size() + " of " + Fate.values().length + " endings. It goes on below, and the story starts anew.", width / 2, y + 126, 0xFFB8B0C8);
+        pad.spot(0, 0, width, height, () -> ending = null);
+    }
+
+    /** What you are after, under the name of the floor. */
+    private void goals(Pad pad) {
+        int bottom = (floor + BOTTOM - 1) / BOTTOM * BOTTOM;
+        pad.text("Floor " + floor + " of " + bottom, 6, 16, 0xFFB8B0C8);
+        int y = 46;
+        Fate fate = Fate.of(story);
+        if (Arrays.stream(story).sum() > 0) {
+            pad.text("Your way: " + fate.label + (fate == Fate.WANDERER ? "" : " " + story[fate.ordinal()]), 6, y, 0xFFFFE080);
+            y += 11;
+        }
+        for (Fighter one : party) {
+            if (!one.isGuest() || !one.lives()) continue;
+            pad.text("Bring " + one.name + " to the way down", 6, y, 0xFF80FF80);
+            y += 11;
+        }
+        int legs = lostLegs();
+        if (legs > 0) pad.text(legs + (legs == 1 ? " leg" : " legs") + " lost, all of you are slower", 6, y, Pad.BAD);
     }
 
     private void altar(Pad pad) {
@@ -1021,6 +1327,8 @@ final class DungeonRun extends MiniGame {
     /** What the altars gave you, under the name of the floor. */
     private void blessings(Pad pad) {
         int x = 5;
+        boolean over = pad.over(5, 28, 15 * (int) Arrays.stream(blessed).filter(count -> count > 0).count(), 14);
+        if (!over) goals(pad);
         for (Blessing blessing : Blessing.values()) {
             int count = has(blessing);
             if (count == 0) continue;
@@ -1105,7 +1413,6 @@ final class DungeonRun extends MiniGame {
         blindness(pad);
         pad.fade(0, 0, width, 30, 0xA0000000, 0);
         pad.text(Fighter.place(floor).name(), 6, 5, 0xFFFFFFFF);
-        pad.text("Floor " + floor, 6, 16, 0xFFB8B0C8);
         blessings(pad);
         float enters = (clock - entered) / 2600f;
         if (enters < 1) {
@@ -1178,6 +1485,7 @@ final class DungeonRun extends MiniGame {
                 case SHRINE -> 0xFF60FFC0;
                 case BOOK -> 0xFF70B0FF;
                 case ALTAR -> 0xFFFFFFA0;
+                case NPC -> 0xFF60FF60;
                 default -> 0xFFB08050;
             };
             pad.fill(left + thing.x * dot, top + thing.y * dot, dot, dot, colour);
@@ -1433,8 +1741,8 @@ final class DungeonRun extends MiniGame {
 
         int left = view + 4;
         int wide = width - view - 8;
-        String[] labels = {"Team", "Summon", "Shop", "Secrets"};
-        Item[] icons = {Items.IRON_HELMET, Items.ENDER_EYE, Items.GOLD_INGOT, Items.SPYGLASS};
+        String[] labels = {"Team", "Summon", "Shop", "Secrets", "Story"};
+        Item[] icons = {Items.IRON_HELMET, Items.ENDER_EYE, Items.GOLD_INGOT, Items.SPYGLASS, Items.WRITTEN_BOOK};
         int tab = wide / labels.length;
         for (Page each : Page.values()) {
             int x = left + each.ordinal() * tab;
@@ -1454,7 +1762,37 @@ final class DungeonRun extends MiniGame {
             case SUMMON -> summon(pad, left, wide);
             case SHOP -> shop(pad, left, wide);
             case SECRETS -> secrets(pad, left, wide);
+            case STORY -> story(pad, left, wide);
         }
+    }
+
+    private void story(Pad pad, int left, int wide) {
+        boolean room = wide > 170;
+        pad.text(room ? "Reach the bottom" : "", left + 2, 25, pad.scheme.text);
+        pad.right("floor " + Math.min(deepest, BOTTOM) + " of " + BOTTOM, left + wide - 2, 25, 0xFFFFE080);
+        pad.bar(left + 2, 36, wide - 4, deepest / (double) BOTTOM, 0xFFFFC040);
+        int row = Math.min(34, (height - 62) / Fate.values().length);
+        for (Fate fate : Fate.values()) {
+            int number = fate.ordinal();
+            int y = 45 + number * row;
+            boolean seen = endings.contains(fate);
+            boolean now = Fate.of(story) == fate && Arrays.stream(story).sum() > 0;
+            pad.plate(left, y, wide, row - 1, seen ? Stage.blend(pad.scheme.card, 0xFFFFC040, 0.15f) : pad.scheme.card, true, now);
+            pad.item(fate.icon, left + 4, y + (row - 17) / 2f, 15);
+            int text = y + (row - 20) / 2;
+            pad.text(fate.label, left + 24, text, pad.scheme.text);
+            String gift = !room ? "" : seen ? fate.gift : "ending not seen";
+            pad.right(gift, left + wide - 5, text, seen ? Pad.GOOD : pad.scheme.faint);
+            if (fate == Fate.WANDERER) {
+                pad.text("A bit of everything", left + 24, text + 11, pad.scheme.faint);
+                continue;
+            }
+            int step = 0;
+            while (step < Fate.STEPS.length && did[number] >= Fate.STEPS[step]) step++;
+            pad.text(fate.verb + " " + did[number] + (step < Fate.STEPS.length ? " of " + Fate.STEPS[step] : ", all goals done"), left + 24, text + 11, pad.scheme.accent());
+            if (room) pad.right(story[number] + " in this story", left + wide - 5, text + 11, pad.scheme.faint);
+        }
+        pad.middle("What you do with people decides the end", left + wide / 2, height - 13, pad.scheme.faint);
     }
 
     private void secrets(Pad pad, int left, int wide) {
