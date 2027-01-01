@@ -57,6 +57,8 @@ final class MinerScene {
     float veinTurn;
     /** Where the block is weak, or null. */
     float[] weak;
+    /** Where the thief is, as for {@link #thief}, or -1. */
+    float thief = -1;
     boolean frenzy;
     long sinceBlast = 10_000;
     final Figure figure = new Figure();
@@ -72,6 +74,14 @@ final class MinerScene {
     static float[] vein(float turn) {
         return new float[] {(float) Math.cos(turn) * 1.35f, 1.5f + 0.5f * (float) Math.sin(turn * 3), (float) Math.sin(turn) * 0.5f + 1};
     }
+
+    /** Before the block, from its left to its right for 0 to 1. */
+    static float[] thief(float way) {
+        float turn = 0.62f + (way - 0.5f) * 2;
+        return new float[] {(float) Math.sin(-turn) * 1.75f, 0, (float) Math.cos(turn) * 1.75f};
+    }
+
+    private static final Figure.Look THIEF = Figure.Look.mob(Figure.Body.ZOMBIE, "entity/zombie/zombie", 0xFF90FF70, 0.5f).wears("leather", 0xFF303038, "item/bundle");
 
     void build(Diorama d, float time) {
         Tier tier = tier(depth);
@@ -94,6 +104,19 @@ final class MinerScene {
         island(d, hole, star, time);
         block(d, tier, time);
         for (int i = 1; i < CREW.length && i < crew.length; i++) if (crew[i] > 0) helper(d, i, time);
+        if (thief >= 0) {
+            float[] at = thief(thief);
+            figure.lost = java.util.Set.of();
+            figure.x = at[0];
+            figure.y = 0.18f * Math.abs((float) Math.sin(time * 9));
+            figure.z = at[2];
+            figure.yaw = time * 5;
+            figure.glow = 0.4f;
+            figure.draw(d, THIEF, time);
+            figure.glow = figure.yaw = 0;
+            d.shade(at[0], 0.012f, at[2], 0.35f, 0.5f);
+            d.dot(at[0], 0.5f, at[2], 0.7f, 0x70FF4040, true);
+        }
         if (weak != null) {
             d.dot(weak[0], weak[1], weak[2], 0.2f + 0.05f * (float) Math.sin(time * 6), 0xE0E080FF, true);
             for (int i = 0; i < 6; i++) d.dot(weak[0] + 0.16f * (float) Math.cos(time * 3 + i * 1.05f), weak[1] + 0.16f * (float) Math.sin(time * 3 + i * 1.05f), weak[2], 0.022f, 0xFFFFFFFF, false);
