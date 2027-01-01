@@ -33,6 +33,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -119,6 +120,10 @@ final class Weapons {
         } catch (NoSuchFieldException e) {
             throw new ExceptionInInitializerError(e);
         }
+    }
+
+    static boolean punchy() {
+        return FabricLoader.getInstance().isModLoaded("punchy");
     }
 
     static boolean on() {
@@ -254,15 +259,48 @@ final class Weapons {
 
     /** The game turns a bow to its side while you draw it, which would point a gun at the wall. */
     void hand(Minecraft mc, PoseStack pose, boolean left) {
-        if (!on() || !mc.player.isUsingItem() || left != (mc.player.getMainArm() == HumanoidArm.LEFT) || FabricLoader.getInstance().isModLoaded("punchy") || arm(looks.look(mc.player.getMainHandItem())) == null) return;
+        if (!on() || !mc.player.isUsingItem() || left != (mc.player.getMainArm() == HumanoidArm.LEFT) || punchy() || arm(looks.look(mc.player.getMainHandItem())) == null) return;
         // Where the game holds an item at rest.
         Matrix4f rest = new Matrix4f(steady).translate(left ? -0.56f : 0.56f, -0.52f, -0.72f);
         pose.mulPose(new Matrix4f(pose.last().pose()).invert().mul(rest));
     }
 
-    /** A gun is not swung. */
-    SwingAnimationType swing(ItemStack stack, SwingAnimationType normal) {
-        return on() && arm(looks.look(stack)) instanceof Arm arm && arm.weapon.isGun() ? SwingAnimationType.NONE : normal;
+    /** What an item is a picture of, or null. */
+    Arm of(ItemStack stack) {
+        return on() ? arm(looks.look(stack)) : null;
+    }
+
+    /** A weapon moves in its own way, whatever the animations of other items are. */
+    SwingAnimationType swing(boolean left, float progress) {
+        // Every new swing is another blow.
+        if (progress < swung) blow++;
+        swung = progress;
+        return SwingAnimationType.NONE;
+    }
+
+    /** How far your swing is, and how many there were. */
+    private float swung;
+    private int blow;
+
+    int ticks(Arm arm, int normal) {
+        return arm.weapon.isGun() ? normal : Math.round(normal * Motion.slower(arm.weapon));
+    }
+
+    /** The blow itself, after the game has put the hand to its place. */
+    void strike(Minecraft mc, PoseStack pose, boolean left) {
+        HumanoidArm swings = mc.player.swingingArm == InteractionHand.OFF_HAND ? mc.player.getMainArm().getOpposite() : mc.player.getMainArm();
+        if (swung == 0 || mc.player.isUsingItem() || left != (swings == HumanoidArm.LEFT)) return;
+        Arm arm = of(mc.player.getItemInHand(mc.player.swingingArm == null ? InteractionHand.MAIN_HAND : mc.player.swingingArm));
+        List<Motion> blows = arm == null ? List.of() : Motion.attacks(arm.weapon);
+        if (!blows.isEmpty()) blows.get(Math.floorMod(blow, blows.size())).move(pose, left, swung);
+    }
+
+    /** Where a point of a weapon is, seen from where the game holds an item. */
+    static Vector3f hold(Weapon weapon, boolean left, double x, double y) {
+        PoseStack pose = new PoseStack();
+        place(weapon, left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0).apply(left, pose.last());
+        pose.translate(0.5f, 0.5f, 0.5f);
+        return new Vector3f((float) x / 16, (float) y / 16, 0).mulPosition(pose.last().pose());
     }
 
     /** The hands after all that moves them as a whole. */
@@ -389,6 +427,18 @@ final class Weapons {
             pose.pushPose();
             pose.translate(0.5f, 0.5f, 0.5f);
             pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            // Punchy draws the hand, so only the weapon in it can turn.
+            if (drawn.mine && punchy() && Inspect.time() >= 0) {
+                PoseStack turned = new PoseStack();
+                Vector3f at = pose.last().pose().getTranslation(new Vector3f());
+                turned.translate(at.x, at.y, at.z);
+                Inspect.move(Minecraft.getInstance(), turned, Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT);
+                turned.translate(-at.x, -at.y, -at.z);
+                Matrix4f was = new Matrix4f(pose.last().pose());
+                pose.setIdentity();
+                pose.mulPose(turned.last().pose());
+                pose.mulPose(was);
+            }
             if (drawn.mine) {
                 var camera = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
                 // The hand has its own field of view.

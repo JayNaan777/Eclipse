@@ -279,6 +279,12 @@ enum Weapon {
         return shot.shoots && shot != Shot.MAGIC;
     }
 
+    /** Where the other hand takes it, or null when one is enough. */
+    Vector3f support() {
+        if (isGun()) return Motion.isHandgun(this) ? null : new Vector3f(Math.min(9, shape().most.x / 2), 1, 0);
+        return shot == Shot.HEAVY_SWING || Motion.isPole(this) ? new Vector3f(0, 6, 0) : null;
+    }
+
     Shape shape() {
         return shape.get();
     }
@@ -295,7 +301,7 @@ enum Weapon {
     // What many have, or what there is many times.
 
     private static Shape handle(Shape s) {
-        return s.plate(GRIP, 0.75, -1.7, 1.6, 1.3, 1.6, -2.4, -1.6, 0.4, -1.4, -3.2, -4.2, -0.4, -4.2);
+        return s.plate(GRIP, 0.7, -1.7, 1.6, 1.3, 1.6, -2.4, -1.6, 0.4, -1.4, -3.2, -4.2, -0.4, -4.2);
     }
 
     private static Shape guard(Shape s) {
