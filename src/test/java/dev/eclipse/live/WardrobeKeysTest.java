@@ -21,4 +21,9 @@ final class WardrobeKeysTest {
         assertTrue(WardrobeKeys.isWardrobe("§8Wardrobe"));
         for (String other : new String[] {"Ender Chest (1/9)", "SkyBlock Menu", "Crafting", ""}) assertFalse(WardrobeKeys.isWardrobe(other), other);
     }
+
+    @Test
+    void showsWholeRows() {
+        for (int[] each : new int[][] {{0, 1}, {1, 1}, {9, 1}, {10, 2}, {18, 2}, {19, 3}}) assertEquals(each[1], WardrobeView.rows(each[0]));
+    }
 }

@@ -25,8 +25,8 @@ final class SlotSearch {
     private String text = "";
 
     void tick(Minecraft mc) {
-        // The storage view has its own.
-        if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || screen instanceof StorageView) {
+        // The storage view has its own, and the wardrobe view shows no slots.
+        if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || screen instanceof StorageView || screen instanceof WardrobeView) {
             // Between two pages there is no screen for a moment, but the menu of the server stays.
             if (mc.player == null || mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu) text = "";
             box = null;

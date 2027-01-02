@@ -95,6 +95,8 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Storage view:** `/pv` and `/ec` open one menu with the ender chest and all your storage pages side by side, and your inventory below. The open page works as always, the others show what was in them when you last closed them. So open each page once, and from then on you see all of them at once, also after a restart. The menu stays while the next page opens, and pages that have scrolled out of view are not drawn. Click one to open it, or type on the right to find an item in all of them. **Pages in a row** in its settings says how many are beside each other before the next line starts, and they shrink to fit. **Normal menu** brings the server's own back until you close it.
 
+**Wardrobe view:** the wardrobe opens as one menu with all your armor sets side by side, each on a figure of you with its four pieces beside it. Click a set to put it on, also one from another page. Open each page once, and from then on you see all sets, also after a restart. **Normal menu** brings the server's own back until you close it, to put armor in, take it out or take a set off.
+
 **Storage preview**, for when the view is off: point at a page in the Storage menu to see what was in it when you last closed it.
 
 **Trade total** shows above a trade what you give and what you get, and how many items have no known price.

@@ -6,6 +6,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -37,9 +38,7 @@ class PetKeys {
             if (!Keys.isDown(mc, Keys.code(bind.getKey()))) held.remove(bind.getKey());
             // Marked as held in menus too, so typing there never does anything afterwards.
             else if (held.add(bind.getKey()) && mc.screen == null && mc.player != null) {
-                wanted = bind.getValue();
-                passed.clear();
-                until = now + PATIENCE;
+                want(bind.getValue());
                 mc.player.connection.sendCommand(command);
             }
         }
@@ -48,11 +47,42 @@ class PetKeys {
         else if (mc.screen instanceof AbstractContainerScreen<?> screen && isMenu(screen.getTitle().getString())) pick(mc, screen);
     }
 
+    private void want(String what) {
+        wanted = what;
+        passed.clear();
+        until = System.nanoTime() / 1_000_000 + PATIENCE;
+    }
+
+    /** Picks it from the menu that is open, or from its first page when that one is further back. */
+    void want(Minecraft mc, AbstractContainerMenu menu, String what, boolean back) {
+        want(what);
+        if (!back) return;
+        // Or it would go on from here until the first page is there.
+        passed.add(page(menu));
+        mc.player.connection.sendCommand(command);
+    }
+
+    boolean isBusy() {
+        return !wanted.isEmpty();
+    }
+
+    boolean isWanted(String what) {
+        return wanted.equals(what);
+    }
+
+    void stop() {
+        wanted = "";
+    }
+
+    private List<String> page(AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(slot -> !(slot.container instanceof Inventory) && slot.hasItem()).map(PetKeys::name).filter(this::isChoice).toList();
+    }
+
     /** Clicks the pet, or goes on to the next page. */
     private void pick(Minecraft mc, AbstractContainerScreen<?> screen) {
         var menu = screen.getMenu();
         List<Slot> slots = menu.slots.stream().filter(slot -> !(slot.container instanceof Inventory) && slot.hasItem()).toList();
-        List<String> page = slots.stream().map(PetKeys::name).filter(this::isChoice).toList();
+        List<String> page = page(menu);
         Slot found = slots.stream().filter(slot -> isWanted(slot, slots, wanted)).findFirst().orElse(null);
         if (found != null) {
             wanted = "";

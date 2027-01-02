@@ -76,6 +76,16 @@ final class WardrobeKeys extends PetKeys {
         event.register((current, key) -> LiveMod.ask("Wardrobe keys", true, () -> screen.getFocused() instanceof EditBox || !click(mc, screen.getMenu(), key)));
     }
 
+    /** A page further back comes from the start, because only the button to the next one is known. */
+    void wear(Minecraft mc, AbstractContainerMenu menu, int number) {
+        int first = menu.slots.stream().mapToInt(slot -> number(name(slot))).filter(each -> each > 0).min().orElse(0);
+        want(mc, menu, Integer.toString(number), number < first);
+    }
+
+    boolean isBusy(int number) {
+        return isWanted(Integer.toString(number));
+    }
+
     static boolean isWardrobe(String title) {
         return Text.clean(title).contains("wardrobe");
     }

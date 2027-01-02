@@ -628,6 +628,7 @@ final class MenuScreen extends Screen {
             new Module(Group.STORAGE, "Storage total", "What an open storage is worth", "storage_total", true),
             new Module(Group.STORAGE, "Storage view", "All of /pv and /ec side by side", StorageView.KEY, true,
                 new Option("Pages in a row", StorageView.KEY + ".columns", "", "5", new Range(1, 9, 1))),
+            new Module(Group.STORAGE, "Wardrobe view", "All your armor sets on figures of you", WardrobeView.KEY, true),
             new Module(Group.STORAGE, "Storage preview", "Point at a page in the Storage menu", "storage_preview", true),
             tile(Group.STORAGE, Widget.SACK_PREVIEW, "Point at a sack to see what is in it",
                 new Option("Items shown", SackPreview.SHOWN, "", SackPreview.CHOICES.getFirst(), SackPreview.CHOICES)),

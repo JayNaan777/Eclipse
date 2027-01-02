@@ -24,13 +24,17 @@ final class KeepCursor {
         long now = System.nanoTime() / 1_000_000;
         boolean centered = mouse.xpos() == mc.getWindow().getScreenWidth() / 2 && mouse.ypos() == mc.getWindow().getScreenHeight() / 2;
         if (mc.screen != last && last != null && now - seen < SOON && centered && Eclipse.CONFIG.on(KEY, true)) {
-            ServerText.write(MouseHandler.class, "xpos", mouse, x);
-            ServerText.write(MouseHandler.class, "ypos", mouse, y);
-            InputConstants.grabOrReleaseMouse(mc.getWindow(), InputConstants.CURSOR_NORMAL, x, y);
+            move(mc, x, y);
         }
         last = mc.screen;
         x = mouse.xpos();
         y = mouse.ypos();
         seen = now;
+    }
+
+    static void move(Minecraft mc, double x, double y) {
+        ServerText.write(MouseHandler.class, "xpos", mc.mouseHandler, x);
+        ServerText.write(MouseHandler.class, "ypos", mc.mouseHandler, y);
+        InputConstants.grabOrReleaseMouse(mc.getWindow(), InputConstants.CURSOR_NORMAL, x, y);
     }
 }

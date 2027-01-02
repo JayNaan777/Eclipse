@@ -105,7 +105,7 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         this.highlight = highlight;
         name = from.getTitle();
         open = number(name.getString());
-        places = menu.slots.stream().flatMapToInt(slot -> IntStream.of(slot.x, slot.y)).toArray();
+        places = places(menu);
         known = Math.max(known, count(name.getString()));
         // Another page came at once, so the mouse should be where it was.
         if (isSoon()) returnCursor(mc);
@@ -187,10 +187,25 @@ final class StorageView extends AbstractContainerScreen<ChestMenu> {
         addRenderableWidget(box);
         normal = addRenderableWidget(Sleek.of(Component.literal("Normal menu"), button -> {
             plain = true;
-            for (int i = 0; i < menu.slots.size(); i++) move(menu.slots.get(i), places[2 * i], places[2 * i + 1]);
+            show(menu, places);
             minecraft.setScreen(new ContainerScreen(menu, minecraft.player.getInventory(), name));
         }).bounds(0, 0, 76, 14).build());
         placed = "";
+    }
+
+    private static int[] places(ChestMenu menu) {
+        return menu.slots.stream().flatMapToInt(slot -> IntStream.of(slot.x, slot.y)).toArray();
+    }
+
+    /** Moves all slots out of view, and returns where they were. */
+    static int[] hide(ChestMenu menu) {
+        int[] places = places(menu);
+        for (Slot slot : menu.slots) move(slot, HIDDEN, HIDDEN);
+        return places;
+    }
+
+    static void show(ChestMenu menu, int[] places) {
+        for (int i = 0; i < menu.slots.size(); i++) move(menu.slots.get(i), places[2 * i], places[2 * i + 1]);
     }
 
     private static void move(Slot slot, int x, int y) {

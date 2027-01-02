@@ -26,10 +26,14 @@ import net.minecraft.world.item.ItemStack;
 final class StoragePages {
     private static final long MAX_BYTES = 32 << 20;
 
-    private final Path folder = FabricLoader.getInstance().getConfigDir().resolve("eclipse-storage");
+    private final Path folder;
     /** What was read last, and for which world. Files are read and written beside the game, one after the other. */
     private Map<String, List<ItemStack>> pages = new ConcurrentSkipListMap<>();
     private String loaded;
+
+    StoragePages(String folder) {
+        this.folder = FabricLoader.getInstance().getConfigDir().resolve(folder);
+    }
 
     void save(RegistryAccess registries, String world, String where, List<ItemStack> items) {
         if (world.equals(loaded)) pages.put(where, items);
