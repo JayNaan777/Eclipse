@@ -151,6 +151,10 @@ final class Motion {
     static final Motion THUMP = new Motion(650, 0.1, 0, 0.08, 0.1, 22, 0, -4, 0, 0.4, 0, 0, 0.06, 4, 0, 0, 0, 0.6, 0, -0.03, 0.03, -5, 0, 0, 0);
     static final Motion LOOSE = new Motion(380, 0.1, 0, 0, -0.05, -4, 0, 6, 0, 0.3, 0, 0.01, 0.02, 3, 0, -5, 0, 0.55, 0, 0, 0, -1, 0, 3, 0);
     static final Motion ZAP = new Motion(220, 0.2, 0, 0, 0.03, 4, 0, 0, 0, 0.5, 0, 0, 0.01, 1, 0, 0, 0);
+    /** Hard back and slowly forward again, as if the air came back. */
+    static final Motion AIR_BLAST = new Motion(750, 0.06, 0, 0.12, 0.26, 26, 0, -5, 0, 0.2, 0, 0.1, 0.2, 18, 2, 3, 0, 0.5, 0, 0, 0.06, 4, 0, 1, 0, 0.7, 0, -0.02, -0.02, -3, 0, 0, 0);
+    /** The same with the last shot in it: tipped over, the empty cell out, a new one slammed in. */
+    static final Motion AIR_RELOAD = new Motion(2500, 0.02, 0, 0.12, 0.26, 26, 0, -5, 0, 0.08, 0, 0.08, 0.16, 14, 2, 3, 0, 0.24, -0.12, -0.1, 0.08, 14, 10, 32, 0, 0.36, -0.12, -0.02, 0.06, 20, 10, 38, 0, 0.42, -0.12, -0.1, 0.08, 12, 10, 34, 0, 0.6, -0.1, -0.12, 0.08, 12, 8, 30, 0, 0.66, -0.1, -0.24, 0.1, 4, 8, 26, 0, 0.74, -0.08, -0.1, 0.06, 12, 6, 22, 0, 0.88, 0, 0.04, 0.02, 6, 0, 2, 0);
     static final Motion DISCHARGE = new Motion(780, 0.05, 0, 0.06, 0.1, 18, 0, 6, 0, 0.15, 0, 0.03, 0.08, 12, 0, -5, 0, 0.25, 0, 0.03, 0.07, 8, 0, 4, 0, 0.36, 0, 0.02, 0.05, 6, 0, -3, 0, 0.6, 0, 0.01, 0.03, 3, 0, 0, 0);
     static final Motion HOSE_LEFT = new Motion(200, 0.3, -0.005, 0.003, 0.01, 0.8, 1, 1, 0);
     static final Motion HOSE_RIGHT = new Motion(200, 0.3, 0.005, 0.002, 0.012, 0.6, -1, -1, 0);

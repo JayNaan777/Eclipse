@@ -34,9 +34,13 @@ import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -108,6 +112,8 @@ final class Weapons {
 
     private static long fired = -1000;
     private static int shots;
+    /** In ms, until the next one. */
+    private static int busy;
     private long acted = -10_000;
     private int actedWith;
     private static float kick;
@@ -120,6 +126,12 @@ final class Weapons {
 
     private final Looks looks;
     private final List<Tracer> tracers = new ArrayList<>();
+    /** In ticks, for the two shots of a Thundergun and what it takes to load it. */
+    private static final int LOADS = 50;
+    private static final int BLAST = 480;
+    private static final double BLAST_REACH = 16;
+    private final List<Tracer> blasts = new ArrayList<>();
+    private boolean loads;
     private String settings = "";
     private int wait;
 
@@ -233,7 +245,14 @@ final class Weapons {
     /** Before the game uses up the clicks, which are only looked at. */
     void beforeKeys(Minecraft mc) {
         if (wait > 0) wait--;
+        if (loads && wait == LOADS * 2 / 3) tell(mc, SoundEvents.IRON_TRAPDOOR_OPEN, 0.7f, 0.8f);
+        if (loads && wait == LOADS / 3) {
+            tell(mc, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.8f, 0.6f);
+            tell(mc, SoundEvents.BEACON_ACTIVATE, 0.5f, 1.8f);
+            loads = false;
+        }
         long now = System.nanoTime() / 1_000_000;
+        blasts.removeIf(blast -> now - blast.at > BLAST);
         tracers.removeIf(tracer -> now - tracer.at > TRACER.most());
         if (!on() || mc.player == null || mc.screen != null) return;
         String buttons = Eclipse.CONFIG.get(KEY + ".buttons", "Both");
@@ -264,18 +283,75 @@ final class Weapons {
     private void fire(Minecraft mc, Arm arm, long now) {
         wait = arm.weapon.delay;
         act(mc);
-        float loud = Settings.number(KEY + ".volume", 60) / 100;
         float pitch = 0.95f + 0.1f * mc.player.getRandom().nextFloat();
-        if (loud > 0) arm.weapon.shot.play((sound, volume, tone) -> mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, tone * pitch, volume * loud)));
+        arm.weapon.shot.play((sound, volume, tone) -> tell(mc, sound, volume, tone * pitch));
         // What you swing is moved by the game.
         if (!arm.weapon.shot.shoots) return;
         fired = now;
         shots++;
         kick = arm.weapon.recoil;
         firedAt = speed(arm.weapon);
+        loads = arm.weapon == Weapon.THUNDERGUN && shots % 2 == 0;
+        if (loads) wait = LOADS;
+        busy = wait * 50;
         HitResult aimed = mc.hitResult instanceof EntityHitResult ? mc.hitResult : mc.player.pick(REACH, 1, false);
         String wanted = Eclipse.CONFIG.get(KEY + ".colour", "Weapon");
+        if (arm.weapon.shot == Weapon.Shot.AIR) {
+            blast(mc, now, wanted.equals("Weapon") ? 0xE6F6FF : Shade.named(wanted).from);
+            return;
+        }
         tracers.add(new Tracer(mc.player.getEyePosition(), aimed.getLocation(), now, wanted.equals("Weapon") ? arm.glow() : Shade.named(wanted).from, arm.weapon.shot == Weapon.Shot.LASER || arm.weapon.shot == Weapon.Shot.THUNDER));
+    }
+
+    private static void tell(Minecraft mc, SoundEvent sound, float volume, float pitch) {
+        float loud = Settings.number(KEY + ".volume", 60) / 100;
+        if (loud > 0) mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume * loud));
+    }
+
+    /** No bullet, only air that pushes everything away. */
+    private void blast(Minecraft mc, long now, int colour) {
+        if (Settings.number(KEY + ".tracer", 90) == 0) return;
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 way = mc.player.getViewVector(1);
+        blasts.add(new Tracer(eye, eye.add(way), now, colour, true));
+        var random = mc.player.getRandom();
+        for (int i = 0; i < 24; i++) {
+            Vec3 at = eye.add(way.scale(1.5 + random.nextDouble() * 2)).add(random.nextGaussian() * 0.3, random.nextGaussian() * 0.3 - 0.2, random.nextGaussian() * 0.3);
+            Vec3 speed = way.scale(0.5 + random.nextDouble() * 0.9).add(random.nextGaussian() * 0.12, random.nextGaussian() * 0.12, random.nextGaussian() * 0.12);
+            mc.level.addParticle(ParticleTypes.POOF, at.x, at.y, at.z, speed.x, speed.y, speed.z);
+        }
+        Vec3 gust = eye.add(way.scale(4));
+        mc.level.addParticle(ParticleTypes.GUST, gust.x, gust.y, gust.z, 0, 0, 0);
+    }
+
+    /** Rings of pressed air, one behind the other, wider the farther they are. */
+    private void waves(long now) {
+        for (Tracer blast : blasts) {
+            Vec3 way = blast.to.subtract(blast.eye);
+            Vec3 side = ScytheBeam.side(way);
+            Vec3 up = side.cross(way);
+            for (int ring = 0; ring < 5; ring++) {
+                double share = (now - blast.at) / (double) BLAST - ring * 0.07;
+                int alpha = (int) (105 * (1 - share) * (1 - ring * 0.15));
+                if (share <= 0 || share >= 1 || alpha < 6) continue;
+                double far = 1.4 + Math.sqrt(share) * BLAST_REACH;
+                double wide = 0.25 + far * 0.24;
+                Vec3 middle = blast.eye.add(way.scale(far)).add(0, -0.25 * (1 - share), 0);
+                GizmoStyle style = GizmoStyle.fill(alpha << 24 | blast.colour & 0xFFFFFF);
+                for (int i = 0; i < 24; i++) {
+                    Vec3 one = side.scale(Math.cos(i * Math.PI / 12)).add(up.scale(Math.sin(i * Math.PI / 12)));
+                    Vec3 two = side.scale(Math.cos((i + 1) * Math.PI / 12)).add(up.scale(Math.sin((i + 1) * Math.PI / 12)));
+                    // Seen from the front and from behind.
+                    Vec3 a = middle.add(one.scale(wide));
+                    Vec3 b = middle.add(two.scale(wide));
+                    Vec3 back = way.scale(-0.35);
+                    Vec3 d = middle.add(one.scale(wide * 0.8)).add(back);
+                    Vec3 e = middle.add(two.scale(wide * 0.8)).add(back);
+                    Gizmos.rect(a, b, e, d, style);
+                    Gizmos.rect(d, e, b, a, style);
+                }
+            }
+        }
     }
 
     /** From 1 at the shot down to 0. */
@@ -349,7 +425,7 @@ final class Weapons {
         List<Motion> some = Moves.of(gun).shots();
         Motion shot = some.get(Math.floorMod(shots, some.size()));
         // Done before the next one.
-        float time = (System.nanoTime() / 1_000_000 - fired) * firedAt / Math.min(shot.millis, gun.delay * 50);
+        float time = (System.nanoTime() / 1_000_000 - fired) * firedAt / Math.min(shot.millis, busy);
         if (time >= 1) return;
         float[] at = shot.at(time);
         for (int i = 0; i < at.length; i++) at[i] *= Settings.number(KEY + ".recoil", 100) / 100;
@@ -391,11 +467,12 @@ final class Weapons {
 
     void draw(Minecraft mc) {
         float shown = Settings.number(KEY + ".tracer", 90);
-        if (tracers.isEmpty() || shown == 0) return;
+        if (tracers.isEmpty() && blasts.isEmpty() || shown == 0) return;
         long now = System.nanoTime() / 1_000_000;
         var camera = mc.gameRenderer.getMainCamera();
         boolean own = mc.options.getCameraType().isFirstPerson();
         try (var drawing = mc.levelRenderer.collectPerFrameGizmos()) {
+            waves(now);
             for (Tracer tracer : tracers) {
                 int alpha = (int) (230 * left(now - tracer.at, (long) shown));
                 if (alpha < 8) continue;

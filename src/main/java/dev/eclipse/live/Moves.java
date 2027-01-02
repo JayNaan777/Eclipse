@@ -56,6 +56,8 @@ record Moves(List<Motion> draws, List<Motion> inspects, List<Motion> idles, List
             case PLASMA_RIFLE -> gun(List.of(BARREL_ROLL, RACK), List.of(ROLL_OVER, MAGAZINE, BOTH_SIDES, HEFT), List.of(NEW_GRIP, GLANCE, HEAVE), BURST_LEFT, ZAP, BURST_RIGHT);
             case RAILGUN -> gun(List.of(SLOW_LIFT, BARREL_ROLL), List.of(THROUGH_THE_SCOPE, ROLL_OVER, HEAVY_LOAD, BARREL), List.of(HEAVE, GLANCE, REVS), DISCHARGE);
             case THUNDER_CANNON -> gun(List.of(SLOW_LIFT, OFF_THE_SHOULDER), List.of(HEAVY_LOAD, ROLL_OVER, ON_THE_SHOULDER, HEFT), List.of(REVS, HEAVE, GLANCE), DISCHARGE, THUMP);
+            // The one that loads comes with every second shot.
+            case THUNDERGUN -> gun(List.of(SLOW_LIFT, OFF_THE_SHOULDER), List.of(HEAVY_LOAD, HEFT, BOTH_SIDES, BARREL), List.of(HEAVE, REVS, LEAN), AIR_RELOAD, AIR_BLAST);
             case FREEZE_RAY -> gun(List.of(BARREL_ROLL, SLOW_LIFT), List.of(ROLL_OVER, BARREL, BOTH_SIDES, CHECK), List.of(GLANCE, REVS, NEW_GRIP), HOSE_LEFT, HOSE_RIGHT);
 
             case KNIFE -> blade(List.of(FLIP_OUT, TURN_OUT), List.of(BLADE_SIDES, OTHER_GRIP, TWIRL, BLADE_TOSS, BALANCE), List.of(ONE_TWIRL, TAP, CATCH), List.of(SLASH_LEFT, BACKHAND, TWO_STABS, ICE_PICK), WHIP_ROUND, POINT);

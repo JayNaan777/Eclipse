@@ -95,6 +95,16 @@ enum Weapon {
     THUNDER_CANNON("Thunder Cannon", Shot.THUNDER, 16, true, 2.2, 20, 4.6, 0x5C4A80, 0xFFE850, s -> handle(guard(s))
         .box(BODY, -6, 1.6, 4, 7, 1.9).rod(BODY, 4, 4.6, 16, 4.6, 2.2, 1.8).rod(METAL, 16, 4.6, 18, 4.6, 2.6, 2.6).ring(GLOW, 7, 4.6, 1.8, 3, 0.4).ring(GLOW, 10, 4.6, 1.8, 2.9, 0.4).ring(GLOW, 13, 4.6, 1.7, 2.8, 0.4)
         .bar(GLOW, 18, 6.4, 20, 5, 0.5, 0.3).bar(GLOW, 18, 2.8, 20, 4.2, 0.5, 0.3).plate(GLOW, 2, -4, 6, -2.6, 6, -3, 4.2, -1, 4.4, -2.6, 2.2, -2.4, 2.2).bar(GRIP, 9, 2.4, 9, -1.4, 1.7, 0.9).box(METAL, -10, 3, -6, 5.6, 1.1)),
+    THUNDERGUN("Thundergun", Shot.AIR, 15, false, 4, 18.4, 4.6, 0x4C5154, 0x62DCFF, s -> handle(guard(s))
+        // The housing with its vents, the drum with its bands, and the wide mouth with a fan in front of the light.
+        .box(BODY, -7, 1.4, 7, 7.4, 2.3).plate(BODY, 2, -7, 7.4, -7, 2, -9.4, 6.4, -9.4, 3).box(METAL, -5.6, 7.4, 6, 8.1, 1.7).rod(BODY, 7, 4.6, 14.6, 4.6, 3.3, 3.5).rod(METAL, 8.4, 4.6, 9.4, 4.6, 3.8, 3.8).rod(METAL, 11.2, 4.6, 12.2, 4.6, 3.9, 3.9)
+        .rod(BODY, 14.6, 4.6, 17.4, 4.6, 3.5, 4.6).rod(METAL, 17.4, 4.6, 18.4, 4.6, 4.8, 4.6).rod(GLOW, 18.35, 4.6, 18.5, 4.6, 3.7, 3.7).box(METAL, 18.4, 4.2, -4.2, 18.8, 5, 4.2).box(METAL, 18.4, 0.4, -0.4, 18.8, 8.8, 0.4).rod(METAL, 18, 4.6, 19.4, 4.6, 1.3, 0.8)
+        .box(GLOW, -5, 4.4, -4, 6.6, 2.4).box(GLOW, -2.8, 4.4, -1.8, 6.6, 2.4).box(GLOW, -0.6, 4.4, 0.4, 6.6, 2.4).ring(METAL, 4, 5, 0.9, 1.6, 2.5).box(GLOW, 3.4, 4.4, 4.6, 5.6, 2.4)
+        // The cell on top, its clamps and the pipes to the drum.
+        .rod(GLOW, -3.4, 9.4, 2.4, 9.4, 1.25, 1.25).rod(METAL, -4.6, 9.4, -3.4, 9.4, 1.6, 1.6).rod(METAL, 2.4, 9.4, 3.6, 9.4, 1.6, 1.6).box(METAL, -1, 8, 0, 10.9, 1.5)
+        .rod(METAL, 3.6, 9.2, 8.8, 8, 0.45, 0.45, 1).rod(METAL, 3.6, 9.2, 8.8, 8, 0.45, 0.45, -1).rod(METAL, -8, 2.6, 8, 1.2, 0.5, 0.5, 2.4).rod(METAL, -8, 2.6, 8, 1.2, 0.5, 0.5, -2.4)
+        // It is carried by its belly.
+        .box(GRIP, 5.4, -0.4, 11, 1.2, 1.5).bar(GRIP, 6, 0, 5.4, 1.6, 1.2, 1.2)),
     FREEZE_RAY("Freeze Ray", Shot.LASER, 5, true, 0.6, 16, 4, 0x9ED4EC, 0xC0F6FF, s -> handle(guard(s))
         .rod(METAL, -5, 4, 6, 4, 1.7, 1.7).rod(GLOW, -3, 7, 4, 7, 1.4, 1.4).rod(METAL, 4, 7, 5, 7, 1.5, 1.5).rod(METAL, -4, 7, -3, 7, 1.5, 1.5).rod(BODY, 6, 4, 11, 4, 1.7, 2.4).sword(GLOW, 0.8, 11, 6.6, 11, 5, 16, 4.6, 16, 4.5)
         .sword(GLOW, 0.8, 11, 3, 11, 1.4, 16, 3.5, 16, 3.4).sword(GLOW, 0.7, 11, 4.6, 11, 3.4, 14, 4.1, 14, 3.9).bar(METAL, 2, 5, 2, 6, 0.8, 0.5)),
@@ -214,6 +224,7 @@ enum Weapon {
         ARROW(true, Layer.of(SoundEvents.CROSSBOW_SHOOT, 0.9, 1.1)),
         LASER(true, Layer.of(SoundEvents.NOTE_BLOCK_BIT, 0.5, 2), Layer.of(SoundEvents.BLAZE_SHOOT, 0.25, 2)),
         THUNDER(true, Layer.of(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6, 1.5), Layer.of(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.2, 1.6)),
+        AIR(true, Layer.of(SoundEvents.GENERIC_EXPLODE, 0.5, 0.55), Layer.of(SoundEvents.WARDEN_SONIC_BOOM, 0.45, 1.25), Layer.of(SoundEvents.WIND_CHARGE_BURST, 1, 0.6)),
         FIRE(true, Layer.of(SoundEvents.FIRECHARGE_USE, 0.3, 1.2)),
         MAGIC(true, Layer.of(SoundEvents.EVOKER_CAST_SPELL, 0.4, 1.6), Layer.of(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9, 1.3)),
         SWING(false, Layer.of(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7, 1.5)),
