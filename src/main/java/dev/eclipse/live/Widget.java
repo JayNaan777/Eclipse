@@ -4,7 +4,6 @@ import dev.eclipse.Eclipse;
 import java.lang.management.ManagementFactory;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -22,12 +21,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -60,7 +57,7 @@ enum Widget {
     DPS("DPS", 0.5f, 0.72f, false, mc -> Widget.dps()),
     CHECKLIST("Today", 0.32f, 0.66f, true, mc -> Widget.checklist()),
     NOTES("Notes", 1, 0.17f, true, mc -> Widget.notes()),
-    EFFECTS("Effects", 1, 0.45f, false, Widget::effects),
+    EFFECTS("Effects", 1, 0.45f, false, EffectTile::text),
     TAB_LINES("Tab lines", 1, 0.3f, true, mc -> Widget.tabLines()),
     SIDEBAR("Sidebar", 1, 0.5f, false, Sidebar::update),
     KILLS_PER_HOUR("Kills", 0.5f, 0.8f, false, Widget::kills),
@@ -170,7 +167,6 @@ enum Widget {
     static final PhraseList TAB_WANTED = new PhraseList("hud.tab_lines.wanted");
     static final PhraseList SIDEBAR_HIDDEN = new PhraseList("hud.sidebar.hidden");
     private static final int MOST_TAB_LINES = 8;
-    private static final int MOST_EFFECTS = 10;
     static final LearnedDrops DROPS = new LearnedDrops();
     static final Kills KILLED = new Kills();
     static final KillCounter KILL_COUNTER = new KillCounter();
@@ -403,7 +399,7 @@ enum Widget {
         // In steps, so that it does not shake while its numbers change.
         if (game) return Math.max(9, (Math.max(headWidth(mc), lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
         if (hasBars() && !lines.isEmpty()) return Math.max(BAR, (lines.stream().mapToInt(mc.font::width).max().getAsInt() + 21) / 10 * 10);
-        if (!lines.isEmpty()) return Math.max(headWidth(mc), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY || !pictures.isEmpty() ? 23 : 12);
+        if (!lines.isEmpty()) return Math.max(headWidth(mc), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY || this == EFFECTS && EffectTile.hasIcons() || !pictures.isEmpty() ? 23 : 12);
         return headWidth(mc) + mc.font.width(value) + (headRows() == 0 ? 12 : 16);
     }
 
@@ -510,6 +506,8 @@ enum Widget {
                 int y = 4 + (i + headRows()) * LINE;
                 boolean member = this == PARTY && PARTY_LIST.members().contains(lines.get(i).split(" ")[0]);
                 if (member) PartyScreen.face(g, lines.get(i).split(" ")[0], 7, y, 8);
+                boolean effect = this == EFFECTS && EffectTile.hasIcons();
+                if (effect) EffectTile.icon(g, i, 7, y - 1);
                 int pictured = i - lines.size() + pictures.size();
                 if (pictured >= 0) {
                     g.pose().pushMatrix();
@@ -517,7 +515,7 @@ enum Widget {
                     g.item(CATALOG.stack(pictures.get(pictured)), 0, 0);
                     g.pose().popMatrix();
                 }
-                text.text(g, mc.font, lines.get(i), member || pictured >= 0 ? 18 : 7, y);
+                text.text(g, mc.font, lines.get(i), member || effect || pictured >= 0 ? 18 : 7, y);
             }
         } else {
             if (named) name.text(g, mc.font, label, head, 4);
@@ -749,13 +747,6 @@ enum Widget {
 
     private static String notes() {
         return String.join("\n", NOTED.phrases());
-    }
-
-    /** "Speed 2 3:04", what ends first on top. */
-    private static String effects(Minecraft mc) {
-        if (mc.player == null) return "";
-        return mc.player.getActiveEffects().stream().sorted(Comparator.comparingInt(effect -> effect.isInfiniteDuration() ? Integer.MAX_VALUE : effect.getDuration())).limit(MOST_EFFECTS)
-            .map(effect -> Component.translatable(effect.getDescriptionId()).getString() + (effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "") + " §7" + MobEffectUtil.formatDuration(effect, 1, 20).getString()).collect(Collectors.joining("\n"));
     }
 
     private static String tabLines() {

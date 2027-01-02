@@ -3,8 +3,10 @@ package dev.eclipse.live;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 
 /** Your friends, from the server's own list. It comes line by line, and nobody has to see it in chat when Eclipse asked. */
@@ -21,10 +23,20 @@ final class Friends {
     private List<Friend> all;
     private List<Friend> coming;
     private long asked = -REPLY;
+    private Object server;
 
     /** Those who are online first. Null while it is not known. */
     List<Friend> all() {
         return all;
+    }
+
+    /** Without having to ask for them: the first time on a server, this does. */
+    Set<String> names(Minecraft mc) {
+        if (all == null && Market.isDragSim(mc) && server != mc.player.connection) {
+            server = mc.player.connection;
+            ask(mc);
+        }
+        return all == null ? Set.of() : all.stream().map(Friend::name).collect(Collectors.toSet());
     }
 
     void ask(Minecraft mc) {

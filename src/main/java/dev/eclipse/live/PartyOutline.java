@@ -3,8 +3,8 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
@@ -16,8 +16,6 @@ final class PartyOutline {
 
     private Map<Entity, Integer> marked = Map.of();
     private int ticks;
-    /** The server your friends were asked for on. */
-    private Object asked;
 
     void tick(Minecraft mc) {
         if (ticks++ % EVERY != 0) return;
@@ -26,7 +24,7 @@ final class PartyOutline {
         // This also asks the server for the party when Eclipse does not know everyone.
         Widget.PARTY_LIST.shown(mc);
         Collection<String> party = Widget.PARTY_LIST.members();
-        List<String> friends = friends(mc);
+        Set<String> friends = friends(mc);
         if (party.isEmpty() && friends.isEmpty()) return;
         int partyColour = colour(".colour", "Blue");
         int friendColour = colour(".friends", "Off");
@@ -43,15 +41,10 @@ final class PartyOutline {
         return 0xFF000000 | Shade.named(Eclipse.CONFIG.get(KEY + key, fallback)).from;
     }
 
-    private List<String> friends(Minecraft mc) {
-        if (Eclipse.CONFIG.get(KEY + ".friends", "Off").equals("Off")) return List.of();
-        var friends = Widget.FRIENDS.all();
-        if (friends == null && Market.isDragSim(mc) && asked != mc.player.connection) {
-            asked = mc.player.connection;
-            Widget.FRIENDS.ask(mc);
-        }
-        return friends == null ? List.of() : friends.stream().map(Friends.Friend::name).toList();
+    private Set<String> friends(Minecraft mc) {
+        return Eclipse.CONFIG.get(KEY + ".friends", "Off").equals("Off") ? Set.of() : Widget.FRIENDS.names(mc);
     }
+
 
     void look(Entity entity, EntityRenderState state) {
         Integer colour = marked.get(entity);

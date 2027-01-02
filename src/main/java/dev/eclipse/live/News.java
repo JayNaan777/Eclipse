@@ -10,6 +10,10 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Item rarity: 14 backgrounds and their opacity",
+        "Effects tile has icons, red when nearly over",
+        "Hide the potion effects beside the inventory",
+        "Hide players in the Hub: friends can stay",
         "RNG meter: a list of what is best, where to sell",
         "Sven tracker: profit of Packmasters and Fenrir",
         "Fenrir has its outline, and Hype its cooldown",
