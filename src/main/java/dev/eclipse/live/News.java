@@ -10,6 +10,10 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Fenrir has its outline, and Hype its cooldown",
+        "Cheap offers: compares with what it sells for",
+        "Storage search: a click opens the page or sack",
+        "Gone: guards, supplies, item list, speed and more",
         "Wardrobe view: all your armor sets side by side",
         "Target: name and health of the mob you look at",
         "Executables: a ! shows a banner, such as !Jump",

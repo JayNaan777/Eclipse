@@ -47,7 +47,7 @@ class PetKeys {
         else if (mc.screen instanceof AbstractContainerScreen<?> screen && isMenu(screen.getTitle().getString())) pick(mc, screen);
     }
 
-    private void want(String what) {
+    final void want(String what) {
         wanted = what;
         passed.clear();
         until = System.nanoTime() / 1_000_000 + PATIENCE;
@@ -87,7 +87,7 @@ class PetKeys {
         if (found != null) {
             wanted = "";
             // Clicking the pet that is already out would put it away.
-            if (!isOn(found.getItem())) mc.gameMode.handleContainerInput(menu.containerId, found.index, 0, ContainerInput.PICKUP, mc.player);
+            if (!isOn(found.getItem())) mc.gameMode.handleContainerInput(menu.containerId, found.index, button(), ContainerInput.PICKUP, mc.player);
             return;
         }
         Slot next = slots.stream().filter(slot -> Text.clean(name(slot)).strip().matches("next(?: page)?")).findFirst().orElse(null);
@@ -99,6 +99,11 @@ class PetKeys {
 
     static String name(Slot slot) {
         return slot.getItem().getHoverName().getString();
+    }
+
+    /** The left mouse button. */
+    int button() {
+        return 0;
     }
 
     boolean isMenu(String title) {

@@ -54,7 +54,7 @@ final class SlotLock {
     }
 
     private boolean isLocked(int slot) {
-        return Eclipse.CONFIG.on("slot_lock", true) && locked.contains(slot) || slot >= 36 && slot < OFFHAND && Eclipse.CONFIG.on("armor_guard", false);
+        return Eclipse.CONFIG.on("slot_lock", true) && locked.contains(slot);
     }
 
     boolean allowClick(int slot, int button, ContainerInput input) {
@@ -75,7 +75,7 @@ final class SlotLock {
     }
 
     void beforeKeys() {
-        if (mc.player == null || !Eclipse.CONFIG.on("offhand_guard", false) && !isLocked(OFFHAND) && !isLocked(mc.player.getInventory().getSelectedSlot())) return;
+        if (mc.player == null || !isLocked(OFFHAND) && !isLocked(mc.player.getInventory().getSelectedSlot())) return;
         while (mc.options.keySwapOffhand.consumeClick()) mc.gui.setOverlayMessage(Component.literal("The offhand key is blocked").withColor(0xFFC46B), false);
     }
 

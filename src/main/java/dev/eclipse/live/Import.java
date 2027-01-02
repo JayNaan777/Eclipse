@@ -260,7 +260,6 @@ final class Import {
         for (JsonObject spot : objects(from, "savedWaypoints")) walk("", spot, 1);
         if (!array(from, "petBinds").isEmpty()) skipped.add("Pet keys, which know only the slot of a pet and not its name");
         if (text(from, "fullbright").equals("true")) switches.put("fullbright", "Fullbright");
-        if (text(from, "offhandBlock").equals("true")) switches.put("offhand_guard", "Offhand guard");
         if (text(from, "damageNumbers").equals("true")) switches.put("damage_numbers", "Damage numbers");
     }
 

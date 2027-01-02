@@ -154,7 +154,7 @@ final class Market {
 
     /** Whether there is something new. */
     boolean tick(Minecraft mc, long now, boolean urgent, boolean deals) {
-        if (!urgent && !Eclipse.CONFIG.on("market_prices", true) || !isDragSim(mc)) return false;
+        if (!isDragSim(mc)) return false;
         // The site itself looks every 30 seconds, and a deal is gone in a moment.
         long every = deals ? 30_000 : urgent ? (long) (Settings.number("bazaar.every", 30) * 1000) : SLOW;
         if (now >= next || next - now > every) {
@@ -182,19 +182,29 @@ final class Market {
 
     /** What you get for one right now: the best buy order, or else the lowest price in the auction house, or -1. */
     double price(String name) {
-        if (!Eclipse.CONFIG.on("market_prices", true)) return -1;
         Best best = data.bazaar.get(id(name));
         return best != null && best.bid > 0 ? best.bid : data.lowest.getOrDefault(name, -1.0);
     }
 
     double cost(String name) {
-        return Eclipse.CONFIG.on("market_prices", true) ? cost(data, name) : -1;
+        return cost(data, name);
     }
 
     /** What one costs right now: the lowest sell offer, or else the lowest price in the auction house, or -1. */
     static double cost(Data data, String name) {
         Best best = data.bazaar.get(id(name));
         return best != null && best.ask > 0 ? best.ask : data.lowest.getOrDefault(name, -1.0);
+    }
+
+    /** What one usually sells for, or what the others ask when too few were sold, or -1. Only the auction house has that. */
+    double usual(String name) {
+        return usual(data, name);
+    }
+
+    static double usual(Data data, String name) {
+        if (data.usual.containsKey(name)) return data.usual.get(name);
+        List<Double> listed = plain(data.auctions.stream().filter(auction -> auction.item.equals(name)).toList()).getOrDefault(name, List.of());
+        return listed.size() < SALES ? -1 : listed.get(1);
     }
 
     /** "null ovoid < 300k" waits until you can buy one for less, "null ovoid > 2m" until you get more for one. What has come true since the last look. */

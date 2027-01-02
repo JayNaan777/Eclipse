@@ -64,7 +64,6 @@ public final class LiveMod implements Live {
     private final SlayerAlert slayerAlert = new SlayerAlert(chatAlerts);
     private final SlayerBoss slayerBoss = new SlayerBoss(chatAlerts);
     private final MarketKey marketKey = new MarketKey();
-    private final ItemPanel itemPanel = new ItemPanel();
     private final Sightings sightings = new Sightings(waypoints, chatAlerts);
     private final SackPreview sackPreview = new SackPreview();
     private final KeepCursor keepCursor = new KeepCursor();
@@ -88,8 +87,6 @@ public final class LiveMod implements Live {
     private final Borderless borderless = new Borderless();
     private int ticks;
     private Event<?> dressed;
-    /** Kept for its list of modules. */
-    private MenuScreen overview;
     private final QuickJoin quickJoin = new QuickJoin();
     private final Freelook freelook = new Freelook();
     /** Milliseconds. A whole frame has 16 of them at 60 FPS. */
@@ -107,7 +104,7 @@ public final class LiveMod implements Live {
     private final Hands ownHands = new Hands(mc);
     private final Runes runes = new Runes(looks.runes);
     private final Swings swings = new Swings();
-    private final Supplies supplies = new Supplies(chatAlerts);
+    private final BreakReminder breakReminder = new BreakReminder(chatAlerts);
     private final SlotBinds slotBinds = new SlotBinds();
     private final QuickForge quickForge = new QuickForge();
     private final SlotLock slotLock = new SlotLock(mc);
@@ -141,6 +138,8 @@ public final class LiveMod implements Live {
         if (SlayerLine.move(Profiles.values())) Settings.save();
         if (Trackers.split(Profiles.values())) Settings.save();
         if (TileLook.move(Profiles.values())) Settings.save();
+        // Background FPS is gone. An update that comes while the game is in the background would keep its limit.
+        mc.execute(() -> mc.getFramerateLimitTracker().setFramerateLimit(mc.options.framerateLimit().get()));
     }
 
     @Override
@@ -157,8 +156,6 @@ public final class LiveMod implements Live {
         guard("TPS", () -> Widget.SERVER.tick(mc));
         guard("Cooldowns", () -> Widget.COOLDOWNS.tick(mc));
         guard("Mining ability", () -> Widget.MINING_ABILITY.tick(mc, System.nanoTime() / 1_000_000, chatAlerts));
-        // Once a second is enough for switches people click.
-        if (ticks++ % 20 == 0 && Widget.ACTIVE.shown()) guard("Active modules", () -> Widget.active = (overview == null ? overview = menu() : overview).active());
         guard("Prices", () -> Widget.PRICES.tick(mc));
         guard("Recipes", () -> Widget.RECIPES.tick(mc));
         guard("Recipe learner", () -> Widget.RECIPE_LEARNER.tick(mc, System.nanoTime() / 1_000_000));
@@ -166,6 +163,7 @@ public final class LiveMod implements Live {
         guard("Bazaar", () -> Widget.BAZAAR.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
         guard("Sacks", () -> Widget.SACKS.tick(mc));
         guard("Forge timers", () -> forgeTimers.tick(mc));
+        guard("Pickups", () -> Widget.PICKUPS.tick(mc));
         guard("Profit trackers", () -> Widget.TRACKERS.update(mc, System.nanoTime() / 1_000_000));
         if (mc.getConnection() != connection) {
             connection = mc.getConnection();
@@ -193,7 +191,7 @@ public final class LiveMod implements Live {
         guard("Freelook", () -> freelook.tick(mc));
         guard("Slot lock", slotLock::tick);
         guard("Slot binds", () -> slotBinds.tick(mc));
-        guard("Supplies", () -> supplies.tick(mc));
+        guard("Break reminder", () -> breakReminder.tick(mc, System.nanoTime() / 1_000_000));
         guard("Weapons", () -> weapons.tick(mc));
         guard("Inspect", () -> {
             if (inspect.tick(mc, mc.player == null ? null : weapons.of(mc.player.getMainHandItem()))) weapons.act(mc);
@@ -208,11 +206,12 @@ public final class LiveMod implements Live {
         guard("Custom executables", () -> Widget.EXECUTABLES.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
         guard("Accept key", () -> chatAlerts.invites.tick(mc));
         guard("Pet keys", () -> petKeys.tick(mc));
+        guard("Storage search", () -> Widget.SACK_OPENER.tick(mc));
         guard("Slayer boss", () -> slayerBoss.tick(mc));
         guard("Rift time", () -> Widget.RIFT_TIME.tick(mc, chatAlerts));
         guard("Slayer alert", () -> slayerAlert.tick(mc));
         guard("Market key", () -> marketKey.tick(mc));
-        guard("Item list", () -> Widget.CATALOG.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Items", () -> Widget.CATALOG.tick(mc, System.nanoTime() / 1_000_000));
         guard("Corpses and Protector", () -> sightings.tick(mc));
         guard("Hide item name", view::hideItemName);
         guard("Mob boxes", () -> mobBoxes.tick(mc));
@@ -227,7 +226,6 @@ public final class LiveMod implements Live {
         guard("What's new", () -> news.tick(mc, chatAlerts));
         guard("Sign Enter", () -> signKeys.tick(mc));
         guard("Borderless window", () -> borderless.tick(mc));
-        guard("Background FPS", () -> BackgroundFps.tick(mc));
         guard("Quick join", () -> quickJoin.tick(mc));
         guard("Wardrobe keys", () -> wardrobeKeys.tick(mc));
         guard("Sky", () -> sky.tick(mc));
@@ -258,7 +256,6 @@ public final class LiveMod implements Live {
         guard("Sell price", () -> sellPrice.tick(mc, System.nanoTime() / 1_000_000));
         guard("Auction total", () -> auctionTotal.tick(mc, storage));
         guard("Pause menu buttons", () -> pauseButtons.tick(mc, this::openMenu));
-        guard("Item list", () -> itemPanel.tick(mc));
         // Last, because everything else is on top of the tiles.
         guard("Tile clicks", () -> tileClicks.tick(mc));
     }
@@ -506,7 +503,6 @@ public final class LiveMod implements Live {
         if (!ask("Slot lock", true, () -> slotLock.allowClick(slot, button, input))) return false;
         if (!ask("Slot binds", true, () -> slotBinds.allowClick(mc, slot, input))) return false;
         if (!ask("Overprice guard", true, () -> OverpriceGuard.allow(mc, slot))) return false;
-        if (!ask("Value guard", true, () -> ValueGuard.allowClick(mc, slot, input))) return false;
         guard("Auto AFK", () -> autoAfk.clicked(mc, slot));
         guard("Quick forge", () -> quickForge.clicked(mc, slot));
         guard("Bazaar", () -> Widget.BAZAAR.clicked(mc, slot));
@@ -518,7 +514,7 @@ public final class LiveMod implements Live {
 
     @Override
     public boolean allowDrop() {
-        return ask("Slot lock", true, slotLock::allowDrop) && ask("Value guard", true, () -> ValueGuard.allowDrop(mc));
+        return ask("Slot lock", true, slotLock::allowDrop);
     }
 
     @Override
@@ -543,7 +539,6 @@ public final class LiveMod implements Live {
         });
         guard("Kill counter", () -> Widget.KILL_COUNTER.tooltip(stack, lines));
         guard("Overprice guard", () -> OverpriceGuard.tooltip(stack, lines));
-        guard("Value guard", () -> ValueGuard.tooltip(stack, lines));
         guard("Prices", () -> Widget.PRICES.tooltip(stack, lines, mc.hasShiftDown()));
         guard("What you paid", () -> Widget.PAID.tooltip(stack, lines));
         guard("Recipes", () -> Widget.RECIPES.tooltip(mc, stack, lines));

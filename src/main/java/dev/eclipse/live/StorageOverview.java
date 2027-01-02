@@ -25,17 +25,15 @@ final class StorageOverview extends Screen {
 
     private final Storage storage;
     private final SlotHighlight highlight;
-    private final Waypoints waypoints;
     private String query = "";
     private List<Page> pages = List.of();
     private int total;
     private int scroll;
 
-    StorageOverview(Storage storage, SlotHighlight highlight, Waypoints waypoints) {
+    StorageOverview(Storage storage, SlotHighlight highlight) {
         super(Component.literal("Storage overview"));
         this.storage = storage;
         this.highlight = highlight;
-        this.waypoints = waypoints;
     }
 
     @Override
@@ -118,7 +116,7 @@ final class StorageOverview extends Screen {
         if (!pointed.isEmpty()) g.setTooltipForNextFrame(font, pointed, mouseX, mouseY);
     }
 
-    /** Opens the storage, or marks a chest in the world. */
+    /** Opens the storage. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         if (event.button() == 0 && event.y() >= TOP) {
@@ -129,8 +127,6 @@ final class StorageOverview extends Screen {
                 if (command != null) {
                     minecraft.setScreen(null);
                     minecraft.player.connection.sendCommand(command);
-                } else if (waypoints.markChest(minecraft, page.where)) {
-                    minecraft.setScreen(null);
                 }
                 return true;
             }

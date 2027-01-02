@@ -53,8 +53,6 @@ final class Catalog {
 
     /** Filled by the thread that asks. */
     private volatile Data data = new Data(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
-    /** A page of Eclipse needs it, whatever is switched on. */
-    private boolean wanted;
     private final Map<String, ItemStack> stacks = new HashMap<>();
     /** Those the list does not have. */
     private final Map<String, ItemStack> guessed = new HashMap<>();
@@ -63,16 +61,12 @@ final class Catalog {
     private long next;
 
     void tick(Minecraft mc, long now) {
-        if (!data.items.isEmpty() || now < next || !wanted && !Eclipse.CONFIG.on("ironman", false) && !Eclipse.CONFIG.on("item_list", true) || !Market.isDragSim(mc)) return;
+        if (!data.items.isEmpty() || now < next || !Market.isDragSim(mc)) return;
         next = now + RETRY;
         Market.get("../data/catalog.json").thenAccept(answer -> data = parse(answer)).exceptionally(error -> {
             Eclipse.LOG.warn("Could not read DragSim's items: {}", Market.why(error));
             return null;
         });
-    }
-
-    void want() {
-        wanted = true;
     }
 
     static Data parse(String json) {

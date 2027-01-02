@@ -122,38 +122,8 @@ final class Bazaar {
     private final Set<Set<Double>> numbers = new HashSet<>();
     private final Set<Double> typed = new HashSet<>();
 
-    /** What the menu lists, with what the market says about each. */
-    final TextList watched = new TextList() {
-        @Override
-        public List<String> phrases() {
-            return orders().stream().map(order -> state(order)).toList();
-        }
-
-        @Override
-        public boolean canAdd() {
-            return false;
-        }
-
-        @Override
-        public boolean add(String text) {
-            return false;
-        }
-
-        @Override
-        public void remove(String line) {
-            orders().stream().filter(order -> state(order).equals(line)).findFirst().ifPresent(order -> saved.remove(order.toString()));
-        }
-    };
-
     List<Order> orders() {
         return saved.phrases().stream().map(Order::parse).filter(order -> order != null).toList();
-    }
-
-    private String state(Order order) {
-        String text = (order.buy ? "Buy " : "Sell ") + order.item + " at " + order.price;
-        if (Widget.MARKET.bazaar().isEmpty()) return text;
-        Market.Best best = Widget.MARKET.bazaar().get(order.id);
-        return text + (best == null ? ", not on DragSim's market" : isFilled(order) ? ", filled" : !best.has(order) ? ", not in the market right now" : isBeaten(order, best, orders()) ? ", outbid at " + coins(order.buy ? best.bid() : best.ask()) + ahead(order, best) + left(order, best) : ", at the top" + left(order, best));
     }
 
     /** All orders for the tile, or an empty text. */

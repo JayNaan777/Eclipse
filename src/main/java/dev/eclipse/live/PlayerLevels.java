@@ -24,7 +24,6 @@ final class PlayerLevels {
         long now = System.nanoTime() / 1_000_000;
         asked.values().removeIf(before -> now - before.at > KEEP);
         return asked.computeIfAbsent(name, who -> {
-            Widget.CATALOG.want();
             return new Asked(load(who, "").exceptionally(error -> new JsonObject()), now);
         }).profile;
     }

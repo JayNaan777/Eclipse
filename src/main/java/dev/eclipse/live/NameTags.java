@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.entity.Display;
@@ -52,6 +53,12 @@ final class NameTags {
         Read read = READ.get(entity);
         if (read == null || read.from != text) READ.put(entity, read = new Read(text, Text.uncoloured(text.getString())));
         return read.text;
+    }
+
+    /** The mob you see below a text. Servers can have an unseen one there too, which only counts when there is no other. */
+    static Entity body(Minecraft mc, Entity tag) {
+        Entity seen = mob(tag, other -> other != mc.player && !other.isInvisible());
+        return seen != null ? seen : mob(tag, other -> other != mc.player);
     }
 
     /** The mob a text belongs to: the one that carries it, or the nearest one under it. Null when there is none. */

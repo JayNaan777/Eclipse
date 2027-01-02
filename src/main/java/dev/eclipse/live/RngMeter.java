@@ -137,7 +137,6 @@ final class RngMeter {
         boolean on = Eclipse.CONFIG.on("rng_meter", true);
         text = "";
         if (current != null && (on || Widget.RNG.shown())) {
-            Widget.CATALOG.want();
             boolean filling = fill(mc, now);
             boolean waiting = ask(current.targets(), now) || filling;
             Plan plan = table(current).plan;
@@ -207,7 +206,7 @@ final class RngMeter {
     /** Asks DragSim's site what is on your meters, once at a time. */
     private CompletableFuture<Void> load(Minecraft mc, long now) {
         if (loading != null) return loading;
-        if (!Eclipse.CONFIG.on("market_prices", true) || !Market.isDragSim(mc)) return CompletableFuture.completedFuture(null);
+        if (!Market.isDragSim(mc)) return CompletableFuture.completedFuture(null);
         filledAt = now;
         CompletableFuture<Void> asked = Market.get("player/" + mc.getUser().getProfileId()).thenApply(RngMeter::filled).handleAsync((found, error) -> {
             loading = null;
@@ -257,7 +256,7 @@ final class RngMeter {
 
     /** Whether some prices are still on their way. Asks for one at a time. */
     private boolean ask(List<Target> targets, long now) {
-        if (!Eclipse.CONFIG.on("market_prices", true) || !Market.isDragSim(Minecraft.getInstance())) return false;
+        if (!Market.isDragSim(Minecraft.getInstance())) return false;
         read();
         Target next = targets.stream().filter(target -> !Widget.MARKET.bazaar().containsKey(target.id()) && sold.getOrDefault(target.id(), List.of()).size() < LATEST)
             .filter(target -> !history.containsKey(target.id()) || now - history.get(target.id()).at > KEEP).findFirst().orElse(null);
@@ -520,7 +519,6 @@ final class RngMeter {
             @Override
             public List<String> phrases() {
                 looked = System.nanoTime() / 1_000_000;
-                Widget.CATALOG.want();
                 return RngTargets.ALL.stream().map(activity -> {
                     Plan plan = table(activity).plan;
                     return plan == null ? null : "§6" + activity.name() + "§f: " + plan.now.target.name() + " §a+" + Market.coins(plan.coins) + "§7, " + soon(plan.now, activity);

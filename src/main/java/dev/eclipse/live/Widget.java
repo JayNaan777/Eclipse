@@ -40,9 +40,7 @@ enum Widget {
     SLAYER("Slayer", 0.48f, Widget::slayer),
     BOSS("Boss", 0.55f, Widget::boss),
     PROFIT("Profit", 0.62f, false, Widget::profit),
-    SPEED("Speed", 0.06f, false, Widget::speed),
     SESSION("Session", 0.13f, false, Widget::session),
-    PICKUPS("Pickups", 0.5f, 0.66f, false, Widget::pickups),
     TIMERS("Timers", 0.5f, 0.17f, true, Widget::timers),
     DARK_AUCTION("Dark Auction", 0.5f, 0.1f, false, mc -> DarkAuction.text(System.currentTimeMillis())),
     PET("Pet", 1, 0.24f, false, mc -> Widget.pet()),
@@ -89,7 +87,6 @@ enum Widget {
     MANA("Mana", 1, 0.93f, false, mc -> Widget.vitals(mc, false)),
     RNG("RNG meter", 0.5f, 0.26f, false, mc -> Widget.meter()),
     COOLDOWN("Cooldowns", 0.5f, 0.1f, false, mc -> Widget.cooldowns()),
-    ACTIVE("Active modules", 1, 0, false, mc -> Widget.active()),
     // Of the games in the arcade, called like them.
     MINER("Block Miner", 0.2f, 0.2f),
     DUNGEON("Dungeon Run", 0.2f, 0.33f),
@@ -117,7 +114,7 @@ enum Widget {
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, TARGET, NOTES, EFFECTS, TAB_LINES, SIDEBAR, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SESSION, CPS, TPS, DRILL, TARGET, NOTES, EFFECTS, TAB_LINES, SIDEBAR, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN);
     /** What each boss and the rest brings you. */
     static final Set<Widget> PROFITS = EnumSet.range(REVENANT_PROFIT, MINING_PROFIT);
     static final Range SIZES = new Range(50, 200, 5);
@@ -158,7 +155,7 @@ enum Widget {
     private static final long STARTED = ManagementFactory.getRuntimeMXBean().getStartTime();
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     static final Prices PRICES = new Prices();
-    private static final Pickups ITEMS = new Pickups(Widget::pickedUp);
+    static final Pickups PICKUPS = new Pickups(Widget::pickedUp);
     private static final Clicks LEFT = new Clicks();
     private static final Clicks RIGHT = new Clicks();
     private static final Profit COINS = new Profit();
@@ -179,6 +176,7 @@ enum Widget {
     static final Dps FIGHT = new Dps();
     static final Goals GOAL_LIST = new Goals();
     static final Sacks SACKS = new Sacks();
+    static final SackOpener SACK_OPENER = new SackOpener();
     static final DropScenes SCENES = new DropScenes();
     static final Recap RECAP = new Recap();
     /** "Alex > good tank". */
@@ -301,7 +299,7 @@ enum Widget {
         icon = icon();
         // Never nothing at all.
         named = !hasName() || !Eclipse.CONFIG.get(key + ".name", "").equals("Hidden") || value.isEmpty() && icon.equals(HudIcons.NONE);
-        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || hasBars() || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || hasBars() || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         opacity = TileLook.opacity(key);
         scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
@@ -667,10 +665,6 @@ enum Widget {
         return COINS.update(INFO.purse(), System.nanoTime() / 1_000_000);
     }
 
-    private static String pickups(Minecraft mc) {
-        return ITEMS.update(mc);
-    }
-
     private static String timers(Minecraft mc) {
         return TIMES.text();
     }
@@ -694,12 +688,6 @@ enum Widget {
     private static String party(Minecraft mc) {
         String all = PARTY_LIST.shown(mc);
         return all.isEmpty() && Market.isDragSim(mc) && Eclipse.CONFIG.get(PARTY.key + ".alone", "Shown").equals("Shown") ? "Click to invite somebody" : all;
-    }
-
-    private static String speed(Minecraft mc) {
-        if (mc.player == null) return "-";
-        double moved = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo);
-        return "%.1f blocks/s".formatted(moved * 20);
     }
 
     private static String session(Minecraft mc) {
@@ -786,10 +774,6 @@ enum Widget {
 
     private static String protector() {
         return INFO.protector();
-    }
-
-    private static String active() {
-        return active;
     }
 
     private static String drill(Minecraft mc) {

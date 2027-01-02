@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
@@ -825,7 +824,6 @@ final class Trackers {
             savedAt = now;
             save();
         }
-        Widget.CATALOG.want();
         for (Kind kind : Kind.values()) {
             boolean always = Eclipse.CONFIG.get(kind.key() + ".when", WHEN.getFirst()).equals(WHEN.getLast());
             boolean shows = kind.shown() && (always || isActive(kind, now, (long) (Settings.number(kind.key() + ".quiet", 5) * 60_000)));

@@ -29,12 +29,6 @@ final class WaypointsTest {
     }
 
     @Test
-    void readsWhereAChestIs() {
-        assertEquals(new Waypoint("me|minecraft:the_nether", "Large Chest", -1, 64, 300, Shade.GREEN), Waypoints.chest("me", "Large Chest at -1, 64, 300 (the_nether)"));
-        assertNull(Waypoints.chest("me", "Ender Chest (1/9)"));
-    }
-
-    @Test
     void refusesBrokenData() {
         for (String broken : new String[] {"", "[{", "[null]", "[{\"name\":\"x\"}]", "{}"}) {
             assertThrows(JsonParseException.class, () -> Waypoints.parse(broken), broken);

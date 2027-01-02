@@ -100,7 +100,6 @@ final class ProfilePage extends Screen {
         super(Component.literal(player));
         this.player = player;
         who = player;
-        Widget.CATALOG.want();
         if (!player.matches("\\w{1,16}")) {
             told = "Not a player's name";
             return;

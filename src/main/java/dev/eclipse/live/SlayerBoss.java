@@ -13,6 +13,7 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
@@ -93,7 +94,11 @@ final class SlayerBoss {
         String name = Pattern.quote(mc.getUser().getName());
         Pattern mine = Pattern.compile("(?i)(?<!\\w)(?:" + name + "'s slayer boss|spawned by: " + name + ")(?!\\w)");
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (mine.matcher(NameTags.text(entity)).find()) return NameTags.mob(entity, other -> other != mc.player);
+            if (mine.matcher(NameTags.text(entity)).find()) {
+                Entity body = NameTags.body(mc, entity);
+                // A boss made of something else than one mob is at least below its name.
+                return body == null ? entity : body;
+            }
         }
         return null;
     }
@@ -148,6 +153,7 @@ final class SlayerBoss {
         if (!Eclipse.CONFIG.on("slayer_outline", true) || !MobBoxes.marks("slayer_outline")) return null;
         if (outlined == null || outlined.isRemoved()) return spawn.box();
         AABB there = MobBoxes.shown(mc, outlined);
+        if (!(outlined instanceof LivingEntity) || outlined instanceof ArmorStand) there = AABB.ofSize(there.getCenter().subtract(0, 2, 0), 2, 3, 2);
         return from == null ? there : between(from, there, (System.nanoTime() / 1_000_000 - left) / GLIDE);
     }
 

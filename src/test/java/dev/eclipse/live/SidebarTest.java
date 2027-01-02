@@ -1,8 +1,6 @@
 package dev.eclipse.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -31,13 +29,5 @@ final class SidebarTest {
         // On another server, but with a chat or a rank.
         for (String line : new String[] {"Party > Sam: hi", "[DRAGON] Sam : hi: there"}) assertEquals("Sam", writer(line), line);
         for (String line : new String[] {"Profit: 5", "Sam: hi", "[NPC] Bob: hello", "[BOSS] The Watcher: hello", "RARE DROP! Alex", "Alex joined the party", "You have 3 items: a, b"}) assertEquals("", writer(line), line);
-    }
-
-    @Test
-    void knowsAShop() {
-        assertTrue(ValueGuard.isBuyback("\u00a7aBuyback", List.of()));
-        assertTrue(ValueGuard.isBuyback("Null Ovoid", List.of("", "\u00a7eClick to buy back!")));
-        assertTrue(ValueGuard.isBuyback("\u00a7aSell Item", List.of()));
-        assertFalse(ValueGuard.isBuyback("Sell Instantly", List.of("Click to sell items")));
     }
 }
