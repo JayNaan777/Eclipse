@@ -197,6 +197,7 @@ enum Widget {
     static final PhraseList LEFT_OUT = new PhraseList("tracker.left_out");
     static final Trackers TRACKERS = new Trackers(Trackers.file(), MINED::phrases);
     static final Timers TIMES = new Timers();
+    static final StatusText STATUS = new StatusText();
     static final Executables EXECUTABLES = new Executables(new PhraseList("executables"));
     static final DarkAuction REMINDERS = new DarkAuction();
     static final PhraseList BOSSES = new PhraseList("hud.boss.names");

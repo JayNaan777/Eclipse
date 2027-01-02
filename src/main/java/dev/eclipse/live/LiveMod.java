@@ -294,6 +294,7 @@ public final class LiveMod implements Live {
         guard("Hide maxed skill XP", () -> MaxedSkills.hide(mc));
         guard("Route", () -> routes.draw(mc));
         guard("Runes", () -> runes.draw(mc));
+        guard("Status", () -> Widget.STATUS.draw(mc));
         guard("Scythe Beam", () -> scytheBeam.draw(mc));
         guard("Weapons", () -> weapons.draw(mc));
         guard("Mob boxes", () -> mobBoxes.draw(mc));
