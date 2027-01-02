@@ -248,7 +248,7 @@ final class ScytheBeam {
     }
 
     /** Straight up and down there is no side, so any will do. */
-    private static Vec3 side(Vec3 way) {
+    static Vec3 side(Vec3 way) {
         return Math.abs(way.y) > 0.999 ? new Vec3(1, 0, 0) : way.cross(new Vec3(0, 1, 0)).normalize();
     }
 
