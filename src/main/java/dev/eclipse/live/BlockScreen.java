@@ -1,6 +1,5 @@
 package dev.eclipse.live;
 
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -37,15 +36,12 @@ final class BlockScreen extends Screen {
     BlockScreen(Swaps swaps) {
         super(Component.literal("Block looks"));
         this.swaps = swaps;
-        if (all == null) {
-            all = new ArrayList<>();
-            for (var item : BuiltInRegistries.ITEM) {
-                if (!(item instanceof BlockItem block)) continue;
-                ItemStack stack = new ItemStack(item);
-                all.add(new Choice(BuiltInRegistries.BLOCK.getKey(block.getBlock()).getPath(), stack.getHoverName().getString(), stack));
-            }
-        }
+        if (all == null) all = all().stream().map(stack -> new Choice(BuiltInRegistries.BLOCK.getKey(((BlockItem) stack.getItem()).getBlock()).getPath(), stack.getHoverName().getString(), stack)).toList();
         find();
+    }
+
+    static List<ItemStack> all() {
+        return BuiltInRegistries.ITEM.stream().filter(BlockItem.class::isInstance).map(ItemStack::new).toList();
     }
 
     private void find() {

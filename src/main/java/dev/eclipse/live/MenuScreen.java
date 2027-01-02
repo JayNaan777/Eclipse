@@ -612,7 +612,7 @@ final class MenuScreen extends Screen {
             new Module(Group.KEYS, "Accept key", "Say yes to a party invite or trade", Invites.KEY, false,
                 new Option("Key", Invites.KEY + ".key", "Y")),
             new Module(Group.KEYS, "Command keys", "One key press sends one command", () -> new KeyScreen("Command keys", "/warp hub or /eclipse toggle zoom", commandKeys, " ")),
-            new Module(Group.KEYS, "Custom executables", "Mobs, chat, areas, pets: they send your command", ExecutableScreen::new,
+            new Module(Group.KEYS, "Custom executables", "Mobs, chat, items, blocks: they send your command", () -> new ExecutableScreen(true, Widget.EXECUTABLES.saved, profiles.phrases()),
                 new Option("Each at most every", Executables.WAIT, " s", "3", new Range(1, 600, 1))),
             new Module(Group.STORAGE, "Storage search", "Find items in your storages", () -> new StorageScreen(storage, highlight, waypoints),
                 new Option("More storage titles", () -> new PhraseScreen("More storage titles", "Words in the title of other storage pages", storage.titles))),
@@ -745,6 +745,8 @@ final class MenuScreen extends Screen {
             new Module(Group.PROFILES, "What's new", "What the last builds brought", () -> new PhraseScreen("What's new", "", new Finds(() -> News.LINES, null)),
                 new Option("Banner after an update", News.KEY + ".banner", "", "On", List.of("On", "Off"))),
             new Module(Group.PROFILES, "Profiles", "Save all settings under a name", () -> new PhraseScreen("Profiles", "Type a name to save what is on now. /eclipse and the name uses it", profiles),
+                new Option("By armor, items or mining", () -> new ExecutableScreen(false, profiles.rules, profiles.phrases())),
+                new Option("Mining ends after", Profiles.STAY, " s", "30", new Range(5, 600, 5)),
                 new Option("By area", () -> new PhraseScreen("Profiles by area", "A place and a profile, such as mines > mining", profiles.areas)),
                 new Option("Copy your settings", () -> told("Copy your settings", profiles.copy(minecraft))),
                 new Option("Paste settings", () -> told("Paste settings", profiles.paste(minecraft)))),
@@ -868,7 +870,8 @@ final class MenuScreen extends Screen {
         Stream<String> settings = modules.stream().filter(module -> module.group.category != Category.DEVELOPER).flatMap(module -> Stream.concat(Stream.of(module), module.options.stream()).map(entry -> entry instanceof Module whole ? whole.key : ((Option) entry).key));
         Stream<String> places = Stream.of(Widget.values()).flatMap(widget -> Stream.of(widget.key + ".x", widget.key + ".y", widget.key + ".size"));
         places = Stream.concat(places, Stream.of(Trackers.PLACE + ".x", Trackers.PLACE + ".y"));
-        return Stream.concat(settings, places).filter(Objects::nonNull).collect(Collectors.toSet());
+        // What decides about the profiles is the same in all of them.
+        return Stream.concat(settings, places).filter(key -> key != null && !key.startsWith("profiles.")).collect(Collectors.toSet());
     }
 
     /** Names of what is switched on, without the tiles, which you can see anyway. */

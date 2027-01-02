@@ -5,11 +5,15 @@ import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import dev.eclipse.Config;
 import dev.eclipse.Eclipse;
+import dev.eclipse.live.Executables.Rule;
+import dev.eclipse.live.Executables.When;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 
@@ -21,15 +25,25 @@ final class Profiles implements TextList {
     static final String ELSEWHERE = "Everywhere else";
     /** What the area asked for last, and what is in use, which you can change by hand. */
     private static final String ASKED = "profiles.asked";
-    private static final String USED = "profiles.used";
+    static final String USED = "profiles.used";
     /** Ticks an area has to stay the same, because the sidebar is empty or old for a moment after a warp. */
     private static final int SETTLED = 40;
+    /** What you do yourself is never wrong for that long. */
+    private static final int SOON = 10;
+    /** How many seconds it is still mining after the last block. */
+    static final String STAY = "profiles.stay";
 
     /** What belongs to a profile. Nothing else is saved in one, above all not the GitHub token. */
     private final Supplier<Set<String>> keys;
     private final Map<String, Map<String, String>> saved;
     /** Which one to use in which area. */
     final Swaps areas = new Swaps(new PhraseList("profiles.areas"), (area, profile) -> true);
+    /** Which one to use while something is true, the first one before the others. */
+    final PhraseList rules = new PhraseList("profiles.rules");
+    private List<String> read = List.of();
+    private List<Rule> parsed = List.of();
+    private String mined = " ";
+    private long minedAt;
     private String next = "";
     private int settled;
 
@@ -65,14 +79,29 @@ final class Profiles implements TextList {
     void tick(Minecraft mc) {
         String area = Widget.INFO.area();
         // Not while you are changing settings.
-        if (areas.pairs().isEmpty() || area.isEmpty() || mc.screen != null) return;
-        String wanted = wanted(area, areas.pairs());
+        if (areas.pairs().isEmpty() && rules.phrases().isEmpty() || mc.player == null || mc.level == null || mc.screen != null) return;
+        if (read != rules.phrases()) {
+            read = rules.phrases();
+            parsed = read.stream().map(Rule::parse).filter(Objects::nonNull).toList();
+        }
+        long now = System.nanoTime() / 1_000_000;
+        String mining = Executables.now(When.MINE, mc);
+        if (!mining.isBlank()) {
+            mined = mining;
+            minedAt = now;
+        } else if (now - minedAt > Settings.number(STAY, 30) * 1000) {
+            mined = " ";
+        }
+        String ruled = ruled(parsed, when -> when == When.MINE ? mined : Executables.now(when, mc));
+        // Between two servers, nobody knows where you are.
+        if (ruled == null && area.isEmpty() && !areas.pairs().isEmpty()) return;
+        String wanted = ruled == null ? wanted(area, areas.pairs()) : ruled;
         settled = wanted.equals(next) ? settled + 1 : 0;
         next = wanted;
-        if (settled != SETTLED || wanted.equalsIgnoreCase(Eclipse.CONFIG.get(ASKED, ELSEWHERE))) return;
+        if (settled != (ruled == null ? SETTLED : SOON) || wanted.equalsIgnoreCase(Eclipse.CONFIG.get(ASKED, ELSEWHERE))) return;
         String name = named(wanted);
         if (name == null) {
-            PriceCheck.say(mc, wanted.equals(ELSEWHERE) ? "Your settings stay as they are, because there is no profile " + ELSEWHERE + "." : "There is no profile called " + wanted + " for this area.");
+            PriceCheck.say(mc, wanted.equals(ELSEWHERE) ? "Your settings stay as they are, because there is no profile " + ELSEWHERE + "." : "There is no profile called " + wanted + ".");
             // Said once.
             if (wanted.equals(ELSEWHERE)) Eclipse.CONFIG.set(ASKED, ELSEWHERE);
             settled = SETTLED + 1;
@@ -84,6 +113,11 @@ final class Profiles implements TextList {
         Eclipse.CONFIG.set(USED, name);
         save();
         PriceCheck.say(mc, "Using your settings " + name + ".");
+    }
+
+    /** The profile of the first rule that is true, or null. */
+    static String ruled(List<Rule> rules, Function<When, String> now) {
+        return rules.stream().filter(rule -> rule.fits(now.apply(rule.when()))).map(Rule::command).findFirst().orElse(null);
     }
 
     static void change(Properties values, Map<String, Map<String, String>> saved, String from, String to, Set<String> keys) {
