@@ -65,15 +65,10 @@ final class SlotHighlight {
     void drawHotbar(GuiGraphicsExtractor g, Minecraft mc) {
         if (mc.player == null || mc.player.isSpectator() || !Eclipse.CONFIG.on("rarity", true)) return;
         for (int i = 0; i < 9; i++) {
-            int colour = shade(mc.player.getInventory().getItem(i), 0xFF);
+            int colour = Rarity.colour(mc.player.getInventory().getItem(i));
             int x = g.guiWidth() / 2 - 88 + i * 20;
-            if (colour != 0) g.fill(x, g.guiHeight() - 3, x + 16, g.guiHeight() - 2, colour);
+            if (colour != 0) g.fill(x, g.guiHeight() - 3, x + 16, g.guiHeight() - 2, 0xFF000000 | colour);
         }
-    }
-
-    private static int shade(ItemStack stack, int alpha) {
-        int colour = Rarity.colour(stack);
-        return colour == 0 ? 0 : alpha << 24 | colour;
     }
 
     void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
@@ -90,8 +85,9 @@ final class SlotHighlight {
             for (var slot : screen.getMenu().slots) {
                 if (!slot.hasItem() || !wanted.test(slot)) continue;
                 boolean found = searching && Text.hasWords(Text.uncoloured(slot.getItem().getHoverName().getString()), search);
-                int colour = found ? 0xFFFFC46B : slot.index == meter ? 0xFF30C050 : undercut.contains(slot.index) ? 0xFFE03030 : rarity ? shade(slot.getItem(), 0x70) : 0;
+                int colour = found ? 0xFFFFC46B : slot.index == meter ? 0xFF30C050 : undercut.contains(slot.index) ? 0xFFE03030 : 0;
                 if (colour != 0) g.fill(left + slot.x, top + slot.y, left + slot.x + 16, top + slot.y + 16, colour);
+                else if (rarity) Rarity.draw(g, slot.getItem(), left + slot.x, top + slot.y);
             }
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);

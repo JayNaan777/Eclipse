@@ -252,6 +252,7 @@ public final class LiveMod implements Live {
         guard("Inventory buttons", () -> inventoryButtons.tick(mc));
         guard("Chat times", () -> chatTimes.tick(mc));
         guard("Slot colours", () -> highlight.tick(mc));
+        guard("Hide effects beside the inventory", () -> BareInventory.tick(mc));
         guard("RNG meter list", () -> rngList.tick(mc));
         guard("Quick forge", () -> quickForge.tick(mc, System.nanoTime() / 1_000_000));
         guard("Recent searches", () -> recentSearches.tick(mc, System.nanoTime() / 1_000_000));

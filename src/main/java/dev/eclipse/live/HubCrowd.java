@@ -26,10 +26,11 @@ final class HubCrowd {
         if (mc.level == null || mc.player == null || !Eclipse.CONFIG.on(KEY, false)) return;
         if (!HUB.contains(mc.level.dimension().identifier().getPath()) && !HUB.contains(Widget.INFO.area().toLowerCase(Locale.ROOT))) return;
         Set<String> party = Eclipse.CONFIG.get(KEY + ".party", "Shown").equals("Shown") ? Widget.PARTY_LIST.members() : Set.of();
+        Set<String> friends = Eclipse.CONFIG.get(KEY + ".friends", "Shown").equals("Shown") ? Widget.FRIENDS.names(mc) : Set.of();
         Map<String, Player> crowd = new HashMap<>();
         for (Player player : mc.level.players()) {
             // Shopkeepers are players for the game too, but nobody has them in the player list.
-            if (player != mc.player && mc.player.connection.getPlayerInfo(player.getUUID()) != null && !party.contains(player.getScoreboardName())) crowd.put(player.getScoreboardName(), player);
+            if (player != mc.player && mc.player.connection.getPlayerInfo(player.getUUID()) != null && !party.contains(player.getScoreboardName()) && !friends.contains(player.getScoreboardName())) crowd.put(player.getScoreboardName(), player);
         }
         if (crowd.isEmpty()) return;
         hidden = new HashSet<>(crowd.values());

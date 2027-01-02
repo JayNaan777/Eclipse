@@ -264,7 +264,11 @@ final class MenuScreen extends Screen {
                 new Option("Pick lines", () -> new PhraseScreen("Tab lines", "A word from the line, such as Gems or Next expiry", Widget.TAB_WANTED))),
             tile(Group.TEXT_TILES, Widget.SIDEBAR, "The server's sidebar, to move, size and shorten",
                 new Option("Hide lines", () -> new PhraseScreen("Sidebar", "A word from the line you do not want, such as www", Widget.SIDEBAR_HIDDEN))),
-            tile(Group.CHARACTER_TILES, Widget.EFFECTS, "Your potion effects and their time"),
+            tile(Group.CHARACTER_TILES, Widget.EFFECTS, "Your potion effects with icons and their time",
+                new Option("Icons", EffectTile.ICONS, "", "Shown", EffectTile.CHOICES),
+                new Option("Names", EffectTile.NAMES, "", "Shown", EffectTile.CHOICES),
+                new Option("Those without an end", EffectTile.ENDLESS, "", "Shown", EffectTile.CHOICES),
+                new Option("Time turns red in the last", EffectTile.SOON, " s", "30", new Range(0, 300, 5))),
             tile(Group.BOSS_TILES, Widget.RNG, "What to set it on for your slayer"),
             tile(Group.BOSS_TILES, Widget.RIFT, "Time left in the Rift"),
             tile(Group.BOSS_TILES, Widget.DISTURBED, "Its next form, and when to place goop"),
@@ -366,7 +370,9 @@ final class MenuScreen extends Screen {
                 new Option("Short 12,345,678 is", DamageNumbers.STYLE, "", DamageNumbers.STYLES.getFirst(), DamageNumbers.STYLES),
                 new Option("Only crits", DamageNumbers.CRITS, "", "Off", List.of("Off", "On")),
                 new Option("Crit colour", "damage_numbers.crit", "", "Amber", Shade.NAMES)),
-            new Module(Group.DESCRIPTIONS, "Item rarity", "Colours slots by rarity", "rarity", true),
+            new Module(Group.DESCRIPTIONS, "Item rarity", "Colours slots by rarity", "rarity", true,
+                new Option("Background", Rarity.LOOK, "", Rarity.Look.LABELS.getFirst(), Rarity.Look.LABELS),
+                new Option("Opacity", Rarity.OPACITY, "%", "45", Rarity.OPACITIES)),
             new Module(Group.GUARDS, "Slot lock", "Point at a slot and press L", "slot_lock", true,
                 new Option("Key", "slot_lock.key", "L")),
             new Module(Group.INVENTORY, "Slot binds", "Lines show what swaps on shift-click", "slot_binds", true,
@@ -693,7 +699,9 @@ final class MenuScreen extends Screen {
             new Module(Group.HIDE, "Hide close players", "When they stand in your view", "hide_players", false,
                 new Option("Closer than", "hide_players.range", " blocks", "2", new Range(0.5, 50, 0.5))),
             new Module(Group.HIDE, "Hide players in the Hub", "The whole crowd, for more FPS", HubCrowd.KEY, false,
-                new Option("Your party", HubCrowd.KEY + ".party", "", "Shown", List.of("Shown", "Hidden"))),
+                new Option("Your party", HubCrowd.KEY + ".party", "", "Shown", List.of("Shown", "Hidden")),
+                new Option("Friends", HubCrowd.KEY + ".friends", "", "Shown", List.of("Shown", "Hidden"))),
+            new Module(Group.INVENTORY, "Hide effects beside the inventory", "No potion effects to the right of it", BareInventory.KEY, false),
             new Module(Group.HIDE, "Hide maxed skill XP", "No +XP above the hotbar at max level", MaxedSkills.KEY, false),
             new Module(Group.HIDE, "Hide game bars", "Hearts, hunger, armor, XP, effects, boss bars", GameBars.KEY, false, Stream.of(GameBars.values()).map(GameBars::option).toArray(Option[]::new)),
             new Module(Group.HIDE, "Hide item name", "No name above the hotbar", "hide_item_name", false),
@@ -1060,6 +1068,8 @@ final class MenuScreen extends Screen {
         }
         super.extractRenderState(g, mouseX, mouseY, delta);
         if (expanded != null) Stream.of(Widget.values()).filter(tile -> tile.key.equals(expanded.key)).forEach(tile -> LiveMod.guard("Preview", () -> preview(g, tile)));
+        int space = width - right - 12;
+        if (expanded != null && "rarity".equals(expanded.key) && space >= 40) LiveMod.guard("Preview", () -> Rarity.sample(g, minecraft, right + 8, top + 2, space / 20));
     }
 
     /** The tile whose settings are open, beside the menu. */
