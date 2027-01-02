@@ -2,6 +2,8 @@ package dev.eclipse.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -16,24 +18,22 @@ final class PickupsTest {
         assertEquals("Null Ovoid", Pickups.name(Component.literal("§5Null Ovoid")));
     }
 
-    private final Pickups pickups = new Pickups((item, count) -> {});
+    private final List<String> gains = new ArrayList<>();
+    private final Pickups pickups = new Pickups((item, count) -> gains.add(count + " " + item));
 
     @Test
-    void addsUpWhatComesIn() {
-        assertEquals("", pickups.update(Map.of("Dirt", 5), 0));
-        assertEquals("+2 Dirt", pickups.update(Map.of("Dirt", 7), 1000));
-        assertEquals("+1 Coal, +2 Dirt", pickups.update(Map.of("Dirt", 7, "Coal", 1), 2000));
-        assertEquals("+3 Dirt, +1 Coal", pickups.update(Map.of("Dirt", 8, "Coal", 1), 3000));
-        assertEquals("+3 Dirt", pickups.update(Map.of("Dirt", 8, "Coal", 1), 7000));
-        assertEquals("", pickups.update(Map.of("Dirt", 8, "Coal", 1), 8000));
+    void tellsWhatComesIn() {
+        for (var items : List.of(Map.of("Dirt", 5), Map.of("Dirt", 7), Map.of("Dirt", 7, "Coal", 1), Map.of("Dirt", 8, "Coal", 1), Map.of("Dirt", 8, "Coal", 1))) pickups.update(items);
+        assertEquals(List.of("2 Dirt", "1 Coal", "1 Dirt"), gains);
     }
 
     @Test
     void ignoresEverythingElse() {
-        pickups.update(Map.of("Dirt", 5, "Sword (1)", 1), 0);
-        assertEquals("", pickups.update(Map.of("Dirt", 5, "Sword (2)", 1), 1000), "renamed");
-        assertEquals("", pickups.update(Map.of("Dirt", 2), 2000), "used up");
-        pickups.update(null, 3000);
-        assertEquals("", pickups.update(Map.of("Dirt", 64), 4000), "taken from a chest");
+        pickups.update(Map.of("Dirt", 5, "Sword (1)", 1));
+        pickups.update(Map.of("Dirt", 5, "Sword (2)", 1));
+        pickups.update(Map.of("Dirt", 2));
+        pickups.update(null);
+        pickups.update(Map.of("Dirt", 64));
+        assertEquals(List.of(), gains, "renamed, used up or taken from a chest");
     }
 }

@@ -33,6 +33,8 @@ final class Sacks implements TextList {
     private static final Pattern STORED = Pattern.compile("Stored: ([\\d,]{1,18})\\s*/\\s*[\\d,.]+[kKmM]?");
     private static final Pattern PAGE = Pattern.compile("[\\s(\\[-]*(?:page )?\\d+\\s*/\\s*\\d+[)\\]]?$");
     private static final int EVERY = 5;
+    /** What the storage search calls them. */
+    static final String WHERE = "Sacks";
     private static final Gson GSON = new Gson();
 
     // shortcut: one memory for all servers and accounts, split it when someone uses several
@@ -77,8 +79,7 @@ final class Sacks implements TextList {
 
     private void ask(Minecraft mc, long now) {
         join(mc.player.connection, now);
-        // It tells the ids, and the names are in there.
-        Widget.CATALOG.want();
+        // It tells the ids, and the names are in the list of items.
         String command = Widget.CATALOG.isEmpty() ? "" : feed.next(now);
         if (!command.isEmpty()) server.sendCommand(command);
     }
@@ -141,7 +142,7 @@ final class Sacks implements TextList {
 
     /** Items whose name has every word of the query. */
     List<Storage.Found> search(String query) {
-        return stored.entrySet().stream().filter(entry -> entry.getValue() > 0 && Text.hasWords(entry.getKey(), query)).map(entry -> new Storage.Found(entry.getKey(), (int) Math.min(Integer.MAX_VALUE, entry.getValue()), "Sacks")).toList();
+        return stored.entrySet().stream().filter(entry -> entry.getValue() > 0 && Text.hasWords(entry.getKey(), query)).map(entry -> new Storage.Found(entry.getKey(), (int) Math.min(Integer.MAX_VALUE, entry.getValue()), WHERE)).toList();
     }
 
     double worth() {

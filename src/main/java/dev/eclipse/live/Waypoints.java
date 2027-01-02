@@ -37,7 +37,6 @@ final class Waypoints {
     private static final int BEAM = 200;
     private static final long SHARED_FOR = 120_000;
     private static final Pattern COORDINATES = Pattern.compile("(?i)\\bx:? ?(-?\\d{1,8})[, ]+y:? ?(-?\\d{1,4})[, ]+z:? ?(-?\\d{1,8})\\b");
-    private static final Pattern CHEST = Pattern.compile("(.+) at (-?\\d{1,8}), (-?\\d{1,8}), (-?\\d{1,8}) \\((.+)\\)");
     private static final Gson GSON = new Gson();
 
     private final List<Waypoint> all = load();
@@ -94,21 +93,6 @@ final class Waypoints {
         g.fill(left, y - 7, left + width + 8, y + 5, 0xB0101018);
         g.fill(left, y + 5, left + width + 8, y + 6, colour);
         g.text(mc.font, text, left + 4, y - 5, 0xFFFFFFFF);
-    }
-
-    /** Marks a chest from the storage search, or does nothing when the storage has no spot in the world. */
-    boolean markChest(Minecraft mc, String where) {
-        Waypoint chest = mc.level == null ? null : chest(Waypoints.world(mc), where);
-        if (chest == null) return false;
-        mark(chest, false);
-        return true;
-    }
-
-    // shortcut: takes the world for a minecraft: one, save the full name in Storage if a server uses its own prefix
-    /** Reads "Chest at 1, 2, 3 (overworld)", the way Storage names a chest. */
-    static Waypoint chest(String world, String where) {
-        var found = CHEST.matcher(where);
-        return found.matches() ? new Waypoint(world + "|minecraft:" + found.group(5), found.group(1), Integer.parseInt(found.group(2)), Integer.parseInt(found.group(3)), Integer.parseInt(found.group(4)), Shade.GREEN) : null;
     }
 
     /** For something that stays where it is. There can be several with one name. */

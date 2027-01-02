@@ -9,6 +9,7 @@ import dev.eclipse.live.Market.Auction;
 import dev.eclipse.live.PriceGraph.Point;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.DoubleStream;
 import org.junit.jupiter.api.Test;
 
 class AuctionsTest {
@@ -82,6 +83,14 @@ class AuctionsTest {
         assertEquals(List.of("2x Golden Gun for 120M, earns 73.9M"), market.bargains(data, 10_000_000, "Alex"));
         assertEquals(List.of(), market.bargains(data, 10_000_000, "Alex"));
         assertEquals(2, new Auctions().bargains(data, 10_000_000, "Alex").size());
+    }
+
+    @Test
+    void knowsWhatOneUsuallyCosts() {
+        List<Auction> listed = DoubleStream.of(90e6, 20e6, 80e6).mapToObj(price -> new Auction("" + price, "golden_gun", "Golden Gun", "golden gun", 1, "Steve", price, price, true, 0, 100, true)).toList();
+        assertEquals(100e6, Market.usual(new Market.Data(Map.of(), Map.of(), Map.of("golden gun", 100e6), listed, List.of(), 1), "golden gun"));
+        assertEquals(80e6, Market.usual(new Market.Data(Map.of(), Map.of(), Map.of(), listed, List.of(), 1), "golden gun"));
+        assertEquals(-1, Market.usual(new Market.Data(Map.of(), Map.of(), Map.of(), listed.subList(0, 2), List.of(), 1), "golden gun"));
     }
 
 }

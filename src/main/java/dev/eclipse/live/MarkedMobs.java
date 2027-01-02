@@ -59,7 +59,7 @@ final class MarkedMobs {
             boolean miniboss = on && isMiniboss(text) || quest && hasAppeared(text);
             boolean named = names.in(text);
             if (!miniboss && !named) continue;
-            Entity mob = body(mc, entity);
+            Entity mob = NameTags.body(mc, entity);
             if (miniboss && report.size() < REPORTED) report.add(describe(mc, entity, text, mob));
             // The outline shows through walls.
             if (mob == null || !MobBoxes.sees(mc, mob)) continue;
@@ -71,12 +71,6 @@ final class MarkedMobs {
         }
         if (!report.isEmpty()) last = report;
         if (Eclipse.CONFIG.get(HealthBars.MINIBOSSES, "On").equals("On")) HealthBars.minibosses = bars.entrySet().stream().sorted(Comparator.comparingDouble(bar -> bar.getKey().distanceTo(mc.player))).map(Map.Entry::getValue).toList();
-    }
-
-    /** Servers can have an unseen mob below the one you see. */
-    private static Entity body(Minecraft mc, Entity tag) {
-        Entity seen = NameTags.mob(tag, other -> other != mc.player && !other.isInvisible());
-        return seen != null ? seen : NameTags.mob(tag, other -> other != mc.player);
     }
 
     private static String describe(Minecraft mc, Entity tag, String text, Entity mob) {
@@ -92,7 +86,7 @@ final class MarkedMobs {
         if (mc.level == null || mc.player == null) return lines;
         for (Entity entity : mc.level.entitiesForRendering()) {
             String text = entity instanceof Player ? "" : NameTags.text(entity);
-            if (lines.size() < 2 * REPORTED && TAG.matcher(text).find()) lines.add(describe(mc, entity, text, body(mc, entity)));
+            if (lines.size() < 2 * REPORTED && TAG.matcher(text).find()) lines.add(describe(mc, entity, text, NameTags.body(mc, entity)));
         }
         return lines;
     }

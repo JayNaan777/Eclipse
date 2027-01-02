@@ -26,7 +26,6 @@ final class Accessories {
     private Set<String> owned;
 
     Accessories() {
-        Widget.CATALOG.want();
         Minecraft mc = Minecraft.getInstance();
         ask(mc.getUser().getName()).exceptionallyCompose(error -> ask(mc.getUser().getProfileId().toString())).whenComplete((profile, error) -> mc.execute(() -> {
             if (error != null) Eclipse.LOG.warn("Could not ask for your accessories: {}", Market.why(error));

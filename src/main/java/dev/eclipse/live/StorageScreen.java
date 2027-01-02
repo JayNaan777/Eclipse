@@ -14,16 +14,14 @@ final class StorageScreen extends Screen {
     private static final int LIST_TOP = 62;
     private final Storage storage;
     private final SlotHighlight highlight;
-    private final Waypoints waypoints;
     private String query = "";
     private List<Found> found = List.of();
     private int first;
 
-    StorageScreen(Storage storage, SlotHighlight highlight, Waypoints waypoints) {
+    StorageScreen(Storage storage, SlotHighlight highlight) {
         super(Component.literal("Storage search"));
         this.storage = storage;
         this.highlight = highlight;
-        this.waypoints = waypoints;
     }
 
     @Override
@@ -49,7 +47,7 @@ final class StorageScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.centeredText(font, title, width / 2, 14, Scheme.title());
         if (found.isEmpty()) g.centeredText(font, query.isBlank() ? "Open your storages once to fill this" : "Not found in the storages you opened", width / 2, LIST_TOP, 0xFF9A9AAE);
-        else g.centeredText(font, "Click a chest to mark it in the world, right-click to forget a storage", width / 2, height - 12, 0xFF9A9AAE);
+        else g.centeredText(font, "Click one to open it, right-click to forget that storage", width / 2, height - 12, 0xFF9A9AAE);
         int left = Math.max(8, width / 2 - 190);
         for (int i = first; i < Math.min(found.size(), first + rows()); i++) {
             Found hit = found.get(i);
@@ -65,14 +63,24 @@ final class StorageScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         int line = (int) Math.floor((event.y() - LIST_TOP + 2) / ROW);
         if (line < 0 || line >= rows() || first + line >= found.size()) return super.mouseClicked(event, doubled);
-        String where = found.get(first + line).where();
+        Found hit = found.get(first + line);
         if (event.button() == 1) {
-            storage.forget(minecraft, where);
+            storage.forget(minecraft, hit.where());
             search(query);
-        } else if (event.button() == 0 && waypoints.markChest(minecraft, where)) {
-            minecraft.setScreen(null);
+        } else if (event.button() == 0) {
+            open(hit);
         }
         return true;
+    }
+
+    /** Opens the page or the sack it is in, where the item is marked. */
+    private void open(Found hit) {
+        String command = StorageOverview.command(hit.where());
+        if (command == null && !hit.where().equals(Sacks.WHERE)) return;
+        highlight.look(hit.item());
+        minecraft.setScreen(null);
+        if (command == null) Widget.SACK_OPENER.open(minecraft, hit.item());
+        else minecraft.player.connection.sendCommand(command);
     }
 
     private int rows() {

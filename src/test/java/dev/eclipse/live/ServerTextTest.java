@@ -52,12 +52,16 @@ final class ServerTextTest {
 
     @Test
     void readsCooldowns() {
-        assertEquals(new Ability("Ice Bolt", 1500), Cooldowns.parse(List.of("Damage: +10", "Ability: Ice Bolt RIGHT CLICK", "Throws ice.", "Mana Cost: 50", "Cooldown: 1.5s")));
-        assertEquals(new Ability("Heal", 90_000), Cooldowns.parse(List.of("Item Ability: Heal  RIGHT CLICK", "Cooldown: 1m 30s")));
-        assertNull(Cooldowns.parse(List.of("Ability: Odd RIGHT CLICK", "Cooldown: 99999999999m")));
-        assertNull(Cooldowns.parse(List.of("Ability: Slam LEFT CLICK", "Cooldown: 5s")));
-        assertNull(Cooldowns.parse(List.of("Ability: Hide SNEAK RIGHT CLICK", "Cooldown: 5s")));
-        assertNull(Cooldowns.parse(List.of("Ability: Free RIGHT CLICK", "Mana Cost: 5")));
+        assertEquals(new Ability("Ice Bolt", 1500), Cooldowns.parse(List.of("Damage: +10", "Ability: Ice Bolt RIGHT CLICK", "Throws ice.", "Mana Cost: 50", "Cooldown: 1.5s"), false));
+        assertEquals(new Ability("Heal", 90_000), Cooldowns.parse(List.of("Item Ability: Heal  RIGHT CLICK", "Cooldown: 1m 30s"), false));
+        assertNull(Cooldowns.parse(List.of("Ability: Odd RIGHT CLICK", "Cooldown: 99999999999m"), false));
+        assertNull(Cooldowns.parse(List.of("Ability: Slam LEFT CLICK", "Cooldown: 5s"), false));
+        assertNull(Cooldowns.parse(List.of("Ability: Hide SNEAK RIGHT CLICK", "Cooldown: 5s"), false));
+        assertNull(Cooldowns.parse(List.of("Ability: Free RIGHT CLICK", "Mana Cost: 5"), false));
+        var hype = List.of("Ability: Astral Rift SNEAK RIGHT CLICK", "Mana Cost: 600", "Cooldown: 5s", "", "Ability: Wither Impact  RIGHT CLICK", "Mana Cost: 200");
+        assertEquals(new Ability("Astral Rift", 5000), Cooldowns.parse(hype, true));
+        assertNull(Cooldowns.parse(hype, false));
+        assertEquals(new Ability("Heal", 5000), Cooldowns.parse(List.of("Ability: Heal RIGHT CLICK", "Cooldown: 5s"), true));
     }
 
     @Test

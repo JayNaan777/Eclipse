@@ -9,7 +9,7 @@ The tiles hide while the F3 screen is open. With **Translucent blocks** they sta
 
 **HUD Customizer** gives the tiles your own look, all at once or one by one, with a preview in front of sky and grass. Open it in the menu, with a right-click on a tile in **Move HUD**, or in the settings of a tile. Border, background, name and text can each have any colour, or a gradient from one colour into another, downwards or across. Every tile with a name can have an icon: any item of the game or your own picture. Drop a PNG, JPG, GIF or BMP onto the window, or put it into the folder `config/eclipse-icons`. With an icon you can hide the name. The games of the arcade can have another icon than their own. Letters the server or a tile colours itself, such as a profit in green, keep their colour.
 
-The Profit, Speed, Session, Pickups, CPS, Keys, TPS, Skill, Dragon, Drill, Second chat, Third chat, Party, Music, Disturbed, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health, Mana and Active modules tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
+The Profit, Session, CPS, Keys, TPS, Skill, Dragon, Drill, Second chat, Third chat, Party, Music, Disturbed, Zealots, Protector, Inventory, Cooldowns, Pet, Active armor, Magic Find, Health and Mana tiles are off until you switch them on. Health and Mana are bars. Profit counts the coins in your purse from that moment. Active armor shows the names of what you wear, the textures or both, below each other or side by side with small names above. The Party tile asks the server with `/p list` when messages do not tell who is in your party, and keeps that answer out of chat.
 
 Click the **Party** tile while the chat or an inventory is open, or type `/eclipse party`, to see everyone's Combat and slayer levels and to manage your party: promote, demote, transfer, kick, and invite a player or an online friend. **Leave** and **Disband** are at the top, and Disband is only there for the leader, like Promote, Demote, Transfer and Kick. When you are neither leader nor moderator, Invite writes `!invite name` in the party chat, and the leader's Eclipse sends the invite. Transfer, Kick, Leave and Disband ask **Sure?** first.
 
@@ -69,11 +69,11 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Today** is a checklist: add what you do every day in the settings of the tile, and press Done there. At midnight on your computer all of it is open again. **Notes** puts your own lines on the screen. `/eclipse timer 20m Forge` starts a countdown. **Only in some areas**, in the settings of every tile, hides it everywhere else. **Tab lines** does the same with lines of the tab list: pick them by a word, such as Gems. **Effects** shows your potion effects and how long they last.
 
-**Item list:** all of DragSim's items beside your inventory, with a search box. Click one for its page: what it does, what it is worth, who drops it, its recipe and what it is used in. Click a part to go on to its page. A right-click draws its price. `/eclipse item null ovoid` opens a page too, and so does the market key when you set it to Item page.
+**Item page:** `/eclipse item null ovoid` tells what an item does, what it is worth, who drops it, its recipe and what it is used in. Click a part to go on to its page. The market key opens it too when you set it to Item page.
 
 **Goals:** set how many of an item you want, such as `null ovoid > 500`, in the settings of the Goals tile. It counts your inventory, sacks and storages. If Eclipse knows the recipe, it also lists the parts you still need. `coins > 50m` counts your purse. The last line says what everything that is missing costs.
 
-**Cheap offers:** an item in the auction house or bazaar gets a green frame when it costs much less than the lowest price Eclipse knows, or than your own price for it. Look at the item before you buy: a pet or a weapon with fewer upgrades can have the same name.
+**Cheap offers:** an item in the auction house or bazaar gets a green frame when it costs much less than it usually sells for, than what others ask for it, or than your own price. Look at the item before you buy: a pet or a weapon with fewer upgrades can have the same name.
 
 **Price history:** hold Shift over an item to see its lowest price on the last seven days you looked at the market.
 
@@ -141,7 +141,7 @@ The Boss health tile has a bar for the health of your slayer boss, with how long
 
 **Auto clicker** clicks while you hold the mouse button, but not while you mine a block. It goes up to 10 clicks per second, the most DragSim allows. It is off until you switch it on. It plays for you, so make sure your server allows it.
 
-**Slot lock:** point at a slot of your own inventory and press L. Items in it cannot be moved, swapped or dropped until you press L again. **Armor guard** does the same for the armor you wear, and **Offhand guard** blocks the key that swaps your hands.
+**Slot lock:** point at a slot of your own inventory and press L. Items in it cannot be moved, swapped or dropped until you press L again. That works for your armor too.
 
 **Etherwarp outline** marks the block you would land on while you sneak: green when there is room, red when not.
 
@@ -165,15 +165,13 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 **Wardrobe keys** are the same for your armor: type the number of a set or an item in it, such as `necron`, and give it a key. That key opens the wardrobe and puts the set on. While the wardrobe is open, the hotbar keys (1 to 9) click the button of the armor set in that column.
 
-**Hotbar cooldowns** shades an item on the hotbar until its ability is ready, with the seconds on it.
+**Hotbar cooldowns** shades an item on the hotbar until its ability is ready, with the seconds on it. An item can have a second ability for a right-click while you sneak, such as Astral Rift on a Hyperion with Wither Impact. Each one counts on its own.
 
-**Supplies** tells you when your arrows run low, or your carrot buff or booster ends within a minute, and your potion effects too if you want. **Low mana**, once you switch it on, shows a banner when your mana falls below 20%, or whatever you set. **Break reminder** speaks up after an hour of play, or whatever you set. **Best RNG meter** goes through everything the meter of your slayer can be set on, at the live prices, and says in chat which one earns you the most and how long it takes. The meter keeps what is on it when you pick something else, so it also tells you when to change: a valuable item while it fills, for its higher chance, and a cheaper one as soon as the full meter gives that for sure. For Sven Packmaster IV and Fenrir, open their meter in `/rng` once, so it learns everything that is in there. It counts how much more often the meter gives it to you, with the odds of your tier, your Magic Find and, for pets, your Pet Luck, which counts five times as much, and what DragSim's shops, the bazaar (at once or with an offer) or the auction house pay, whichever you pick in its settings. A price from a single odd sale does not count. `/eclipse rng` shows the best of all meters, dragons, mining and the first dungeon floor included, and in the menu of `/rng` the best one is green. On your meter, slayer bosses count at once, and everything else within about three minutes, because that comes from DragSim's site. `/eclipse rng 5 judgement core` tells how long five of them take with what is on your meter already, at your pace, or at the one you add, such as `at 60/h`. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on. From the second boss on it also tells how long they take at the speed of your last ones.
+**Low mana**, once you switch it on, shows a banner when your mana falls below 20%, or whatever you set. **Break reminder** speaks up after an hour of play, or whatever you set. **Best RNG meter** goes through everything the meter of your slayer can be set on, at the live prices, and says in chat which one earns you the most and how long it takes. The meter keeps what is on it when you pick something else, so it also tells you when to change: a valuable item while it fills, for its higher chance, and a cheaper one as soon as the full meter gives that for sure. For Sven Packmaster IV and Fenrir, open their meter in `/rng` once, so it learns everything that is in there. It counts how much more often the meter gives it to you, with the odds of your tier, your Magic Find and, for pets, your Pet Luck, which counts five times as much, and what DragSim's shops, the bazaar (at once or with an offer) or the auction house pay, whichever you pick in its settings. A price from a single odd sale does not count. `/eclipse rng` shows the best of all meters, dragons, mining and the first dungeon floor included, and in the menu of `/rng` the best one is green. On your meter, slayer bosses count at once, and everything else within about three minutes, because that comes from DragSim's site. `/eclipse rng 5 judgement core` tells how long five of them take with what is on your meter already, at your pace, or at the one you add, such as `at 60/h`. **Slayer levels** tells after a boss how many more like it the next slayer level takes, from the second one on. From the second boss on it also tells how long they take at the speed of your last ones.
 
 **Status** writes whatever you like above your head, that of a player you name, or everyone's. In *You and your items* pick "Write texts": each text has its own colours (type them, such as `#FF8800 red`, or click the palette, with Shift for one more), a style (Plain, Fade, Flow, Rainbow, Pulse, Wave or Typing), and can be bold, italic, underlined, struck through or scrambled. Inside a text `&c`, `&l` and `&#FF8800` change what comes after them. Size, height, the dark plate behind it and from how far you see it can be set for all. Only you see them, your own in third person.
 
 **Party outline** draws a coloured line around the players of your party, and around your friends if you like. Only around those you can see anyway, not through walls.
-
-**Background FPS** draws fewer frames while another window is in front, 15 a second unless you set something else. That saves power and heat while you are AFK. Everything else goes on as usual.
 
 **What's new** lists what the last builds brought. A short banner tells you after an update.
 
@@ -211,7 +209,7 @@ The screen edges turn red when your health is low, and a banner tells you when y
 - Dyes: every dye of SkyBlock and DragSim. The Archfiend, Astral and Glacial Dyes and those of Orion have a film of their own, the others share four in their own colours
 - Pets: Phoenix, and only when they are legendary: Scatha, Bal, Obsidian Golem, Endermite, Silverfish, Ender Dragon, Glacial Whelp
 
-**Storage search** finds an item in every chest, ender chest page, backpack and sack you have opened, as it was when you last closed it. For two minutes after a search, matching items are marked in every chest you open. Click a chest in the list to mark it in the world, or right-click a storage to forget it.
+**Storage search** finds an item in every ender chest page, backpack and sack you have opened, as it was when you last closed it. For two minutes after a search, matching items are marked in every storage you open. Click one in the list to open its page or its sack, with the item marked, or right-click it to forget that storage.
 
 **Storage overview** shows all those storages side by side. Point at an item to read it, and click an ender chest page or a backpack to open it. It fills as you open your storages.
 
@@ -219,7 +217,7 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 ## Bazaar
 
-**Outbid alert:** Eclipse asks DragSim's market every 30 seconds whether someone pays more than your buy order or asks less than your sell offer, and tells you with a banner, a sound and a line in chat. It learns your orders when you open them in the bazaar. A new one it finds by itself: when an order with the amount and the price you just had in the bazaar shows up in the market, it is yours. It also notices when one is gone from the market because it was filled. DragSim updates its market every 30 seconds, so all that can take up to a minute. **Watched orders** in its settings lists them and says whether each one is still at the top. Nothing but the question itself is sent.
+**Outbid alert:** Eclipse asks DragSim's market every 30 seconds whether someone pays more than your buy order or asks less than your sell offer, and tells you with a banner, a sound and a line in chat. It learns your orders when you open them in the bazaar. A new one it finds by itself: when an order with the amount and the price you just had in the bazaar shows up in the market, it is yours. It also notices when one is gone from the market because it was filled. DragSim updates its market every 30 seconds, so all that can take up to a minute. The **Orders** tile lists them and says whether each one is still at the top. Nothing but the question itself is sent.
 
 **Cancel when outbid** opens your orders and cancels the one that was beaten. **Open a new order** then goes to the page where you put in the next one, and leaves the amount and the price to you. Both are off at first, wait until you have no menu open, and stop when you close one. Together they cancel first and open the new one after that.
 
@@ -227,9 +225,7 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 **Stack price** warns in red when the buyers of the bazaar do not want a whole stack for the best price. **Price movers** lists what rose or fell since the last day you played.
 
-**DragSim prices** asks the market every three minutes, so all the values Eclipse shows are right without opening a menu first. **Flips** lists what pays when you buy with an order and sell with an offer. Type what the market keeps into **Market fee** in its settings, and Flips and Worth crafting count it in. **Deal alert**, once you switch it on, tells you when something is listed that earns enough coins when you sell it on, and then asks the market every 30 seconds. **Auction deals** lists everything that does. Both take off the listing fee and the tax of the auction house. Items with upgrades and pets are left out of the auction prices, because they cost something else.
-
-**Value guard**, once you switch it on, asks before you throw away something worth a million or more, or sell it to a shop: the first try only tells you what it is worth, the second one within five seconds goes through. Set from which worth on it asks.
+Eclipse asks DragSim's market for its prices every three minutes, so all the values Eclipse shows are right without opening a menu first. Your **Own prices** in the settings of **Prices** come before them. **Flips** lists what pays when you buy with an order and sell with an offer. Type what the market keeps into **Market fee** in its settings, and Flips and Worth crafting count it in. **Deal alert**, once you switch it on, tells you when something is listed that earns enough coins when you sell it on, and then asks the market every 30 seconds. **Auction deals** lists everything that does. Both take off the listing fee and the tax of the auction house. Items with upgrades and pets are left out of the auction prices, because they cost something else.
 
 **Overprice guard** makes an auction ask for a second click when it costs far more than its item usually does; the item's description then says how many times. Upgrades on the item do not count, so some of those are fair.
 
@@ -241,7 +237,7 @@ The screen edges turn red when your health is low, and a banner tells you when y
 
 `/eclipse graph null ovoid` draws the price of an item over the last days. The market key can do that too: set what it opens to Price graph.
 
-**Price alerts** waits for a price: `null ovoid < 300k` tells you when you can buy one for less, and `null ovoid > 2m` when you get more for one. **Upgrade worth** adds to an item what its potato books, stars, recombobulator and Art of War cost. **Shop price** shows what a shop pays, in green when that is more than players pay. **Ironman prices** makes that the worth of every item, for players who cannot trade.
+**Price alerts** waits for a price: `null ovoid < 300k` tells you when you can buy one for less, and `null ovoid > 2m` when you get more for one. **Shop price** shows what a shop pays, in green when that is more than players pay. **Ironman prices** makes that the worth of every item, for players who cannot trade.
 
 `/eclipse player` shows your own page, and `/eclipse player Alex` or only `/eclipse Alex` shows a player's skills, slayers, coins, networth, items, pets, kills and collections, as far as they let others see them.
 

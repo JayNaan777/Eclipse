@@ -41,7 +41,6 @@ final class SackPreview {
         String name = Text.plain(slot.getItem().getHoverName().getString());
         String sack = Prices.name(name);
         if (!sack.endsWith(" sack")) return;
-        Widget.CATALOG.want();
         var fits = Widget.SACKS.in(sack, Lore.of(slot.getItem()));
         title = name;
         items = fits.stream().filter(item -> Widget.SACKS.of(item) > 0 || Eclipse.CONFIG.get(SHOWN, "").equals(CHOICES.getLast())).toList();

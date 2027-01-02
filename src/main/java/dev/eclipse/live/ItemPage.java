@@ -30,7 +30,6 @@ final class ItemPage extends Screen {
         super(Component.literal(Widget.CATALOG.title(Prices.name(item))));
         this.item = Prices.name(item);
         this.back = back;
-        Widget.CATALOG.want();
     }
 
     @Override

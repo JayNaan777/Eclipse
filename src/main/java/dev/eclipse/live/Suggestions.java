@@ -26,7 +26,6 @@ final class Suggestions {
         // Those of an older version, after a live update.
         root.getChildren().removeIf(node -> node.getName().equals("eclipse"));
         Supplier<List<String>> items = () -> {
-            Widget.CATALOG.want();
             return Widget.CATALOG.search("");
         };
         Supplier<List<String>> players = () -> List.copyOf(mc.getConnection().getSuggestionsProvider().getOnlinePlayerNames());

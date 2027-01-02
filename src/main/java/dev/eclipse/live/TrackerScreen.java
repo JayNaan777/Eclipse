@@ -30,7 +30,6 @@ final class TrackerScreen extends Screen {
         Trackers.Kind current = wanted != null ? wanted : Widget.TRACKERS.current(System.nanoTime() / 1_000_000);
         if (current != null) kind = current;
         if (kind == null) kind = Trackers.Kind.REVENANT;
-        Widget.CATALOG.want();
     }
 
     @Override

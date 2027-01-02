@@ -53,7 +53,6 @@ final class ExecutableScreen extends Screen {
         this.saved = saved;
         whens = commands ? List.of(When.values()) : When.LASTING;
         this.profiles = profiles;
-        Widget.CATALOG.want();
         for (String line : saved.phrases()) {
             Rule rule = Rule.parse(line);
             if (rule == null) continue;

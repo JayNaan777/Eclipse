@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.eclipse.live.Recipes.Recipe;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -97,19 +96,5 @@ final class SlotBindsTest {
     void findsWhatAnItemIsUsedIn() {
         var known = Map.of("block", new Recipe(1, Map.of("ingot", 9L)), "axe", new Recipe(1, Map.of("ingot", 3L, "stick", 2L)), "chest", new Recipe(1, Map.of("plank", 8L)));
         assertEquals(List.of("axe", "block"), Recipes.uses("ingot", known));
-    }
-
-    @Test
-    void readsBuffs() {
-        ServerInfo info = new ServerInfo();
-        info.sidebar(List.of("Carrot Buff: 12m 3s", "Booster: None"));
-        info.tab(Stream.of("Alex"));
-        assertEquals("12m 3s", info.carrot());
-        assertEquals("", info.booster());
-        info.sidebar(List.of("Booster: Coin Booster"));
-        info.tab(Stream.of("Alex"));
-        assertEquals("Coin Booster", info.booster());
-        info.tab(Stream.of("✦ Coin Booster 1h 20m"));
-        assertEquals("Coin Booster 1h 20m", info.booster());
     }
 }
