@@ -37,7 +37,13 @@ final class DungeonScene {
 
     /** The dragons of the game hang around the middle of their body, and the wormhole's crystal floats. */
     private static float over(Look look) {
-        return look.body() == Body.DRAGON ? 0.4f * look.size() : 0;
+        return switch (look.body()) {
+            case DRAGON -> 0.4f * look.size();
+            case PHANTOM -> 0.9f;
+            case GUARDIAN -> 0.35f * look.size();
+            case GHAST -> 1.3f * look.size();
+            default -> 0;
+        };
     }
 
     private static void wall(Diorama d, float x0, float z0, float x1, float z1, float high, float nx, float nz) {
@@ -609,7 +615,7 @@ final class DungeonScene {
         figure.crawls = crawls(one);
         figure.marked = marked;
         // The big ones sink down on what is left.
-        if (one.hero == null && one.plan == Fighter.Plan.HUMAN && !one.look.body().isHumanoid() && !one.has("legs")) figure.y -= 0.75f * one.look.size();
+        if (one.hero == null && "legs".equals(one.plan.stands) && !one.look.body().isHumanoid() && !one.has("legs")) figure.y -= Math.min(0.75f, 0.45f * one.look.body().tall) * one.look.size();
         if (one.lives()) d.shade(figure.x, 0.02f, figure.z, 0.35f + 0.3f * one.look.size(), 0.6f);
         if (!hidden) figure.draw(d, one.look, time);
         if (!one.lives()) for (int k = 0; k < 10; k++) d.dot(spot[0] + (Stage.hash(k, 4, 1) - 0.5f) * 1.6f, dead / 700f * Stage.hash(k, 5, 1), spot[2] + (Stage.hash(k, 6, 1) - 0.5f), 0.16f, Stage.alpha(0xFFB0A8C0, 1 - dead / 1600f), true);
@@ -750,12 +756,7 @@ final class DungeonScene {
                     d.box(pose.last(), 0.45f, 0.2f, -0.5f, 1, 0.66f, 0.5f, white, white);
                     d.box(pose.last(), -1, 0, -0.5f, 1, 0.2f, 0.5f, Diorama.skin("block/oak_planks"), Diorama.skin("block/oak_planks"));
                 } else {
-                    for (int i = 0; i < 60; i++) {
-                        float turn = i * 2.4f;
-                        float out = 3.6f * (float) Math.sqrt(boom) * (0.4f + 0.6f * Stage.hash(i, 1, 5));
-                        d.dot(home[0] + (float) Math.cos(turn) * out, 0.6f + 2.6f * boom * Stage.hash(i, 2, 5), home[2] + 1 + (float) Math.sin(turn) * out * 0.6f, 0.5f * (1.1f - boom), Stage.alpha(Stage.blend(0xFFFFF0A0, i % 3 == 0 ? 0xFF404040 : 0xFFFF6010, boom * 2), 1 - boom), true);
-                    }
-                    if (boom < 0.3f) d.dot(home[0], 1.2f, home[2] + 1.5f, 6 * (1 - boom * 3), 0xFFFFFFFF, true);
+                    blast(d, home[0], 1, home[2] + 1, boom);
                     spot[1] += 2.6f * (float) Math.sin(Math.PI * Stage.clamp(boom));
                     turn(spot, 9 * boom);
                 }
@@ -842,6 +843,186 @@ final class DungeonScene {
                     turn(spot, 0.5f * (float) Math.sin(time * 20) * (1 - boom));
                 }
             }
+            case 8 -> {
+                // The bone flies by, and back he comes with it.
+                float flies = Stage.smooth(share, 0, 0.3f);
+                float runs = Stage.smooth(share, 0.25f, 0.5f) - Stage.smooth(share, 0.62f, 0.9f);
+                spot[0] += 6 * runs;
+                spot[1] += 0.5f * Math.abs((float) Math.sin(time * 9)) * (runs > 0.02f && runs < 0.98f ? 1 : 0);
+                turn(spot, share > 0.55f ? 1.4f * (1 - Stage.smooth(share, 0.85f, 1)) : -1.4f * Stage.smooth(share, 0.15f, 0.3f));
+                boolean has = share > 0.5f;
+                thing(d, "item/bone", has ? spot[0] - 0.9f : Stage.mix(home[0] - 7, home[0] + 6, flies), has ? spot[1] + tall * 0.55f : 1 + 3 * (float) Math.sin(Math.PI * flies), home[2] + 1.6f, 1.5f, has ? 0.3f : time * 12);
+                if (share > 0.88f) for (int i = 0; i < 7; i++) d.dot(spot[0] + 0.5f * (i - 3), tall + 1.1f * ((time + i * 0.3f) % 1), home[2] + 0.8f, 0.22f, 0xFFFF70A0, true);
+            }
+            case 9 -> {
+                // Up, and down. Twice, to be sure.
+                float beat = share < 0.55f ? (share - 0.2f) / 0.25f : (share - 0.62f) / 0.2f;
+                float down = Stage.clamp(beat);
+                float lifts = share < 0.2f ? Stage.mix(9, 5, share / 0.2f) : Stage.mix(5, tall * 0.35f, down * down * down);
+                if (beat > 1) lifts += Stage.smooth(beat, 1.3f, 2) * 5;
+                d.shade(home[0], 0.04f, home[2] + 0.3f, 2.4f * Stage.clamp(share * 4), 0.8f);
+                thing(d, "item/leather_boots", home[0], lifts + 1.6f, home[2] + 1, 5, 0);
+                if (beat > 1) {
+                    dust(d, home[0], home[2] + 0.6f, Stage.clamp(beat - 1), 3);
+                    spot[1] -= tall * 0.3f * (1 - Stage.smooth(beat, 1.4f, 2.2f));
+                }
+                spot[0] += 0.15f * (float) Math.sin(time * 30) * (1 - down);
+            }
+            case 10 -> {
+                // All the water turns around the hole, and then it is gone.
+                float sinks = Stage.smooth(share, 0.1f, 0.75f);
+                float wet = share < 0.75f ? 1 : 1 - (share - 0.75f) / 0.25f;
+                for (int i = 0; i < 260; i++) {
+                    float way = (time * 0.5f + Stage.hash(i, 1, 6)) % 1;
+                    float turn = i * 0.7f + way * 9;
+                    float out = 4.2f * (1 - way) + 0.2f;
+                    d.dot(home[0] + out * (float) Math.cos(turn), 0.08f + 2.4f * (1 - sinks) * (1 - way * 0.8f), home[2] + 0.9f + 0.6f * out * (float) Math.sin(turn), 0.12f, Stage.alpha(i % 5 == 0 ? 0xFFF0FFFF : 0xFF3090E0, wet * (i % 260 < 260 * (1.15f - sinks) ? 0.9f : 0.15f)), false);
+                }
+                float dry = Stage.smooth(share, 0.7f, 0.8f);
+                turn(spot, 5 * sinks * (1 - dry));
+                spot[1] = Stage.mix(spot[1] + 0.8f * (1 - sinks), Math.abs(0.6f * (float) Math.sin(time * 11)), dry);
+            }
+            case 11 -> {
+                float cuts = Math.abs((float) Math.sin(time * 9));
+                float along = home[0] - 1.4f + 2.8f * ((share * 3) % 1);
+                thing(d, "item/shears", along, tall * 0.85f + 0.3f * cuts, home[2] + 1.5f, 2, 0.6f * cuts);
+                for (int i = 0; i < 16; i++) {
+                    // What grew on her falls off, piece by piece.
+                    float falls = (share - 0.1f - i * 0.045f) / 0.16f;
+                    if (falls < 0 || falls > 3) continue;
+                    thing(d, "block/red_mushroom", home[0] - 1.7f + 3.4f * Stage.hash(i, 1, 3), Math.max(0.3f, tall * (1 - falls * falls)), home[2] + 1 + 0.6f * Stage.hash(i, 2, 3), 0.8f, falls > 1 ? 1.5f : falls * 3);
+                }
+                spot[0] += 0.08f * (float) Math.sin(time * 26);
+            }
+            case 12 -> {
+                // It comes at you, and you send it back.
+                float comes = Stage.clamp(share / 0.35f);
+                float back = Stage.clamp((share - 0.38f) / 0.22f);
+                float boom = (share - 0.6f) / 0.4f;
+                if (boom < 0) {
+                    float near = comes < 1 ? comes : 1 - back;
+                    float bx = Stage.mix(home[0], 0.2f, near);
+                    float by = Stage.mix(tall * 0.6f, 1.4f, near) + 0.7f * (float) Math.sin(Math.PI * near);
+                    float bz = Stage.mix(home[2] + 1.4f, 1.3f, near);
+                    for (int i = 0; i < 14; i++) d.dot(bx + 0.3f * (Stage.hash(i, 1, 2) - 0.5f), by + 0.12f * i * (0.4f + 0.6f * Stage.hash(i, 2, 2)), bz, 0.3f * (1 - i / 15f), Stage.alpha(i % 2 == 0 ? 0xFFFFC040 : 0xFFFF5010, 0.8f), true);
+                    thing(d, "item/fire_charge", bx, by, bz, 1.1f, time * 9);
+                    if (comes >= 1 && back < 0.25f) d.dot(bx, by, bz + 0.1f, 2.4f * (1 - back * 4), 0xFFFFFFFF, true);
+                } else {
+                    blast(d, home[0], tall * 0.5f, home[2] + 1, boom);
+                    turn(spot, 6.283f * Stage.smooth(boom, 0, 0.9f));
+                    spot[1] += 1.2f * (float) Math.sin(Math.PI * Stage.clamp(boom));
+                }
+            }
+            case 13 -> {
+                for (int i = 0; i < 7; i++) cloud(d, home[0] + (i - 3) * 0.8f, tall + 2.2f + 0.2f * (i % 2), home[2] + 0.2f * (i % 3), Stage.smooth(share, 0, 0.2f));
+                for (int bolt = 0; bolt < 3; bolt++) {
+                    float shows = (share - 0.3f - bolt * 0.2f) / 0.12f;
+                    if (shows < 0 || shows > 1) continue;
+                    float bx = home[0];
+                    for (int i = 0; i < 40; i++) {
+                        float high = 1 - i / 40f;
+                        float zig = (Stage.hash(i / 4, bolt, 7) - 0.5f) * 1.3f * high;
+                        d.dot(bx + zig, tall * 0.8f + 2.4f * high, home[2] + 0.9f, 0.3f, Stage.alpha(0xFFE0F0FF, 1 - shows), true);
+                    }
+                    d.dot(bx, tall * 0.7f, home[2] + 1.1f, 5 * (1 - shows), 0xFFFFFFFF, true);
+                    d.light(bx, tall, home[2] + 1, 9, 0xC0E0FF, 1 - shows);
+                    spot[0] += 0.25f * (float) Math.sin(time * 50);
+                }
+                if (share > 0.35f) for (int i = 0; i < 24; i++) {
+                    float way = (time * 1.3f + i / 24f) % 1;
+                    d.dot(home[0] + tall * 0.5f * (Stage.hash(i, 1, 8) - 0.5f) * (1 + way), tall * Stage.hash(i, 2, 8), home[2] + 1, 0.09f, Stage.alpha(i % 2 == 0 ? 0xFF80E0FF : 0xFFFFFFC0, 1 - way), true);
+                }
+            }
+            case 14 -> {
+                // So many eyes, and all of them on it.
+                for (int i = 0; i < 18; i++) {
+                    float opens = Stage.smooth(share, 0.02f * i, 0.02f * i + 0.15f) * (1 - Stage.smooth(share, 0.92f, 1));
+                    float turn = i * 0.349f;
+                    thing(d, "item/ender_eye", home[0] + 3.1f * (float) Math.cos(turn), tall * 0.55f + 1.7f * (float) Math.sin(turn), home[2] + 1 + 0.5f * (i % 2), 0.95f * opens, 0);
+                }
+                float nervous = Stage.smooth(share, 0.35f, 0.9f);
+                spot[0] += 0.14f * nervous * (float) Math.sin(time * 45);
+                for (int i = 0; i < 18 * nervous; i++) d.dot(home[0] + 1.2f * (Stage.hash(i, 1, 5) - 0.5f), tall * (1 - (time * 0.6f + Stage.hash(i, 2, 5)) % 1), home[2] + 0.9f, 0.08f, 0xFFFF9030, false);
+            }
+            case 15 -> {
+                for (int i = 0; i < 46; i++) {
+                    float falls = (share - 0.12f - 0.012f * i) / 0.2f;
+                    if (falls < 0) continue;
+                    float side = home[0] + 2.6f * (Stage.hash(i, 1, 6) - 0.5f);
+                    // They lie in a heap in the end.
+                    float lies = 0.25f + 0.045f * i * (1 - Math.abs(side - home[0]) / 2);
+                    thing(d, i % 3 == 0 ? "item/book" : i % 3 == 1 ? "item/written_book" : "item/enchanted_book", side, Math.max(lies, 7 * (1 - falls * falls)), home[2] + 0.7f + 0.8f * Stage.hash(i, 2, 6), 0.9f, falls < 1 ? falls * 5 + i : i);
+                }
+                spot[1] -= tall * 0.3f * Stage.smooth(share, 0.2f, 0.7f) * (1 - Stage.smooth(share, 0.9f, 1));
+                spot[0] += 0.1f * (float) Math.sin(time * 24);
+            }
+            case 16 -> {
+                float unwinds = Stage.smooth(share, 0.1f, 0.85f);
+                turn(spot, 25 * unwinds);
+                // One long strip, from him to you.
+                for (int i = 0; i < 90; i++) {
+                    float way = i / 90f;
+                    if (way > unwinds * 1.3f) break;
+                    d.dot(Stage.mix(home[0], -1.5f, way) + 0.5f * (float) Math.sin(way * 9 + time * 6) * way, tall * (0.3f + 0.5f * (0.5f + 0.5f * (float) Math.sin(time * 2))) * (1 - way) + 0.7f * way, Stage.mix(home[2] + 0.5f, 1.4f, way), 0.13f, 0xFFF0E8D0, false);
+                }
+                for (int i = 0; i < 20; i++) d.dot(home[0] + 0.9f * (float) Math.cos(time * 12 + i * 0.9f), tall * ((i / 20f + time * 0.2f) % 1), home[2] + 0.9f * (float) Math.sin(time * 12 + i * 0.9f), 0.11f, Stage.alpha(0xFFF0E8D0, 1 - unwinds * 0.6f), false);
+                spot[0] += 0.5f * Stage.smooth(share, 0.85f, 0.95f) * (float) Math.sin(time * 7);
+            }
+            case 17 -> {
+                String[] coats = {"cat/cat_red", "cat/cat_white", "cat/cat_black"};
+                float walk = Stage.smooth(share, 0, 0.35f);
+                for (int i = 0; i < 3; i++) {
+                    Figure cat = at(home[0] + Stage.mix(i == 1 ? 8 : -8, (i - 1) * 1.7f, walk), walk < 1 ? 0 : 0.5f * Math.abs((float) Math.sin(time * 6 + i)), home[2] + 2.1f, walk < 1 ? i == 1 ? -1.4f : 1.4f : 0);
+                    cat.steps = time * 12;
+                    cat.walks = walk < 1 ? 1 : 0;
+                    cat.draw(d, Look.mob(Body.CAT, "entity/" + coats[i], -1, 1.5f), time + i);
+                }
+                // Up under the ceiling in fear, and then down on its nose.
+                float flees = Stage.smooth(share, 0.35f, 0.5f);
+                float drops = Stage.clamp((share - 0.75f) / 0.1f);
+                spot[1] += 2.6f * flees * (1 - drops * drops);
+                spot[0] += 0.4f * flees * (1 - drops) * (float) Math.sin(time * 22);
+                if (drops >= 1) dust(d, home[0], home[2] + 0.6f, (share - 0.85f) / 0.15f, 2.8f);
+            }
+            case 18 -> {
+                float flies = Stage.clamp(share / 0.3f);
+                float boom = (share - 0.3f) / 0.7f;
+                if (boom < 0) {
+                    thing(d, "block/cobblestone", Stage.mix(0.3f, home[0], flies), 1.3f + (tall * 0.6f - 1.3f) * flies + 1.2f * (float) Math.sin(Math.PI * flies), Stage.mix(1.5f, home[2] + 0.6f, flies), 0.5f, time * 11);
+                    return;
+                }
+                for (int i = 0; i < 90; i++) {
+                    float turn = i * 2.4f;
+                    float out = 3.4f * Stage.smooth(boom, 0, 0.5f) * Stage.hash(i, 1, 9);
+                    float high = tall * Stage.hash(i, 2, 9) + 1.4f * boom - 5 * boom * boom;
+                    PoseStack pose = new PoseStack();
+                    pose.translate(home[0] + out * (float) Math.cos(turn), Math.max(0.05f, high), home[2] + 0.8f + 0.5f * out * (float) Math.sin(turn));
+                    pose.mulPose(new Quaternionf().rotateXYZ(time * 5 + i, i, time * 3));
+                    float big = 0.1f + 0.2f * Stage.hash(i, 3, 9);
+                    d.look(null, 0xFFD0E8FF, 0.5f, false).box(pose.last(), -big, -big, -0.01f, big, big, 0.01f, Diorama.skin("block/iron_block"), Diorama.skin("block/iron_block"));
+                }
+                if (boom < 0.15f) d.dot(home[0], tall * 0.5f, home[2] + 1.2f, 5 * (1 - boom / 0.15f), 0xFFFFFFFF, true);
+                spot[0] += 0.2f * (float) Math.sin(time * 33) * (1 - boom);
+            }
+            case 19 -> {
+                // It rises behind it, and it gets brighter than everything.
+                float rises = Stage.smooth(share, 0, 0.6f);
+                float sy = Stage.mix(-2, tall * 0.75f, rises);
+                float hot = Stage.smooth(share, 0.5f, 0.75f) * (1 - Stage.smooth(share, 0.92f, 1));
+                for (int i = 0; i < 5; i++) d.dot(home[0], sy, home[2] - 2, (2.2f + 1.1f * i) * (1 + 0.5f * hot), Stage.alpha(i < 2 ? 0xFFFFFFE0 : 0xFFFFA030, i < 2 ? 1 : 0.35f), true);
+                for (int ray = 0; ray < 14; ray++) for (int i = 0; i < 14; i++) {
+                    float turn = ray * 0.449f + time * 0.3f;
+                    float out = 1.6f + 0.35f * i * (0.6f + hot);
+                    d.dot(home[0] + out * (float) Math.cos(turn), sy + out * (float) Math.sin(turn), home[2] - 1.9f, 0.3f, Stage.alpha(0xFFFFD060, rises * (1 - i / 14f)), true);
+                }
+                d.light(home[0], 3, home[2] + 2, 12, 0xFFE0A0, rises);
+                for (int i = 0; i < 40 * hot; i++) {
+                    float way = (time * 0.8f + i / 40f) % 1;
+                    d.dot(spot[0] + 2 * (Stage.hash(i, 1, 4) - 0.5f) + way, tall * Stage.hash(i, 2, 4) + 1.5f * way, home[2] + 0.8f, 0.2f * (1 - way), Stage.alpha(0xFF181018, 1 - way), false);
+                }
+                spot[0] += 0.18f * hot * (float) Math.sin(time * 38);
+                spot[1] -= 0.5f * hot;
+            }
             default -> {
                 float falls = Stage.clamp((share - 0.45f) / 0.27f);
                 d.shade(home[0], 0.04f, home[2] + 0.3f, 0.4f + 1.6f * Stage.clamp(share / 0.7f), 0.9f);
@@ -863,6 +1044,33 @@ final class DungeonScene {
                 }
             }
         }
+    }
+
+    /** An item or a block with its picture on both sides, around its middle. */
+    private static void thing(Diorama d, String picture, float x, float y, float z, float size, float roll) {
+        PoseStack pose = new PoseStack();
+        pose.translate(x, y, z);
+        pose.mulPose(new Quaternionf().rotateZ(roll));
+        pose.scale(size, size, size);
+        pose.translate(-0.5f, -0.5f, 0);
+        d.look(null, -1, 0.5f, false).item(pose.last(), Diorama.skin(picture));
+    }
+
+    private static void cloud(Diorama d, float x, float y, float z, float there) {
+        PoseStack pose = new PoseStack();
+        pose.translate(x, y + 3 * (1 - there), z);
+        var wool = Diorama.skin("block/white_wool");
+        d.look(null, 0xFF787E90, 0.3f, false).box(pose.last(), -0.6f, -0.2f, -0.5f, 0.6f, 0.25f, 0.5f, wool, wool);
+    }
+
+    /** Fire in all directions, and a flash at first. */
+    private static void blast(Diorama d, float x, float y, float z, float share) {
+        for (int i = 0; i < 60; i++) {
+            float turn = i * 2.4f;
+            float out = 3.6f * (float) Math.sqrt(share) * (0.4f + 0.6f * Stage.hash(i, 1, 5));
+            d.dot(x + (float) Math.cos(turn) * out, y + 2.6f * share * (Stage.hash(i, 2, 5) - 0.3f), z + (float) Math.sin(turn) * out * 0.6f, 0.5f * (1.1f - share), Stage.alpha(Stage.blend(0xFFFFF0A0, i % 3 == 0 ? 0xFF404040 : 0xFFFF6010, share * 2), 1 - share), true);
+        }
+        if (share < 0.3f) d.dot(x, y + 0.6f, z + 0.5f, 6 * (1 - share / 0.3f), 0xFFFFFFFF, true);
     }
 
     private static void turn(float[] spot, float by) {

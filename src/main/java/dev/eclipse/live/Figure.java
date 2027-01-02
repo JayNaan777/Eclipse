@@ -3,6 +3,7 @@ package dev.eclipse.live;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -17,7 +18,9 @@ final class Figure {
     enum Body {
         HUMAN(ModelLayers.PLAYER, 1.5f, 1.9f), SLIM(ModelLayers.PLAYER_SLIM, 1.5f, 1.9f), ZOMBIE(ModelLayers.ZOMBIE, 1.5f, 1.95f), SKELETON(ModelLayers.SKELETON, 1.5f, 1.95f), ENDERMAN(ModelLayers.ENDERMAN, 1.5f, 2.9f),
         CREEPER(ModelLayers.CREEPER, 1.5f, 1.6f), GOLEM(ModelLayers.IRON_GOLEM, 1.5f, 2.6f), WARDEN(ModelLayers.WARDEN, 1.5f, 2.9f), DRAGON(ModelLayers.ENDER_DRAGON, 1.5f, 3), MITE(ModelLayers.ENDERMITE, 1.5f, 0.35f),
-        SLIME(ModelLayers.SLIME, 1.5f, 0.55f), MAGMA(ModelLayers.MAGMA_CUBE, 1.5f, 0.55f), WITHER(ModelLayers.WITHER, 1.5f, 2.6f), SHULKER(ModelLayers.SHULKER, 1.5f, 1), CART(ModelLayers.TNT_MINECART, 0.4f, 0.8f), CRYSTAL(ModelLayers.END_CRYSTAL, 1.5f, 2), CHICKEN(ModelLayers.CHICKEN, 1.5f, 0.9f), FROG(ModelLayers.FROG, 1.5f, 0.5f);
+        SLIME(ModelLayers.SLIME, 1.5f, 0.55f), MAGMA(ModelLayers.MAGMA_CUBE, 1.5f, 0.55f), WITHER(ModelLayers.WITHER, 1.5f, 2.6f), SHULKER(ModelLayers.SHULKER, 1.5f, 1), CART(ModelLayers.TNT_MINECART, 0.4f, 0.8f), CRYSTAL(ModelLayers.END_CRYSTAL, 1.5f, 2), CHICKEN(ModelLayers.CHICKEN, 1.5f, 0.9f), FROG(ModelLayers.FROG, 1.5f, 0.5f),
+        WOLF(ModelLayers.WOLF, 1.5f, 0.95f), SPIDER(ModelLayers.SPIDER, 1.5f, 0.85f), COW(ModelLayers.COW, 1.5f, 1.45f), CAT(ModelLayers.CAT, 1.5f, 0.7f), GUARDIAN(ModelLayers.GUARDIAN, 1.5f, 0.9f), BLAZE(ModelLayers.BLAZE, 1.5f, 1.8f), GHAST(ModelLayers.GHAST, 1.5f, 4), PHANTOM(ModelLayers.PHANTOM, 0.2f, 0.5f),
+        ILLAGER(ModelLayers.EVOKER, 1.5f, 1.95f), COPPER(ModelLayers.COPPER_GOLEM, 1.5f, 1), CREAKING(ModelLayers.CREAKING, 1.5f, 2.7f);
 
         final ModelLayerLocation model;
         /** How high the model stands over its feet, in its own blocks. */
@@ -57,6 +60,7 @@ final class Figure {
     static boolean slim;
 
     private static final Map<ModelLayerLocation, ModelPart> MODELS = new HashMap<>();
+    private static final List<String> LEGS = List.of("right_leg", "left_leg", "right_front_leg", "left_front_leg", "right_hind_leg", "left_hind_leg", "right_middle_front_leg", "left_middle_front_leg", "right_middle_hind_leg", "left_middle_hind_leg");
     private static final String[] LIMBS = {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
 
     // How they stand right now. All shares go from 0 to 1.
@@ -145,12 +149,16 @@ final class Figure {
         float raised = attack <= 0 ? 0 : attack < 0.4f ? Stage.smooth(attack, 0, 0.4f) * 2.6f : 2.6f - 2.2f * Stage.smooth(attack, 0.4f, 0.6f);
         if (attack > 0.8f) raised *= 1 - Stage.smooth(attack, 0.8f, 1);
         switch (body) {
-            case HUMAN, SLIM, ZOMBIE, SKELETON, ENDERMAN, GOLEM -> {
-                ModelPart right = root.getChild("right_arm");
-                ModelPart left = root.getChild("left_arm");
+            case HUMAN, SLIM, ZOMBIE, SKELETON, ENDERMAN, GOLEM, ILLAGER, COPPER, CREAKING -> {
+                ModelPart chest = chest(body, root);
+                ModelPart feet = feet(body, root);
+                ModelPart right = chest.getChild("right_arm");
+                ModelPart left = chest.getChild("left_arm");
+                // The ones crossed in front of them.
+                if (body == Body.ILLAGER) root.getChild("arms").visible = false;
                 float legs = body == Body.GOLEM ? 0.6f : body == Body.ENDERMAN ? 0.5f : 0.9f;
-                root.getChild("right_leg").xRot = swing * legs;
-                root.getChild("left_leg").xRot = -swing * legs;
+                feet.getChild("right_leg").xRot = swing * legs;
+                feet.getChild("left_leg").xRot = -swing * legs;
                 float hang = body == Body.ZOMBIE ? -1.35f : 0;
                 right.xRot = hang - swing * 0.7f * (body == Body.ZOMBIE ? 0.2f : 1) - raised;
                 left.xRot = hang + swing * 0.7f * (body == Body.ZOMBIE ? 0.2f : 1) - (body == Body.ZOMBIE || body == Body.GOLEM ? raised : 0);
@@ -162,7 +170,7 @@ final class Figure {
                     left.xRot = Stage.mix(left.xRot, -1.1f, guards);
                     left.yRot = Stage.mix(left.yRot, 0.7f, guards);
                 }
-                root.getChild("head").xRot = 0.05f * breath - 0.3f * hurt;
+                chest.getChild("head").xRot = 0.05f * breath - 0.3f * hurt;
                 if (attack > 0) strikes(right, left);
                 if (crawls && dead == 0) {
                     root.getChild("head").xRot = -1.15f;
@@ -187,6 +195,49 @@ final class Figure {
             case CREEPER -> {
                 root.getChild("right_front_leg").xRot = root.getChild("left_hind_leg").xRot = swing;
                 root.getChild("left_front_leg").xRot = root.getChild("right_hind_leg").xRot = -swing;
+            }
+            case WOLF, COW, CAT -> {
+                root.getChild("right_front_leg").xRot = root.getChild("left_hind_leg").xRot = swing;
+                root.getChild("left_front_leg").xRot = root.getChild("right_hind_leg").xRot = -swing;
+                root.getChild("head").xRot = 0.05f * breath - 0.25f * raised + 0.3f * hurt;
+                if (body == Body.WOLF) root.getChild("tail").yRot = 0.3f * (float) Math.sin(time * 5);
+            }
+            case SPIDER -> {
+                for (int i = 2; i < LEGS.size(); i++) {
+                    ModelPart leg = root.getChild(LEGS.get(i));
+                    float step = (float) Math.sin(steps * 1.5f + i * 1.7f);
+                    leg.yRot += 0.35f * step * walks + 0.04f * breath;
+                    // The front ones go up before it strikes.
+                    if (i < 4) leg.zRot += (i == 2 ? 1 : -1) * 0.35f * raised;
+                }
+                root.getChild("head").xRot = 0.05f * breath;
+            }
+            case GUARDIAN -> {
+                float swims = 0.25f * (float) Math.sin(time * 3);
+                ModelPart tail = root.getChild("head").getChild("tail0");
+                tail.yRot = swims;
+                tail.getChild("tail1").yRot = 1.6f * swims;
+                tail.getChild("tail1").getChild("tail2").yRot = 2 * swims;
+            }
+            case BLAZE -> {
+                // Three rings of four rods, as in the game.
+                for (int i = 0; i < 12; i++) {
+                    float turn = time * new float[] {-6.3f, 1.9f, -3.1f}[i / 4] + i % 4 * (float) Math.PI / 2;
+                    ModelPart rod = root.getChild("part" + i);
+                    float out = 9 - 2 * (i / 4);
+                    rod.setPos(out * (float) Math.cos(turn), new float[] {-2, 2, 11}[i / 4] + (float) Math.cos(time * 5 + i * 2), out * (float) Math.sin(turn));
+                }
+            }
+            case GHAST -> {
+                for (int i = 0; i < 9; i++) root.getChild("tentacle" + i).xRot = 0.2f * (float) Math.sin(time * 2 + i) + 0.4f + 0.3f * (float) Math.sin(Math.PI * attack);
+            }
+            case PHANTOM -> {
+                float flap = 0.3f * (float) Math.sin(time * 4 + x);
+                ModelPart back = root.getChild("body");
+                for (String side : new String[] {"left", "right"}) {
+                    ModelPart wing = back.getChild(side + "_wing_base");
+                    wing.zRot = wing.getChild(side + "_wing_tip").zRot = side.equals("left") ? flap : -flap;
+                }
             }
             case MITE -> {
                 for (int i = 0; i < 4; i++) root.getChild("segment" + i).x += 0.8f * (float) Math.sin(time * 9 + i);
@@ -277,14 +328,34 @@ final class Figure {
         }
     }
 
+    /** Where the head and the arms are. */
+    private static ModelPart chest(Body body, ModelPart root) {
+        return switch (body) {
+            case WARDEN -> root.getChild("bone").getChild("body");
+            case DRAGON, COPPER -> root.getChild("body");
+            case CREAKING -> root.getChild("root").getChild("upper_body");
+            default -> root;
+        };
+    }
+
+    private static ModelPart feet(Body body, ModelPart root) {
+        return body == Body.WARDEN ? root.getChild("bone") : body == Body.CREAKING ? root.getChild("root") : root;
+    }
+
     /** The parts of the model behind one of "head", "body", "right_arm", "left_arm", "legs", "wings" and "tail". */
     private static ModelPart[] find(Body body, ModelPart root, String part) {
-        ModelPart chest = body == Body.WARDEN ? root.getChild("bone").getChild("body") : body == Body.DRAGON ? root.getChild("body") : root;
+        ModelPart chest = chest(body, root);
+        if (body == Body.WITHER) return new ModelPart[] {root.getChild(switch (part) {
+            case "head" -> "center_head";
+            case "right_arm" -> "right_head";
+            case "left_arm" -> "left_head";
+            default -> "ribcage";
+        })};
         return switch (part) {
-            case "legs" -> body == Body.WARDEN ? new ModelPart[] {root.getChild("bone").getChild("right_leg"), root.getChild("bone").getChild("left_leg")} : new ModelPart[] {root.getChild("right_leg"), root.getChild("left_leg")};
+            case "legs" -> LEGS.stream().filter(feet(body, root)::hasChild).map(feet(body, root)::getChild).toArray(ModelPart[]::new);
             case "wings" -> new ModelPart[] {chest.getChild("right_wing"), chest.getChild("left_wing")};
             case "tail" -> root.getAllParts().stream().filter(one -> root.hasChild("tail0") && java.util.stream.IntStream.range(0, 12).anyMatch(i -> root.getChild("tail" + i) == one)).toArray(ModelPart[]::new);
-            case "body" -> new ModelPart[] {body == Body.WARDEN || body == Body.DRAGON ? chest : root.hasChild("body") ? root.getChild("body") : root};
+            case "body" -> new ModelPart[] {body == Body.WARDEN || body == Body.DRAGON || body == Body.COPPER ? chest : chest.hasChild("body") ? chest.getChild("body") : root.hasChild("body1") ? root.getChild("body1") : root};
             case "head" -> new ModelPart[] {body == Body.DRAGON ? root.getChild("head") : chest.getChild("head")};
             default -> new ModelPart[] {chest.hasChild(part) ? chest.getChild(part) : root.getChild(part)};
         };
@@ -295,7 +366,7 @@ final class Figure {
         Map<ModelPart, Boolean> seen = new HashMap<>();
         root.getAllParts().forEach(part -> seen.put(part, part.skipDraw));
         root.getAllParts().forEach(part -> part.skipDraw = true);
-        for (ModelPart part : find(body, root, marked)) part.getAllParts().forEach(one -> one.skipDraw = body == Body.WARDEN && marked.equals("body") && one != part);
+        for (ModelPart part : find(body, root, marked)) part.getAllParts().forEach(one -> one.skipDraw = (body == Body.WARDEN || body == Body.COPPER) && marked.equals("body") && one != part);
         // Red glass, because the darkest mobs would hide any other colour.
         picture.look(Diorama.plain(-1), Stage.blend(0x70FF2020, 0xB0FF6060, 0.5f + 0.5f * (float) Math.sin(time * 8)), 1, true);
         at.pushPose();
@@ -307,7 +378,8 @@ final class Figure {
         seen.forEach((part, skipped) -> part.skipDraw = skipped);
     }
 
-    private static final Map<Body, String> EYES = new EnumMap<>(Map.of(Body.ENDERMAN, "entity/enderman/enderman_eyes", Body.DRAGON, "entity/enderdragon/dragon_eyes", Body.WARDEN, "entity/warden/warden_bioluminescent_layer"));
+    private static final Map<Body, String> EYES = new EnumMap<>(Map.of(Body.ENDERMAN, "entity/enderman/enderman_eyes", Body.DRAGON, "entity/enderdragon/dragon_eyes", Body.WARDEN, "entity/warden/warden_bioluminescent_layer",
+        Body.SPIDER, "entity/spider/spider_eyes", Body.PHANTOM, "entity/phantom/phantom_eyes", Body.CREAKING, "entity/creaking/creaking_eyes"));
 
     /** Eyes and spots that need no light. */
     private void shine(Diorama picture, PoseStack at, Body body, ModelPart root, Look look) {

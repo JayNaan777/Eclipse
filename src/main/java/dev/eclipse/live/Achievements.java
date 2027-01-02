@@ -61,7 +61,7 @@ final class Achievements {
         HOURS("No life", "Hours with a tracker running", Items.CLOCK, of -> Math.floor(of.sum(stats -> stats.active) / 3_600_000), 5, 25, 100, 300, 1_000),
         MINER("To the core", "Deepest layer now in Block Miner", Items.DIAMOND_PICKAXE, of -> of.arcade.applyAsDouble("miner.depth"), 10, 25, 50, 100, 250),
         SECRETS("Nosy", "Secrets found in Block Miner", Items.SPYGLASS, of -> BlockMiner.secrets(of.arcade.applyAsDouble("miner.goals")), 1, 3, 6, 9, 13),
-        DUNGEON("Delver", "Deepest floor in Dungeon Run", Items.IRON_SWORD, of -> of.arcade.applyAsDouble("dungeon.deepest"), 5, 10, 20, 35, 50),
+        DUNGEON("Delver", "Deepest floor in Dungeon Run", Items.IRON_SWORD, of -> of.arcade.applyAsDouble("dungeon.deepest"), 5, 15, 40, 70, 100),
         DEEDS("Dungeon gossip", "Secrets found in Dungeon Run", Items.LANTERN, of -> Long.bitCount((long) of.arcade.applyAsDouble("dungeon.secrets")), 1, 4, 8, 12, 16),
         HATCHES("Wrong way", "Secret floors cleared in Dungeon Run", Items.IRON_DOOR, of -> Long.bitCount((long) of.arcade.applyAsDouble("dungeon.hidden")), 1, 3, 5, 7, 10),
         ENDINGS("The end, again", "Endings seen in Dungeon Run", Items.WRITTEN_BOOK, of -> Long.bitCount((long) of.arcade.applyAsDouble("dungeon.endings")), 1, 2, 3, 5, 6),
