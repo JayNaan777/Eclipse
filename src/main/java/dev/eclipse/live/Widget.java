@@ -366,7 +366,7 @@ enum Widget {
     private void makeUp(Minecraft mc) {
         if (PROFITS.contains(this)) {
             Trackers.Stats stats = TrackerLook.example(kind());
-            value = TrackerLook.of(kind()).text(kind(), stats, kind().isTotal(), TrackerLook::examplePrice, CATALOG::title);
+            value = TrackerGoal.text(kind(), stats, TrackerLook::examplePrice) + TrackerLook.of(kind()).text(kind(), stats, kind().isTotal(), TrackerLook::examplePrice, CATALOG::title);
             pictures(stats, TrackerLook::examplePrice);
             return;
         }

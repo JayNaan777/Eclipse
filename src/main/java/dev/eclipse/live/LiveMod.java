@@ -55,6 +55,7 @@ public final class LiveMod implements Live {
     private final CommandKeys commandKeys = new CommandKeys(new PhraseList("command_keys"));
     private final AutoSprint autoSprint = new AutoSprint();
     private final ServerText serverText = new ServerText();
+    private final TrackerGoal trackerGoal = new TrackerGoal(chatAlerts);
     private final Warnings warnings = new Warnings(chatAlerts);
     private final DamageNumbers damageNumbers = new DamageNumbers();
     private final View view = new View(mc);
@@ -166,6 +167,7 @@ public final class LiveMod implements Live {
         guard("Forge timers", () -> forgeTimers.tick(mc));
         guard("Pickups", () -> Widget.PICKUPS.tick(mc));
         guard("Profit trackers", () -> Widget.TRACKERS.update(mc, System.nanoTime() / 1_000_000));
+        guard("Tracker goals", () -> trackerGoal.tick(mc));
         if (mc.getConnection() != connection) {
             connection = mc.getConnection();
             if (connection != null) guard("Import from another mod", () -> ImportScreen.joined(mc));

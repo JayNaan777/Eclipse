@@ -845,7 +845,7 @@ final class Trackers {
         for (Kind kind : Kind.values()) {
             boolean always = Eclipse.CONFIG.get(kind.key() + ".when", WHEN.getFirst()).equals(WHEN.getLast());
             boolean shows = kind.shown() && (always || isActive(kind, now, (long) (Settings.number(kind.key() + ".quiet", 5) * 60_000)));
-            texts.put(kind, shows ? text(kind, kind.isTotal(), Trackers::price, TrackerLook.of(kind)) : "");
+            texts.put(kind, shows ? TrackerGoal.text(kind, stats(kind, false), Trackers::price) + text(kind, kind.isTotal(), Trackers::price, TrackerLook.of(kind)) : "");
         }
     }
 

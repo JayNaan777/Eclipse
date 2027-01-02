@@ -928,6 +928,7 @@ final class MenuScreen extends Screen {
             new Option("Count from", kind.key() + ".time", "", Trackers.TIMES.getFirst(), Trackers.TIMES),
             new Option("Shown", kind.key() + ".when", "", Trackers.WHEN.getFirst(), Trackers.WHEN),
             new Option("Hide when idle for", kind.key() + ".quiet", " min", "5", new Range(1, 120, 1))));
+        options.addAll(TrackerGoal.options(kind));
         options.addAll(TrackerLook.options(kind));
         options.add(new Option("This look for all trackers", null, "", "Copy", List.of(), null, () -> {
             TrackerLook.share(Profiles.values(), kind);
