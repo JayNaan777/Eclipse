@@ -32,12 +32,13 @@ final class HudScreen extends Screen {
             for (Widget widget : Widget.values()) widget.resetPosition();
             for (String side : List.of(".x", ".y")) Eclipse.CONFIG.set(Trackers.PLACE + side, "");
             Settings.save();
-        }).bounds(width / 2 - 102, height - 24, 100, 20).build());
+        }).bounds(width / 2 - 153, height - 24, 100, 20).build());
         grid = addRenderableWidget(Sleek.of(gridLabel(), button -> {
             Eclipse.CONFIG.set(GRID, !hasGrid());
             Settings.save();
             button.setMessage(gridLabel());
-        }).bounds(width / 2 + 2, height - 24, 100, 20).build());
+        }).bounds(width / 2 - 50, height - 24, 100, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Colours and icons"), button -> minecraft.setScreen(new HudCustomizer(this, null))).bounds(width / 2 + 53, height - 24, 100, 20).build());
     }
 
     private static boolean hasGrid() {
@@ -95,11 +96,15 @@ final class HudScreen extends Screen {
         if (hasGrid()) drawGrid(g);
         super.extractRenderState(g, mouseX, mouseY, delta);
         for (Widget widget : Widget.values()) if (widget.shown()) widget.draw(g, minecraft);
-        g.centeredText(font, "Drag a tile to move it, scroll over it to resize it" + (hasGrid() ? ", or beside it for the grid" : ""), width / 2, height - 36, 0xFFFFFFFF);
+        g.centeredText(font, "Drag a tile to move it, scroll over it to resize it, right-click for its colours" + (hasGrid() ? ", or beside it for the grid" : ""), width / 2, height - 36, 0xFFFFFFFF);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (event.button() == 1 && at(event.x(), event.y()) instanceof Widget tile) {
+            minecraft.setScreen(new HudCustomizer(this, tile));
+            return true;
+        }
         held = at(event.x(), event.y());
         if (held == null) return super.mouseClicked(event, doubled);
         grabX = event.x() - held.x(width);

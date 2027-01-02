@@ -112,9 +112,11 @@ final class Music {
         return Math.max(lines * LINE, song != null && showCover ? 33 : LINE);
     }
 
-    void draw(GuiGraphicsExtractor g, Minecraft mc, int from, int to) {
+    /** The colour of the artist is null until somebody chose one. */
+    void draw(GuiGraphicsExtractor g, Minecraft mc, Tint bar, Tint text, Tint name) {
+        Tint grey = name == null ? Tint.flat(GREY) : name;
         if (song == null) {
-            g.text(mc.font, player.problem().isEmpty() ? "Your song and its lyrics" : player.problem(), 7, 5, GREY);
+            grey.text(g, mc.font, player.problem().isEmpty() ? "Your song and its lyrics" : player.problem(), 7, 5);
             return;
         }
         long now = NowPlaying.now();
@@ -130,23 +132,23 @@ final class Music {
         int lines = (showTitle ? 1 : 0) + (showArtist ? 1 : 0) + (showTime ? 1 : 0);
         int y = 3 + (head - lines * LINE) / 2 + 1;
         if (showTitle) {
-            running(g, mc, song.title(), x, y, 0xFFFFFFFF, now);
+            running(g, mc, song.title(), x, y, text, now);
             y += LINE;
         }
         if (showArtist) {
-            running(g, mc, song.artist(), x, y, GREY, now);
+            running(g, mc, song.artist(), x, y, grey, now);
             y += LINE;
         }
         if (showTime) {
             String gone = Song.time(position);
-            g.text(mc.font, gone, x, y, song.playing() ? 0xFFFFFFFF : GREY);
+            (song.playing() ? text : grey).text(g, mc.font, gone, x, y);
             if (song.length() > 0) {
                 String all = Song.time(song.length());
                 int left = x + mc.font.width(gone) + 4;
                 int right = WIDE - 6 - mc.font.width(all) - 4;
-                g.text(mc.font, all, right + 4, y, song.playing() ? 0xFFFFFFFF : GREY);
+                (song.playing() ? text : grey).text(g, mc.font, all, right + 4, y);
                 g.fill(left, y + 2, right, y + 5, 0x40FFFFFF);
-                g.fillGradient(left, y + 2, left + Math.round((right - left) * (float) position / song.length()), y + 5, from, to);
+                bar.fill(g, left, y + 2, left + Math.round((right - left) * (float) position / song.length()), y + 5, 255);
             }
         }
         if (rows.isEmpty() || lyricRows == 0) return;
@@ -210,10 +212,10 @@ final class Music {
     }
 
     /** Goes to and fro when it is too long. */
-    private static void running(GuiGraphicsExtractor g, Minecraft mc, String text, int x, int y, int colour, long now) {
+    private static void running(GuiGraphicsExtractor g, Minecraft mc, String text, int x, int y, Tint colour, long now) {
         int over = mc.font.width(text) - (WIDE - 5 - x);
         if (over <= 0) {
-            g.text(mc.font, text, x, y, colour);
+            colour.text(g, mc.font, text, x, y);
             return;
         }
         // One pixel every 40 ms, and a stop of a second at both ends.
@@ -221,7 +223,7 @@ final class Music {
         long step = now / 40 % (2 * turn);
         long gone = Math.clamp((step < turn ? step : 2 * turn - step) - 12, 0, over);
         g.enableScissor(x, y - 1, WIDE - 5, y + 9);
-        g.text(mc.font, text, x - (int) gone, y, colour);
+        colour.text(g, mc.font, text, x - (int) gone, y);
         g.disableScissor();
     }
 

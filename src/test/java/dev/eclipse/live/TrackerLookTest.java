@@ -67,14 +67,14 @@ final class TrackerLookTest {
         assertFalse(TileLook.move(plain));
 
         for (String side : List.of("left", "right", "top", "bottom")) {
-            assertEquals(side.equals("left") || side.equals("right"), new TileLook("Left and right", "Dark").has(side));
-            assertEquals(side.equals("top"), new TileLook("Top", "Dark").has(side));
-            assertTrue(new TileLook("All around", "Dark").has(side));
-            assertFalse(new TileLook("None", "Dark").has(side));
+            assertEquals(side.equals("left") || side.equals("right"), look("Left and right", "Dark").has(side));
+            assertEquals(side.equals("top"), look("Top", "Dark").has(side));
+            assertTrue(look("All around", "Dark").has(side));
+            assertFalse(look("None", "Dark").has(side));
         }
-        assertEquals(0xB2101018, new TileLook("Left", "Dark").colour(0xB2));
-        assertEquals(0, new TileLook("Left", "None").colour(0xB2));
-        assertEquals(Shade.values().length, Stream.of(Shade.values()).map(shade -> new TileLook("Left", shade.name()).colour(255)).distinct().count());
+        assertEquals(Tint.flat(0x101018), look("Left", "Dark").background());
+        assertEquals(new Tint(0x3A0D60, 0x0D3A60, true), look("Left", "#3A0D60 >> #0D3A60").background());
+        assertEquals(Shade.values().length, Stream.of(Shade.values()).map(shade -> look("Left", shade.name()).background()).distinct().count());
     }
 
     @Test
@@ -86,5 +86,9 @@ final class TrackerLookTest {
         assertEquals(106, places[1][0] - places[0][0]);
         assertNull(TrackerPreviewScreen.places(sizes, 1, 210, 80));
         assertNull(TrackerPreviewScreen.places(sizes, 1, 90, 1000));
+    }
+
+    private static TileLook look(String border, String behind) {
+        return new TileLook(border, behind, Tint.read("Amber"), null, null);
     }
 }

@@ -11,21 +11,23 @@ final class HudKeys {
 
     private HudKeys() {}
 
-    static void draw(GuiGraphicsExtractor g, Minecraft mc, int colour) {
+    static void draw(GuiGraphicsExtractor g, Minecraft mc, Tint colour, Tint letters) {
         var options = mc.options;
-        key(g, mc, options.keyUp, "", 26, 4, 18, colour);
-        key(g, mc, options.keyLeft, "", 6, 24, 18, colour);
-        key(g, mc, options.keyDown, "", 26, 24, 18, colour);
-        key(g, mc, options.keyRight, "", 46, 24, 18, colour);
-        key(g, mc, options.keyAttack, "Left", 6, 44, 28, colour);
-        key(g, mc, options.keyUse, "Right", 36, 44, 28, colour);
+        key(g, mc, options.keyUp, "", 26, 4, 18, colour, letters);
+        key(g, mc, options.keyLeft, "", 6, 24, 18, colour, letters);
+        key(g, mc, options.keyDown, "", 26, 24, 18, colour, letters);
+        key(g, mc, options.keyRight, "", 46, 24, 18, colour, letters);
+        key(g, mc, options.keyAttack, "Left", 6, 44, 28, colour, letters);
+        key(g, mc, options.keyUse, "Right", 36, 44, 28, colour, letters);
         boolean jumps = options.keyJump.isDown();
-        g.fill(6, 64, 64, 70, jumps ? colour : 0x30FFFFFF);
+        if (jumps) colour.fill(g, 6, 64, 64, 70, 255);
+        else g.fill(6, 64, 64, 70, 0x30FFFFFF);
     }
 
-    private static void key(GuiGraphicsExtractor g, Minecraft mc, KeyMapping key, String name, int x, int y, int width, int colour) {
-        g.fill(x, y, x + width, y + 18, key.isDown() ? colour : 0x30FFFFFF);
+    private static void key(GuiGraphicsExtractor g, Minecraft mc, KeyMapping key, String name, int x, int y, int width, Tint colour, Tint letters) {
+        if (key.isDown()) colour.fill(g, x, y, x + width, y + 18, 255);
+        else g.fill(x, y, x + width, y + 18, 0x30FFFFFF);
         String text = mc.font.plainSubstrByWidth(name.isEmpty() ? key.getTranslatedKeyMessage().getString() : name, width);
-        g.text(mc.font, text, x + (width - mc.font.width(text) + 1) / 2, y + 5, 0xFFFFFFFF);
+        letters.text(g, mc.font, text, x + (width - mc.font.width(text) + 1) / 2, y + 5);
     }
 }
