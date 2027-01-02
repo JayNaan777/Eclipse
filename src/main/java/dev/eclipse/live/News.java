@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Trackers: set a goal, such as 100 kills or 2B",
         "Move HUD: Ctrl+Z, arrow keys, and Delete for a tile",
         "Effect ending: a banner before a potion runs out",
         "RNG meter list: click an item for its page",
