@@ -258,6 +258,76 @@ final class ArcadeTest {
     }
 
     @Test
+    void aGuardianBlocksTheWayAndLeavesAnEgg() {
+        BlockMiner game = new BlockMiner();
+        game.mine(game.through(40));
+        assertEquals(24, game.depth);
+        assertTrue(game.guarded());
+        double gems = game.gems;
+        // The hit takes half a point, a crit one, and a weak spot two of a hundred.
+        game.hit(null, 1000, true);
+        assertEquals(98, game.guardLife);
+        game.strike(98, 99);
+        // Everything that was mined meanwhile counts, and the next one is stronger.
+        assertEquals(40, game.depth);
+        assertEquals(125, game.guardLife);
+        assertEquals(1, java.util.Arrays.stream(game.pets).sum());
+        // 16 layers, two chests and the guardian.
+        assertEquals(gems + 16 + 8 + 5, game.gems);
+        game.mine(game.through(60) - game.run);
+        assertEquals(49, game.depth);
+        // A crew that fights alone needs five minutes.
+        game.bought[1] = 1;
+        game.tick(1000);
+        int seconds = 0;
+        while (game.beaten < 2) game.tick(1000 + 1000L * ++seconds);
+        assertEquals(300, seconds, 1);
+        Properties saved = new Properties();
+        game.save(saved);
+        BlockMiner again = new BlockMiner();
+        again.load(saved);
+        assertEquals(List.of(2, game.depth, game.pet), List.of(again.beaten, again.depth, again.pet));
+        // Only the one with you helps, and a full one makes room.
+        java.util.Arrays.fill(game.pets, 0);
+        game.pets[BlockMiner.WYRM] = 10;
+        game.pet = BlockMiner.BONES;
+        double without = game.perClick();
+        game.pet = BlockMiner.WYRM;
+        assertEquals(1.3, game.perClick() / without, 1e-9);
+        game.hatch(99);
+        assertEquals(1, game.pets[0]);
+    }
+
+    @Test
+    void trialsHaveTheirRules() {
+        BlockMiner game = new BlockMiner();
+        assertFalse(game.dare(BlockMiner.BARE));
+        game.stars = 1;
+        game.mine(1e7);
+        // The star of the last run is not lost.
+        assertTrue(game.dare(BlockMiner.BARE));
+        assertEquals(List.of(2.0, 0.0), List.of(game.stars, game.run));
+        game.blocks = 1e6;
+        assertFalse(game.buy(1));
+        assertTrue(game.buy(0));
+        game.mine(game.through(15));
+        game.tick(1000);
+        assertEquals(List.of(1, -1, 17), List.of(game.trials[BlockMiner.BARE], game.trial, game.ends(BlockMiner.BARE)));
+        assertTrue(game.dare(BlockMiner.HANDS_OFF));
+        double before = game.blocks;
+        game.hit(null, 1000, true);
+        assertEquals(before, game.blocks);
+        assertTrue(game.perSecond() > 0);
+        assertTrue(game.dare(BlockMiner.FIRST_DAY));
+        assertEquals(1.03 * 1.02, game.perClick(), 1e-9);
+        assertTrue(game.dare(BlockMiner.HARD));
+        assertEquals(500, game.cost(0, 1));
+        assertTrue(game.dare(BlockMiner.RACE));
+        for (int i = 1; i <= 902; i++) game.tick(1000 + 1000L * i);
+        assertEquals(List.of(-1, 0), List.of(game.trial, game.trials[BlockMiner.RACE]));
+    }
+
+    @Test
     void secretsAreFoundOnce() {
         assertTrue(BlockMiner.GOALS.size() <= 53);
         BlockMiner game = new BlockMiner();

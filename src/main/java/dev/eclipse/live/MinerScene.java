@@ -61,7 +61,18 @@ final class MinerScene {
     float thief = -1;
     boolean frenzy;
     long sinceBlast = 10_000;
+    /** Which one stands where the block would be, or -1, and how far it has raised its arms. */
+    int guardian = -1;
+    long sinceStruck = 10_000;
+    float raises;
+    int pet = -1;
     final Figure figure = new Figure();
+    private static final Figure.Look[] GUARDIANS = {Figure.Look.mob(Figure.Body.GOLEM, "entity/iron_golem/iron_golem", 0xFF7048B0, 0.72f), Figure.Look.mob(Figure.Body.WARDEN, "entity/warden/warden", 0xFFE0A0FF, 0.62f),
+        Figure.Look.mob(Figure.Body.WITHER, "entity/wither/wither", 0xFFFFC060, 0.7f), Figure.Look.mob(Figure.Body.SKELETON, "entity/skeleton/wither_skeleton", -1, 0.95f).wears("gold", -1, "item/netherite_axe")};
+    /** In the order of the pets in the game. */
+    private static final Figure.Look[] PETS = {Figure.Look.mob(Figure.Body.SLIME, "entity/slime/slime", -1, 0.7f), Figure.Look.mob(Figure.Body.MAGMA, "entity/slime/magmacube", -1, 0.7f), Figure.Look.mob(Figure.Body.GOLEM, "entity/iron_golem/iron_golem", -1, 0.2f),
+        Figure.Look.mob(Figure.Body.CREEPER, "entity/creeper/creeper", -1, 0.28f), Figure.Look.mob(Figure.Body.SHULKER, "entity/shulker/shulker", -1, 0.38f), Figure.Look.mob(Figure.Body.SKELETON, "entity/skeleton/skeleton", -1, 0.28f),
+        Figure.Look.mob(Figure.Body.WITHER, "entity/wither/wither", -1, 0.22f), Figure.Look.mob(Figure.Body.DRAGON, "entity/enderdragon/dragon", 0xFFE0A0FF, 0.08f)};
 
     static Tier tier(int depth) {
         return TIERS.get(Math.min(TIERS.size() - 1, depth / LAYERS_EACH));
@@ -103,6 +114,20 @@ final class MinerScene {
         else sky(d, time);
         island(d, hole, star, time);
         block(d, tier, time);
+        if (pet >= 0) {
+            Figure.Look look = PETS[pet];
+            boolean flies = look.body() == Figure.Body.DRAGON || look.body() == Figure.Body.WITHER;
+            // To the left of the block, and glad about every hit.
+            figure.lost = java.util.Set.of();
+            figure.x = -1.55f;
+            figure.z = 1.05f;
+            figure.y = flies ? 0.9f + 0.12f * (float) Math.sin(time * 2) : (sinceHit < 400 ? 0.22f : 0.06f) * Math.abs((float) Math.sin(time * 5));
+            figure.yaw = 0.62f + 0.3f * (float) Math.sin(time * 0.8f);
+            figure.glow = 0.35f;
+            figure.draw(d, look, time);
+            figure.glow = figure.yaw = 0;
+            d.shade(-1.55f, 0.012f, 1.05f, 0.22f, 0.5f);
+        }
         for (int i = 1; i < CREW.length && i < crew.length; i++) if (crew[i] > 0) helper(d, i, time);
         if (thief >= 0) {
             float[] at = thief(thief);
@@ -231,7 +256,19 @@ final class MinerScene {
     private void block(Diorama d, Tier tier, float time) {
         float grown = sinceBreak < BREAKS ? Stage.smooth(sinceBreak / (float) BREAKS, 0.15f, 0.7f) : 1;
         float squash = sinceHit < 160 ? 0.1f * (1 - sinceHit / 160f) * (crit ? 2 : 1) : 0;
-        if (isCore(depth)) {
+        if (guardian >= 0) {
+            Figure.Look look = GUARDIANS[guardian % GUARDIANS.length];
+            figure.x = figure.z = 0;
+            figure.y = look.body() == Figure.Body.WITHER ? 0.25f + 0.1f * (float) Math.sin(time * 1.5f) : 0;
+            figure.yaw = 0.62f;
+            figure.lost = java.util.Set.of();
+            figure.hurt = sinceStruck < 250 ? 0.5f * (1 - sinceStruck / 250f) : 0;
+            figure.attack = raises * 0.6f;
+            figure.glow = 0.25f;
+            figure.draw(d, look, time);
+            figure.hurt = figure.attack = figure.glow = figure.yaw = 0;
+            d.dot(0, 1.1f, -0.4f, 1.9f, Stage.alpha(0xFFFF3020, 0.25f + 0.35f * raises), true);
+        } else if (isCore(depth)) {
             figure.x = figure.z = 0;
             figure.y = 0.25f;
             figure.lost = java.util.Set.of();
