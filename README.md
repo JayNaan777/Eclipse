@@ -31,7 +31,7 @@ Chat tabs above the chat box show only party, guild or private messages. What yo
 
 Type a sum such as `=1.5m*3` in the chat box to see the result. Enter puts the result in the box instead of sending the sum.
 
-**Custom executables** sends a command of yours when something happens: chat says something, a mob appears or dies near you, you enter or leave an area, equip a pet, hold, wear or have an item, use a slot of the wardrobe, mine a block, use a profile, open a menu, your health falls under a percentage, or the sidebar says something. A mob within 24 blocks can also set it off when its health falls under a percentage or a number, when it comes near, attacks, gets hit or teleports, or when its name tag says something. The button with the dots has a list to pick from: mobs around you and the known ones, items, blocks, wardrobe slots and profiles. Each waits a few seconds before it can run again. Chat includes what other players write, so choose words only the server uses. DragSim has rules against automated gameplay, and what you let run is up to you.
+**Custom executables** sends a command of yours when something happens: chat says something, a mob appears or dies near you, you enter or leave an area, equip a pet, hold, wear or have an item, use a slot of the wardrobe, mine a block, use a profile, open a menu, your health falls under a percentage, or the sidebar says something. A mob within 24 blocks can also set it off when its health falls under a percentage or a number, when it comes near, attacks, gets hit or teleports, or when its name tag says something. The button with the dots has a list to pick from: mobs around you and the known ones, items, blocks, wardrobe slots and profiles. A text with a `!` in front is no command: it shows as a banner with a sound, only to you, such as `!Jump now`. Each waits a few seconds before it can run again. Chat includes what other players write, so choose words only the server uses. DragSim has rules against automated gameplay, and what you let run is up to you.
 
 **Chat customizer** sets how wide the chat is, and how high while you type and while you play, also far beyond the limits of the game.
 
@@ -81,6 +81,8 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Fishing alert** shows a banner and plays a sound when something bites.
 
+**Keep cursor** leaves the mouse where it was when one menu follows another within a second, instead of in the middle.
+
 **Glass inventory** makes your inventory, chests and the menus of the server see-through. Its settings change how dark it is, the outline and whether you see the slots.
 
 **Slot search:** press Ctrl+F in a chest or menu and type. Everything that does not fit goes dark, also on the next pages. Esc ends it.
@@ -124,6 +126,8 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 **Hide server chatter** keeps who joins and leaves, the advent calendar, boss talk, mana messages and loot rolls out of the chat, each with its own switch. Loot rolls can also stay when they missed by only a little. Alerts and timers still read them. **Hide slayer messages** does the same for what your slayer says, from the boss spawning to its streak, each message with its own switch. **Death hider** hides who was killed by what, except yourself. **Golden Dragon math** shows the answer to its question.
 
 **Nukekubi heads** draws boxes that walls hide. **Dragon hitboxes** shows the parts of a dragon that you can hit, and nothing on other mobs.
+
+The Target tile has a bar with the name and health of the mob you look at, up to 32 blocks away, and keeps it for three seconds. It is off at first.
 
 The Boss health tile has a bar for the health of your slayer boss, with how long it takes at this pace and how far away it is, and one for each miniboss you can see, the closest first. A banner tells its phase.
 

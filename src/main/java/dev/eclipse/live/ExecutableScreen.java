@@ -59,7 +59,7 @@ final class ExecutableScreen extends Screen {
             if (rule == null) continue;
             Row row = new Row(rule.when());
             row.what = rule.what();
-            row.command = (commands ? "/" : "") + rule.command();
+            row.command = commands ? rule.typed() : rule.command();
             all.add(row);
         }
         all.add(new Row(whens.getFirst()));
@@ -89,7 +89,7 @@ final class ExecutableScreen extends Screen {
             if (!commands) pick(left + WHEN + 10 + 2 * box - PICK, y, "The profile for it", () -> profiles.stream().map(name -> new Choice(name, "")).toList(), name -> row.command = name);
             EditBox command = new EditBox(font, left + WHEN + 10 + box, y, box - (commands ? 0 : PICK + 2), 20, Component.literal((commands ? "Command of row " : "Profile of row ") + (i + 1)));
             command.setMaxLength(200);
-            command.setHint(Component.literal(commands ? "/warp hub" : "mining"));
+            command.setHint(Component.literal(commands ? "/warp hub or !Banner" : "mining"));
             command.setValue(row.command);
             command.setResponder(text -> row.command = text);
             addRenderableWidget(command);
@@ -181,7 +181,7 @@ final class ExecutableScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
         g.centeredText(font, title, width / 2, 14, Scheme.title());
         boolean unfinished = all.stream().anyMatch(row -> !(row.what.isBlank() && row.command.isBlank()) && Rule.of(row.when, row.what, row.command) == null);
-        g.centeredText(font, unfinished ? "Not saved yet: every row needs all three, like the grey examples" : !commands ? "The first one that is true wins, before the areas" : "Click the left button to choose what has to happen", width / 2, 30, unfinished ? 0xFFFF7777 : 0xFF9A9AAE);
+        g.centeredText(font, unfinished ? "Not saved yet: every row needs all three, like the grey examples" : !commands ? "The first one that is true wins, before the areas" : "A / sends a command. A ! shows the text as a banner, only to you", width / 2, 30, unfinished ? 0xFFFF7777 : 0xFF9A9AAE);
     }
 
     @Override

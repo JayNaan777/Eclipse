@@ -69,6 +69,7 @@ enum Widget {
     RIFT("Rift", 0.5f, 0.36f, true, mc -> Widget.rift()),
     DISTURBED("Disturbed", 0.5f, 0.43f, true, mc -> Widget.disturbed()),
     BOSS_HEALTH("Boss health", 0.5f, 0.58f, true, mc -> HealthBars.text()),
+    TARGET("Target", 0.5f, 0.18f, false, Target::update),
     ZEALOTS("Zealots", 1, 0.07f, true, Widget::zealots),
     PROTECTOR("Protector", 0.9f, false, mc -> Widget.protector()),
     INVENTORY("Inventory", 1, 0.75f, false, Widget::inventory),
@@ -116,7 +117,7 @@ enum Widget {
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, NOTES, EFFECTS, TAB_LINES, SIDEBAR, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SPEED, SESSION, CPS, TPS, DRILL, TARGET, NOTES, EFFECTS, TAB_LINES, SIDEBAR, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN, ACTIVE);
     /** What each boss and the rest brings you. */
     static final Set<Widget> PROFITS = EnumSet.range(REVENANT_PROFIT, MINING_PROFIT);
     static final Range SIZES = new Range(50, 200, 5);
@@ -124,7 +125,7 @@ enum Widget {
     private static final Tint WHITE = Tint.flat(0xFFFFFF);
     private static final Tint GREY = Tint.flat(0x9A9AAE);
     /** Those that are a picture themselves. */
-    private static final Set<Widget> PLAIN = EnumSet.of(INVENTORY, MUSIC, SIDEBAR, KEYS, ARMOR, BOSS_HEALTH, SACK_PREVIEW);
+    private static final Set<Widget> PLAIN = EnumSet.of(INVENTORY, MUSIC, SIDEBAR, KEYS, ARMOR, BOSS_HEALTH, TARGET, SACK_PREVIEW);
     static final String HOTBAR = "hud.inventory.hotbar";
     static final String SELECTED = "hud.inventory.selected";
     static final String HIDE_EMPTY = "hud.inventory.hide_empty";
@@ -300,7 +301,7 @@ enum Widget {
         icon = icon();
         // Never nothing at all.
         named = !hasName() || !Eclipse.CONFIG.get(key + ".name", "").equals("Hidden") || value.isEmpty() && icon.equals(HudIcons.NONE);
-        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == BOSS_HEALTH || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
+        lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || hasBars() || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
         opacity = TileLook.opacity(key);
         scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
@@ -341,7 +342,11 @@ enum Widget {
 
     /** What it has until you pick another one. */
     Tint normal() {
-        return this == HEALTH || this == BOSS_HEALTH ? Tint.read("Red") : this == MANA ? Tint.read("Blue") : AMBER;
+        return this == HEALTH || hasBars() ? Tint.read("Red") : this == MANA ? Tint.read("Blue") : AMBER;
+    }
+
+    private boolean hasBars() {
+        return this == BOSS_HEALTH || this == TARGET;
     }
 
     boolean hasIcon() {
@@ -381,7 +386,7 @@ enum Widget {
         if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
         if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
         if (this == SACK_PREVIEW) return SackPreview.height();
-        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + (lines.isEmpty() ? 0 : lines.size() - (this == BOSS_HEALTH ? 1 : 1 - headRows())) * LINE;
+        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + (lines.isEmpty() ? 0 : lines.size() - (hasBars() ? 1 : 1 - headRows())) * LINE;
     }
 
     /** Before scaling. */
@@ -398,7 +403,7 @@ enum Widget {
         }
         // In steps, so that it does not shake while its numbers change.
         if (game) return Math.max(9, (Math.max(headWidth(mc), lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
-        if (this == BOSS_HEALTH && !lines.isEmpty()) return Math.max(BAR, (lines.stream().mapToInt(mc.font::width).max().getAsInt() + 21) / 10 * 10);
+        if (hasBars() && !lines.isEmpty()) return Math.max(BAR, (lines.stream().mapToInt(mc.font::width).max().getAsInt() + 21) / 10 * 10);
         if (!lines.isEmpty()) return Math.max(headWidth(mc), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY || !pictures.isEmpty() ? 23 : 12);
         return headWidth(mc) + mc.font.width(value) + (headRows() == 0 ? 12 : 16);
     }
@@ -491,8 +496,8 @@ enum Widget {
             if (pictured()) HudIcons.draw(g, icon, 5, 2, 11);
         } else if (this == ARMOR && !worn.isEmpty()) {
             drawArmor(g, mc, text);
-        } else if (this == BOSS_HEALTH && !lines.isEmpty()) {
-            List<HealthBars.Bar> bars = HealthBars.all();
+        } else if (hasBars() && !lines.isEmpty()) {
+            List<HealthBars.Bar> bars = this == TARGET ? Target.bars : HealthBars.all();
             for (int i = 0; i < lines.size(); i++) {
                 int y = 4 + i * LINE;
                 if (i < bars.size()) accent.fill(g, 4, y - 1, 4 + Math.round((width - 6) * bars.get(i).share()), y + 8, 255);

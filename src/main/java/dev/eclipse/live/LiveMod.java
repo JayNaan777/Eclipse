@@ -67,6 +67,7 @@ public final class LiveMod implements Live {
     private final ItemPanel itemPanel = new ItemPanel();
     private final Sightings sightings = new Sightings(waypoints, chatAlerts);
     private final SackPreview sackPreview = new SackPreview();
+    private final KeepCursor keepCursor = new KeepCursor();
     private final StoragePreview storagePreview = new StoragePreview(storage);
     private final EndNodes endNodes = new EndNodes();
     private final MiningSpread miningSpread = new MiningSpread();
@@ -204,7 +205,7 @@ public final class LiveMod implements Live {
         guard("Emoji codes", () -> emojis.tick(mc));
         guard("Chat calculator", () -> calculator.tick(mc));
         guard("Command keys", () -> commandKeys.tick(mc));
-        guard("Custom executables", () -> Widget.EXECUTABLES.tick(mc, System.nanoTime() / 1_000_000));
+        guard("Custom executables", () -> Widget.EXECUTABLES.tick(mc, chatAlerts, System.nanoTime() / 1_000_000));
         guard("Accept key", () -> chatAlerts.invites.tick(mc));
         guard("Pet keys", () -> petKeys.tick(mc));
         guard("Slayer boss", () -> slayerBoss.tick(mc));
@@ -267,6 +268,7 @@ public final class LiveMod implements Live {
         guard("Storage view", () -> StorageView.replace(mc, storage, highlight));
         // Every new screen, and every resize, comes with a fresh event.
         if (mc.screen != null && ScreenEvents.afterExtract(mc.screen) != dressed) dress();
+        guard("Keep cursor", () -> keepCursor.look(mc));
         guard("CPS", () -> Widget.lookAtMouse(mc));
         if (mc.options.hideGui || mc.screen instanceof HudScreen) return;
         guard("Warnings", () -> warnings.draw(g));
