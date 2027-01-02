@@ -65,6 +65,7 @@ enum Widget {
     KILLS_PER_HOUR("Kills", 0.5f, 0.8f, false, Widget::kills),
     RIFT("Rift", 0.5f, 0.36f, true, mc -> Widget.rift()),
     DISTURBED("Disturbed", 0.5f, 0.43f, true, mc -> Widget.disturbed()),
+    BAIT("Goop Bait timer", 0.5f, 0.5f, false, mc -> Widget.bait()),
     BOSS_HEALTH("Boss health", 0.5f, 0.58f, true, mc -> HealthBars.text()),
     TARGET("Target", 0.5f, 0.18f, false, Target::update),
     ZEALOTS("Zealots", 1, 0.07f, true, Widget::zealots),
@@ -114,7 +115,7 @@ enum Widget {
     static final Cooldowns COOLDOWNS = new Cooldowns();
     static final MiningAbility MINING_ABILITY = new MiningAbility();
     /** These count nothing while they are off. */
-    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SESSION, CPS, TPS, DRILL, TARGET, NOTES, EFFECTS, TAB_LINES, SIDEBAR, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN);
+    private static final Set<Widget> ONLY_TEXT = EnumSet.of(PARTY, FORGE, MUSIC, FPS, PING, POSITION, TIME, SESSION, CPS, TPS, DRILL, BAIT, TARGET, NOTES, EFFECTS, TAB_LINES, SIDEBAR, INVENTORY, KEYS, ARMOR, ORDERS, HEALTH, MANA, COOLDOWN);
     /** What each boss and the rest brings you. */
     static final Set<Widget> PROFITS = EnumSet.range(REVENANT_PROFIT, MINING_PROFIT);
     static final Range SIZES = new Range(50, 200, 5);
@@ -781,6 +782,10 @@ enum Widget {
 
     private static String rift() {
         return RIFT_TIME.text(System.nanoTime() / 1_000_000);
+    }
+
+    private static String bait() {
+        return TIMES.bait();
     }
 
     private static String disturbed() {

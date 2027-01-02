@@ -74,8 +74,14 @@ final class Timers implements TextList {
 
     String text() {
         long now = System.currentTimeMillis();
-        // Those in the box of the forge are not here too.
-        return timers.stream().filter(timer -> !Widget.FORGE.shown() || !ForgeTimers.has(timer)).limit(SHOWN).map(timer -> timer.left(now)).collect(Collectors.joining(", "));
+        // Those with a tile of their own are not here too.
+        return timers.stream().filter(timer -> !Widget.FORGE.shown() || !ForgeTimers.has(timer)).filter(timer -> !Widget.BAIT.shown() || !timer.name.equals(ChatTimers.GOOP)).limit(SHOWN).map(timer -> timer.left(now)).collect(Collectors.joining(", "));
+    }
+
+    /** What is left of your Goop Bait. Never empty, so its tile always stays there. */
+    String bait() {
+        long now = System.currentTimeMillis();
+        return timers.stream().filter(timer -> timer.name.equals(ChatTimers.GOOP)).findFirst().map(timer -> time(timer.ends - now)).orElse("§cnone");
     }
 
     @Override
