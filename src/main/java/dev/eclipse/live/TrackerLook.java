@@ -96,7 +96,7 @@ record TrackerLook(boolean heading, String profit, String kills, boolean costs, 
         Trackers.Stats stats = new Trackers.Stats();
         stats.kills = 214;
         stats.active = 9_000_000;
-        if (kind == Trackers.Kind.REVENANT || kind == Trackers.Kind.VOIDGLOOM || kind == Trackers.Kind.VOIDBOUND) stats.fees = 5_350_000;
+        if (kind == Trackers.Kind.REVENANT || kind == Trackers.Kind.VOIDGLOOM || kind == Trackers.Kind.VOIDBOUND || kind == Trackers.Kind.SVEN) stats.fees = 5_350_000;
         if (kind == Trackers.Kind.CACHES) stats.costs.put("crypt cache", 214L);
         if (kind == Trackers.Kind.DRAGONS) stats.costs.put("summoning eye", 48L);
         if (kind == Trackers.Kind.DISTURBED) stats.costs.put("goop", 80L);
@@ -104,6 +104,7 @@ record TrackerLook(boolean heading, String profit, String kills, boolean costs, 
             case REVENANT -> "1840 revenant viscera, 61 undead catalyst, 14 beheaded horror, 12 crypt cache, 9 rose of lies, 3 flesh fang, 1 scythe blade";
             case VOIDGLOOM -> "96 null ovoid, 41 summoning eye, 6 golden eye, 4 void talisman, 3 soulflow pile, 2 etherwarp conduit, 1 judgement core";
             case VOIDBOUND -> "310 rift coagulant, 60 cystblob, 18 end sludgestone, 12 worldshard, 3 mana soulstone, 1 voidstalker carapace, 1 rift apex";
+            case SVEN -> "14 howl rune i, 5 gleipnir link, 3 red claw egg, 2 moonbitten fang, 1 high class archfiend dice";
             case DRAGONS -> "120 superior dragon fragment, 14 dragon scale, 9 dragon claw, 2 aspect of the dragons, 1 necromancer's brooch, 1 ender dragon";
             case WARDENS -> "14 hot potato book, 3 precursor gear, 2 golem, 2 endstone rose bush, 1 livid dagger, 1 tier boost core";
             case DISTURBED -> "60 goop, 22 rift goo, 18 crypt cache, 5 training weights, 4 rift shard, 1 necron's handle";

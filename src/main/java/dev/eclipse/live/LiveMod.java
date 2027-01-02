@@ -66,6 +66,7 @@ public final class LiveMod implements Live {
     private final MarketKey marketKey = new MarketKey();
     private final Sightings sightings = new Sightings(waypoints, chatAlerts);
     private final SackPreview sackPreview = new SackPreview();
+    private final RngList rngList = new RngList();
     private final KeepCursor keepCursor = new KeepCursor();
     private final StoragePreview storagePreview = new StoragePreview(storage);
     private final EndNodes endNodes = new EndNodes();
@@ -251,6 +252,7 @@ public final class LiveMod implements Live {
         guard("Inventory buttons", () -> inventoryButtons.tick(mc));
         guard("Chat times", () -> chatTimes.tick(mc));
         guard("Slot colours", () -> highlight.tick(mc));
+        guard("RNG meter list", () -> rngList.tick(mc));
         guard("Quick forge", () -> quickForge.tick(mc, System.nanoTime() / 1_000_000));
         guard("Recent searches", () -> recentSearches.tick(mc, System.nanoTime() / 1_000_000));
         guard("Sell price", () -> sellPrice.tick(mc, System.nanoTime() / 1_000_000));

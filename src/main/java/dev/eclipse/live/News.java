@@ -10,6 +10,8 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "RNG meter: a list of what is best, where to sell",
+        "Sven tracker: profit of Packmasters and Fenrir",
         "Fenrir has its outline, and Hype its cooldown",
         "Cheap offers: compares with what it sells for",
         "Storage search: a click opens the page or sack",

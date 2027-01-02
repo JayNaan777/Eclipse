@@ -53,6 +53,19 @@ final class TrackersProfitTest {
     }
 
     @Test
+    void countsSvenWithWhatNobodyKnowsYet() {
+        chat(0, "» Slay 3,300 Combat XP worth of Wolves.");
+        trackers.chat("☠ SLAYER BOSS SPAWNING!", "Alex", "Sven Packmaster IV", 20, 60_000);
+        chat(99_500, "41.2 → Wolf Tooth (✯ 349.3 | 1/1)");
+        chat(100_000, "  NICE! SLAYER BOSS SLAIN!", "RARE DROP! (Gleipnir Link) (✯ 20%)", "RARE DROP! (Odd Collar) (✯ 20%)");
+        trackers.pickedUp("Oak Log", 64, 101_000);
+        assertEquals(Map.of("wolf tooth", 1L, "gleipnir link", 1L, "odd collar", 1L), drops(Kind.SVEN));
+        assertEquals(2_000_000, trackers.stats(Kind.SVEN, true).fees);
+        trackers.chat("☠ SLAYER BOSS SPAWNING!", "Alex", "Fenrir", 0, 200_000);
+        assertEquals(7_000_000, trackers.stats(Kind.SVEN, true).fees);
+    }
+
+    @Test
     void tellsHowLongADropTook() {
         trackers.killed(Kind.ZEALOTS, 3, 1_000);
         chat(1_100, "RARE DROP! (Null Ovoid) (+20% ✯ Magic Find)");
@@ -125,7 +138,7 @@ final class TrackersProfitTest {
         chat(500, "RARE DROP! (Summoning Eye)");
         chat(1_000, "SLAYER BOSS SLAIN!");
         trackers.chat("SLAYER BOSS SLAIN!", "Alex", "Voidgloom Seraph IV", 0, 20_000);
-        // One without a tracker counts for no other, and neither when the sidebar is away.
+        // Another slayer counts for no other, also while the sidebar is away.
         trackers.chat("SLAYER BOSS SLAIN!", "Alex", "Sven Packmaster IV", 0, 21_000);
         trackers.chat("SLAYER BOSS SLAIN!", "Alex", "", 0, 22_000);
         trackers.killed(Kind.ZEALOTS, 1, 20_100);
@@ -134,8 +147,9 @@ final class TrackersProfitTest {
         trackers.pickedUp("End Stone", 8, 21_500);
         assertEquals(Map.of("summoning eye", 1L), drops(Kind.ZEALOTS));
         assertEquals(Map.of("summoning eye", 1L), drops(Kind.VOIDGLOOM));
+        assertEquals(2, trackers.stats(Kind.SVEN, false).kills);
         assertEquals(Map.of("end stone", 12L), drops(Kind.MINING));
-        assertEquals(Kind.MINING, trackers.current(null, 22_000, 60_000));
+        assertEquals(Kind.SVEN, trackers.current(null, 22_000, 60_000));
         assertEquals(Kind.VOIDGLOOM, trackers.current(Kind.VOIDGLOOM, 22_000, 60_000));
         assertNull(trackers.current(null, 500_000, 60_000));
         assertFalse(trackers.isActive(Kind.ORION, 22_000, 60_000) || trackers.isActive(Kind.MINING, 500_000, 60_000));
@@ -324,8 +338,8 @@ final class TrackersProfitTest {
         drop(40, "the_disturbed", "Rift Goo", 10, "NONE");
         chat(50, "+1 Crypt Cache, 10 Rift Goo and 5 Gelatinous Membranes (top three)");
         assertEquals(Map.of("rift goo", 24L), drops(Kind.DISTURBED));
-        assertEquals(List.of(Kind.VOIDGLOOM, Kind.VOIDBOUND, Kind.VOIDBOUND, Kind.DRAGONS, Kind.WARDENS, Kind.ORION),
-            java.util.stream.Stream.of("riftborn_seraph", "nihil_the_eclipsed_one", "voidbound_dragon", "superior_dragon", "endstone_protector", "starfall_typhon").map(Kind::of).toList());
+        assertEquals(List.of(Kind.VOIDGLOOM, Kind.VOIDBOUND, Kind.VOIDBOUND, Kind.DRAGONS, Kind.WARDENS, Kind.ORION, Kind.SVEN),
+            java.util.stream.Stream.of("riftborn_seraph", "nihil_the_eclipsed_one", "voidbound_dragon", "superior_dragon", "endstone_protector", "starfall_typhon", "sven_packmaster_mob").map(Kind::of).toList());
         assertNull(Kind.of("enderman"));
     }
 

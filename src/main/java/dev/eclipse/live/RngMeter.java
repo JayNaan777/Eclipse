@@ -109,6 +109,8 @@ final class RngMeter {
     private int counted = -1;
     private final Map<String, Table> tables = new HashMap<>();
     private Activity current;
+    /** The one whose menu is open, or null. */
+    private Activity listed;
     private int tier;
     private double magicFind;
     private long nextAsk;
@@ -374,7 +376,7 @@ final class RngMeter {
     /** What the profit tracker counts it as, or null. A single kind of dragon has none, because you do not choose it. */
     private static Trackers.Kind kind(Activity activity) {
         String name = activity.name();
-        return name.startsWith("Revenant") ? Trackers.Kind.REVENANT : name.endsWith("Seraph") ? Trackers.Kind.VOIDGLOOM : name.startsWith("Endermauler") || name.startsWith("Nihil") ? Trackers.Kind.VOIDBOUND : name.equals("The Disturbed") ? Trackers.Kind.DISTURBED : null;
+        return name.startsWith("Revenant") ? Trackers.Kind.REVENANT : name.endsWith("Seraph") ? Trackers.Kind.VOIDGLOOM : name.startsWith("Endermauler") || name.startsWith("Nihil") ? Trackers.Kind.VOIDBOUND : name.startsWith("Sven") || name.equals("Fenrir") ? Trackers.Kind.SVEN : name.equals("The Disturbed") ? Trackers.Kind.DISTURBED : null;
     }
 
     /** How many you do per hour, from the profit tracker, or 0 when it does not count them. */
@@ -577,6 +579,7 @@ final class RngMeter {
     /** The slot of the best one in a menu of /rng, or -1. */
     // shortcut: nobody has shown us these menus, so it goes by the word RNG in the title and the names of the items
     int slot(AbstractContainerScreen<?> screen) {
+        listed = null;
         if (!Eclipse.CONFIG.on("rng_meter", true) || !Text.uncoloured(screen.getTitle().getString()).toLowerCase(Locale.ROOT).contains("rng")) return -1;
         looked = System.nanoTime() / 1_000_000;
         Map<String, Integer> shown = new HashMap<>();
@@ -584,8 +587,34 @@ final class RngMeter {
         List<Activity> learned = RngTargets.learned(screen.getTitle().getString());
         if (!learned.isEmpty()) learn(screen, learned);
         Activity activity = learned.isEmpty() ? shown(shown.keySet()) : learned.contains(current) ? current : learned.getLast();
+        listed = activity;
         Plan plan = activity == null ? null : table(activity).plan;
         return plan == null ? -1 : shown.getOrDefault(key(plan.now.target.name()), -1);
+    }
+
+    /** What the list beside the open meter says. The best is first, and not always the one to set, as the meter can have something on it already. */
+    record Menu(String title, String set, List<Row> rows) {}
+
+    record Row(String name, String earns, String sell) {}
+
+    /** Null without a meter in front of you, or without prices. */
+    Menu menu() {
+        if (listed == null) return null;
+        Table table = table(listed);
+        if (table.ranked.isEmpty()) return null;
+        String set = table.plan == null ? "" : table.plan.now.target.name() + (table.plan.then == null ? "" : ", from %,d ".formatted(table.plan.at) + table.plan.then.target.name());
+        return new Menu(listed.name(), set, table.ranked.stream().map(RngMeter::row).toList());
+    }
+
+    static Row row(Pick pick) {
+        String where = switch (pick.worth.where) {
+            case "insta sell" -> "Bazaar, sell now";
+            case "sell offer" -> "Bazaar, sell offer";
+            case "auctions" -> "Auction house";
+            case "shop" -> "Shop";
+            default -> "Your price";
+        };
+        return new Row(pick.target.name(), "+" + Market.coins(pick.coins), where + " " + Market.coins(pick.worth.coins) + (pick.worth.sure ? "" : ", few sold"));
     }
 
     private static String saved(Activity activity) {
