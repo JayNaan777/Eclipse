@@ -405,16 +405,47 @@ final class ArcadeTest {
     void aPhantomFallsAndScores() {
         FlappyPhantom game = new FlappyPhantom();
         boolean hit = false;
-        for (int i = 0; i < 40 && !hit; i++) hit = game.move(0.05);
+        for (int i = 0; i < 100 && !hit; i++) hit = game.move(0.02);
         assertTrue(hit);
         game.start();
-        for (int i = 0; i < 400; i++) {
-            // Someone who always finds the gap.
-            for (double[] pillar : game.pillars) if (pillar[0] < FlappyPhantom.PHANTOM + 30 && pillar[0] + FlappyPhantom.PILLAR > FlappyPhantom.PHANTOM - 10) game.y = pillar[1];
+        // Someone who always finds the way, up to the dragon.
+        for (int i = 0; i < 6000 && game.dragon == null; i++) {
+            game.towers.stream().filter(tower -> tower.x + 35 > FlappyPhantom.PHANTOM).findFirst().ifPresent(tower -> game.y = (tower.gap + tower.open / 2.0) * FlappyPhantom.BLOCK);
             game.speed = 0;
-            game.y = Math.min(game.y, 120);
-            assertFalse(game.move(0.02));
+            assertFalse(game.move(0.017));
         }
-        assertTrue(game.score >= 3, "" + game.score);
+        assertEquals(FlappyPhantom.DRAGON, game.score);
+        assertEquals(FlappyPhantom.DRAGON, game.built);
+        // A beam at its height ends it, and the towers come back.
+        for (int i = 0; i < 2000 && game.dragon != null; i++) {
+            game.y = Math.min(150, game.dragon.y);
+            game.speed = 0;
+            game.left[FlappyPhantom.Thing.LASER.ordinal()] = game.left[FlappyPhantom.Thing.STAR.ordinal()] = 1;
+            assertFalse(game.move(0.017));
+        }
+        assertEquals(FlappyPhantom.DRAGON + 10, game.score);
+        assertEquals(1, game.towers.size());
+    }
+
+    @Test
+    void crystalsOpenAnotherWay() {
+        FlappyPhantom game = new FlappyPhantom();
+        FlappyPhantom.Tower tower = game.towers.getFirst();
+        int before = solid(tower);
+        tower.crystal = tower.gap > 4 ? 1 : FlappyPhantom.ROWS - 2;
+        game.explode(tower.x + FlappyPhantom.BLOCK, (tower.crystal + 0.5) * FlappyPhantom.BLOCK, 20);
+        assertEquals(-1, tower.crystal);
+        assertTrue(solid(tower) <= before - 6, before + " " + solid(tower));
+        // And a totem saves you once.
+        game.totem = true;
+        game.y = 400;
+        assertFalse(game.move(0.01));
+        assertFalse(game.totem);
+    }
+
+    private static int solid(FlappyPhantom.Tower tower) {
+        int many = 0;
+        for (int[] column : tower.blocks) for (int block : column) if (block != 0) many++;
+        return many;
     }
 }
