@@ -156,6 +156,15 @@ final class Pad {
         mc.getSoundManager().play(new SimpleSoundInstance(sound.location(), SoundSource.UI, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, right, 0, -ahead, true));
     }
 
+    /** Nothing is drawn outside of it until {@link #unclip}. */
+    void clip(int x, int y, int width, int height) {
+        g.enableScissor(x, y, x + width, y + height);
+    }
+
+    void unclip() {
+        g.disableScissor();
+    }
+
     /** Things on top of items. */
     void above() {
         g.nextStratum();
