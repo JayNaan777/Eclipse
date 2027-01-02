@@ -10,6 +10,9 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Move HUD: Ctrl+Z, arrow keys, and Delete for a tile",
+        "Effect ending: a banner before a potion runs out",
+        "RNG meter list: click an item for its page",
         "Move HUD: Examples fills empty tiles to try places",
         "The menu is sorted anew: Players, Slayer, Arcade",
         "Item rarity: 14 backgrounds and their opacity",

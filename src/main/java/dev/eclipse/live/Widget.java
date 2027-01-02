@@ -272,6 +272,15 @@ enum Widget {
         return Eclipse.CONFIG.on(key, defaultOn);
     }
 
+    /** What its switch is saved as. */
+    String isOn() {
+        return this == FORGE ? Eclipse.CONFIG.get(key, "Off") : String.valueOf(shown());
+    }
+
+    void toggle() {
+        Eclipse.CONFIG.set(key, this == FORGE ? shown() ? "Off" : "On" : !shown());
+    }
+
     /** Some tiles can have nothing to show, or not here; Move HUD still draws them so they can be moved. */
     boolean empty() {
         // Nothing made up stays for a moment when Move HUD closes.
