@@ -42,6 +42,8 @@ enum Hidden {
         List.of(new Mob("Star Hound", Look.mob(Body.MITE, "entity/endermite/endermite", 0xFF90D0FF, 3), 1, 1.3), new Mob("Hunter of Orion", human("kai").wears("diamond", -1, "item/bow"), 1.1, 1.4), new Mob("Marble Guard", Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", 0xFFF8F0FF, 1.05f), 1.8, 1.2)),
         new Mob("Orion, the Hunter", human("zuri").wears("gold", -1, "item/diamond_sword"), 0.7, 0.8)), 4, 9);
 
+    /** After so many floors the same hatches come again. */
+    static final int EVERY = 40;
     /** So much deeper than their floor are those who live there. */
     static final int DEEPER = 2;
 
@@ -72,9 +74,9 @@ enum Hidden {
         this(floor, chests, null, hint, closed, place, heroes);
     }
 
-    /** The one with its hatch on that floor, or null. Below the bottom it all starts again. */
+    /** The one with its hatch on that floor, or null. */
     static Hidden at(int floor) {
-        for (Hidden hidden : values()) if (hidden.floor == (floor - 1) % DungeonRun.BOTTOM + 1) return hidden;
+        for (Hidden hidden : values()) if (hidden.floor == (floor - 1) % EVERY + 1) return hidden;
         return null;
     }
 

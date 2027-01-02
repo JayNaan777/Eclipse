@@ -57,7 +57,7 @@ final class DungeonRun extends MiniGame {
     private static final int KEEPSAKES = 8;
     private static final String[] ARROWS = {"↑", "→", "↓", "←"};
 
-    /** What the books of a place tell about its boss, page by page, and on the back about a secret floor. */
+    /** What the books of a place tell about its boss, page by page, and on the back about a secret floor. The hatches start anew every 40 floors, and so do the backs. */
     record Secret(String name, List<String> pages, String back) {}
 
     /** In the order of the places. */
@@ -68,7 +68,19 @@ final class DungeonRun extends MiniGame {
         new Secret("The Last Disc", List.of("It hears everything. So we gave it something to hear.", "Nobody can hit you while they dance. Nobody.", "The box still plays when you knock like this."), "they still dance, on floor 23."),
         new Secret("The Falling Anvil", List.of("He looks into the void and never up. Nobody told him.", "The smith lost an anvil up there. It is still falling.", "Knock, step aside and enjoy."), "one who mines, and one who goes boom."),
         new Secret("The Thirsty Cook", List.of("It is always hot here. Nobody ever brings a drink.", "The cook spilled one bucket. We lost half a wall to it.", "There is a second bucket. Mind your feet."), "one room is cold. Floor 34."),
-        new Secret("The Wish", List.of("Stars fall here every night. Nobody asks them to.", "One night all of us wished for the same thing.", "Look up, count to three, and wish."), "one who heals, and one who reaps."));
+        new Secret("The Wish", List.of("Stars fall here every night. Nobody asks them to.", "One night all of us wished for the same thing.", "Look up, count to three, and wish."), "one who heals, and one who reaps."),
+        new Secret("The Old Bone", List.of("He is still a good boy. Somebody has to tell him.", "He buried a bone here and forgot where. We did not.", "Throw it far. He always brings it back."), ""),
+        new Secret("The Slipper", List.of("He is as big as a cart. He still hides from the lamp.", "Grandfather had a slipper. A very large one.", "Lift it, hold your breath, and be quick."), ""),
+        new Secret("The Plug", List.of("The sea did not come in by itself. It was invited.", "There is a plug in the floor, and it has a chain.", "Pull it. A fish on dry land is only a fish."), ""),
+        new Secret("The Haircut", List.of("She was a plain cow once. Ask the shepherd.", "He had shears, and nobody told him to stop.", "Snip, snip. She was so embarrassed."), ""),
+        new Secret("Return to Sender", List.of("It throws fire, and it never learned to catch.", "We sent one back. It looked so surprised.", "Wait for the ball, and swing."), ""),
+        new Secret("The Thunderstorm", List.of("Copper is a fine thing to be, in good weather.", "Somebody put a rod on its head, as a joke.", "Clap your hands. The sky claps back."), ""),
+        new Secret("The Staring Game", List.of("It only moves when you look away.", "So all of us looked. All at once.", "Do not blink. It gets nervous."), ""),
+        new Secret("The Late Fee", List.of("He borrowed a book, three hundred years ago.", "The library forgets nothing. It counts every day.", "Call the librarian, and stand back."), ""),
+        new Secret("The Loose Thread", List.of("He is wrapped in one very long bandage.", "One end of it hangs out at the back.", "Hold on to it, and let him turn."), ""),
+        new Secret("The Three Cats", List.of("What has wings is afraid of what has whiskers.", "They had only three cats up here. Three were enough.", "Open a can, and they come."), ""),
+        new Secret("Seven Years", List.of("It does all that you do. It has no ideas of its own.", "Behind it is one mirror, and all of it hangs on that.", "One stone is enough. Bad luck is for later."), ""),
+        new Secret("The Sunrise", List.of("It covered the sun, and it thinks that it won.", "No eclipse ever lasted. Not a single one.", "Wait for it. Look up. Here it comes."), ""));
 
     private final Random random;
     int level = 1;
@@ -1155,6 +1167,15 @@ final class DungeonRun extends MiniGame {
             case MITE -> new SoundEvent[] {SoundEvents.ENDERMITE_AMBIENT, SoundEvents.ENDERMITE_HURT, SoundEvents.ENDERMITE_DEATH};
             case SLIME -> new SoundEvent[] {SoundEvents.SLIME_SQUISH, SoundEvents.SLIME_HURT, SoundEvents.SLIME_DEATH};
             case MAGMA -> new SoundEvent[] {SoundEvents.MAGMA_CUBE_SQUISH, SoundEvents.MAGMA_CUBE_HURT, SoundEvents.MAGMA_CUBE_DEATH};
+            case SPIDER -> new SoundEvent[] {SoundEvents.SPIDER_AMBIENT, SoundEvents.SPIDER_HURT, SoundEvents.SPIDER_DEATH};
+            case GUARDIAN -> new SoundEvent[] {SoundEvents.ELDER_GUARDIAN_AMBIENT, SoundEvents.ELDER_GUARDIAN_HURT, SoundEvents.ELDER_GUARDIAN_DEATH};
+            case BLAZE -> new SoundEvent[] {SoundEvents.BLAZE_AMBIENT, SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH};
+            case GHAST -> new SoundEvent[] {SoundEvents.GHAST_AMBIENT, SoundEvents.GHAST_HURT, SoundEvents.GHAST_DEATH};
+            case PHANTOM -> new SoundEvent[] {SoundEvents.PHANTOM_AMBIENT, SoundEvents.PHANTOM_HURT, SoundEvents.PHANTOM_DEATH};
+            case ILLAGER -> new SoundEvent[] {SoundEvents.EVOKER_AMBIENT, SoundEvents.EVOKER_HURT, SoundEvents.EVOKER_DEATH};
+            case COPPER -> new SoundEvent[] {SoundEvents.COPPER_GOLEM_STEP, SoundEvents.COPPER_GOLEM_HURT, SoundEvents.COPPER_GOLEM_DEATH};
+            case CREAKING -> new SoundEvent[] {SoundEvents.CREAKING_AMBIENT, SoundEvents.CREAKING_SWAY, SoundEvents.CREAKING_DEATH};
+            case WITHER -> new SoundEvent[] {SoundEvents.WITHER_AMBIENT, SoundEvents.WITHER_HURT, SoundEvents.WITHER_DEATH};
             case FROG -> new SoundEvent[] {SoundEvents.FROG_AMBIENT, SoundEvents.FROG_HURT, SoundEvents.FROG_DEATH};
             default -> new SoundEvent[] {SoundEvents.ZOMBIE_AMBIENT, SoundEvents.ZOMBIE_HURT, SoundEvents.ZOMBIE_DEATH};
         };
@@ -1184,6 +1205,17 @@ final class DungeonRun extends MiniGame {
                 case 4 -> SoundEvents.NOTE_BLOCK_PLING.value();
                 case 6 -> SoundEvents.BUCKET_EMPTY;
                 case 7 -> SoundEvents.AMETHYST_BLOCK_CHIME;
+                case 8 -> SoundEvents.WOLF_SHAKE;
+                case 10 -> SoundEvents.PLAYER_SPLASH_HIGH_SPEED;
+                case 11 -> SoundEvents.SHEEP_SHEAR;
+                case 12 -> SoundEvents.GHAST_SHOOT;
+                case 13 -> SoundEvents.LIGHTNING_BOLT_THUNDER;
+                case 14 -> SoundEvents.CREAKING_FREEZE;
+                case 15 -> SoundEvents.BOOK_PAGE_TURN;
+                case 16 -> SoundEvents.ARMOR_EQUIP_LEATHER.value();
+                case 17 -> SoundEvents.BARREL_OPEN;
+                case 18 -> SoundEvents.GLASS_BREAK;
+                case 19 -> SoundEvents.BEACON_ACTIVATE;
                 default -> SoundEvents.ANVIL_LAND;
             }, 0.8f, 1);
             case "SHOT" -> pad.play(SoundEvents.SKELETON_SHOOT, 0.5f, pitch);
@@ -1487,7 +1519,7 @@ final class DungeonRun extends MiniGame {
             for (int k = 0; k < lines.length; k++) pad.plain(lines[k], left + 10, y + k * 10, 0xFF3A2410);
             pad.plain((i + 1) + ".   " + ARROWS[order[2 * i]] + "   " + ARROWS[order[2 * i + 1]], left + 10, y + 22, 0xFF7A1818);
         }
-        pad.plain(pages < PAGES ? "Something is written on the back." : "On the back: " + secret.back(), left + 10, top + high - 26, 0xFF3A5A18);
+        pad.plain(pages < PAGES ? "Something is written on the back." : "On the back: " + SECRETS.get((floor - 1) % Hidden.EVERY / Fighter.FLOORS_EACH).back(), left + 10, top + high - 26, 0xFF3A5A18);
         pad.plain("All of it on your turn, before its boss. B closes.", left + 10, top + high - 13, 0xFF806840);
         pad.spot(0, 0, width, height, () -> reading = false);
     }

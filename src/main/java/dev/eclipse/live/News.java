@@ -11,6 +11,7 @@ final class News {
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
         "Goop Bait timer: a tile of its own, under Rift",
+        "Dungeon Run: 100 floors, with twelve new places",
         "Dungeon Run: ten secret floors and ten new floors",
         "Dungeon Run: keepsakes to wear, hidden in chests",
         "Trackers: set a goal, such as 100 kills or 2B",

@@ -662,12 +662,29 @@ final class DungeonRunTest {
         return thing != null && (thing.kind == Maze.Kind.GATE && game.shut() != null || thing.kind == Maze.Kind.PORTAL && game.isShut());
     }
 
+    @Test
+    void thereAreAHundredFloors() {
+        assertEquals(100, DungeonRun.BOTTOM);
+        assertEquals(Fighter.PLACES.size(), DungeonRun.SECRETS.size());
+        assertEquals("The Eclipse", Fighter.place(100).boss().name());
+        // All the backs of the books that have to name somebody do so.
+        for (Hidden hidden : Hidden.values()) if (!hidden.heroes.isEmpty()) assertFalse(DungeonRun.SECRETS.get((hidden.floor - 1) / Fighter.FLOORS_EACH).back().isEmpty());
+        // Three heads can be cut, and without its legs an animal is easy to hit.
+        for (String name : List.of("Fenrir", "The Eclipse")) {
+            Fighter boss = Fighter.mob(Fighter.PLACES.stream().map(Fighter.Place::boss).filter(one -> one.name().equals(name)).findFirst().orElseThrow(), 50, 1, true);
+            double strong = boss.strength();
+            assertTrue(boss.canCharge());
+            for (int i = 2; i < boss.parts.length; i++) boss.parts[i] = 0;
+            assertTrue(boss.strength() < strong && !boss.canCharge(), name);
+        }
+    }
+
     /** Every secret floor can be reached in its own way only, has its guardian before the way down, and leads to the next floor. */
     @Test
     void everyHatchOpens() {
         for (Hidden hidden : Hidden.values()) {
             String name = hidden.place.name();
-            assertEquals(hidden, Hidden.at(hidden.floor + DungeonRun.BOTTOM));
+            assertEquals(hidden, Hidden.at(hidden.floor + Hidden.EVERY));
             assertEquals(Fighter.isBoss(hidden.floor), !hidden.heroes.isEmpty(), name);
             DungeonRun game = new DungeonRun(new Random(7));
             java.util.Arrays.fill(game.stars, 1);
