@@ -395,7 +395,7 @@ public final class LiveMod implements Live {
                 return null;
             }
             if (profile.equalsIgnoreCase("profit")) {
-                mc.schedule(() -> mc.setScreen(new TrackerScreen(null, chatAlerts.dropLog, storage)));
+                mc.schedule(() -> mc.setScreen(new TrackerScreen(null)));
                 return null;
             }
             if (profile.equalsIgnoreCase("friends")) {

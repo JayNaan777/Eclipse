@@ -60,7 +60,10 @@ record TileLook(String border, String behind, Tint accent, Tint name, Tint text)
             settings.put(BORDER, NONE);
             settings.put(BEHIND, NONE);
         }
-        return old != null;
+        // It was no tile once.
+        Object sacks = settings.remove("sack_preview");
+        if (sacks != null) settings.put("hud.sack_preview", sacks.toString());
+        return old != null || sacks != null;
     }
 
     boolean has(String side) {

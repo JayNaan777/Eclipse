@@ -21,16 +21,12 @@ final class TrackerScreen extends Screen {
     private static final int GREY = 0xFF9A9AAE;
     /** Kept while the game runs, so it opens where you left it. */
     private static Trackers.Kind kind;
-    private final DropLog dropLog;
-    private final Storage storage;
     private int first;
     private boolean sure;
 
     /** Without a kind it opens what you did last. */
-    TrackerScreen(Trackers.Kind wanted, DropLog dropLog, Storage storage) {
+    TrackerScreen(Trackers.Kind wanted) {
         super(Component.literal("Profit trackers"));
-        this.dropLog = dropLog;
-        this.storage = storage;
         Trackers.Kind current = wanted != null ? wanted : Widget.TRACKERS.current(System.nanoTime() / 1_000_000);
         if (current != null) kind = current;
         if (kind == null) kind = Trackers.Kind.REVENANT;
@@ -47,8 +43,6 @@ final class TrackerScreen extends Screen {
                 first = 0;
             }), each == kind);
         }
-        addRenderableWidget(Sleek.of(Component.literal("Collection"), button -> minecraft.setScreen(new CollectionScreen(kind, dropLog, storage, this)))
-            .bounds(left() + 4 * 68, 42, 61, 18).build()).active = kind.collects();
         button("Copy", left() + 5 * 68, 42, 61, asked -> minecraft.keyboardHandler.setClipboard(copied()));
         addRenderableWidget(Sleek.of(Component.literal("Past sessions"), button -> minecraft.setScreen(new PhraseScreen("Past sessions", "Each one ends when you reset it or close the game", Widget.TRACKERS.past))).bounds(left(), height - 20, 98, 18).build());
         addRenderableWidget(Sleek.of(Component.literal("What pays most"), button -> minecraft.setScreen(new PhraseScreen("What pays most", kind.isTotal() ? "All time. Everything you did for at least a minute" : "This session. Everything you did for at least a minute", new TextList() {

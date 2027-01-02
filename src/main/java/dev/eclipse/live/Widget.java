@@ -103,7 +103,9 @@ enum Widget {
     ROULETTE("Roulette", 0.8f, 0.46f),
     HIGHER_LOWER("Higher or Lower", 0.8f, 0.59f),
     MINES("Creeper Mines", 0.8f, 0.72f),
-    ROCKET("Rocket", 0.8f, 0.85f);
+    ROCKET("Rocket", 0.8f, 0.85f),
+    // Draws itself over the menu with the sack, so for the HUD it is always empty.
+    SACK_PREVIEW("Sack preview", 0, 1, true, mc -> "");
 
     static final ServerInfo INFO = new ServerInfo();
     static ChatChannel CHANNEL = new ChatChannel();
@@ -122,7 +124,7 @@ enum Widget {
     private static final Tint WHITE = Tint.flat(0xFFFFFF);
     private static final Tint GREY = Tint.flat(0x9A9AAE);
     /** Those that are a picture themselves. */
-    private static final Set<Widget> PLAIN = EnumSet.of(INVENTORY, MUSIC, SIDEBAR, KEYS, ARMOR, BOSS_HEALTH);
+    private static final Set<Widget> PLAIN = EnumSet.of(INVENTORY, MUSIC, SIDEBAR, KEYS, ARMOR, BOSS_HEALTH, SACK_PREVIEW);
     static final String HOTBAR = "hud.inventory.hotbar";
     static final String SELECTED = "hud.inventory.selected";
     static final String HIDE_EMPTY = "hud.inventory.hide_empty";
@@ -188,7 +190,7 @@ enum Widget {
     static final SlayerTimer SLAYER_TIMER = new SlayerTimer();
     static final Catalog CATALOG = new Catalog();
     static final Market MARKET = new Market();
-    /** Items whose drops stay out of chat. The collection log has them all the same. */
+    /** Items whose drops stay out of chat. The profit trackers count them all the same. */
     static final PhraseList HIDDEN_DROPS = new PhraseList("hidden_drops");
     static final Paid PAID = new Paid();
     static final Swaps ITEM_NOTES = new Swaps(new PhraseList("item_notes"), (item, note) -> true);
@@ -272,6 +274,15 @@ enum Widget {
         return value.isEmpty() || !here;
     }
 
+    /** In one of the areas it is for. */
+    boolean isHere() {
+        return here;
+    }
+
+    boolean isMoved() {
+        return !Eclipse.CONFIG.get(key + ".x", "").isEmpty();
+    }
+
     void tick(Minecraft mc) {
         if (!shown() && (game || ONLY_TEXT.contains(this))) return;
         String before = value;
@@ -284,7 +295,7 @@ enum Widget {
     }
 
     /** Everything about how it looks, from its settings and its text. */
-    private void style(Minecraft mc) {
+    void style(Minecraft mc) {
         look = TileLook.of(key, normal());
         icon = icon();
         // Never nothing at all.
@@ -369,6 +380,7 @@ enum Widget {
     private int fullHeight() {
         if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
         if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
+        if (this == SACK_PREVIEW) return SackPreview.height();
         return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + (lines.isEmpty() ? 0 : lines.size() - (this == BOSS_HEALTH ? 1 : 1 - headRows())) * LINE;
     }
 
@@ -376,6 +388,7 @@ enum Widget {
     private int fullWidth(Minecraft mc) {
         if (this == INVENTORY) return 9 * SLOT + 6;
         if (this == KEYS) return HudKeys.WIDTH;
+        if (this == SACK_PREVIEW) return SackPreview.WIDTH;
         if (this == MUSIC) return SONG.wide();
         if (this == SIDEBAR) return Sidebar.wide(mc);
         if (this == HEALTH || this == MANA) return BAR;
@@ -434,7 +447,7 @@ enum Widget {
     }
 
     void resetPosition() {
-        boolean follows = this == ARMOR || PROFITS.contains(this);
+        boolean follows = this == ARMOR || this == SACK_PREVIEW || PROFITS.contains(this);
         Eclipse.CONFIG.set(key + ".x", follows ? "" : defaultX);
         Eclipse.CONFIG.set(key + ".y", follows ? "" : defaultY);
     }
@@ -467,6 +480,8 @@ enum Widget {
             SONG.draw(g, mc, accent, text, look.name());
         } else if (this == SIDEBAR) {
             Sidebar.draw(g, mc, width, text);
+        } else if (this == SACK_PREVIEW) {
+            SackPreview.drawItems(g, mc, accent, text);
         } else if (this == KEYS) {
             HudKeys.draw(g, mc, accent, text);
         } else if (this == HEALTH || this == MANA) {

@@ -43,7 +43,7 @@ A message that repeats within a minute (adjustable) becomes one line with a coun
 
 **Spam filter** hides chat messages that contain a phrase you add. They come back when you delete the phrase. `[BOSS]` hides what bosses say, and `blocks in the way` the ability warnings.
 
-**Hidden drops** keeps the rare drops of items you name out of chat. The collection log still counts them.
+**Hidden drops** keeps the rare drops of items you name out of chat. The profit trackers still count them.
 
 **Own alerts** shows the same banner for chat messages that contain a phrase you add.
 
@@ -89,7 +89,7 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Sacks:** items say how much of them is in your sacks. Eclipse asks DragSim for that when you join, with `/zenith on` and `/zenith sacks`, and adds what drops into them afterwards. Neither the commands nor the answers show up in chat. With **Ask DragSim, also for profit** off, or on another server, open a sack once instead. The settings list everything in your sacks, the most valuable first.
 
-**Sack preview:** point at a sack to see its items beside the menu, like a page of /pv. Choose between what you have and all that fit in it, with the missing ones dark. Open each sack once, so Eclipse knows all of its items.
+**Sack preview:** point at a sack to see its items beside the menu, like a page of /pv. It is a tile: in Move HUD you put it where you want it, resize it and give it other colours, and there it shows while you point at a sack. Choose between what you have and all that fit in it, with the missing ones dark. Open each sack once, so Eclipse knows all of its items and how they look, because DragSim's own list has no picture of many.
 
 **Storage view:** `/pv` and `/ec` open one menu with the ender chest and all your storage pages side by side, and your inventory below. The open page works as always, the others show what was in them when you last closed them. So open each page once, and from then on you see all of them at once, also after a restart. The menu stays while the next page opens, and pages that have scrolled out of view are not drawn. Click one to open it, or type on the right to find an item in all of them. **Pages in a row** in its settings says how many are beside each other before the next line starts, and they shrink to fit. **Normal menu** brings the server's own back until you close it.
 

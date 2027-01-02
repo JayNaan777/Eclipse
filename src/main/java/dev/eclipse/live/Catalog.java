@@ -30,7 +30,12 @@ import net.minecraft.world.item.component.ItemLore;
 /** Every item and pet DragSim has, from the list its own site uses. */
 final class Catalog {
     /** The skin is empty for items that are no head, and the colour -1 for those that are not dyed. */
-    record Entry(String title, String material, String skin, int colour, boolean glows, List<String> lore, double shop) {}
+    record Entry(String title, String material, String skin, int colour, boolean glows, List<String> lore, double shop) {
+        /** A head, and the list does not say which. */
+        boolean isFaceless() {
+            return skin.isEmpty() && modern(material).equals("player_head");
+        }
+    }
 
     /** Items by name as Prices has it, in the order of the names. Pets by type. The experience each level of a skill takes in all. What shops pay, by loose names. The names of accessories, and of all items, by id. */
     record Data(Map<String, Entry> items, Map<String, Entry> pets, Map<String, double[]> levels, Map<String, Double> shops, Map<String, String> accessories, Map<String, String> names) {}
@@ -51,6 +56,10 @@ final class Catalog {
     /** A page of Eclipse needs it, whatever is switched on. */
     private boolean wanted;
     private final Map<String, ItemStack> stacks = new HashMap<>();
+    /** Those the list does not have. */
+    private final Map<String, ItemStack> guessed = new HashMap<>();
+    /** What the server itself has shown, which is always right. */
+    final SeenItems seen = new SeenItems();
     private long next;
 
     void tick(Minecraft mc, long now) {
@@ -68,6 +77,10 @@ final class Catalog {
 
     static Data parse(String json) {
         JsonObject catalog = JsonParser.parseString(json).getAsJsonObject();
+        // Eight of them are all called Dragon Fragments there, and not in the game.
+        catalog.getAsJsonObject("items").asMap().forEach((id, item) -> {
+            if (item instanceof JsonObject found && id.endsWith("_frag") && Market.text(found, "name").endsWith("Dragon Fragments")) found.addProperty("name", words(id + "ment"));
+        });
         List<Entry> all = new ArrayList<>();
         Market.each(catalog.getAsJsonObject("items").asMap().values(), item -> {
             String tier = Market.text(item, "tier");
@@ -93,7 +106,7 @@ final class Catalog {
         });
         for (Entry entry : all) {
             // The boosts have one name for five rarities, and one of them is enough.
-            items.putIfAbsent(Prices.name(entry.title), entry);
+            items.merge(Prices.name(entry.title), entry, (first, second) -> first.isFaceless() && !second.skin.isEmpty() ? second : first);
             if (entry.shop > 0) shops.putIfAbsent(loose(Prices.name(entry.title)), entry.shop);
         }
         Map<String, Entry> pets = new HashMap<>();
@@ -227,10 +240,34 @@ final class Catalog {
         return entry(name) != null;
     }
 
-    /** The item as it looks on DragSim. Paper when it is not on the list. */
+    /** Whether only the server can tell how it looks. */
+    boolean isFaceless(String name) {
+        Entry entry = entry(name);
+        return entry != null && entry.isFaceless();
+    }
+
+    /** The item as it looks on DragSim. When nobody knows, the one of the game with that name, or paper. Always the same object, which is how others know it again. */
     ItemStack stack(String name) {
         Entry entry = entry(name);
-        return entry == null ? named(new ItemStack(Items.PAPER), "§f" + words(name)) : stacks.computeIfAbsent(name, key -> stack(entry));
+        ItemStack real = seen.of(name);
+        if (entry == null) return real != null ? real : guessed.computeIfAbsent(name, Catalog::guess);
+        ItemStack stack = stacks.get(name);
+        if (stack == null || real != null && !SeenItems.isSame(stack, real)) stacks.put(name, stack = real == null ? stack(entry) : described(real.copy(), stack(entry)));
+        return stack;
+    }
+
+    /** With the texts of the list, because those of a sack say how much is in it. */
+    private static ItemStack described(ItemStack real, ItemStack listed) {
+        real.set(DataComponents.CUSTOM_NAME, listed.get(DataComponents.CUSTOM_NAME));
+        real.set(DataComponents.LORE, listed.get(DataComponents.LORE));
+        real.set(DataComponents.CUSTOM_DATA, listed.get(DataComponents.CUSTOM_DATA));
+        return real;
+    }
+
+    private static ItemStack guess(String name) {
+        ItemStack stack = named(new ItemStack(like(name)), "§f" + words(name));
+        if (name.startsWith("enchanted ")) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return stack;
     }
 
     private static ItemStack stack(Entry entry) {
@@ -256,6 +293,11 @@ final class Catalog {
 
     static Component upright(String text) {
         return Component.literal(text).withStyle(style -> style.withItalic(false));
+    }
+
+    /** The item of the game with that name, or paper. */
+    static Item like(String name) {
+        return Looks.find(BuiltInRegistries.ITEM, name.replaceFirst("^enchanted ", "")).filter(item -> item != Items.AIR).orElse(Items.PAPER);
     }
 
     static String modern(String material) {

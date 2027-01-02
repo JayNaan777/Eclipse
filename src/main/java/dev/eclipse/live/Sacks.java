@@ -22,6 +22,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -49,14 +50,19 @@ final class Sacks implements TextList {
     void tick(Minecraft mc) {
         if (!asks()) join(null, 0);
         else if (mc.player != null && Market.isDragSim(mc)) ask(mc, System.nanoTime() / 1_000_000);
+        if (mc.level != null) Widget.CATALOG.seen.load(mc.level.registryAccess());
         if (mc.screen != open) {
             if (changed) save();
             changed = false;
+            if (mc.level != null) Widget.CATALOG.seen.save(mc.level.registryAccess());
             open = mc.screen instanceof AbstractContainerScreen<?> screen ? screen : null;
         }
-        if (open == null || ticks++ % EVERY != 0 || !Eclipse.CONFIG.on("sacks", true) && !Eclipse.CONFIG.on(SackPreview.KEY, true)) return;
+        if (open == null || ticks++ % EVERY != 0 || !Eclipse.CONFIG.on("sacks", true) && !Widget.SACK_PREVIEW.shown()) return;
         for (Slot slot : open.getMenu().slots) {
             long count = slot.container instanceof Inventory || !slot.hasItem() ? -1 : count(slot.getItem());
+            if (count >= 0) Widget.CATALOG.seen.add(Prices.name(slot.getItem()), slot.getItem());
+            // The list has the right kind of item, but no skin for it.
+            else if (slot.getItem().get(DataComponents.PROFILE) != null && Widget.CATALOG.isFaceless(Prices.name(slot.getItem())) && Widget.CATALOG.seen.of(Prices.name(slot.getItem())) == null) Widget.CATALOG.seen.add(Prices.name(slot.getItem()), slot.getItem());
             if (count >= 0) Widget.TRACKERS.sack(slot.getItem().getHoverName().getString(), count, System.nanoTime() / 1_000_000);
             if (count >= 0) feed.ask();
             Long before = count < 0 ? null : stored.put(Prices.name(slot.getItem()), count);
@@ -117,7 +123,7 @@ final class Sacks implements TextList {
         while (from < lore.size() && !lore.get(from).strip().startsWith("Items:")) from++;
         int to = from;
         while (to < lore.size() && !lore.get(to).isBlank()) to++;
-        return Stream.of(String.join(" ", lore.subList(from, to)).replaceFirst("Items:", "").split(",")).map(Prices::name).filter(name -> !name.isEmpty()).toList();
+        return Stream.of(String.join(" ", lore.subList(from, to)).replaceFirst("Items:", "").replaceAll("&[0-9a-fk-or]", "").split(",")).map(Prices::name).filter(name -> !name.isEmpty()).toList();
     }
 
     private static long count(ItemStack stack) {

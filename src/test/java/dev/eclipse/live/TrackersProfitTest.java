@@ -207,21 +207,11 @@ final class TrackersProfitTest {
         trackers.killed(Kind.ZEALOTS, 1, 40_000);
         List<Piece> pieces = Trackers.collection(Kind.ZEALOTS, trackers.stats(Kind.ZEALOTS, true));
         assertEquals(14, pieces.size());
-        assertEquals(1, CollectionScreen.found(pieces));
         Piece eye = new Piece(Kind.ZEALOTS, "summoning eye", 2, 13, 9, 1);
-        assertEquals(List.of(eye), CollectionScreen.shown(pieces, "Found", "Value", "", item -> 1, item -> 0));
-        List<Piece> missing = CollectionScreen.shown(pieces, "Missing", "Value", "", item -> item.equals("wolf") ? 5 : 1, item -> 0);
-        assertEquals(13, missing.size());
-        assertEquals("wolf", missing.getFirst().item());
-        for (String order : List.of("Newest", "Rarest")) assertEquals(eye, CollectionScreen.shown(pieces, "All", order, "", item -> 1, item -> 7).getFirst());
-        assertEquals(List.of("golden eye", "divine golden eye"), CollectionScreen.shown(pieces, "Missing", "Value", "golden eye", item -> item.length() == 10 ? 2 : 1, item -> 0).stream().map(Piece::item).toList());
-        assertEquals(List.of("✘ Not in 13 kills", "From Zealots", "Worth 5"), CollectionScreen.about(missing.getFirst(), 5, "", List.of("1 Jan 10:00")).stream().map(Text::uncoloured).toList());
-        assertEquals(List.of("✔ 2x, every 7 kills", "Longest wait 9 kills", "Last one 1 kill ago", "From Zealots", "1 Jan 10:00"), CollectionScreen.about(eye, -1, "", List.of("1 Jan 10:00")).stream().map(Text::uncoloured).toList());
-        assertEquals("HD", CollectionScreen.initials("heart of draco"));
-        assertEquals("C", CollectionScreen.initials("chimera i"));
+        assertEquals(List.of(eye), pieces.stream().filter(piece -> piece.count() > 0).toList());
         // One wait that is longer than all before it, a pet by how rare it is, and a file from before waits were kept.
         var old = Trackers.parse("{'start':1,'session':{},'total':{'ZEALOTS':{'kills':30,'drops':{'epic wolf':1,'golden eye':1},'dropped':{'epic wolf':10}}}}", 1, 50).total().get(Kind.ZEALOTS);
-        assertEquals(List.of(new Piece(Kind.ZEALOTS, "golden eye", 1, 30, 0, -1), new Piece(Kind.ZEALOTS, "wolf", 1, 30, 20, 20)), CollectionScreen.shown(Trackers.collection(Kind.ZEALOTS, old), "Found", "Name", "", item -> 1, item -> 0));
+        assertEquals(List.of(new Piece(Kind.ZEALOTS, "golden eye", 1, 30, 0, -1), new Piece(Kind.ZEALOTS, "wolf", 1, 30, 20, 20)), Trackers.collection(Kind.ZEALOTS, old).stream().filter(piece -> piece.count() > 0).sorted(java.util.Comparator.comparing(Piece::item)).toList());
     }
 
     @Test
