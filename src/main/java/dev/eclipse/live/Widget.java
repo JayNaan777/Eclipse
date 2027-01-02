@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.minecraft.util.FormattedCharSequence;
@@ -117,6 +118,11 @@ enum Widget {
     /** What each boss and the rest brings you. */
     static final Set<Widget> PROFITS = EnumSet.range(REVENANT_PROFIT, MINING_PROFIT);
     static final Range SIZES = new Range(50, 200, 5);
+    private static final Tint AMBER = Tint.read("Amber");
+    private static final Tint WHITE = Tint.flat(0xFFFFFF);
+    private static final Tint GREY = Tint.flat(0x9A9AAE);
+    /** Those that are a picture themselves. */
+    private static final Set<Widget> PLAIN = EnumSet.of(INVENTORY, MUSIC, SIDEBAR, KEYS, ARMOR, BOSS_HEALTH);
     static final String HOTBAR = "hud.inventory.hotbar";
     static final String SELECTED = "hud.inventory.selected";
     static final String HIDE_EMPTY = "hud.inventory.hide_empty";
@@ -216,9 +222,10 @@ enum Widget {
     private final Function<Minecraft, String> source;
     private String value = "";
     private float scale = 1;
-    private Shade shade = Shade.AMBER;
-    private TileLook look = new TileLook(TileLook.BORDERS.getFirst(), TileLook.DARK);
-    private int background;
+    private TileLook look = new TileLook(TileLook.BORDERS.getFirst(), TileLook.DARK, Tint.read("Amber"), null, null);
+    private int opacity;
+    private String icon = HudIcons.NONE;
+    private boolean named = true;
     /** The items of the last lines, when they have pictures. */
     private List<String> pictures = List.of();
     private boolean here = true;
@@ -278,10 +285,12 @@ enum Widget {
 
     /** Everything about how it looks, from its settings and its text. */
     private void style(Minecraft mc) {
-        look = TileLook.of(key);
-        shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
+        look = TileLook.of(key, normal());
+        icon = icon();
+        // Never nothing at all.
+        named = !hasName() || !Eclipse.CONFIG.get(key + ".name", "").equals("Hidden") || value.isEmpty() && icon.equals(HudIcons.NONE);
         lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == BOSS_HEALTH || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
-        background = look.colour(Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f));
+        opacity = TileLook.opacity(key);
         scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
         width = Math.round(wide * scale);
@@ -306,6 +315,8 @@ enum Widget {
             Trackers.Stats stats = TrackerLook.example(kind());
             value = TrackerLook.of(kind()).text(kind(), stats, kind().isTotal(), TrackerLook::examplePrice, CATALOG::title);
             pictures(stats, TrackerLook::examplePrice);
+        } else if (value.isEmpty() && hasName()) {
+            value = "Example";
         }
         style(mc);
         try {
@@ -318,15 +329,47 @@ enum Widget {
     }
 
     /** What it has until you pick another one. */
-    String colour() {
-        return this == HEALTH || this == BOSS_HEALTH ? "Red" : this == MANA ? "Blue" : "Amber";
+    Tint normal() {
+        return this == HEALTH || this == BOSS_HEALTH ? Tint.read("Red") : this == MANA ? Tint.read("Blue") : AMBER;
+    }
+
+    boolean hasIcon() {
+        return !PLAIN.contains(this);
+    }
+
+    boolean hasName() {
+        return hasIcon() && this != HEALTH && this != MANA;
+    }
+
+    /** The games have one from the start. */
+    String icon() {
+        String wanted = hasIcon() ? Eclipse.CONFIG.get(key + ".icon", "") : HudIcons.NONE;
+        return !wanted.isEmpty() ? wanted : game ? BuiltInRegistries.ITEM.getKey(ARCADE.game(label).icon).getPath() : HudIcons.NONE;
+    }
+
+    private boolean pictured() {
+        return !icon.equals(HudIcons.NONE);
+    }
+
+    /** The icon and the name. */
+    private int headWidth(Minecraft mc) {
+        return (pictured() ? 13 : 0) + (named ? mc.font.width(label) : 0);
+    }
+
+    /** With a name or an icon above the lines. */
+    private int headRows() {
+        return pictured() || named ? 1 : 0;
+    }
+
+    TileLook look() {
+        return look;
     }
 
     /** Before scaling. */
     private int fullHeight() {
         if (this == ARMOR && !worn.isEmpty() && sideways()) return namesHeight() + (armor("texture") ? 20 : 5);
         if (this == ARMOR && !worn.isEmpty()) return worn.size() * armorRow() + (armor("texture") ? 2 : 6);
-        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + (this == BOSS_HEALTH && !lines.isEmpty() ? lines.size() - 1 : lines.size()) * LINE;
+        return this == INVENTORY ? 3 * SLOT + 4 + (hotbar() ? SLOT + 3 : 0) : this == MUSIC ? SONG.high() : this == SIDEBAR ? Sidebar.high() : this == KEYS ? HudKeys.HEIGHT : HEIGHT + (lines.isEmpty() ? 0 : lines.size() - (this == BOSS_HEALTH ? 1 : 1 - headRows())) * LINE;
     }
 
     /** Before scaling. */
@@ -341,10 +384,10 @@ enum Widget {
             return (armor("texture") ? 9 : 11) + (sideways() ? pieces.sum() + (worn.size() - 1) * 4 : pieces.max().getAsInt());
         }
         // In steps, so that it does not shake while its numbers change.
-        if (game) return Math.max(9, (Math.max(mc.font.width(label) + 13, lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
+        if (game) return Math.max(9, (Math.max(headWidth(mc), lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
         if (this == BOSS_HEALTH && !lines.isEmpty()) return Math.max(BAR, (lines.stream().mapToInt(mc.font::width).max().getAsInt() + 21) / 10 * 10);
-        if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY || !pictures.isEmpty() ? 23 : 12);
-        return mc.font.width(label) + mc.font.width(value) + 16;
+        if (!lines.isEmpty()) return Math.max(headWidth(mc), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY || !pictures.isEmpty() ? 23 : 12);
+        return headWidth(mc) + mc.font.width(value) + (headRows() == 0 ? 12 : 16);
     }
 
     /** Saved as a share of the free space, so tiles stay on screen at any size. */
@@ -408,45 +451,44 @@ enum Widget {
         g.pose().scale(scale);
         int width = wide;
         int height = fullHeight();
-        int from = 0xFF000000 | shade.from;
-        int to = 0xFF000000 | shade.to;
+        Tint accent = look.accent();
+        Tint text = look.text() == null ? WHITE : look.text();
+        Tint name = look.name() == null ? GREY : look.name();
         if (!look.behind().equals(TileLook.NONE)) {
-            g.fill(0, 0, width, height, background);
+            look.background().fill(g, 0, 0, width, height, opacity);
             if (game && look.behind().equals(TileLook.DARK)) g.fillGradient(0, 0, width, height, 0xB0000000 | ARCADE.game(label).tint, 0x30000000 | ARCADE.game(label).tint);
         }
-        look.drawBorder(g, width, height, from, to);
+        look.drawBorder(g, width, height);
+        if (pictured() && this != HEALTH && this != MANA) HudIcons.draw(g, icon, 5, 2, 11);
+        int head = pictured() ? 20 : 7;
         if (this == INVENTORY) {
             drawInventory(g, mc);
         } else if (this == MUSIC) {
-            SONG.draw(g, mc, from, to);
+            SONG.draw(g, mc, accent, text, look.name());
         } else if (this == SIDEBAR) {
-            Sidebar.draw(g, mc, width);
+            Sidebar.draw(g, mc, width, text);
         } else if (this == KEYS) {
-            HudKeys.draw(g, mc, from);
+            HudKeys.draw(g, mc, accent, text);
         } else if (this == HEALTH || this == MANA) {
-            g.fillGradient(4, 2, 4 + Math.round((width - 6) * (this == HEALTH ? LIFE : MAGIC).share()), height - 2, from, to);
-            g.centeredText(mc.font, value.isEmpty() ? label : value, width / 2 + 1, 4, 0xFFFFFFFF);
+            accent.fill(g, 4, 2, 4 + Math.round((width - 6) * (this == HEALTH ? LIFE : MAGIC).share()), height - 2, 255);
+            String shown = value.isEmpty() ? label : value;
+            text.text(g, mc.font, shown, width / 2 + 1 - mc.font.width(shown) / 2, 4);
+            if (pictured()) HudIcons.draw(g, icon, 5, 2, 11);
         } else if (this == ARMOR && !worn.isEmpty()) {
-            drawArmor(g, mc);
+            drawArmor(g, mc, text);
         } else if (this == BOSS_HEALTH && !lines.isEmpty()) {
             List<HealthBars.Bar> bars = HealthBars.all();
             for (int i = 0; i < lines.size(); i++) {
                 int y = 4 + i * LINE;
-                if (i < bars.size()) g.fillGradient(4, y - 1, 4 + Math.round((width - 6) * bars.get(i).share()), y + 8, from, to);
-                g.text(mc.font, lines.get(i), 7, y, 0xFFFFFFFF);
+                if (i < bars.size()) accent.fill(g, 4, y - 1, 4 + Math.round((width - 6) * bars.get(i).share()), y + 8, 255);
+                text.text(g, mc.font, lines.get(i), 7, y);
             }
         } else if (!lines.isEmpty()) {
-            if (game) {
-                g.pose().pushMatrix();
-                g.pose().translate(5, 2).scale(11 / 16f);
-                g.item(new ItemStack(ARCADE.game(label).icon), 0, 0);
-                g.pose().popMatrix();
-            }
-            g.text(mc.font, label, game ? 20 : 7, 4, from);
+            if (named) (look.name() == null ? Tint.flat(accent.from()) : name).text(g, mc.font, label, head, 4);
             // Those below the screen cost as much time as the others.
             int seen = Math.min(lines.size(), (int) ((g.guiHeight() - top) / scale) / LINE);
             for (int i = 0; i < seen; i++) {
-                int y = 4 + (i + 1) * LINE;
+                int y = 4 + (i + headRows()) * LINE;
                 boolean member = this == PARTY && PARTY_LIST.members().contains(lines.get(i).split(" ")[0]);
                 if (member) PartyScreen.face(g, lines.get(i).split(" ")[0], 7, y, 8);
                 int pictured = i - lines.size() + pictures.size();
@@ -456,11 +498,11 @@ enum Widget {
                     g.item(CATALOG.stack(pictures.get(pictured)), 0, 0);
                     g.pose().popMatrix();
                 }
-                g.text(mc.font, lines.get(i), member || pictured >= 0 ? 18 : 7, y, 0xFFFFFFFF);
+                text.text(g, mc.font, lines.get(i), member || pictured >= 0 ? 18 : 7, y);
             }
         } else {
-            g.text(mc.font, label, 7, 4, 0xFF9A9AAE);
-            g.text(mc.font, value, 11 + mc.font.width(label), 4, 0xFFFFFFFF);
+            if (named) name.text(g, mc.font, label, head, 4);
+            text.text(g, mc.font, value, 7 + headWidth(mc) + 4 * headRows(), 4);
         }
         g.pose().popMatrix();
     }
@@ -501,7 +543,7 @@ enum Widget {
         return Mth.ceil(LINE * small);
     }
 
-    private static void drawArmor(GuiGraphicsExtractor g, Minecraft mc) {
+    private static void drawArmor(GuiGraphicsExtractor g, Minecraft mc, Tint text) {
         boolean texture = armor("texture");
         int x = texture ? 5 : 7;
         int y = texture ? 2 : 4;
@@ -510,23 +552,25 @@ enum Widget {
                 int wide = armorWidth(mc, i);
                 List<FormattedCharSequence> name = names.get(i);
                 // The last line of each name is right above its piece.
-                for (int line = 0; line < name.size(); line++) smallText(g, mc, name.get(line), x + wide / 2f, 3 + namesHeight() - (name.size() - line) * smallLine());
+                for (int line = 0; line < name.size(); line++) smallText(g, mc, text, name.get(line), x + wide / 2f, 3 + namesHeight() - (name.size() - line) * smallLine());
                 if (texture) g.item(worn.get(i), x + (wide - 16) / 2, y + namesHeight());
                 x += wide + 4;
                 continue;
             }
             if (texture) g.item(worn.get(i), x, y);
-            if (armor("text")) g.text(mc.font, worn.get(i).getHoverName(), texture ? x + 20 : x, texture ? y + 4 : y, 0xFFFFFFFF);
+            if (armor("text")) text.text(g, mc.font, worn.get(i).getHoverName(), texture ? x + 20 : x, texture ? y + 4 : y);
             y += armorRow();
         }
     }
 
-    private static void smallText(GuiGraphicsExtractor g, Minecraft mc, FormattedCharSequence text, float middle, int y) {
+    private static void smallText(GuiGraphicsExtractor g, Minecraft mc, Tint tint, FormattedCharSequence text, float middle, int y) {
         g.pose().pushMatrix();
         int pixels = mc.getWindow().getGuiScale();
         g.pose().translate((float) Math.round((middle - mc.font.width(text) * small / 2) * pixels) / pixels, y);
         g.pose().scale(small);
-        g.text(mc.font, text, 0, 0, 0xFFFFFFFF);
+        int[] length = {0};
+        text.accept((index, style, code) -> ++length[0] > 0);
+        tint.text(g, mc.font, text, length[0], 0, 0);
         g.pose().popMatrix();
     }
 
@@ -542,7 +586,7 @@ enum Widget {
             var stack = mc.player.getInventory().getItem(slot);
             int x = 4 + i % 9 * SLOT;
             int y = 3 + i / 9 * SLOT + (i < 27 ? 0 : 3);
-            if (slot == mc.player.getInventory().getSelectedSlot() && !Eclipse.CONFIG.get(SELECTED, "On").equals("Off")) g.fill(x - 1, y - 1, x + SLOT - 1, y + SLOT - 1, 0xFF000000 | INVENTORY.shade.from);
+            if (slot == mc.player.getInventory().getSelectedSlot() && !Eclipse.CONFIG.get(SELECTED, "On").equals("Off")) g.fill(x - 1, y - 1, x + SLOT - 1, y + SLOT - 1, 0xFF000000 | INVENTORY.look.accent().from());
             g.fill(x, y, x + SLOT - 2, y + SLOT - 2, slot == mc.player.getInventory().getSelectedSlot() ? 0xA0202028 : 0x20FFFFFF);
             if (stack.isEmpty()) continue;
             Rarity.draw(g, stack, x, y);

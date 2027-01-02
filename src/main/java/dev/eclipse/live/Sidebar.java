@@ -63,8 +63,8 @@ final class Sidebar {
         return 15 + lines.size() * LINE;
     }
 
-    static void draw(GuiGraphicsExtractor g, Minecraft mc, int wide) {
-        g.text(mc.font, title, (wide + 2 - mc.font.width(title)) / 2, 4, 0xFFFFFFFF);
-        for (int i = 0; i < lines.size(); i++) g.text(mc.font, lines.get(i), 7, 4 + (i + 1) * LINE, 0xFFFFFFFF);
+    static void draw(GuiGraphicsExtractor g, Minecraft mc, int wide, Tint text) {
+        text.text(g, mc.font, title, (wide + 2 - mc.font.width(title)) / 2, 4);
+        for (int i = 0; i < lines.size(); i++) text.text(g, mc.font, lines.get(i), 7, 4 + (i + 1) * LINE);
     }
 }

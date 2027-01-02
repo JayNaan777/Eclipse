@@ -22,7 +22,7 @@ record TrackerLook(boolean heading, String profit, String kills, boolean costs, 
     /** To send to someone. */
     static final TrackerLook EVERYTHING = new TrackerLook(true, PROFIT.getFirst(), KILLS.getFirst(), true, false, Integer.MAX_VALUE, false, true, false);
     /** The settings of any tile that are part of how it looks. */
-    private static final List<String> OF_TILES = List.of(".size", ".colour", ".border", ".background");
+    private static final List<String> OF_TILES = List.of(".size", ".colour", ".border", ".background", ".strength", ".name_colour", ".letters", ".name", ".icon");
 
     static TrackerLook of(Trackers.Kind kind) {
         String key = kind.key();

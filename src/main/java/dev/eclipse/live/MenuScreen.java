@@ -137,7 +137,8 @@ final class MenuScreen extends Screen {
         }
 
         String shown() {
-            return choices == null ? Keys.shown(value()) : value() + unit;
+            // From the HUD Customizer.
+            return choices == null ? Keys.shown(value()) : value().startsWith("#") ? "Your own" : value() + unit;
         }
 
         double number() {
@@ -204,9 +205,11 @@ final class MenuScreen extends Screen {
         this.looks = looks;
         fixed = Stream.of(
             new Module(Group.SETUP, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
+                new Option("Colour", TileLook.ACCENT, "", TileLook.NORMAL, Stream.concat(Stream.of(TileLook.NORMAL), Shade.NAMES.stream()).toList()),
                 new Option("Border", TileLook.BORDER, "", "Left", TileLook.BORDERS),
                 new Option("Background colour", TileLook.BEHIND, "", TileLook.DARK, TileLook.COLOURS),
-                new Option("Background strength", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
+                new Option("Background strength", TileLook.STRENGTH, "%", "70", new Range(0, 100, 5))),
+            new Module(Group.SETUP, "HUD Customizer", "Your own colours, gradients and icons", () -> new HudCustomizer(this, null)),
             new Module(Group.SETUP, "Translucent blocks", "Tiles behind the F3 text fade, not hide", TranslucentBlocks.KEY, false,
                 new Option("Opacity", TranslucentBlocks.KEY + ".opacity", "%", "30", new Range(1, 100, 1))),
             new Module(Group.SETUP, "Colour scheme", "The whole menu in other colours", Scheme.KEY, false,
@@ -592,7 +595,7 @@ final class MenuScreen extends Screen {
             new Module(Group.MINING, "Forge timers", "Sets timers when you open the forge", ForgeTimers.KEY, true,
                 new Option("Box on the screen", Widget.FORGE.key, "", "Off", List.of("Off", "On")),
                 new Option("Size", Widget.FORGE.key + ".size", "%", "100", Widget.SIZES),
-                new Option("Colour", Widget.FORGE.key + ".colour", "", Widget.FORGE.colour(), Shade.NAMES),
+                TileLook.colour(Widget.FORGE.key),
                 TileLook.options(Widget.FORGE.key).getFirst(), TileLook.options(Widget.FORGE.key).getLast()),
             new Module(Group.EVENTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
             new Module(Group.WEAPONS, "Hotbar cooldowns", "Shows on the item when it is ready", "hotbar_cooldowns", false),
@@ -933,9 +936,10 @@ final class MenuScreen extends Screen {
 
     private static Module tile(Group group, Widget widget, String about, Option... more) {
         List<Option> options = new ArrayList<>(List.of(more));
+        options.add(new Option("Own colours, gradients and icon", () -> new HudCustomizer(Minecraft.getInstance().screen, widget)));
         options.add(new Option("Only in some areas", () -> new PhraseScreen(widget.label + " only in", "Part of an area's name, such as Crypts" + (Widget.INFO.area().isEmpty() ? "" : ". You are in " + Widget.INFO.area()), new PhraseList(widget.areas))));
         options.addAll(0, TileLook.options(widget.key));
-        options.addFirst(new Option("Colour", widget.key + ".colour", "", widget.colour(), Shade.NAMES));
+        options.addFirst(TileLook.colour(widget.key));
         options.addFirst(new Option("Size", widget.key + ".size", "%", "100", Widget.SIZES));
         return new Module(group, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
     }

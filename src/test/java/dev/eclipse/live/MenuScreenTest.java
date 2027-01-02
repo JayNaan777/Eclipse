@@ -7,9 +7,17 @@ import dev.eclipse.live.MenuScreen.Group;
 import dev.eclipse.live.MenuScreen.Module;
 import dev.eclipse.live.MenuScreen.Option;
 import java.util.List;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Test;
 
 final class MenuScreenTest {
+    static {
+        // Before the modules below, because the categories have items as icons.
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     private static final Option KEY = new Option("Key", "zoom.key", "C");
     private static final Module ZOOM = new Module(Group.CAMERA, "Zoom", "", "zoom", false, KEY);
     private static final Module FREELOOK = new Module(Group.CAMERA, "Freelook", "", "freelook", false);
