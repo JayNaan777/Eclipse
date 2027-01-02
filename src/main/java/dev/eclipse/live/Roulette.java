@@ -96,7 +96,7 @@ final class Roulette extends ChanceGame {
         for (int i = 0; i < 3; i++) field(pad, dozens[i], 20 + i * 56, 80, 56, 13, pad.scheme.card);
         String[] halves = {"1-18", "Even", "Red", "Black", "Odd", "19-36"};
         for (int i = 0; i < 6; i++) field(pad, halves[i], 6 + i * 31, 93, i == 5 ? 33 : 31, 13, halves[i].equals("Red") ? colour(1) : halves[i].equals("Black") ? colour(2) : pad.scheme.card);
-        purse.draw(pad, !spins && bets.isEmpty() || !spins && purse.chips >= 10);
+        purse.draw(pad, Pad.HEIGHT - 18, !spins && bets.isEmpty() || !spins && purse.chips >= 10);
         long staked = staked();
         pad.middle(spins ? "The ball rolls" : staked > 0 ? "On the table: " + Market.coins(staked) : told.isEmpty() ? "Click fields to bet on them" : told, 100, 114, staked == 0 && good ? Pad.GOOD : pad.scheme.faint);
         pad.button("Clear", 126, 126, 68, !spins && staked > 0, () -> {

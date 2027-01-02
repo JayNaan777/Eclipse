@@ -29,8 +29,7 @@ final class Purse {
     }
 
     /** The bet with its buttons, at the lower left. */
-    void draw(Pad pad, boolean free) {
-        int y = Pad.HEIGHT - 18;
+    void draw(Pad pad, int y, boolean free) {
         if (free && chips < BETS[0]) {
             pad.button("Get " + START + " free chips", 6, y, 112, true, () -> chips += START);
             return;
