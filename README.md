@@ -83,9 +83,11 @@ The **Mining** category has everything for mining and the forge. **Corpse waypoi
 
 **Slot search:** press Ctrl+F in a chest or menu and type. Everything that does not fit goes dark, also on the next pages. Esc ends it.
 
-**Tooltip scroll:** the mouse wheel moves an item description that is too long for the screen.
+**Tooltip scroll:** the mouse wheel moves an item description that is too long for the screen up and down. With Shift it moves any description left and right.
 
 **Sacks:** items say how much of them is in your sacks. Eclipse asks DragSim for that when you join, with `/zenith on` and `/zenith sacks`, and adds what drops into them afterwards. Neither the commands nor the answers show up in chat. With **Ask DragSim, also for profit** off, or on another server, open a sack once instead. The settings list everything in your sacks, the most valuable first.
+
+**Sack preview:** point at a sack to see its items beside the menu, like a page of /pv. Choose between what you have and all that fit in it, with the missing ones dark. Open each sack once, so Eclipse knows all of its items.
 
 **Storage view:** `/pv` and `/ec` open one menu with the ender chest and all your storage pages side by side, and your inventory below. The open page works as always, the others show what was in them when you last closed them. So open each page once, and from then on you see all of them at once, also after a restart. The menu stays while the next page opens, and pages that have scrolled out of view are not drawn. Click one to open it, or type on the right to find an item in all of them. **Pages in a row** in its settings says how many are beside each other before the next line starts, and they shrink to fit. **Normal menu** brings the server's own back until you close it.
 

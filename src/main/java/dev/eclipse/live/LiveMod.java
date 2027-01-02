@@ -66,6 +66,7 @@ public final class LiveMod implements Live {
     private final MarketKey marketKey = new MarketKey();
     private final ItemPanel itemPanel = new ItemPanel();
     private final Sightings sightings = new Sightings(waypoints, chatAlerts);
+    private final SackPreview sackPreview = new SackPreview();
     private final StoragePreview storagePreview = new StoragePreview(storage);
     private final EndNodes endNodes = new EndNodes();
     private final MiningSpread miningSpread = new MiningSpread();
@@ -245,6 +246,7 @@ public final class LiveMod implements Live {
         guard("Chat tabs", () -> chatTabs.tick(mc));
         guard("Best price", () -> Widget.BAZAAR.sign(mc));
         guard("Storage preview", () -> storagePreview.tick(mc));
+        guard("Sack preview", () -> sackPreview.tick(mc));
         guard("Slot search", () -> slotSearch.tick(mc));
         guard("AFK games", () -> arcade.tick(mc));
         guard("Inventory buttons", () -> inventoryButtons.tick(mc));
@@ -541,7 +543,6 @@ public final class LiveMod implements Live {
         guard("Also stored in", () -> storage.tooltip(mc, stack, lines));
         guard("Drop sources", () -> DropSources.tooltip(stack, lines));
         guard("Compare", () -> Compare.tooltip(mc, stack, lines));
-        guard("Tooltip scroll", () -> tooltipScroll.tooltip(mc, stack, lines));
     }
 
     @Override

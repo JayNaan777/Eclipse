@@ -7,9 +7,12 @@ import dev.eclipse.Eclipse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,12 +30,16 @@ import net.minecraft.world.item.ItemStack;
 /** Remembers how much is in your sacks, from DragSim itself and from the last time you had them open. */
 final class Sacks implements TextList {
     private static final Pattern STORED = Pattern.compile("Stored: ([\\d,]{1,18})\\s*/\\s*[\\d,.]+[kKmM]?");
+    private static final Pattern PAGE = Pattern.compile("[\\s(\\[-]*(?:page )?\\d+\\s*/\\s*\\d+[)\\]]?$");
     private static final int EVERY = 5;
     private static final Gson GSON = new Gson();
 
     // shortcut: one memory for all servers and accounts, split it when someone uses several
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("eclipse-sacks.json");
-    private final Map<String, Long> stored = load();
+    private final Map<String, Long> stored = load(file, new TypeToken<>() {});
+    /** What fits into each sack, by its name. In the order of its menu. */
+    private final Path kindsFile = file.resolveSibling("eclipse-sack-items.json");
+    private final Map<String, Set<String>> kinds = load(kindsFile, new TypeToken<>() {});
     private ClientPacketListener server;
     private SackFeed feed = new SackFeed(0);
     private AbstractContainerScreen<?> open;
@@ -47,13 +54,14 @@ final class Sacks implements TextList {
             changed = false;
             open = mc.screen instanceof AbstractContainerScreen<?> screen ? screen : null;
         }
-        if (open == null || ticks++ % EVERY != 0 || !Eclipse.CONFIG.on("sacks", true)) return;
+        if (open == null || ticks++ % EVERY != 0 || !Eclipse.CONFIG.on("sacks", true) && !Eclipse.CONFIG.on(SackPreview.KEY, true)) return;
         for (Slot slot : open.getMenu().slots) {
             long count = slot.container instanceof Inventory || !slot.hasItem() ? -1 : count(slot.getItem());
             if (count >= 0) Widget.TRACKERS.sack(slot.getItem().getHoverName().getString(), count, System.nanoTime() / 1_000_000);
             if (count >= 0) feed.ask();
             Long before = count < 0 ? null : stored.put(Prices.name(slot.getItem()), count);
             changed |= count >= 0 && (before == null || before != count);
+            if (count >= 0) changed |= kinds.computeIfAbsent(sack(open.getTitle().getString()), name -> new LinkedHashSet<>()).add(Prices.name(slot.getItem()));
         }
     }
 
@@ -90,6 +98,26 @@ final class Sacks implements TextList {
         LiveMod.guard("Profit tracker", () -> Widget.TRACKERS.told(told, now));
         LiveMod.guard("Drop scenes", () -> Widget.SCENES.told(told, open != null, Widget.CATALOG::name));
         if (told.type().equals("kill")) LiveMod.guard("Zealots", () -> Widget.ZEALOT_KILLS.told(Market.text(told.data(), "mob"), now));
+    }
+
+    /** The name of a sack without the number of its page. */
+    static String sack(String title) {
+        return PAGE.matcher(Text.clean(title)).replaceFirst("").strip();
+    }
+
+    /** What fits into that sack, or nothing when nobody knows yet. */
+    Collection<String> in(String sack, List<String> lore) {
+        // The item may have its size in front: Large Slayer Sack.
+        return kinds.entrySet().stream().filter(known -> sack.endsWith(known.getKey())).max(Comparator.comparingInt(known -> known.getKey().length())).<Collection<String>>map(Map.Entry::getValue).orElseGet(() -> told(lore));
+    }
+
+    /** A sack also lists its items itself, though not always all: "Items: Null Ovoid, Goop" up to the next empty line. */
+    static List<String> told(List<String> lore) {
+        int from = 0;
+        while (from < lore.size() && !lore.get(from).strip().startsWith("Items:")) from++;
+        int to = from;
+        while (to < lore.size() && !lore.get(to).isBlank()) to++;
+        return Stream.of(String.join(" ", lore.subList(from, to)).replaceFirst("Items:", "").split(",")).map(Prices::name).filter(name -> !name.isEmpty()).toList();
     }
 
     private static long count(ItemStack stack) {
@@ -162,19 +190,20 @@ final class Sacks implements TextList {
 
     private void save() {
         Disk.write(file, GSON.toJson(stored));
+        Disk.write(kindsFile, GSON.toJson(kinds));
     }
 
-    private Map<String, Long> load() {
+    private static <T> Map<String, T> load(Path file, TypeToken<TreeMap<String, T>> type) {
         try {
-            if (Files.exists(file)) return parse(Files.readString(file));
+            if (Files.exists(file)) return parse(Files.readString(file), type);
         } catch (IOException | JsonParseException e) {
             Eclipse.LOG.error("Could not read the sacks, they fill again as you open them", e);
         }
         return new TreeMap<>();
     }
 
-    static Map<String, Long> parse(String json) {
-        Map<String, Long> stored = GSON.fromJson(json, new TypeToken<TreeMap<String, Long>>() {});
+    static <T> Map<String, T> parse(String json, TypeToken<TreeMap<String, T>> type) {
+        Map<String, T> stored = GSON.fromJson(json, type);
         if (stored == null || stored.containsValue(null)) throw new JsonParseException("incomplete sacks");
         return stored;
     }
