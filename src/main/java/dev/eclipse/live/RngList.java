@@ -80,6 +80,8 @@ final class RngList {
                 right(g, i + 1 + ". " + row.name(), row.earns(), x + 5, top + 2, i == 0 ? 0xFFFFD24A : 0xFFFFFFFF);
                 g.text(mc.font, mc.font.plainSubstrByWidth(row.sell(), width - 10), x + 5, top + 12, 0xFF9A9AAE);
             }
+            RngMeter.Row pointed = at(mouseX, mouseY);
+            if (pointed != null) g.setTooltipForNextFrame(mc.font, Component.literal(pointed.name() + ": click for its page, right-click for its prices"), mouseX, mouseY);
             if (menu.rows().size() <= most) return;
             int track = most * ROW;
             int bar = track * most / menu.rows().size();
@@ -93,10 +95,19 @@ final class RngList {
             g.text(mc.font, end, x + room, y, 0xFF55FF55);
         }
 
-        /** So a click on it does not throw away what you hold. */
+        /** The one there, or null. */
+        private RngMeter.Row at(double x, double y) {
+            int i = first + Math.floorDiv((int) y - getY() - TOP, ROW);
+            return isMouseOver(x, y) && i >= first && i < Math.min(menu.rows().size(), first + most) ? menu.rows().get(i) : null;
+        }
+
+        /** Also beside the rows, so a click there does not throw away what you hold. */
         @Override
         public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-            return visible && isMouseOver(event.x(), event.y());
+            if (!visible || !isMouseOver(event.x(), event.y())) return false;
+            RngMeter.Row row = at(event.x(), event.y());
+            if (row != null && mc.player.containerMenu.getCarried().isEmpty()) MarketKey.open(mc, event.button() == 1 ? new PriceGraph(row.name()) : new ItemPage(row.name(), null));
+            return true;
         }
 
         @Override

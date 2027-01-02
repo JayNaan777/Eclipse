@@ -37,7 +37,7 @@ final class MarketKey {
     }
 
     /** Leaves a menu for a screen of Eclipse. */
-    private static void open(Minecraft mc, Screen screen) {
+    static void open(Minecraft mc, Screen screen) {
         // Or the server would think the menu is still open.
         mc.player.closeContainer();
         mc.setScreen(screen);
