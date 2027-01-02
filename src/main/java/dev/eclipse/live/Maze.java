@@ -8,7 +8,7 @@ import java.util.Random;
 
 /** One floor of the Dungeon Run. The same floor with the same seed is always the same. */
 final class Maze {
-    enum Kind { PORTAL, CHEST, BARREL, SHRINE, TORCH, MOBS, BOOK, ALTAR, NPC }
+    enum Kind { PORTAL, CHEST, BARREL, SHRINE, TORCH, MOBS, BOOK, ALTAR, NPC, GATE }
 
     /** Something on the floor. Those who walk move away from where they were put. */
     static final class Thing {
@@ -50,33 +50,60 @@ final class Maze {
     int startY;
 
     Maze(int floor, long seed) {
-        Random random = new Random(seed * 31 + floor);
-        boolean boss = Fighter.isBoss(floor);
-        size = boss ? 19 : Math.min(31, 21 + floor / 4 * 2);
+        this(floor, seed, null);
+    }
+
+    /** The secret floor under that one, when it is not null. */
+    Maze(int floor, long seed, Hidden hidden) {
+        Random random = new Random(seed * 31 + floor + (hidden == null ? 0 : 7919));
+        boolean boss = Fighter.isBoss(floor) && hidden == null;
+        size = boss ? 19 : hidden != null ? 21 : Math.min(31, 21 + floor / 4 * 2);
         open = new boolean[size * size];
         seen = new boolean[size * size];
         if (boss) arena();
-        else rooms(floor, random);
+        else rooms(floor, random, hidden == null ? Fighter.place(floor) : hidden.place);
         // On walls that you can see, so many that every room has some.
         for (int y = 1; y < size - 1; y++) for (int x = 1; x < size - 1; x++) {
             if (!isOpen(x, y) || isOpen(x, y - 1) || Stage.hash(x, y, (int) seed) > 0.16f) continue;
             things.add(new Thing(Kind.TORCH, x, y));
         }
+        if (hidden != null) {
+            Thing portal = things.getFirst();
+            // Right before the way down.
+            for (int way = 0; way < 4; way++) {
+                if (!isOpen(portal.x + X[way], portal.y + Y[way]) || at(portal.x + X[way], portal.y + Y[way]) != null) continue;
+                things.add(new Thing(Kind.MOBS, portal.x + X[way], portal.y + Y[way]));
+                break;
+            }
+            for (int i = 0; i < hidden.chests; i++) anywhere(Kind.CHEST, random);
+            anywhere(Kind.ALTAR, random);
+            return;
+        }
         // With numbers of its own and after everything else, so that the floors of a saved run stay as they were.
         if (!boss) anywhere(Kind.BOOK, new Random(seed * 17 + floor));
         if (floor % Fighter.FLOORS_EACH == 1 || floor % Fighter.FLOORS_EACH == 3) anywhere(Kind.ALTAR, new Random(seed * 19 + floor));
         if (!boss) anywhere(Kind.NPC, new Random(seed * 29 + floor));
+        if (Hidden.at(floor) == null) return;
+        if (boss) things.add(new Thing(Kind.GATE, 4, size - 6));
+        else anywhere(Kind.GATE, new Random(seed * 37 + floor));
     }
 
     private void anywhere(Kind kind, Random random) {
         int[] far = distances(startX, startY);
-        for (int i = 0; i < 500; i++) {
+        for (int i = 0; i < 5000; i++) {
             int x = random.nextInt(size);
             int y = random.nextInt(size);
-            if (!isOpen(x, y) || far[y * size + x] < 4 || at(x, y) != null || splits(x, y)) continue;
+            if (!isOpen(x, y) || far[y * size + x] < 4 || at(x, y) != null || kind == Kind.GATE && !isCorner(x, y) || splits(x, y)) continue;
             things.add(new Thing(kind, x, y));
             return;
         }
+    }
+
+    /** Of a room, where nobody has to get past a hatch that stays shut. */
+    private boolean isCorner(int x, int y) {
+        int across = isOpen(x - 1, y) ? -1 : 1;
+        int along = isOpen(x, y - 1) ? -1 : 1;
+        return isOpen(x + across, y) && isOpen(x, y + along) && isOpen(x + across, y + along) && !isOpen(x - across, y) && !isOpen(x, y - along);
     }
 
     private void arena() {
@@ -91,7 +118,7 @@ final class Maze {
         things.add(new Thing(Kind.CHEST, startX + 4, 5));
     }
 
-    private void rooms(int floor, Random random) {
+    private void rooms(int floor, Random random, Fighter.Place place) {
         List<int[]> rooms = new ArrayList<>();
         for (int i = 0; i < 60 && rooms.size() < 6 + size / 8; i++) {
             int wide = 3 + random.nextInt(3);
@@ -114,7 +141,7 @@ final class Maze {
         for (int i = 1; i < rooms.size(); i++) {
             if (random.nextInt(10) < 8) {
                 Thing mobs = put(Kind.MOBS, rooms.get(i), random);
-                if (mobs != null) mobs.mobs = random.ints(1 + random.nextInt(Math.min(3, 1 + (floor + 1) / 2)), 0, Fighter.place(floor).mobs().size()).toArray();
+                if (mobs != null) mobs.mobs = random.ints(1 + random.nextInt(Math.min(3, 1 + (floor + 1) / 2)), 0, place.mobs().size()).toArray();
             }
             if (random.nextInt(10) < 4) put(Kind.CHEST, rooms.get(i), random);
             if (random.nextInt(10) < 6) put(Kind.BARREL, rooms.get(i), random);
@@ -172,6 +199,15 @@ final class Maze {
 
     /** How many steps it is to every place, or -1. */
     int[] distances(int x, int y) {
+        return distances(x, y, false);
+    }
+
+    /** The same for somebody who can not walk over a portal or a hatch. */
+    int[] around(int x, int y) {
+        return distances(x, y, true);
+    }
+
+    private int[] distances(int x, int y, boolean around) {
         int[] far = new int[size * size];
         Arrays.fill(far, -1);
         ArrayDeque<Integer> next = new ArrayDeque<>();
@@ -179,6 +215,7 @@ final class Maze {
         next.add(y * size + x);
         while (!next.isEmpty()) {
             int spot = next.poll();
+            if (around && far[spot] > 0 && at(spot % size, spot / size) instanceof Thing thing && (thing.kind == Kind.PORTAL || thing.kind == Kind.GATE)) continue;
             for (int way = 0; way < 4; way++) {
                 int nx = spot % size + X[way];
                 int ny = spot / size + Y[way];

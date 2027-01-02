@@ -39,6 +39,7 @@ final class DungeonRunTest {
                 else if (thing.kind == Maze.Kind.BOOK) books++;
                 if (thing.kind != Maze.Kind.PORTAL && thing.kind != Maze.Kind.MOBS && thing.kind != Maze.Kind.TORCH) shut[thing.y * maze.size + thing.x] = true;
             }
+            assertEquals(Hidden.at(floor) == null ? 0 : 1, maze.things.stream().filter(thing -> thing.kind == Maze.Kind.GATE).count(), "floor " + floor + " seed " + seed);
             assertEquals(Fighter.isBoss(floor) ? 0 : 1, books, "floor " + floor + " seed " + seed);
             assertTrue(mobs > 0, "floor " + floor + " seed " + seed);
             assertTrue(maze.distances(maze.startX, maze.startY)[portal] > 3, "floor " + floor + " seed " + seed);
@@ -122,11 +123,11 @@ final class DungeonRunTest {
             Maze.Thing portal = game.maze.things.getFirst();
             for (Maze.Thing goal : List.of(book, portal)) {
                 for (Maze.Thing thing : game.maze.things) if (thing.kind == Maze.Kind.MOBS) thing.gone = true;
-                int[] far = game.maze.distances(goal.x, goal.y);
+                int[] far = game.maze.around(goal.x, goal.y);
                 for (int steps = 0; steps < 500 && !goal.gone && game.sinks < 0; steps++) for (int way = 0; way < 4; way++) {
                     int nx = game.x + Maze.X[way];
                     int ny = game.y + Maze.Y[way];
-                    if (!game.maze.isOpen(nx, ny) || far[ny * game.maze.size + nx] >= far[game.y * game.maze.size + game.x]) continue;
+                    if (!game.maze.isOpen(nx, ny) || isHatch(game, nx, ny) || far[ny * game.maze.size + nx] >= far[game.y * game.maze.size + game.x]) continue;
                     game.step(way);
                     if (game.altar != null) game.bless(0);
                     if (game.meets != null) game.answer(Fate.PILGRIM);
@@ -603,6 +604,7 @@ final class DungeonRunTest {
                 else if (game.sword > game.armour && game.pay(game.armourCost())) game.armour++;
                 else break;
             }
+            if (!game.keepsakes.isEmpty()) game.worn = List.copyOf(game.keepsakes).get(random.nextInt(game.keepsakes.size()));
             game.descend(game.lastStart());
             int turns = 0;
             while (game.party != null && turns++ < 60_000) {
@@ -627,26 +629,142 @@ final class DungeonRunTest {
                 game.eat();
                 if (turns % 4 != 0 || game.sinks >= 0 || game.tripped >= 0) continue;
                 // To the nearest thing, and down at last.
-                int[] far = game.maze.distances(game.x, game.y);
-                Maze.Thing goal = game.maze.things.stream().filter(thing -> !thing.gone && thing.kind != Maze.Kind.TORCH && far[thing.y * game.maze.size + thing.x] > 0)
+                int[] far = game.maze.around(game.x, game.y);
+                Maze.Thing goal = game.maze.things.stream().filter(thing -> !thing.gone && thing.kind != Maze.Kind.TORCH && !isHatch(game, thing.x, thing.y) && far[thing.y * game.maze.size + thing.x] > 0)
                     .min(java.util.Comparator.comparingInt(thing -> far[thing.y * game.maze.size + thing.x] + (thing.kind == Maze.Kind.PORTAL ? 1000 : 0))).orElseThrow();
-                int[] back = game.maze.distances(goal.x, goal.y);
+                int[] back = game.maze.around(goal.x, goal.y);
                 for (int way = 0; way < 4; way++) {
                     int nx = game.x + Maze.X[way];
                     int ny = game.y + Maze.Y[way];
-                    if (!game.maze.isOpen(nx, ny) || back[ny * game.maze.size + nx] >= back[game.y * game.maze.size + game.x]) continue;
+                    if (!game.maze.isOpen(nx, ny) || isHatch(game, nx, ny) || back[ny * game.maze.size + nx] >= back[game.y * game.maze.size + game.x]) continue;
                     game.step(way);
                     break;
                 }
             }
-            assertTrue(turns < 60_000, "stuck on floor " + game.floor);
+            assertTrue(turns < 60_000, "stuck on floor " + game.floor + " " + game.hidden + " at " + game.x + "," + game.y + " " + (game.fight == null ? "walking" : game.fight.told + game.fight.foes.getFirst().health) + " " + (game.maze == null ? "" : game.maze.things.stream().filter(thing -> !thing.gone && thing.kind != Maze.Kind.TORCH).map(thing -> thing.kind + " " + thing.x + "," + thing.y).toList()));
             assertTrue(game.gold >= 0 && game.potions >= 0);
             floors.add(game.floor);
         }
+        System.out.println("secret floors " + game.cleared + ", keepsakes " + game.keepsakes);
         System.out.println(game.deeds.size() + " secrets " + game.deeds);
         System.out.println("people " + java.util.Arrays.toString(game.did) + ", endings " + game.endings + ", piles " + piles);
         System.out.println("floors of 40 runs " + floors + ", level " + game.level + ", sword " + game.sword);
         assertTrue(floors.getFirst() < 16 && game.deepest > 12 && game.deepest < 200, floors.toString());
+    }
+
+    private static Maze.Thing hatchOf(DungeonRun game) {
+        return game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.GATE).findFirst().orElseThrow();
+    }
+
+    /** A hatch or a way down that stays shut. There is always a way around it. */
+    private static boolean isHatch(DungeonRun game, int x, int y) {
+        Maze.Thing thing = game.maze.at(x, y);
+        return thing != null && (thing.kind == Maze.Kind.GATE && game.shut() != null || thing.kind == Maze.Kind.PORTAL && game.isShut());
+    }
+
+    /** Every secret floor can be reached in its own way only, has its guardian before the way down, and leads to the next floor. */
+    @Test
+    void everyHatchOpens() {
+        for (Hidden hidden : Hidden.values()) {
+            String name = hidden.place.name();
+            assertEquals(hidden, Hidden.at(hidden.floor + DungeonRun.BOTTOM));
+            assertEquals(Fighter.isBoss(hidden.floor), !hidden.heroes.isEmpty(), name);
+            DungeonRun game = new DungeonRun(new Random(7));
+            java.util.Arrays.fill(game.stars, 1);
+            game.chosen.clear();
+            game.chosen.addAll(hidden.heroes);
+            game.worn = hidden.wants;
+            if (hidden.wants != null) game.keepsakes.add(hidden.wants);
+            game.descend(hidden.floor);
+            double most = game.party.getFirst().most;
+            Maze.Thing hatch = hatchOf(game);
+            if (!hidden.heroes.isEmpty()) {
+                assertTrue(game.shut().startsWith("Sealed"), name);
+                for (Maze.Thing thing : game.maze.things) if (thing.kind == Maze.Kind.MOBS) thing.gone = true;
+                game.pages = 2;
+                assertTrue(game.shut().contains("2 of 3"), name);
+                game.pages = 3;
+                game.party.getLast().health = 0;
+                assertEquals(hidden.closed, game.shut());
+                game.party.getLast().health = 1;
+            } else if (hidden == Hidden.UNSEEN) {
+                assertEquals(hidden.closed, game.shut());
+                game.party.getFirst().eyes = 0;
+            } else {
+                game.worn = null;
+                assertEquals(hidden.closed, game.shut());
+                game.worn = hidden.wants;
+                assertEquals(1, game.blessed[hidden.wants.gives.ordinal()]);
+            }
+            assertNull(game.shut(), name);
+            game.x = hatch.x;
+            game.y = hatch.y;
+            game.sinks = 0;
+            game.update(DungeonRun.SINK);
+            assertEquals(hidden, game.hidden);
+            assertEquals(hidden.floor, game.floor);
+            assertEquals(2, game.party.getFirst().eyes);
+            assertTrue(game.isShut());
+            assertTrue(game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.CHEST).count() >= hidden.chests, name);
+            Properties saved = new Properties();
+            game.save(saved);
+            DungeonRun again = new DungeonRun(new Random(8));
+            again.load(saved);
+            assertEquals(List.of(hidden, game.keepsakes), List.of(again.hidden, again.keepsakes));
+            assertEquals(game.worn, again.worn);
+            assertEquals(game.maze.things.size(), again.maze.things.size());
+            // The guardian falls, with no help from the books.
+            Maze.Thing guardian = game.maze.things.stream().filter(thing -> thing.kind == Maze.Kind.MOBS && thing.mobs.length == 0).findFirst().orElseThrow();
+            for (Maze.Thing thing : game.maze.things) if (thing != guardian && thing.kind != Maze.Kind.PORTAL) thing.gone = true;
+            guardian.next = Long.MAX_VALUE;
+            long clock = DungeonRun.SINK;
+            for (int way = 0; way < 4; way++) {
+                int nx = guardian.x + Maze.X[way];
+                int ny = guardian.y + Maze.Y[way];
+                if (game.fight != null || !game.maze.isOpen(nx, ny) || game.maze.at(nx, ny) != null) continue;
+                game.x = nx;
+                game.y = ny;
+                game.step(way + 2 & 3);
+            }
+            for (int i = 0; i < 20_000 && !guardian.gone; i++) {
+                game.party.forEach(one -> one.health = one.most = 1e9);
+                game.update(clock += 50);
+                if (game.fight == null) continue;
+                assertTrue(game.fight.foes.getFirst().tricked);
+                game.fight.foes.getFirst().health = Math.min(1, game.fight.foes.getFirst().health);
+                decide(game, new Random(i));
+            }
+            assertEquals(java.util.Set.of(hidden), game.cleared);
+            assertFalse(game.isShut());
+            assertNull(game.ending);
+            assertFalse(game.deeds.contains(Deed.STRONG));
+            game.x = game.maze.things.getFirst().x;
+            game.y = game.maze.things.getFirst().y;
+            game.sinks = clock;
+            game.update(clock + DungeonRun.SINK);
+            assertNull(game.hidden);
+            assertEquals(hidden.floor + 1, game.floor);
+            game.save(saved);
+            again.load(saved);
+            assertEquals(game.cleared, again.cleared);
+            // For good.
+            game.level = 1;
+            game.descend(hidden.floor);
+            assertEquals(most * 1.02, game.party.getFirst().most, 1.1, name);
+        }
+    }
+
+    /** Nothing in the secret floors stands in the way either, and there is always a guardian. */
+    @Test
+    void secretFloorsHaveAWayDown() {
+        for (Hidden hidden : Hidden.values()) for (int seed = 0; seed < 40; seed++) {
+            Maze maze = new Maze(hidden.floor, seed, hidden);
+            assertEquals(1, maze.things.stream().filter(thing -> thing.kind == Maze.Kind.MOBS && thing.mobs.length == 0).count());
+            Maze.Thing portal = maze.things.getFirst();
+            assertEquals(Maze.Kind.PORTAL, portal.kind);
+            assertTrue(maze.distances(maze.startX, maze.startY)[portal.y * maze.size + portal.x] > 3);
+            for (Maze.Thing thing : maze.things) for (int mob : thing.mobs) assertTrue(mob < hidden.place.mobs().size());
+        }
     }
 
     private static void decide(DungeonRun game, Random random) {
@@ -673,7 +791,32 @@ final class DungeonRunTest {
         picture.size(64, 48);
         for (int i = 0; i < Fighter.HEROES.size(); i++) DungeonScene.summon(picture, Fighter.HEROES.get(i).look(), 0xFFFFFF, 1000 + 100 * i, i);
         for (Npc npc : Npc.values()) DungeonScene.summon(picture, npc.hero.look(), 0xFFFFFF, 1500, 1);
-        for (int floor = 1; floor <= 30; floor++) {
+        for (Hidden hidden : Hidden.values()) {
+            DungeonRun game = new DungeonRun(new Random(2));
+            game.descend(hidden.floor);
+            for (boolean open : new boolean[] {false, true}) {
+                if (open) {
+                    game.worn = hidden.wants;
+                    game.party.getFirst().eyes = 1;
+                }
+                game.firstPerson = open;
+                Maze.Thing hatch = hatchOf(game);
+                game.x = game.fromX = hatch.x;
+                game.y = game.fromY = hatch.y;
+                game.maze.look(game.x, game.y);
+                DungeonScene.walk(picture, game, 5000);
+            }
+            game.sinks = 5000;
+            game.update(5000 + DungeonRun.SINK);
+            assertEquals(hidden, game.hidden);
+            DungeonScene.walk(picture, game, 9000);
+            for (Fighter.Mob mob : java.util.stream.Stream.concat(hidden.place.mobs().stream(), java.util.stream.Stream.of(hidden.place.boss())).toList()) {
+                game.fight = new Fight(game.party, List.of(Fighter.mob(mob, 5, 1, mob == hidden.place.boss())), 0, false, new Random(1), 9000);
+                DungeonScene.fight(picture, game, 11_000, null);
+            }
+            picture.paint();
+        }
+        for (int floor = 1; floor <= DungeonRun.BOTTOM; floor++) {
             DungeonRun game = new DungeonRun(new Random(floor));
             game.chosen.clear();
             for (int i = 0; i < 3; i++) game.chosen.add(1 + (floor * 3 + i) % (Fighter.HEROES.size() - 1));
