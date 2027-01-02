@@ -1,6 +1,8 @@
 package dev.eclipse.live;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Properties;
 import java.util.Random;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
@@ -16,6 +18,7 @@ abstract class ChanceGame extends MiniGame {
     private boolean heard = true;
     /** When the last win was, for the confetti. */
     private long won = -PARTY;
+    private double most;
 
     ChanceGame(String name, Item icon, int tint, Purse purse) {
         super(name, icon, tint);
@@ -25,9 +28,30 @@ abstract class ChanceGame extends MiniGame {
     /** Pays out the bet and what it won, 0 when it is lost. */
     protected void end(long stake, double back, String what) {
         purse.win(back);
+        most = Math.max(most, back - stake);
         good = back > stake;
         heard = false;
         told = what + (back > stake ? ", won " + Market.coins(back - stake) : back == stake ? ", bet back" : ", lost " + Market.coins(stake - back));
+    }
+
+    /** Of its biggest win, such as win.slots. */
+    private String key() {
+        return "win." + name.replace("Creeper ", "").split(" ")[0].toLowerCase(Locale.ROOT);
+    }
+
+    @Override
+    void load(Properties saved) {
+        most = number(saved, key(), 0);
+    }
+
+    @Override
+    void save(Properties saved) {
+        saved.setProperty(key(), Double.toString(most));
+    }
+
+    @Override
+    List<Score> scores() {
+        return List.of(new Score(key(), "Win", "Biggest win", Kind.BIG, most), new Score("chips.most", "Chips", "Most chips at once", Kind.BIG, purse.most));
     }
 
     @Override

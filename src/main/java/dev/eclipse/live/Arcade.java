@@ -6,7 +6,9 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
@@ -36,6 +38,8 @@ final class Arcade {
     private final Purse purse = new Purse();
     private final RockSimulator rock = new RockSimulator();
     private final List<MiniGame> games = List.of(new BlockMiner(), new DungeonRun(), rock, new FlappyPhantom(), new Snake(), new Merge(), new FallingBlocks(), new SlotMachine(purse), new Blackjack(purse), new Poker(purse), new Roulette(purse), new HigherLower(purse), new Mines(purse), new Rocket(purse));
+    final Leaderboards boards = new Leaderboards();
+    private final LeaderboardPage best = new LeaderboardPage(this, games);
     private Properties saved = new Properties();
     private Pad pad;
     private Pad list;
@@ -56,6 +60,7 @@ final class Arcade {
             Eclipse.LOG.error("Could not read the saved games", e);
         }
         purse.chips = (long) MiniGame.number(saved, "chips", Purse.START);
+        purse.most = Math.max(purse.chips, (long) MiniGame.number(saved, "chips.most", 0));
         for (MiniGame game : games) game.load(saved);
     }
 
@@ -65,6 +70,7 @@ final class Arcade {
         boolean beside = mc.screen instanceof AbstractContainerScreen<?> screen && AutoAfk.isMenu(screen.getTitle().getString()) && Eclipse.CONFIG.on(KEY, true);
         boolean here = beside || mc.screen instanceof ArcadeScreen;
         if (open && !here || ++ticks % (here ? SAVE_EVERY : SAVE_AWAY) == 0) save();
+        if (open && !here) boards.left(mc, this::scores);
         open = here;
         rock.listen(mc, here && playing == rock);
         if (!beside) return;
@@ -88,6 +94,17 @@ final class Arcade {
     ArcadeScreen screen(String name) {
         playing = game(name);
         return new ArcadeScreen(this);
+    }
+
+    /** Who is best at the games. */
+    ArcadeScreen leaderboards() {
+        playing = best.open(null);
+        return new ArcadeScreen(this);
+    }
+
+    /** Your best of everything, by the key of its board. */
+    Map<String, Double> scores() {
+        return games.stream().flatMap(game -> game.scores().stream()).filter(score -> score.value() > 0).collect(Collectors.toMap(MiniGame.Score::board, MiniGame.Score::value, Math::max));
     }
 
     MiniGame game(String name) {
@@ -177,12 +194,12 @@ final class Arcade {
     }
 
     private int listHeight() {
-        return games.size() * row() + 20;
+        return (games.size() + 1) * row() + 20;
     }
 
     /** Lower on a small screen, so the last game is on it too. */
     private int row() {
-        return Math.clamp((Minecraft.getInstance().getWindow().getGuiScaledHeight() - 24) / games.size(), 11, 16);
+        return Math.clamp((Minecraft.getInstance().getWindow().getGuiScaledHeight() - 24) / (games.size() + 1), 11, 16);
     }
 
     private void drawList(int at, int top) {
@@ -193,8 +210,8 @@ final class Arcade {
         list.right(Market.coins(purse.chips), at + LIST - 16, top + 5, list.scheme.faint);
         list.item(Items.GOLD_NUGGET, at + LIST - 14, top + 3, 11);
         int each = row();
-        for (int i = 0; i < games.size(); i++) {
-            MiniGame game = games.get(i);
+        for (int i = 0; i <= games.size(); i++) {
+            MiniGame game = i == 0 ? best : games.get(i - 1);
             int row = top + 17 + i * each;
             list.plate(at + 3, row, LIST - 6, each - 1, Stage.blend(list.scheme.card, 0xFF000000 | game.tint, 0.3f), true, playing == game);
             list.item(game.icon, at + 5, row + 2, each - 5);
@@ -226,10 +243,21 @@ final class Arcade {
         pad.item(playing.icon, 20, -HEADER + 3, 14);
         pad.text(playing.name, 38, -HEADER + 6, pad.scheme.text);
         if (playing instanceof ChanceGame) {
-            pad.right(purse.chips < 100_000 ? "%,d".formatted(purse.chips) : Market.coins(purse.chips), playing.width - 36, -HEADER + 6, pad.scheme.text);
-            pad.item(Items.GOLD_NUGGET, playing.width - 34, -HEADER + 4, 12);
+            pad.right(purse.chips < 10_000 ? "%,d".formatted(purse.chips) : Market.coins(purse.chips), playing.width - 53, -HEADER + 6, pad.scheme.text);
+            pad.item(Items.GOLD_NUGGET, playing.width - 51, -HEADER + 4, 12);
         }
-        pin();
+        if (playing != best) {
+            pin();
+            int cup = playing.width - 35;
+            pad.plate(cup, -HEADER + 3, 15, 14, pad.scheme.card, true, false);
+            pad.item(best.icon, cup + 1.5f, -HEADER + 4, 12);
+            MiniGame game = playing;
+            pad.spot(cup, -HEADER + 3, 15, 14, () -> {
+                pad.play(SoundEvents.UI_BUTTON_CLICK.value(), 0.25f, 1);
+                playing = best.open(game);
+            });
+            if (pad.over(cup, -HEADER + 3, 15, 14)) hint("Leaderboards of this game");
+        }
         playing.draw(pad, System.nanoTime() / 1_000_000);
         g.pose().popMatrix();
     }
@@ -246,7 +274,11 @@ final class Arcade {
             Settings.save();
         });
         if (!pad.over(at, -HEADER + 3, 15, 14)) return;
-        String hint = tile.shown() ? "Its tile stays on your screen" : "Keep a tile of it on your screen";
+        hint(tile.shown() ? "Its tile stays on your screen" : "Keep a tile of it on your screen");
+    }
+
+    /** Above the buttons of a game. */
+    private void hint(String hint) {
         int wide = Minecraft.getInstance().font.width(hint) + 8;
         pad.above();
         pad.fill(playing.width - wide, -HEADER - 15, wide, 13, 0xF0101018);
@@ -267,6 +299,7 @@ final class Arcade {
     private void save() {
         Properties next = new Properties();
         next.setProperty("chips", Long.toString(purse.chips));
+        next.setProperty("chips.most", Long.toString(purse.most));
         for (MiniGame game : games) game.save(next);
         if (next.equals(saved)) return;
         saved = next;

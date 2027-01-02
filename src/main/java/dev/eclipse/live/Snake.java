@@ -118,6 +118,11 @@ final class Snake extends MiniGame {
     }
 
     @Override
+    List<Score> scores() {
+        return List.of(new Score("snake.best", "Length", "Longest snake", Kind.COUNT, best == 0 ? 0 : best + 4));
+    }
+
+    @Override
     List<String> info() {
         return List.of("Best length " + (best + 4), (dead || score() == 0 ? "Last " : "Waits at ") + body.size());
     }

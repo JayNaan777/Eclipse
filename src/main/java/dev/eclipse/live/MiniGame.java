@@ -6,6 +6,22 @@ import net.minecraft.world.item.Item;
 
 /** A game of the arcade. */
 abstract class MiniGame {
+    /** How a score is written. */
+    enum Kind { COUNT, BIG, PERCENT, TIME;
+
+        String text(double score) {
+            return switch (this) {
+                case COUNT -> "%,d".formatted((long) score);
+                case BIG -> score < 10_000 ? "%,d".formatted((long) score) : BlockMiner.big(score);
+                case PERCENT -> "%.1f%%".formatted(score);
+                case TIME -> RockSimulator.time(score);
+            };
+        }
+    }
+
+    /** Your best for one of the leaderboards, which the database knows by its key. The tab is a short title. */
+    record Score(String board, String tab, String title, Kind kind, double value) {}
+
     final String name;
     final Item icon;
     /** Its table shines in this colour. */
@@ -38,6 +54,11 @@ abstract class MiniGame {
 
     /** For its tile, two short lines. */
     abstract List<String> info();
+
+    /** What you can be the best at, always the same ones in the same order. */
+    List<Score> scores() {
+        return List.of();
+    }
 
     /** 20 times a second, also while nobody looks. */
     void tick(long now) {}

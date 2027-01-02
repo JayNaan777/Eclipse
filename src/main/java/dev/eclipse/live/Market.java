@@ -306,7 +306,7 @@ final class Market {
     }
 
     /** Compressed, it is an eighth of the size. */
-    private static String text(byte[] body, String encoding) {
+    static String text(byte[] body, String encoding) {
         if (!encoding.equals("gzip")) return new String(body, StandardCharsets.UTF_8);
         try (var in = new GZIPInputStream(new ByteArrayInputStream(body))) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);

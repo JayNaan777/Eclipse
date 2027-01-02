@@ -984,6 +984,23 @@ final class BlockMiner extends MiniGame {
         tell("The thief took " + big(lost));
     }
 
+    /** How much of everything there is to get you have, in percent. */
+    double done() {
+        double goal = Long.bitCount(goals) / (double) GOALS.size();
+        double tool = Arrays.stream(tools).sum() / (double) TOOLS.stream().mapToInt(Tool::most).sum();
+        double perk = Arrays.stream(perks).sum() / (double) PERKS.stream().mapToInt(Tool::most).sum();
+        double relic = Arrays.stream(relics).filter(count -> count > 0).count() / (double) relics.length;
+        double pet = Arrays.stream(pets).sum() / (double) (PET_LEVELS * pets.length);
+        double each = Arrays.stream(trials).sum() / (double) (TRIAL_LEVELS * trials.length);
+        return 100 * (goal + tool + perk + relic + pet + each) / 6;
+    }
+
+    @Override
+    List<Score> scores() {
+        return List.of(new Score("miner.all", "Blocks", "Blocks mined in all", Kind.BIG, all), new Score("miner.done", "Done", "Goals, tools, relics and more", Kind.PERCENT, done()),
+            new Score("miner.rebirths", "Reborn", "Rebirths", Kind.COUNT, rebirths), new Score("miner.guards", "Guards", "Guardians beaten", Kind.COUNT, guards));
+    }
+
     @Override
     List<String> info() {
         return List.of(big(blocks) + " blocks, +" + big(perSecond()) + "/s", goldDue != 0 && goldFrom == 0 && last >= goldDue ? "A gold vein waits for you!" : "Layer " + depth + ", " + big(gems) + " gems");
@@ -1276,7 +1293,7 @@ final class BlockMiner extends MiniGame {
         });
     }
 
-    private static String big(double number) {
+    static String big(double number) {
         return number < 100 && number % 1 != 0 ? "%.1f".formatted(number) : number < 1e15 ? Market.coins(number) : far(number);
     }
 

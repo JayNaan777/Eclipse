@@ -430,6 +430,11 @@ final class FlappyPhantom extends MiniGame {
     }
 
     @Override
+    List<Score> scores() {
+        return List.of(new Score("phantom.best", "Towers", "Farthest flight", Kind.COUNT, best));
+    }
+
+    @Override
     List<String> info() {
         return List.of("Best " + best, (dead || score == 0 ? "Last " : "Waits at ") + score);
     }

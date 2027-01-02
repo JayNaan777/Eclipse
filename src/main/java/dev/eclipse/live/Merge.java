@@ -148,6 +148,11 @@ final class Merge extends MiniGame {
     }
 
     @Override
+    List<Score> scores() {
+        return List.of(new Score("merge.best", "Score", "Best score", Kind.COUNT, best));
+    }
+
+    @Override
     List<String> info() {
         return List.of("Score " + Market.coins(score) + (isOver() ? ", no more moves" : ""), "Best " + Market.coins(best));
     }
