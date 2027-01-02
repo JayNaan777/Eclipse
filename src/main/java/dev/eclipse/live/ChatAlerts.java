@@ -73,7 +73,7 @@ final class ChatAlerts {
             String waited = Widget.TRACKERS.waited();
             if (!waited.isEmpty() && Eclipse.CONFIG.on("drop_kills", false)) mc.schedule(() -> PriceCheck.say(mc, waited));
             Widget.DISTURBED_FORMS.chat(plain, now);
-            ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) ? ChatTimers.of(plain) : null;
+            ChatTimers timer = Eclipse.CONFIG.on("chat_timers", true) || Widget.BAIT.shown() ? ChatTimers.of(plain) : null;
             if (timer != null) Widget.TIMES.replace(timer.name(), System.currentTimeMillis() + timer.millis());
             String answer = Eclipse.CONFIG.on("dragon_math", true) ? DragonMath.answer(text) : "";
             if (!answer.isEmpty()) {

@@ -21,7 +21,7 @@ The Boss tile times a fight while the boss bar is up, with the health left, then
 
 The Slayer tile times each quest from the sidebar: time until the boss spawns, then time to kill it.
 
-**Timers** are your own countdowns. Type `20m Forge` or `1h 30m` in the settings of the Timers tile; a banner and a sound tell you when one is done, and they carry on while the game is closed. `every 30m Potion` starts again each time.
+**Timers** are your own countdowns. Type `20m Forge` or `1h 30m` in the settings of the Timers tile; a banner and a sound tell you when one is done, and they carry on while the game is closed. `every 30m Potion` starts again each time. **Goop Bait timer** is a tile of its own that always stays there: what is left of your bait, or none.
 
 **Dark Auction** counts down to the next one, which starts every two hours from midnight in Germany. A banner and a sound remind you 1 hour, 30, 15, 5 and 1 minute before, each with its own switch, and **Your own reminders** takes any other number of minutes.
 

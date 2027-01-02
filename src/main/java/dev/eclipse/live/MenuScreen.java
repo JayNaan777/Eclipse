@@ -283,6 +283,8 @@ final class MenuScreen extends Screen {
             tile(Group.METER, Widget.RNG, "What to set it on for your slayer"),
             tile(Group.RIFT, Widget.RIFT, "Time left in the Rift"),
             tile(Group.RIFT, Widget.DISTURBED, "Its next form, and when to place goop"),
+            tile(Group.RIFT, Widget.BAIT, "How long your bait lasts, always there",
+                sound("timers", "Bell")),
             tile(Group.MOBS, Widget.TARGET, "Name and health of the mob you look at"),
             tile(Group.SLAYER, Widget.BOSS_HEALTH, "Bars for your slayer boss and its minibosses",
                 new Option("Minibosses", HealthBars.MINIBOSSES, "", "On", List.of("On", "Off"))),
