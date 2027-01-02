@@ -7,6 +7,8 @@ final class Purse {
     private static final long[] BETS = {10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 50_000, 100_000, 1_000_000, 10_000_000, 100_000_000};
 
     long chips = START;
+    /** As many as you ever had. */
+    long most = START;
     private int bet = 3;
 
     long bet() {
@@ -26,6 +28,7 @@ final class Purse {
 
     void win(double amount) {
         chips = Math.min(MOST, chips + Math.round(amount));
+        most = Math.max(most, chips);
     }
 
     /** The bet with its buttons, at the lower left. */

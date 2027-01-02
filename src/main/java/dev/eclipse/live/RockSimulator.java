@@ -58,9 +58,14 @@ final class RockSimulator extends MiniGame {
         if (left > 0.05f) pad.middle("You are a rock now. Esc to stop.", width / 2, height / 2 - 4, Stage.alpha(0xFF808088, left));
     }
 
-    private static String time(double millis) {
+    static String time(double millis) {
         long seconds = (long) (millis / 1000);
         return seconds < 60 ? seconds + "s" : seconds < 3600 ? seconds / 60 + "m " + seconds % 60 + "s" : seconds / 3600 + "h " + seconds / 60 % 60 + "m";
+    }
+
+    @Override
+    List<Score> scores() {
+        return List.of(new Score("rock.longest", "Longest", "Longest time as a rock", Kind.TIME, longest));
     }
 
     @Override

@@ -1213,6 +1213,15 @@ final class DungeonRun extends MiniGame {
     }
 
     @Override
+    List<Score> scores() {
+        // You do not count as one of the heroes.
+        double heroes = Arrays.stream(stars).skip(1).filter(star -> star > 0).count() / (stars.length - 1d);
+        double done = 100 * (heroes + deeds.size() / (double) Deed.values().length + endings.size() / (double) Fate.values().length) / 3;
+        return List.of(new Score("dungeon.deepest", "Floor", "Deepest floor", Kind.COUNT, deepest), new Score("dungeon.level", "Level", "Highest level", Kind.COUNT, level),
+            new Score("dungeon.done", "Done", "Heroes, secrets, endings", Kind.PERCENT, done));
+    }
+
+    @Override
     List<String> info() {
         if (party == null) return List.of("In the camp, level " + level, Market.coins(gold) + " gold, " + eyes + " eyes");
         Fighter you = party.getFirst();

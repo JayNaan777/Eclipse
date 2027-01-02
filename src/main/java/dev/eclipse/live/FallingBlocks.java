@@ -208,6 +208,11 @@ final class FallingBlocks extends MiniGame {
     }
 
     @Override
+    List<Score> scores() {
+        return List.of(new Score("blocks.best", "Score", "Best score", Kind.COUNT, best));
+    }
+
+    @Override
     List<String> info() {
         return List.of("Best " + "%,d".formatted(best), (dead || score == 0 ? "Last " : "Waits at ") + "%,d".formatted(score));
     }

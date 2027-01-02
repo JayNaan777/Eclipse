@@ -406,6 +406,10 @@ public final class LiveMod implements Live {
                 mc.schedule(() -> mc.setScreen(new PartyScreen(null)));
                 return null;
             }
+            if (profile.toLowerCase(Locale.ROOT).matches("leaderboards?")) {
+                mc.schedule(() -> mc.setScreen(arcade.leaderboards()));
+                return null;
+            }
             if (profile.equalsIgnoreCase("recap")) {
                 mc.schedule(() -> mc.setScreen(new RecapScreen(Widget.RECAP, chatAlerts.dropLog, null)));
                 return null;

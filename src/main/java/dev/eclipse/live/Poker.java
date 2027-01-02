@@ -33,11 +33,13 @@ final class Poker extends ChanceGame {
 
     @Override
     void load(Properties saved) {
+        super.load(saved);
         choose((int) Math.min(MODES.size() - 1, number(saved, "poker.mode", 0)));
     }
 
     @Override
     void save(Properties saved) {
+        super.save(saved);
         saved.setProperty("poker.mode", Integer.toString(mode));
     }
 

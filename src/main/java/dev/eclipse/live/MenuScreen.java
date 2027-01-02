@@ -605,6 +605,7 @@ final class MenuScreen extends Screen {
             new Module(Group.AFK, "Auto AFK", "Joins again, goes to /hub, opens /afk", AutoAfk.KEY, true),
             new Module(Group.AFK, "AFK games", "Fourteen games beside the /afk menu", Arcade.KEY, true,
                 new Option("Side", Arcade.SIDE, "", "Left", List.of("Left", "Right"))),
+            new Module(Group.AFK, "Leaderboards", "Who is best at each game of the arcade", () -> Widget.ARCADE.leaderboards()),
             new Module(Group.INVENTORY, "Inventory buttons", "Your commands around the inventory", () -> new PhraseScreen("Inventory buttons", "Type a name and a command, such as Hub > /warp hub", inventoryButtons)),
             new Module(Group.KEYS, "Accept key", "Say yes to a party invite or trade", Invites.KEY, false,
                 new Option("Key", Invites.KEY + ".key", "Y")),
