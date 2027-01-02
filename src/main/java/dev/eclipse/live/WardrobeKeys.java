@@ -68,6 +68,7 @@ final class WardrobeKeys extends PetKeys {
         super.tick(mc);
         if (held != -1 && !InputConstants.isKeyDown(mc.getWindow(), held)) held = -1;
         if (!(mc.screen instanceof AbstractContainerScreen<?> screen) || !isWardrobe(screen.getTitle().getString())) return;
+        if (mc.player != null) WardrobeSets.look(mc, screen.getMenu());
         // Every new screen, and every resize, comes with a fresh event.
         var event = ScreenKeyboardEvents.allowKeyPress(screen);
         if (event == attached) return;

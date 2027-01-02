@@ -21,8 +21,9 @@ final class MarkedMobs {
     static final String MINIBOSSES = "minibosses";
     private static final int EVERY = 5;
     /** The last three are those of the Voidbound boss itself. */
-    private static final Pattern MINIBOSS = Pattern.compile(Stream.of("Deformed Revenant", "Revenant Sycophant", "Revenant Champion", "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac", "Pack Enforcer", "Sven Follower", "Sven Alpha", "Duskfang Stalker", "Voidscale Reaper",
-        "Abyssal Reflection", "Abyssal Wraith", "Wraith Harbinger")
+    static final List<String> MINIBOSS_NAMES = List.of("Deformed Revenant", "Revenant Sycophant", "Revenant Champion", "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac", "Pack Enforcer", "Sven Follower", "Sven Alpha", "Duskfang Stalker", "Voidscale Reaper",
+        "Abyssal Reflection", "Abyssal Wraith", "Wraith Harbinger");
+    private static final Pattern MINIBOSS = Pattern.compile(MINIBOSS_NAMES.stream()
         // The Rift writes names backwards.
         .flatMap(name -> Stream.of(name, RiftNames.backwards(name))).map(name -> name.replace(" ", "\\W+")).collect(Collectors.joining("|")), Pattern.CASE_INSENSITIVE);
     /** What the chat said has come, for those that are not in the list. */
@@ -94,6 +95,12 @@ final class MarkedMobs {
             if (lines.size() < 2 * REPORTED && TAG.matcher(text).find()) lines.add(describe(mc, entity, text, body(mc, entity)));
         }
         return lines;
+    }
+
+    /** The name alone out of "[Lv260] Sven Follower 1.2M", or empty when it is no mob's. */
+    static String bare(String text) {
+        if (!TAG.matcher(text).find() && SlayerBoss.health(text).isEmpty()) return "";
+        return Text.plain(text.lines().findFirst().orElse("")).replaceFirst("^.*?\\[Lv ?\\d+] *", "").replaceFirst("\\d.*", "").replaceAll("^[^A-Za-z]+|[^A-Za-z]+$", "");
     }
 
     static boolean isMiniboss(String text) {

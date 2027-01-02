@@ -99,7 +99,7 @@ final class SlayerBoss {
     }
 
     /** From the texts above it. */
-    private static String health(Entity boss) {
+    static String health(Entity boss) {
         return boss.level().getEntities((Entity) null, boss.getBoundingBox().inflate(1, 4, 1), entity -> true).stream().map(entity -> health(NameTags.text(entity))).filter(text -> !text.isEmpty()).findFirst().orElse("");
     }
 
