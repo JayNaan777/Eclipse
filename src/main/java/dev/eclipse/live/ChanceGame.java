@@ -36,24 +36,24 @@ abstract class ChanceGame extends MiniGame {
     }
 
     /** Thrown up from both lower corners. */
-    private static void confetti(Pad pad, float share) {
+    private void confetti(Pad pad, float share) {
         pad.above();
         for (int i = 0; i < 48; i++) {
             float wide = 20 + Stage.hash(i, 1, 7) * 85;
             float high = 90 + Stage.hash(i, 2, 7) * 90;
-            int x = Math.round(i % 2 == 0 ? wide * share * 1.3f : Pad.WIDTH - wide * share * 1.3f);
-            int y = Math.round(Pad.HEIGHT - 20 - high * 4 * share * (1 - share * 0.8f));
+            int x = Math.round(i % 2 == 0 ? wide * share * 1.3f : width - wide * share * 1.3f);
+            int y = Math.round(height - 20 - high * 4 * share * (1 - share * 0.8f));
             int colour = Shade.values()[i % Shade.values().length].from;
-            if (y > 0 && y < Pad.HEIGHT - 2) pad.fill(x, y, 2 + i % 2, 2, Math.round(255 * (1 - share * share)) << 24 | colour);
+            if (y > 0 && y < height - 2) pad.fill(x, y, 2 + i % 2, 2, Math.round(255 * (1 - share * share)) << 24 | colour);
         }
     }
 
     /** The bet, the last result above it, and the button that starts a round. */
     protected void table(Pad pad, boolean free, String start, Runnable action) {
-        purse.draw(pad, free);
+        purse.draw(pad, height - 18, free);
         if (free) {
-            pad.button(start, Pad.WIDTH - 72, Pad.HEIGHT - 18, 66, purse.canPay(), action);
-            pad.middle(told, Pad.WIDTH / 2, Pad.HEIGHT - 32, good ? Pad.GOOD : pad.scheme.faint);
+            pad.button(start, width - 72, height - 18, 66, purse.canPay(), action);
+            pad.middle(told, width / 2, height - 32, good ? Pad.GOOD : pad.scheme.faint);
         }
         long now = System.nanoTime() / 1_000_000;
         if (!heard && good) {
