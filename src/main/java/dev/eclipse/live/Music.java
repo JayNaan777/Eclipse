@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import javax.imageio.ImageIO;
@@ -44,6 +45,7 @@ final class Music {
     private static final int GLOW = 200;
     /** From here on the song was moved. Below it, the player only does not tell the time quite evenly. */
     private static final int JUMP = 700;
+    private static final long EXAMPLE = 200_000;
 
     private final NowPlaying player = new NowPlaying();
     private Song song;
@@ -73,12 +75,7 @@ final class Music {
             since = NowPlaying.now();
         }
         song = now;
-        showCover = has("cover");
-        showTitle = has("title");
-        showArtist = has("artist");
-        showTime = has("time");
-        lyricRows = has("lyrics") ? (int) Settings.number(Widget.MUSIC.key + ".rows", 4) : 0;
-        reading = Eclipse.CONFIG.get(Widget.MUSIC.key + ".reading", BY_WORD);
+        read();
         if (now == null) return player.problem();
         boolean known = now.isSameAs(pictured) && (now.cover().equals(pictured.cover()) || now.cover().isEmpty());
         if (showCover && !known && (!now.cover().isEmpty() || NowPlaying.now() - since > LATE)) load(mc, now);
@@ -91,6 +88,35 @@ final class Music {
             }));
         }
         return now.playing() || has("paused") ? "shown" : "";
+    }
+
+    private void read() {
+        showCover = has("cover");
+        showTitle = has("title");
+        showArtist = has("artist");
+        showTime = has("time");
+        lyricRows = has("lyrics") ? (int) Settings.number(Widget.MUSIC.key + ".rows", 4) : 0;
+        reading = Eclipse.CONFIG.get(Widget.MUSIC.key + ".reading", BY_WORD);
+    }
+
+    /** A song that does not exist, which goes on and starts over. A real one stays, also while it is paused. */
+    String example(Minecraft mc) {
+        read();
+        if (song != null && !song.title().equals("Example song")) return "shown";
+        long now = NowPlaying.now();
+        song = new Song("Example song", "Nobody", "", true, now % EXAMPLE, EXAMPLE, now);
+        // So the cover of the next real one is loaded again.
+        pictured = null;
+        hasCover = false;
+        List<Lyrics.Line> lines = new ArrayList<>();
+        for (int i = 0; i < EXAMPLE / 4000; i++) {
+            String[] words = ("This is where line " + (i + 1) + " would be").split("(?<= )");
+            List<Lyrics.Word> timed = new ArrayList<>();
+            for (int w = 0; w < words.length; w++) timed.add(new Lyrics.Word(i * 4000L + w * 450L, words[w]));
+            lines.add(new Lyrics.Line(i * 4000L, i * 4000L + 3600, timed));
+        }
+        rows = Lyrics.rows(lines, WIDE - 12, mc.font::width);
+        return "shown";
     }
 
     private static boolean has(String part) {

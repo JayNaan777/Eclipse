@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -41,6 +43,14 @@ final class Sidebar {
         title = objective.getDisplayName();
         lines = tidy(board.listPlayerScores(objective).stream().filter(entry -> !entry.isHidden()).sorted(ORDER).limit(MOST)
             .map(entry -> entry.display() != null ? entry.display() : PlayerTeam.formatNameForTeam(board.getPlayersTeam(entry.owner()), entry.ownerName())).toList(), Widget.SIDEBAR_HIDDEN::in);
+        return "shown";
+    }
+
+    /** The real one when there is one, because this is also for the tile while it is off. */
+    static String example(Minecraft mc) {
+        if (!update(mc).isEmpty()) return "shown";
+        title = Component.literal("SKYBLOCK").withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD);
+        lines = Stream.of("Late Spring 12th", "", "Dragon's Nest", "Purse: 12,500,000", "", "Voidgloom Seraph IV", "5,200/11,000 XP").map(line -> (Component) Component.literal(line)).toList();
         return "shown";
     }
 
