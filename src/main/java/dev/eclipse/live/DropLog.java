@@ -52,18 +52,6 @@ final class DropLog {
         return drops.stream().filter(drop -> drop.time >= time).map(DropLog::line).toList();
     }
 
-    /** Those of one item as the trackers have it, the newest first. A pet can be of any rarity. */
-    List<Drop> of(String item) {
-        return of(drops, item);
-    }
-
-    static List<Drop> of(List<Drop> drops, String item) {
-        return drops.stream().filter(drop -> {
-            String name = Trackers.item(drop.item).replaceFirst(" pet$", "");
-            return name.replace("'s", "").equals(item.replace("'s", "")) || Trackers.species(name).equals(item);
-        }).toList();
-    }
-
     static String when(Drop drop) {
         return WHEN.format(Instant.ofEpochMilli(drop.time).atZone(ZoneId.systemDefault()));
     }

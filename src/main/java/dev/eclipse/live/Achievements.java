@@ -52,7 +52,7 @@ final class Achievements {
         ZEALOTS("Zealous", "Zealots killed", Items.ENDER_PEARL, of -> of.kills(Kind.ZEALOTS), 100, 1_000, 5_000, 25_000, 100_000),
         CACHES("Tomb raider", "Crypt Caches opened", Items.CHEST, of -> of.kills(Kind.CACHES), 10, 100, 500, 2_500, 10_000),
         EYES("Eye to eye", "Summoning Eyes from Zealots", Items.ENDER_EYE, of -> of.stats.apply(Kind.ZEALOTS).drops.getOrDefault("summoning eye", 0L), 1, 10, 50, 200, 1_000),
-        FOUND("Collector", "Different drops in the collection log", Items.BUNDLE, of -> of.found().count(), 10, 30, 60, 100, 150),
+        FOUND("Collector", "Different drops found", Items.BUNDLE, of -> of.found().count(), 10, 30, 60, 100, 150),
         FULL("Completionist", "Bosses and mobs with every drop found", Items.WRITTEN_BOOK, of -> Stream.of(Kind.values()).filter(Kind::collects).filter(kind -> of.found(kind).count() == Trackers.collection(kind, new Stats()).size()).count(), 1, 2, 3, 5, 8),
         DYES("Colourful", "Dyes that dropped", Items.MAGENTA_DYE, of -> of.found().filter(piece -> piece.item().endsWith(" dye")).mapToLong(Piece::count).sum(), 1, 2, 4, 7, 12),
         JACKPOT("Jackpot", "Worth of your best drop", Items.GOLD_BLOCK, of -> of.found().mapToDouble(piece -> of.price.applyAsDouble(piece.item())).max().orElse(0), 1e6, 1e7, 5e7, 2.5e8, 1e9),

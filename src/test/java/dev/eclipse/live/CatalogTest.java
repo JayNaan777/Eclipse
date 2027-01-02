@@ -6,9 +6,19 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.eclipse.live.ProfilePage.Skill;
 import java.util.List;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 final class CatalogTest {
+    @BeforeAll
+    static void start() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     void readsItems() {
         var data = Catalog.parse("""
@@ -28,6 +38,25 @@ final class CatalogTest {
         assertEquals(-1, Catalog.shop(data, "goop boots"));
         assertEquals(new Catalog.Entry("§9Null Ovoid", "monster_egg", "abc", -1, false, List.of("§9§lRARE"), 5), items.get("null ovoid"));
         assertEquals(new Catalog.Entry("§5Goop Boots", "leather_boots", "", 0xFF0001, true, List.of("§7Critical Damage: §a+50", "", "§7Sticky.", "", "§5§lEPIC BOOTS"), 0), items.get("goop boots"));
+    }
+
+    @Test
+    void tellsItemsWithOneNameApart() {
+        var data = Catalog.parse("""
+            {"items": {
+                "golden_frag": {"name": "Dragon Fragments", "material": "skull_item"}, "young_frag": {"name": "§5Dragon Fragments", "material": "skull_item"},
+                "old_helmet": {"name": "Old Helmet", "material": "skull_item"}, "old_dragon_helmet": {"name": "Old Helmet", "material": "skull_item", "skin": {"value": "abc"}}
+            }}""");
+        assertEquals(List.of("golden fragment", "old helmet", "young fragment"), List.copyOf(data.items().keySet()));
+        assertEquals("golden fragment", data.names().get("golden_frag"));
+        assertEquals("abc", data.items().get("old helmet").skin());
+    }
+
+    @Test
+    void guessesWhatTheListDoesNotHave() {
+        assertEquals(Items.ENDER_PEARL, Catalog.like("ender pearl"));
+        assertEquals(Items.ENDER_PEARL, Catalog.like("enchanted ender pearl"));
+        for (String unknown : List.of("revenant flesh", "air", "necron's aegis")) assertEquals(Items.PAPER, Catalog.like(unknown));
     }
 
     @Test

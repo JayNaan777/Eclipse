@@ -10,6 +10,7 @@ final class News {
     static final String KEY = "news";
     /** The newest first. A new line goes on top, short enough for one row. */
     static final List<String> LINES = List.of(
+        "Sack preview: put it anywhere, with right pictures",
         "HUD Customizer: own colours, gradients, icons",
         "Leaderboards for every game of the arcade",
         "Status: any text above your head or that of others",
@@ -106,7 +107,6 @@ final class News {
         "Auto clicker: at most 10 clicks, as the rules say",
         "Recipes: Eclipse learns the missing ones itself",
         "Party menu: leave or disband your party",
-        "Collection log: which drops you still miss",
         "Drop scenes: a quick one for the Fallen Star",
         "Drop scenes: an Archfiend Dice that rolls a 7",
         "Profit tracker counts with DragSim's own data",
