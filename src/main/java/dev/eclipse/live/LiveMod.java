@@ -266,6 +266,7 @@ public final class LiveMod implements Live {
     @Override
     public void render(GuiGraphicsExtractor g) {
         guard("Storage view", () -> StorageView.replace(mc, storage, highlight));
+        guard("Wardrobe view", () -> WardrobeView.replace(mc, wardrobeKeys, looks));
         // Every new screen, and every resize, comes with a fresh event.
         if (mc.screen != null && ScreenEvents.afterExtract(mc.screen) != dressed) dress();
         guard("Keep cursor", () -> keepCursor.look(mc));

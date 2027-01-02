@@ -170,7 +170,7 @@ final class Looks {
         Weapons.tried(state, look);
     }
 
-    private static void hat(LocalPlayer player, HumanoidRenderState state, ItemStack look) {
+    static void hat(LocalPlayer player, HumanoidRenderState state, ItemStack look) {
         state.headEquipment = look;
         state.headItem.clear();
         SkullBlock.Type skull = look.getItem() instanceof BlockItem item && item.getBlock() instanceof AbstractSkullBlock block ? block.getType() : null;

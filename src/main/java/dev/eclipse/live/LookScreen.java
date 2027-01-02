@@ -487,7 +487,11 @@ final class LookScreen extends Screen {
         ItemStack look = choice != null && page != Page.RUNES && page != Page.CHARMS && page.fits(chosenStack) ? looks.tried(chosenStack, choice.id) : looks.look(chosenStack);
         if (choice != null && page == Page.CHARMS && Weapons.isDressed(look)) look = Weapons.hang(look, choice.id);
         if (!look.isEmpty()) Looks.hold(minecraft.player, you, chosenStack, look);
-        you.bodyRot = 180 + Util.getMillis() / 40f % 360;
+        figure(g, you, true, x, TOP, wide, high);
+    }
+
+    static void figure(GuiGraphicsExtractor g, HumanoidRenderState you, boolean turns, int x, int y, int wide, int high) {
+        you.bodyRot = 180 + (turns ? Util.getMillis() / 40f % 360 : 20);
         you.yRot = 0;
         you.xRot = 0;
         you.nameTag = null;
@@ -496,7 +500,7 @@ final class LookScreen extends Screen {
         you.lightCoords = LightCoordsUtil.FULL_BRIGHT;
         float size = you.boundingBoxHeight / you.scale;
         you.scale = 1;
-        g.entity(you, Math.min(high / 2.7f, wide / 1.4f), new Vector3f(0, size / 2 + 0.1f, 0), new Quaternionf().rotateZ((float) Math.PI), null, x, TOP, x + wide, TOP + high);
+        g.entity(you, Math.min(high / 2.7f, wide / 1.4f), new Vector3f(0, size / 2 + 0.1f, 0), new Quaternionf().rotateZ((float) Math.PI), null, x, y, x + wide, y + high);
     }
 
     /** How a look is saved, without what would split it. */

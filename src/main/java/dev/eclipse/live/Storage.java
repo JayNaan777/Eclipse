@@ -53,7 +53,7 @@ final class Storage {
     private final Map<String, Map<String, Map<String, Integer>>> worlds = load();
     final PhraseList titles = new PhraseList("storage.titles");
     private AbstractContainerScreen<?> open;
-    private final StoragePages pages = new StoragePages();
+    private final StoragePages pages = new StoragePages("eclipse-storage");
     private String world;
     private RegistryAccess registries;
     private String where;
