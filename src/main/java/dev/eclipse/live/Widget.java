@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
@@ -27,6 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** One HUD tile. Text is refreshed per tick, so a frame only draws. */
 enum Widget {
@@ -139,6 +141,7 @@ enum Widget {
     private static final Vitals LIFE = new Vitals(Vitals.HEALTH);
     private static final Vitals MAGIC = new Vitals(Vitals.MANA);
     private static final int BAR = 110;
+    private static final String ALONE = "Click to invite somebody";
     private static final int MARGIN = 4;
     private static final int SLOT = 18;
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -227,6 +230,10 @@ enum Widget {
     /** The items of the last lines, when they have pictures. */
     private List<String> pictures = List.of();
     private boolean here = true;
+    /** Whether what it shows is made up. */
+    private boolean example;
+    /** For the tiles with bars, how full they are. */
+    private List<HealthBars.Bar> bars = List.of();
     /** For tiles with more than one line, which go under the label. */
     private List<String> lines = List.of();
     /** Before scaling. Measured once per tick, not in every frame. */
@@ -267,7 +274,8 @@ enum Widget {
 
     /** Some tiles can have nothing to show, or not here; Move HUD still draws them so they can be moved. */
     boolean empty() {
-        return value.isEmpty() || !here;
+        // Nothing made up stays for a moment when Move HUD closes.
+        return value.isEmpty() || !here || example && !HudScreen.hasExamples();
     }
 
     /** In one of the areas it is for. */
@@ -280,13 +288,17 @@ enum Widget {
     }
 
     void tick(Minecraft mc) {
-        if (!shown() && (game || ONLY_TEXT.contains(this))) return;
+        boolean off = !shown();
         String before = value;
-        value = source.apply(mc);
-        if (!shown()) return;
+        if (!off || !game && !ONLY_TEXT.contains(this)) value = source.apply(mc);
+        if (off && !HudScreen.has(this)) return;
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
         if (PROFITS.contains(this) && (!value.equals(before) || pictures.isEmpty() == TrackerLook.of(kind()).pictures())) pictures(TRACKERS.stats(kind(), kind().isTotal()), Trackers::price);
+        bars = bars();
+        example = HudScreen.hasExamples() && (off || hasNothing());
+        if (this == SACK_PREVIEW) SackPreview.example(example);
+        if (example) makeUp(mc);
         style(mc);
     }
 
@@ -318,21 +330,52 @@ enum Widget {
     void preview(Minecraft mc, Runnable use) {
         String real = value;
         List<String> had = pictures;
-        if (PROFITS.contains(this)) {
-            Trackers.Stats stats = TrackerLook.example(kind());
-            value = TrackerLook.of(kind()).text(kind(), stats, kind().isTotal(), TrackerLook::examplePrice, CATALOG::title);
-            pictures(stats, TrackerLook::examplePrice);
-        } else if (value.isEmpty() && hasName()) {
-            value = "Example";
-        }
+        List<HealthBars.Bar> full = bars;
+        boolean made = example;
+        example = PROFITS.contains(this) || hasNothing();
+        if (example) makeUp(mc);
         style(mc);
         try {
             use.run();
         } finally {
             value = real;
             pictures = had;
+            bars = full;
+            example = made;
             style(mc);
         }
+    }
+
+    private boolean hasNothing() {
+        return value.isEmpty() || value.equals("-") || value.equals(ALONE) || this == MUSIC && !value.equals("shown");
+    }
+
+    private List<HealthBars.Bar> bars() {
+        return this == TARGET ? Target.bars : this == BOSS_HEALTH ? HealthBars.all() : List.of();
+    }
+
+    private void makeUp(Minecraft mc) {
+        if (PROFITS.contains(this)) {
+            Trackers.Stats stats = TrackerLook.example(kind());
+            value = TrackerLook.of(kind()).text(kind(), stats, kind().isTotal(), TrackerLook::examplePrice, CATALOG::title);
+            pictures(stats, TrackerLook::examplePrice);
+            return;
+        }
+        if (hasBars()) {
+            bars = this == TARGET ? List.of(HealthBars.of("Zealot", "8.2k/13k", 0, "")) : List.of(HealthBars.of("Voidgloom Seraph", "1.2B/3B", 0, ""), HealthBars.of("Voidling Radical", "38M/60M", 0, ""));
+            value = bars.stream().map(HealthBars.Bar::text).collect(Collectors.joining("\n"));
+            return;
+        }
+        value = switch (this) {
+            case MUSIC -> SONG.example(mc);
+            case SIDEBAR -> Sidebar.example(mc);
+            case EFFECTS -> EffectTile.example();
+            case ARMOR -> armor(mc, Stream.of(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS).map(ItemStack::new).toList());
+            case INVENTORY -> "shown";
+            default -> TileExample.of(this);
+        };
+        // These always have something, also while they are off.
+        if (value.isEmpty() && ONLY_TEXT.contains(this) || this == DARK_AUCTION) value = source.apply(mc);
     }
 
     /** What it has until you pick another one. */
@@ -428,7 +471,7 @@ enum Widget {
 
     /** Move HUD has them all. */
     private boolean isSeen() {
-        return shown() && (!empty() || Minecraft.getInstance().screen instanceof HudScreen);
+        return shown() && !empty() || HudScreen.has(this);
     }
 
     void moveTo(double x, double y, int screenWidth, int screenHeight) {
@@ -485,14 +528,13 @@ enum Widget {
         } else if (this == KEYS) {
             HudKeys.draw(g, mc, accent, text);
         } else if (this == HEALTH || this == MANA) {
-            accent.fill(g, 4, 2, 4 + Math.round((width - 6) * (this == HEALTH ? LIFE : MAGIC).share()), height - 2, 255);
+            accent.fill(g, 4, 2, 4 + Math.round((width - 6) * (example ? 0.7f : (this == HEALTH ? LIFE : MAGIC).share())), height - 2, 255);
             String shown = value.isEmpty() ? label : value;
             text.text(g, mc.font, shown, width / 2 + 1 - mc.font.width(shown) / 2, 4);
             if (pictured()) HudIcons.draw(g, icon, 5, 2, 11);
         } else if (this == ARMOR && !worn.isEmpty()) {
             drawArmor(g, mc, text);
         } else if (hasBars() && !lines.isEmpty()) {
-            List<HealthBars.Bar> bars = this == TARGET ? Target.bars : HealthBars.all();
             for (int i = 0; i < lines.size(); i++) {
                 int y = 4 + i * LINE;
                 if (i < bars.size()) accent.fill(g, 4, y - 1, 4 + Math.round((width - 6) * bars.get(i).share()), y + 8, 255);
@@ -526,7 +568,11 @@ enum Widget {
 
     /** Empty when nothing is worn, or when neither its text nor its texture is wanted. */
     private static String armor(Minecraft mc) {
-        worn = mc.player == null || !armor("text") && !armor("texture") ? List.of() : Stream.of(WORN).map(mc.player::getItemBySlot).filter(piece -> !piece.isEmpty()).toList();
+        return armor(mc, mc.player == null ? List.of() : Stream.of(WORN).map(mc.player::getItemBySlot).filter(piece -> !piece.isEmpty()).toList());
+    }
+
+    private static String armor(Minecraft mc, List<ItemStack> pieces) {
+        worn = armor("text") || armor("texture") ? pieces : List.of();
         int pixels = mc.getWindow().getGuiScale();
         small = (float) ((pixels + 1) / 2) / pixels;
         names = sideways() ? worn.stream().map(piece -> armor("text") ? mc.font.split(piece.getHoverName(), NAME_WIDTH) : List.<FormattedCharSequence>of()).toList() : List.of();
@@ -686,7 +732,7 @@ enum Widget {
 
     private static String party(Minecraft mc) {
         String all = PARTY_LIST.shown(mc);
-        return all.isEmpty() && Market.isDragSim(mc) && Eclipse.CONFIG.get(PARTY.key + ".alone", "Shown").equals("Shown") ? "Click to invite somebody" : all;
+        return all.isEmpty() && Market.isDragSim(mc) && Eclipse.CONFIG.get(PARTY.key + ".alone", "Shown").equals("Shown") ? ALONE : all;
     }
 
     private static String session(Minecraft mc) {
@@ -702,7 +748,7 @@ enum Widget {
         return chat(mc, THIRD_CHAT, "Guild");
     }
 
-    private record ChatSeen(GuiMessage last, ChatTabs.Tab tab) {}
+    private record ChatSeen(GuiMessage last, ChatTabs.Tab tab, String text) {}
 
     private static final Map<Widget, ChatSeen> CHATS = new EnumMap<>(Widget.class);
 
@@ -714,11 +760,14 @@ enum Widget {
         }
         ChatTabs.Tab tab = ChatTabs.Tab.named(Eclipse.CONFIG.get(tile.key + ".shows", fallback));
         List<GuiMessage> history = ChatTabs.history(mc.gui.getChat());
-        ChatSeen now = new ChatSeen(history.isEmpty() ? null : history.getFirst(), tab);
-        if (now.equals(CHATS.put(tile, now))) return tile.value;
+        GuiMessage last = history.isEmpty() ? null : history.getFirst();
+        ChatSeen before = CHATS.get(tile);
+        if (before != null && Objects.equals(before.last, last) && before.tab == tab) return before.text;
         List<String> newest = history.stream().map(message -> Text.uncoloured(message.content().getString())).filter(tab::shows)
             .limit(CHAT_LINES).map(text -> mc.font.plainSubstrByWidth(text.replace('\n', ' '), CHAT_WIDTH)).toList();
-        return String.join("\n", newest.reversed());
+        String text = String.join("\n", newest.reversed());
+        CHATS.put(tile, new ChatSeen(last, tab, text));
+        return text;
     }
 
     private static String rift() {

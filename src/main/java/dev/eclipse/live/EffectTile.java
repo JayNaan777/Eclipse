@@ -1,6 +1,7 @@
 package dev.eclipse.live;
 
 import dev.eclipse.Eclipse;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -11,6 +12,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
+import net.minecraft.world.effect.MobEffects;
 
 /** Your potion effects, each with its icon, what ends first on top. */
 final class EffectTile {
@@ -30,8 +32,16 @@ final class EffectTile {
     }
 
     static String text(Minecraft mc) {
+        return text(mc.player == null ? List.of() : mc.player.getActiveEffects());
+    }
+
+    static String example() {
+        return text(List.of(new MobEffectInstance(MobEffects.STRENGTH, 440), new MobEffectInstance(MobEffects.SPEED, 3800, 1), new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION)));
+    }
+
+    private static String text(Collection<MobEffectInstance> effects) {
         boolean endless = wants(ENDLESS);
-        shown = mc.player == null ? List.of() : mc.player.getActiveEffects().stream().filter(effect -> endless || !effect.isInfiniteDuration())
+        shown = effects.stream().filter(effect -> endless || !effect.isInfiniteDuration())
             .sorted(Comparator.comparingInt(effect -> effect.isInfiniteDuration() ? Integer.MAX_VALUE : effect.getDuration())).limit(MOST).toList();
         boolean names = wants(NAMES);
         int soon = (int) Settings.number(SOON, 30) * 20;

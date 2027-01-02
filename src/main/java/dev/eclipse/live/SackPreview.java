@@ -24,6 +24,8 @@ final class SackPreview {
     private static String title = "Sack preview";
     private static String note = "";
     private static List<String> items;
+    /** Whether those are made up, and how many of each too. */
+    private static boolean made;
     private Event<?> attached;
 
     void tick(Minecraft mc) {
@@ -43,6 +45,7 @@ final class SackPreview {
         if (!sack.endsWith(" sack")) return;
         var fits = Widget.SACKS.in(sack, Lore.of(slot.getItem()));
         title = name;
+        made = false;
         items = fits.stream().filter(item -> Widget.SACKS.of(item) > 0 || Eclipse.CONFIG.get(SHOWN, "").equals(CHOICES.getLast())).toList();
         note = !items.isEmpty() ? "" : fits.isEmpty() ? "Open it once to fill this" : "You have nothing in it";
         // It changes between two ticks.
@@ -58,6 +61,14 @@ final class SackPreview {
         g.nextStratum();
         if (!tile.look().behind().equals(TileLook.NONE)) g.fill(left, top, left + Math.round(tile.width * room), top + Math.round(tile.height * room), 0xB0101018);
         tile.draw(g, mc, left, top, room);
+    }
+
+    /** Something to see in Move HUD before you looked at a sack. */
+    static void example(boolean wanted) {
+        if (wanted ? items != null || Widget.CATALOG.isEmpty() : !made) return;
+        made = wanted;
+        title = wanted ? "Dragon Sack" : "Sack preview";
+        items = wanted ? Widget.CATALOG.search("dragon").stream().limit(27).toList() : null;
     }
 
     /** Before a sack was looked at, there is room for three rows. */
@@ -76,7 +87,7 @@ final class SackPreview {
             g.fill(x, y, x + SLOT - 1, y + SLOT - 1, 0x30FFFFFF);
             if (items == null || i >= items.size()) continue;
             ItemStack stack = Widget.CATALOG.stack(items.get(i));
-            long count = Widget.SACKS.of(items.get(i));
+            long count = made ? 5 + i * 37 : Widget.SACKS.of(items.get(i));
             if (!pictures.allows(stack)) continue;
             if (count > 0) Rarity.draw(g, stack, x, y);
             g.fakeItem(stack, x, y);

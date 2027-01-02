@@ -3,6 +3,7 @@ package dev.eclipse.live;
 import dev.eclipse.Eclipse;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +15,9 @@ final class HudScreen extends Screen {
     private static final int SNAP = 4;
     static final String GRID = "hud.grid";
     static final Range SIZES = new Range(5, 100, 1);
+    private static final List<String> EXAMPLES = List.of("Off", "My tiles", "All tiles");
+    /** Until the game closes, because it is only to try out places. */
+    private static String examples = EXAMPLES.getFirst();
     private final Screen menu;
     private Widget held;
     private Button grid;
@@ -25,20 +29,36 @@ final class HudScreen extends Screen {
         this.menu = menu;
     }
 
+    /** Whether tiles without anything to show get something made up. */
+    static boolean hasExamples() {
+        return Minecraft.getInstance().screen instanceof HudScreen && !examples.equals(EXAMPLES.getFirst());
+    }
+
+    /** Whether this is one of the tiles you see and move there, which can be one that is off. */
+    static boolean has(Widget tile) {
+        return Minecraft.getInstance().screen instanceof HudScreen && (tile.shown() || examples.equals(EXAMPLES.getLast()));
+    }
+
     @Override
     protected void init() {
         // At the bottom, because many tiles start out in the middle.
+        int wide = Math.min(104, (width - 11) / 4);
+        int left = width / 2 - 2 * wide - 4;
+        addRenderableWidget(Sleek.of(examplesLabel(), button -> {
+            examples = EXAMPLES.get((EXAMPLES.indexOf(examples) + 1) % EXAMPLES.size());
+            button.setMessage(examplesLabel());
+        }).bounds(left, height - 24, wide, 20).build());
         addRenderableWidget(Sleek.of(Component.literal("Reset positions"), button -> {
             for (Widget widget : Widget.values()) widget.resetPosition();
             for (String side : List.of(".x", ".y")) Eclipse.CONFIG.set(Trackers.PLACE + side, "");
             Settings.save();
-        }).bounds(width / 2 - 153, height - 24, 100, 20).build());
+        }).bounds(left + wide + 3, height - 24, wide, 20).build());
         grid = addRenderableWidget(Sleek.of(gridLabel(), button -> {
             Eclipse.CONFIG.set(GRID, !hasGrid());
             Settings.save();
             button.setMessage(gridLabel());
-        }).bounds(width / 2 - 50, height - 24, 100, 20).build());
-        addRenderableWidget(Sleek.of(Component.literal("Colours and icons"), button -> minecraft.setScreen(new HudCustomizer(this, null))).bounds(width / 2 + 53, height - 24, 100, 20).build());
+        }).bounds(left + 2 * (wide + 3), height - 24, wide, 20).build());
+        addRenderableWidget(Sleek.of(Component.literal("Colours and icons"), button -> minecraft.setScreen(new HudCustomizer(this, null))).bounds(left + 3 * (wide + 3), height - 24, wide, 20).build());
     }
 
     private static boolean hasGrid() {
@@ -47,6 +67,10 @@ final class HudScreen extends Screen {
 
     private static int size() {
         return (int) SIZES.fit(Settings.number("hud.grid.size", 20));
+    }
+
+    private static Component examplesLabel() {
+        return Component.literal("Examples: " + examples);
     }
 
     private static Component gridLabel() {
@@ -68,7 +92,7 @@ final class HudScreen extends Screen {
 
     /** The tile under the mouse, or null. */
     private Widget at(double x, double y) {
-        for (Widget widget : Widget.values()) if (widget.shown() && widget.isAt(x, y, width, height)) return widget;
+        for (Widget widget : Widget.values()) if (has(widget) && widget.isAt(x, y, width, height)) return widget;
         return null;
     }
 
@@ -94,9 +118,11 @@ final class HudScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (hasGrid()) drawGrid(g);
-        super.extractRenderState(g, mouseX, mouseY, delta);
-        for (Widget widget : Widget.values()) if (widget.shown()) widget.draw(g, minecraft);
+        for (Widget widget : Widget.values()) if (has(widget)) widget.draw(g, minecraft);
+        g.nextStratum();
         g.centeredText(font, "Drag a tile to move it, scroll over it to resize it, right-click for its colours" + (hasGrid() ? ", or beside it for the grid" : ""), width / 2, height - 36, 0xFFFFFFFF);
+        // Over the tiles, or a big one could hide the button that makes it small again.
+        super.extractRenderState(g, mouseX, mouseY, delta);
     }
 
     @Override
@@ -105,8 +131,10 @@ final class HudScreen extends Screen {
             minecraft.setScreen(new HudCustomizer(this, tile));
             return true;
         }
+        held = null;
+        if (super.mouseClicked(event, doubled)) return true;
         held = at(event.x(), event.y());
-        if (held == null) return super.mouseClicked(event, doubled);
+        if (held == null) return false;
         grabX = event.x() - held.x(width);
         grabY = event.y() - held.y(height);
         return true;
@@ -118,7 +146,7 @@ final class HudScreen extends Screen {
         List<Integer> columns = new ArrayList<>(List.of((width - held.width) / 2));
         List<Integer> lines = new ArrayList<>();
         for (Widget other : Widget.values()) {
-            if (other == held || !other.shown()) continue;
+            if (other == held || !has(other)) continue;
             int x = other.x(width);
             int y = other.y(height);
             columns.addAll(List.of(x, x + other.width - held.width));
