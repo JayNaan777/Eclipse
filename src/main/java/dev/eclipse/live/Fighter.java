@@ -172,11 +172,11 @@ final class Fighter {
     /** Where you walk: five floors, with the boss on the last one. */
     record Place(String name, String wall, String other, String floor, String ceiling, int fog, int light, List<Mob> mobs, Mob boss) {}
 
-    private static Mob zombie(String name, int tint, float size, String armour, String weapon, double health, double power) {
+    static Mob zombie(String name, int tint, float size, String armour, String weapon, double health, double power) {
         return new Mob(name, Look.mob(Body.ZOMBIE, "entity/zombie/zombie", tint, size).wears(armour, -1, weapon), health, power);
     }
 
-    private static Mob ender(String name, int tint, float size, String armour, int dye, String weapon, double health, double power) {
+    static Mob ender(String name, int tint, float size, String armour, int dye, String weapon, double health, double power) {
         return new Mob(name, Look.mob(Body.ENDERMAN, "entity/enderman/enderman", tint, size).wears(armour, dye, weapon), health, power);
     }
 
@@ -196,7 +196,13 @@ final class Fighter {
             new Mob("Warden", Look.mob(Body.WARDEN, "entity/warden/warden", -1, 1.1f), 1.2, 1.1)),
         new Place("The Wormhole", "block/crying_obsidian", "block/amethyst_block", "block/end_stone", "block/obsidian", 0x1A0630, 0xD070FF, List.of(new Mob("Corrupted Endermite", Look.mob(Body.MITE, "entity/endermite/endermite", 0xFFFF70FF, 3), 0.8, 1.2), new Mob("Rift Watcher", Look.mob(Body.SKELETON, "entity/skeleton/skeleton", 0xFFC080FF, 1.1f).wears("leather", 0xFF40106A, "item/bow"), 1, 1.4),
             new Mob("Volcanic Guardian", Look.mob(Body.MAGMA, "entity/slime/magmacube", -1, 2.8f), 1.4, 1.2), new Mob("Crystal Guardian", Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", 0xFFD090FF, 1), 1.8, 1.2), new Mob("Umbral Wyrmling", Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFFA080FF, 0.2f), 1.2, 1.4)),
-            ender("Nihil, the Eclipsed", 0xFF9090FF, 1.4f, "netherite", -1, "item/diamond_shovel", 1.3, 1.2)));
+            ender("Nihil, the Eclipsed", 0xFF9090FF, 1.4f, "netherite", -1, "item/diamond_shovel", 1.3, 1.2)),
+        new Place("The Magma Halls", "block/polished_blackstone_bricks", "block/magma", "block/blackstone", "block/netherrack", 0x1A0602, 0xFF8030, List.of(new Mob("Lava Blob", Look.mob(Body.MAGMA, "entity/slime/magmacube", -1, 2.4f), 1.2, 1.1), new Mob("Burning Bones", Look.mob(Body.SKELETON, "entity/skeleton/wither_skeleton", 0xFFFFA060, 1.1f).wears("gold", -1, "item/golden_sword"), 1.2, 1.4),
+            zombie("Ash Walker", 0xFF907068, 1.1f, "netherite", "item/netherite_axe", 1.5, 1.2), new Mob("Ember Archer", Look.mob(Body.SKELETON, "entity/skeleton/skeleton", 0xFFFF9060, 1).wears("leather", 0xFF601000, "item/bow"), 1, 1.5), new Mob("Blackstone Golem", Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", 0xFF806870, 1.05f), 2, 1.2)),
+            new Mob("Bal", Look.mob(Body.MAGMA, "entity/slime/magmacube", 0xFFFFC080, 5.5f), 1.4, 1.1)),
+        new Place("The Starfall", "block/lapis_block", "block/sea_lantern", "block/calcite", "block/black_concrete", 0x04081C, 0xA0D0FF, List.of(new Mob("Fallen Star", Look.mob(Body.CRYSTAL, "entity/end_crystal/end_crystal", 0xFFA0F0FF, 0.9f), 0.9, 1.5), new Mob("Bronze Sentinel", Look.mob(Body.GOLEM, "entity/iron_golem/iron_golem", 0xFFE0A050, 1), 2, 1.3),
+            new Mob("Star Hunter", Look.mob(Body.SKELETON, "entity/skeleton/stray", 0xFFB0D0FF, 1.1f).wears("diamond", -1, "item/bow"), 1.1, 1.5), new Mob("Serpent Hatchling", Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFF80FFB0, 0.2f), 1.3, 1.4), ender("Oracle of Delphi", 0xFFFFD0F0, 1, "gold", -1, "item/blaze_rod", 1.4, 1.4)),
+            new Mob("Draco, the Wyrm", Look.mob(Body.DRAGON, "entity/enderdragon/dragon", 0xFFC080FF, 0.5f), 1.3, 1.15)));
     static final int FLOORS_EACH = 5;
 
     static Place place(int floor) {
@@ -361,7 +367,7 @@ final class Fighter {
             case ENDERMAN -> boss ? List.of(Move.BLINK, Move.SLASH, Move.BREATH) : List.of(Move.BLINK, Move.SLASH);
             case WARDEN -> List.of(Move.SLAM, Move.SLASH, Move.BREATH);
             case GOLEM -> List.of(Move.SLAM, Move.SLASH);
-            case MITE, SLIME, MAGMA, CREEPER -> boss ? List.of(Move.LEAP, Move.SLAM, Move.STAB) : List.of(Move.LEAP, Move.STAB);
+            case MITE, SLIME, MAGMA, CREEPER, CHICKEN, FROG, CRYSTAL -> boss ? List.of(Move.LEAP, Move.SLAM, Move.STAB) : List.of(Move.LEAP, Move.STAB);
             default -> boss ? List.of(Move.SLASH, Move.STAB, Move.SLAM) : List.of(Move.SLASH, Move.STAB);
         };
     }

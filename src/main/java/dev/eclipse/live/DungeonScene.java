@@ -52,7 +52,7 @@ final class DungeonScene {
 
     static void walk(Diorama d, DungeonRun game, long clock) {
         Maze maze = game.maze;
-        Place place = Fighter.place(game.floor);
+        Place place = game.place();
         float time = clock / 1000f;
         boolean first = game.firstPerson;
         Fighter you = game.party.getFirst();
@@ -87,12 +87,12 @@ final class DungeonScene {
         }
         d.light(px, first ? 1.8f : 2.4f, pz, first ? 11 : 12, place.light(), (first ? 1.15f : 1.35f) * flicker);
 
-        if (Fighter.isBoss(game.floor)) d.light(maze.size / 2 * CELL, 3, 9 * CELL, 13, place.light(), 1);
+        if (Fighter.isBoss(game.floor) && game.hidden == null) d.light(maze.size / 2 * CELL, 3, 9 * CELL, 13, place.light(), 1);
         // The nearest lights of the floor. There is only room for a few.
-        maze.things.stream().filter(thing -> !thing.gone && (thing.kind == Maze.Kind.TORCH || thing.kind == Maze.Kind.PORTAL || thing.kind == Maze.Kind.SHRINE))
+        maze.things.stream().filter(thing -> !thing.gone && (thing.kind == Maze.Kind.TORCH || thing.kind == Maze.Kind.PORTAL || thing.kind == Maze.Kind.SHRINE || thing.kind == Maze.Kind.GATE))
             .sorted(java.util.Comparator.comparingDouble(thing -> Math.hypot(thing.x - game.x, thing.y - game.y))).limit(5).forEach(thing -> {
                 boolean torch = thing.kind == Maze.Kind.TORCH;
-                d.light(thing.x * CELL, 1.7f, thing.y * CELL - (torch ? 0.7f : 0), torch ? 6 : 7, torch ? 0xFFB050 : thing.kind == Maze.Kind.SHRINE ? 0x60FFC0 : 0xC050FF, 0.8f + 0.15f * (float) Math.sin(time * 7 + thing.x));
+                d.light(thing.x * CELL, 1.7f, thing.y * CELL - (torch ? 0.7f : 0), torch ? 6 : 7, torch ? 0xFFB050 : thing.kind == Maze.Kind.SHRINE ? 0x60FFC0 : thing.kind == Maze.Kind.GATE ? 0xFFC850 : 0xC050FF, 0.8f + 0.15f * (float) Math.sin(time * 7 + thing.x));
             });
 
         var wall = Diorama.skin(place.wall());
@@ -363,12 +363,40 @@ final class DungeonScene {
                 d.dot(x, up, z, 0.4f, 0x8060FF60, true);
                 for (int i = 0; i < 5; i++) d.dot(x, up + (i == 0 ? -0.14f : 0.02f + 0.05f * i), z, 0.06f, 0xFF80FF80, false);
             }
+            case GATE -> {
+                boolean open = game.shut() == null;
+                var gold = Diorama.skin("block/gold_block");
+                var stone = Diorama.skin("block/chiseled_deepslate");
+                d.look(null, -1, 0.15f, false).box(pose.last(), -0.95f, 0, -0.95f, 0.95f, 0.14f, 0.95f, gold, gold);
+                for (int i = 0; i < 4; i++) {
+                    float sx = i % 2 * 1.6f - 0.8f;
+                    float sz = i / 2 * 1.6f - 0.8f;
+                    d.box(pose.last(), sx - 0.12f, 0, sz - 0.12f, sx + 0.12f, 0.6f, sz + 0.12f, stone, gold);
+                }
+                if (open) {
+                    d.look(Diorama.skin("block/nether_portal"), 0xE0FFE070, 1, true);
+                    flat(d, x, 0.28f, z, 0.75f, 1);
+                    for (int i = 0; i < 16; i++) {
+                        float way = (time * 0.5f + Stage.hash(i, 1, 1)) % 1;
+                        d.dot(x + (float) Math.cos(i * 2.4f + time * 2) * 0.7f, 0.3f + 1.7f * way, z + (float) Math.sin(i * 2.4f + time * 2) * 0.7f, 0.13f, Stage.alpha(i % 2 == 0 ? 0xFFFFE080 : 0xFFFFFFFF, 1 - way), true);
+                    }
+                } else {
+                    d.box(pose.last(), -0.72f, 0.14f, -0.72f, 0.72f, 0.3f, 0.72f, stone, stone);
+                }
+                // While it is shut, only the shape of what it wants.
+                pose.translate(0, 1.2f + 0.06f * (float) Math.sin(time * 2), 0);
+                pose.mulPose(new Quaternionf().rotateY(time));
+                pose.scale(0.7f, 0.7f, 0.7f);
+                pose.translate(-0.5f, -0.5f, 0);
+                d.look(null, open ? -1 : 0xFF181420, open ? 0.7f : 0.1f, false).item(pose.last(), Diorama.skin(Hidden.at(game.floor).sign()));
+                d.dot(x, 1.2f, z, 0.8f, 0x80FFD060, true);
+            }
             case MOBS -> mobs(d, game, thing, clock, time);
         }
     }
 
     private static void mobs(Diorama d, DungeonRun game, Maze.Thing thing, long clock, float time) {
-        Place place = Fighter.place(game.floor);
+        Place place = game.place();
         float share = Stage.clamp((clock - thing.moved) / (float) DungeonRun.MOB_STEP);
         float x = Stage.mix(thing.fromX, thing.x, share) * CELL;
         float z = Stage.mix(thing.fromY, thing.y, share) * CELL;
@@ -428,7 +456,7 @@ final class DungeonScene {
     /** The marked part is the one that the mouse is on, or null. */
     static void fight(Diorama d, DungeonRun game, long clock, String marked) {
         Fight fight = game.fight;
-        Place place = Fighter.place(game.floor);
+        Place place = game.place();
         boolean first = game.firstPerson;
         float time = clock / 1000f;
         int fog = place.fog();
@@ -760,6 +788,58 @@ final class DungeonScene {
                     spot[1] += 0.5f * beat;
                     spot[0] += 0.5f * (float) Math.sin(time * 3.2f);
                     turn(spot, time * 5 % 6.283f);
+                }
+            }
+            case 6 -> {
+                // A bucket comes, tips over, and what was red hot turns into stone.
+                float comes = Stage.smooth(share, 0, 0.25f);
+                float tips = Stage.smooth(share, 0.28f, 0.42f);
+                PoseStack pose = new PoseStack();
+                pose.translate(home[0] + Stage.mix(7, 1.2f, comes), tall + 1.4f, home[2] + 0.6f);
+                pose.mulPose(new Quaternionf().rotateZ(1.9f * tips));
+                pose.scale(2, 2, 2);
+                pose.translate(-0.5f, -0.5f, 0);
+                d.look(null, -1, 0.5f, false).item(pose.last(), Diorama.skin(share < 0.85f ? "item/water_bucket" : "item/bucket"));
+                if (share > 0.36f) {
+                    for (int i = 0; i < 110; i++) {
+                        float fall = (time * 1.6f + Stage.hash(i, 1, 4)) % 1;
+                        float out = 0.5f + 1.8f * fall * fall;
+                        d.dot(home[0] + out * (Stage.hash(i, 2, 4) - 0.5f) * 1.6f, (tall + 1) * (1 - fall), home[2] + 0.5f + out * (Stage.hash(i, 3, 4) - 0.4f), 0.07f, i % 4 == 0 ? 0xFFE0F4FF : 0xFF4080F0, false);
+                    }
+                    for (int i = 0; i < 26; i++) {
+                        float way = (time * 0.7f + i / 26f) % 1;
+                        d.dot(home[0] + 2.6f * (Stage.hash(i, 5, 4) - 0.5f), 0.6f + 3 * way, home[2] + 1 + 0.6f * Stage.hash(i, 6, 4), 0.3f + 0.5f * way, Stage.alpha(0xFFE8E8F0, 0.55f * (1 - way)), true);
+                    }
+                    spot[0] += 0.12f * (float) Math.sin(time * 40);
+                    spot[1] -= 0.25f * tall * Stage.smooth(share, 0.4f, 0.9f);
+                }
+            }
+            case 7 -> {
+                float falls = Stage.smooth(share, 0.15f, 0.6f);
+                float boom = (share - 0.6f) / 0.4f;
+                for (int i = 0; i < 26; i++) {
+                    // All the other stars, far behind.
+                    float way = (time * 0.5f + Stage.hash(i, 1, 9)) % 1;
+                    d.dot(home[0] - 7 + 14 * Stage.hash(i, 2, 9) - 2 * way, 7 - 6 * way, home[2] - 2.5f, 0.09f, Stage.alpha(0xFFFFFFFF, 1 - way), true);
+                }
+                if (boom < 0) {
+                    float sx = Stage.mix(home[0] + 6, home[0], falls);
+                    float sy = Stage.mix(10, tall * 0.6f, falls);
+                    for (int i = 0; i < 24; i++) d.dot(sx + 0.16f * i, sy + 0.24f * i, home[2] + 0.8f, 0.5f * (1 - i / 26f), Stage.alpha(i % 2 == 0 ? 0xFF90D8FF : 0xFFFFF0B0, 1 - i / 24f), true);
+                    PoseStack pose = new PoseStack();
+                    pose.translate(sx, sy, home[2] + 0.9f);
+                    pose.mulPose(new Quaternionf().rotateZ(time * 6));
+                    pose.scale(1.7f, 1.7f, 1.7f);
+                    pose.translate(-0.5f, -0.5f, 0);
+                    d.look(null, -1, 1, false).item(pose.last(), Diorama.skin("item/nether_star"));
+                } else {
+                    for (int ring = 0; ring < 3; ring++) for (int i = 0; i < 26; i++) {
+                        float out = (4.6f - ring) * (float) Math.sqrt(boom);
+                        d.dot(home[0] + out * (float) Math.cos(i * 0.242f + ring), tall * 0.5f + 0.5f * ring + out * 0.5f * (float) Math.sin(i * 0.242f + ring), home[2] + 1, 0.28f * (1.1f - boom), Stage.alpha(ring == 1 ? 0xFFFFE080 : 0xFF90D8FF, 1 - boom), true);
+                    }
+                    if (boom < 0.35f) d.dot(home[0], tall * 0.5f, home[2] + 1.5f, 7 * (1 - boom / 0.35f), 0xFFFFFFFF, true);
+                    spot[1] -= 0.5f * (float) Math.sin(Math.PI * Stage.clamp(boom * 1.4f));
+                    turn(spot, 0.5f * (float) Math.sin(time * 20) * (1 - boom));
                 }
             }
             default -> {
