@@ -133,6 +133,7 @@ final class RngMeterTest {
         // Nobody knows whether the first one sells for that.
         assertEquals("Judgement Core", RngMeter.plan(ranked, 0, null).now().target().name());
         assertEquals(1.1e6, ranked.get(1).coins(), 5e4);
+        assertEquals(new RngMeter.Row("Judgement Core", "+1M", "Auction house 8B"), RngMeter.row(ranked.get(1)));
         assertEquals("Judgement Core +1M, 6h 32m, 8B auctions", Text.uncoloured(RngMeter.line(ranked.get(1), "6h 32m")));
         // This tier drops neither of the two best.
         assertEquals("Null Atom", RngMeter.plan(RngMeter.ranked(VOIDGLOOM, 3, 0, (activity, target) -> 1, target -> prices.get(target.name())), 0, null).now().target().name());

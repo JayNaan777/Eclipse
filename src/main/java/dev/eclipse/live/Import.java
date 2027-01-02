@@ -201,6 +201,7 @@ final class Import {
         if (name.matches(".*(?:revenant|zombie|horror).*")) return Trackers.Kind.REVENANT;
         if (name.matches(".*(?:voidgloom|enderman|seraph).*")) return Trackers.Kind.VOIDGLOOM;
         if (name.matches(".*(?:voidbound|riftborn|enderling).*")) return Trackers.Kind.VOIDBOUND;
+        if (name.matches(".*(?:sven|wolf|fenrir).*")) return Trackers.Kind.SVEN;
         if (name.contains("dragon")) return Trackers.Kind.DRAGONS;
         if (name.matches(".*(?:warden|protector).*")) return Trackers.Kind.WARDENS;
         if (name.contains("disturbed")) return Trackers.Kind.DISTURBED;

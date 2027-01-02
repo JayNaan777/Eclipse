@@ -75,6 +75,7 @@ enum Widget {
     REVENANT_PROFIT("Revenant tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.REVENANT)),
     VOIDGLOOM_PROFIT("Voidgloom tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.VOIDGLOOM)),
     VOIDBOUND_PROFIT("Voidbound tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.VOIDBOUND)),
+    SVEN_PROFIT("Sven tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.SVEN)),
     CACHES_PROFIT("Crypt Cache tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.CACHES)),
     ORION_PROFIT("Orion tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.ORION)),
     ZEALOTS_PROFIT("Zealot tracker", 0.3f, 0.12f, true, mc -> Widget.tracker(Trackers.Kind.ZEALOTS)),

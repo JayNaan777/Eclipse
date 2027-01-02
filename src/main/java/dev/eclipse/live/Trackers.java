@@ -43,6 +43,9 @@ final class Trackers {
         VOIDBOUND("Voidbound", 10_000, List.of(25_000, 125_000, 500_000, 2_500_000, 5_000_000), """
             rift coagulant, cystblob, riftspirit, end sludgestone, worldshard, mana soulstone, enquickening, voidbound wormhole cell, voidstalker cell, slimy engraving, rune-etched blade,
             voidstalker carapace, soul of the forgotten, rift apex, void knight skin, empyrean, eye of nihility, singularity core, crown of the eclipsed, peak of the void, eclipsed knight skin"""),
+        // shortcut: DragSim's site does not tell what this quest costs yet, so it has the prices of the others. Correct them when somebody knows
+        SVEN("Sven", 10_000, List.of(25_000, 125_000, 500_000, 2_500_000, 5_000_000), """
+            howl rune i, gleipnir link, red claw egg, moonbitten fang, grizzly salmon, high class archfiend dice"""),
         DRAGONS("Dragons", 8_000, List.of(), """
             ender dragon, mysterious handle, mythic carrot, dragon scale, dragon claw, aspect of the dragons, crystal fragment, frozen fragment, frozen core, crypt cache, dwarf turtle shelmet, pure seeds,
             hardened scales, hot potato book, fierce feather, maxor's wand, suspicious vial, travel scroll to dragon's nest, travel scroll to dragon nest, spirit stone, optical lens, rapid cannon, necron aegis, necron's aegis, iron claws,
@@ -114,16 +117,16 @@ final class Trackers {
             String name = mob.toLowerCase(Locale.ROOT).replace('_', ' ').replaceFirst(" mob$", "");
             if (name.contains("zealot")) return ZEALOTS;
             if (name.startsWith("starfall ")) return ORION;
-            if (name.contains("horror") || name.contains("seraph")) return slayer(name);
+            if (name.matches(".*(?:horror|seraph).*|sven packmaster.*|fenrir.*")) return slayer(name);
             if (name.matches("nihil.*|voidbound dragon|umbral wyrmling|dreadfang drake|abyssal harbinger|endermauler")) return VOIDBOUND;
             if (name.endsWith(" dragon")) return DRAGONS;
             return name.matches("warden|endstone protector") ? WARDENS : name.equals("the disturbed") ? DISTURBED : null;
         }
 
-        /** The slayer a boss belongs to, such as "Atoned Horror", or null for one without a tracker. */
+        /** The slayer a boss belongs to, such as "Atoned Horror". */
         static Kind slayer(String boss) {
             String name = boss.toLowerCase(Locale.ROOT);
-            return name.contains("horror") ? REVENANT : name.contains("seraph") ? VOIDGLOOM : name.matches("sven packmaster.*|fenrir.*") ? null : VOIDBOUND;
+            return name.contains("horror") ? REVENANT : name.contains("seraph") ? VOIDGLOOM : name.matches("sven packmaster.*|fenrir.*") ? SVEN : VOIDBOUND;
         }
     }
 
@@ -233,7 +236,7 @@ final class Trackers {
     private static final Pattern BONUS = Pattern.compile("BONUS! You received (.+?)!?");
     /** "41.2 → Revenant Viscera (✯ 349.3 | 1/1)", the only line that a drop you always get has. */
     private static final Pattern SURE = Pattern.compile("[\\d.]+ → ([^;(]+?)(?:;[^(]*)?(?: HIT)? \\([^|]*\\| (?:1/1|guaranteed)\\).*");
-    private static final Pattern QUEST = Pattern.compile("\\W*Slay ([\\d,]{1,12}) Combat XP worth of (Zombies|Endermen|Enderlings)\\b.*");
+    private static final Pattern QUEST = Pattern.compile("\\W*Slay ([\\d,]{1,12}) Combat XP worth of (Zombies|Endermen|Enderlings|Wol\\w+)\\b.*");
     private static final Pattern VOIDBOUND_QUEST = Pattern.compile("\\W*Earn ([\\d,]{1,12}) Quest XP by defeating .*");
     private static final Pattern SPAWNING = Pattern.compile("\\W*SLAYER BOSS SPAWNING.*");
     private static final Pattern SLAIN = Pattern.compile("\\W*(?:NICE! )?SLAYER BOSS SLAIN.*");
@@ -290,7 +293,7 @@ final class Trackers {
     private final Map<String, Long> sacked = new HashMap<>();
     /** The slayer whose quest you have, or null. */
     private Kind quest;
-    /** The last one you fought, or null when that has no tracker. */
+    /** The last one you fought. */
     private Kind slayer = Kind.REVENANT;
     private Kind title;
     private boolean golden;
@@ -550,16 +553,21 @@ final class Trackers {
             count(found.group(1), null, Source.ANNOUNCED, now);
         } else if ((found = SURE.matcher(line)).matches()) {
             count(found.group(1), null, Source.LISTED, now);
+        } else if ((found = QUEST.matcher(line)).matches() && found.group(2).startsWith("Wol")) {
+            slayer = quest = Kind.SVEN;
+            touch(Kind.SVEN, now);
         } else if ((found = QUEST.matcher(line)).matches()) {
             quest(found.group(2).equals("Zombies") ? Kind.REVENANT : Kind.VOIDGLOOM, tier(Text.whole(found.group(1)), 300, 2_600, 8_000, 12_000, 22_000), discount, now);
         } else if ((found = VOIDBOUND_QUEST.matcher(line)).matches()) {
             quest(Kind.VOIDBOUND, tier(Text.whole(found.group(1)), 1_000, 2_250, 4_500, 7_500, -1), discount, now);
         } else if (SPAWNING.matcher(line).matches()) {
             if (!boss.isEmpty()) slayer = Kind.slayer(boss);
-            if (slayer != null) touch(slayer, now);
+            touch(slayer, now);
+            // How much XP which tier takes is not known, but the boss itself tells its tier.
+            if (slayer == Kind.SVEN && !boss.isEmpty()) fee(slayer, RngTargets.tier(boss), discount, now);
         } else if (SLAIN.matcher(line).matches()) {
             if (!boss.isEmpty()) slayer = Kind.slayer(boss);
-            if (slayer != null) killed(slayer, 1, now);
+            killed(slayer, 1, now);
         } else if ((found = DOWN.matcher(line)).matches()) {
             title = found.group(1) == null ? Kind.WARDENS : Kind.DRAGONS;
             golden = "GOLDEN".equals(found.group(1));
@@ -629,6 +637,10 @@ final class Trackers {
         slayer = kind;
         quest = kind;
         touch(kind, now);
+        fee(kind, tier, discount, now);
+    }
+
+    private void fee(Kind kind, int tier, int discount, long now) {
         long fee = kind.fees.get(tier - 1) * (100L - discount) / 100;
         both(kind).forEach(stats -> stats.fees += fee);
         log(now, kind + " quest " + tier + " for " + fee);
@@ -658,7 +670,7 @@ final class Trackers {
     private void looting(Kind kind, long now) {
         touch(kind, now);
         open.put(kind, now + (kind == Kind.DRAGONS && golden ? GOLDEN : kind.looting));
-        List<Early> mine = early.stream().filter(drop -> now - drop.at < EARLY && kind.drops(drop.item)).toList();
+        List<Early> mine = early.stream().filter(drop -> now - drop.at < EARLY && (kind.drops(drop.item) || isNews(kind, drop.source))).toList();
         early.removeAll(mine);
         for (Early drop : mine) add(kind, drop.item, drop.count, drop.source, now);
     }
@@ -697,6 +709,7 @@ final class Trackers {
         // It lands in your inventory after chat told whose it is.
         boolean lands = source == Source.INVENTORY && told != null && now - told.at <= SAME && told.inSack() > 0;
         Kind kind = known != null ? known : lands ? told.kind : owner(item, now);
+        if (kind == null && now <= open.getOrDefault(Kind.SVEN, now - 1) && isNews(Kind.SVEN, source)) kind = Kind.SVEN;
         if (kind != null) {
             add(kind, item, count, source, now);
             return;
@@ -704,6 +717,11 @@ final class Trackers {
         early.removeIf(drop -> now - drop.at >= EARLY);
         early.add(new Early(item, count, source, now));
         if (source != Source.INVENTORY) log(now, "nobody's yet: " + count + " " + item);
+    }
+
+    /** DragSim's site does not have all that Sven drops, so what chat tells then is taken for his when nobody else has it. */
+    private static boolean isNews(Kind kind, Source source) {
+        return kind == Kind.SVEN && source != Source.INVENTORY;
     }
 
     private Kind owner(String item, long now) {
