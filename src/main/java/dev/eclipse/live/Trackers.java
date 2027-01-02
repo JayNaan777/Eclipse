@@ -829,7 +829,7 @@ final class Trackers {
         for (Kind kind : Kind.values()) {
             boolean always = Eclipse.CONFIG.get(kind.key() + ".when", WHEN.getFirst()).equals(WHEN.getLast());
             boolean shows = kind.shown() && (always || isActive(kind, now, (long) (Settings.number(kind.key() + ".quiet", 5) * 60_000)));
-            texts.put(kind, shows ? text(kind, kind.isTotal(), Trackers::price, Math.round(Settings.number(kind.key() + ".drops", 5))) : "");
+            texts.put(kind, shows ? text(kind, kind.isTotal(), Trackers::price, TrackerLook.of(kind)) : "");
         }
     }
 
@@ -838,21 +838,8 @@ final class Trackers {
         return last.containsKey(kind) && now - last.get(kind) < quiet && !stats(kind, false).isEmpty();
     }
 
-    String text(Kind kind, boolean total, ToDoubleFunction<String> price, int drops) {
-        Stats stats = stats(kind, total);
-        double profit = stats.profit(price);
-        double spent = stats.spent(price);
-        String hourly = stats.hourly(profit);
-        List<String> lines = new ArrayList<>();
-        lines.add("§7" + (total ? "All time" : "Session"));
-        lines.add((profit < 0 ? "§c" : "§a") + signed(profit) + (hourly.isEmpty() ? "" : " §7" + hourly));
-        if (kind != Kind.MINING) lines.add("%,d ".formatted(stats.kills) + (kind == Kind.CACHES ? "opened" : kind.counted(stats.kills)) + (stats.kills == 0 ? "" : " §7" + signed(profit / stats.kills) + " each"));
-        if (spent > 0) lines.add("Costs §c" + signed(-spent));
-        stats.best(price).stream().filter(item -> !isLeftOut(item.getKey())).limit(drops).forEach(item -> {
-            double each = price.applyAsDouble(item.getKey());
-            lines.add("%,dx ".formatted(item.getValue()) + Widget.CATALOG.title(item.getKey()) + " §6" + (each < 0 ? "?" : Market.coins(each * item.getValue())));
-        });
-        return String.join("\n", lines);
+    String text(Kind kind, boolean total, ToDoubleFunction<String> price, TrackerLook look) {
+        return look.text(kind, stats(kind, total), total, price, Widget.CATALOG::title);
     }
 
     static String signed(double coins) {

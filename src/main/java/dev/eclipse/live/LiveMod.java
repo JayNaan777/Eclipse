@@ -138,6 +138,7 @@ public final class LiveMod implements Live {
         if (Profiles.values().remove("boss_profit") != null) Settings.save();
         if (SlayerLine.move(Profiles.values())) Settings.save();
         if (Trackers.split(Profiles.values())) Settings.save();
+        if (TileLook.move(Profiles.values())) Settings.save();
     }
 
     @Override
