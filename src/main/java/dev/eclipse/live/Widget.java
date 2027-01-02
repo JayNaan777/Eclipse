@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -215,7 +216,10 @@ enum Widget {
     private String value = "";
     private float scale = 1;
     private Shade shade = Shade.AMBER;
+    private TileLook look = new TileLook(TileLook.BORDERS.getFirst(), TileLook.DARK);
     private int background;
+    /** The items of the last lines, when they have pictures. */
+    private List<String> pictures = List.of();
     private boolean here = true;
     /** For tiles with more than one line, which go under the label. */
     private List<String> lines = List.of();
@@ -262,17 +266,54 @@ enum Widget {
 
     void tick(Minecraft mc) {
         if (!shown() && (game || ONLY_TEXT.contains(this))) return;
+        String before = value;
         value = source.apply(mc);
         if (!shown()) return;
         String wanted = Eclipse.CONFIG.get(areas, "");
         here = wanted.isEmpty() || new PhraseList(areas, wanted.lines().toList()).in(INFO.area());
+        if (PROFITS.contains(this) && (!value.equals(before) || pictures.isEmpty() == TrackerLook.of(kind()).pictures())) pictures(TRACKERS.stats(kind(), kind().isTotal()), Trackers::price);
+        style(mc);
+    }
+
+    /** Everything about how it looks, from its settings and its text. */
+    private void style(Minecraft mc) {
+        look = TileLook.of(key);
         shade = Shade.named(Eclipse.CONFIG.get(key + ".colour", colour()));
         lines = game || this == SECOND_CHAT || this == THIRD_CHAT || this == PARTY || this == FORGE || this == ACTIVE || this == GOALS || this == CHECKLIST || this == NOTES || this == TAB_LINES || this == EFFECTS || this == ORDERS || this == BOSS_HEALTH || PROFITS.contains(this) || this == DRAGON && value.contains("\n") ? value.lines().toList() : List.of();
-        background = Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f) << 24 | 0x101018;
+        background = look.colour(Math.round(Math.clamp(Settings.number("hud.tiles.background", 70), 0, 100) * 2.55f));
         scale = (float) SIZES.fit(Settings.number(key + ".size", 100)) / 100;
         wide = fullWidth(mc);
         width = Math.round(wide * scale);
         height = Math.round(fullHeight() * scale);
+    }
+
+    /** The boss of a profit tracker. */
+    private Trackers.Kind kind() {
+        return Trackers.Kind.valueOf(name().replace("_PROFIT", ""));
+    }
+
+    private void pictures(Trackers.Stats stats, ToDoubleFunction<String> price) {
+        TrackerLook wanted = TrackerLook.of(kind());
+        pictures = value.isEmpty() || !wanted.pictures() ? List.of() : wanted.listed(stats, price).stream().map(Map.Entry::getKey).toList();
+    }
+
+    /** As it looks right now, also while it is off. A profit tracker has made-up numbers meanwhile. */
+    void preview(Minecraft mc, Runnable use) {
+        String real = value;
+        List<String> had = pictures;
+        if (PROFITS.contains(this)) {
+            Trackers.Stats stats = TrackerLook.example(kind());
+            value = TrackerLook.of(kind()).text(kind(), stats, kind().isTotal(), TrackerLook::examplePrice, CATALOG::title);
+            pictures(stats, TrackerLook::examplePrice);
+        }
+        style(mc);
+        try {
+            use.run();
+        } finally {
+            value = real;
+            pictures = had;
+            style(mc);
+        }
     }
 
     /** What it has until you pick another one. */
@@ -301,7 +342,7 @@ enum Widget {
         // In steps, so that it does not shake while its numbers change.
         if (game) return Math.max(9, (Math.max(mc.font.width(label) + 13, lines.stream().mapToInt(mc.font::width).max().orElse(0)) + 21) / 10) * 10;
         if (this == BOSS_HEALTH && !lines.isEmpty()) return Math.max(BAR, (lines.stream().mapToInt(mc.font::width).max().getAsInt() + 21) / 10 * 10);
-        if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY ? 23 : 12);
+        if (!lines.isEmpty()) return Math.max(mc.font.width(label), lines.stream().mapToInt(mc.font::width).max().getAsInt()) + (this == PARTY || !pictures.isEmpty() ? 23 : 12);
         return mc.font.width(label) + mc.font.width(value) + 16;
     }
 
@@ -355,24 +396,24 @@ enum Widget {
     }
 
     void draw(GuiGraphicsExtractor g, Minecraft mc) {
+        draw(g, mc, x(g.guiWidth()), y(g.guiHeight()), 1);
+    }
+
+    /** Somewhere else, and that much bigger than it is. */
+    void draw(GuiGraphicsExtractor g, Minecraft mc, int left, int top, float bigger) {
+        float scale = this.scale * bigger;
         g.pose().pushMatrix();
-        g.pose().translate(x(g.guiWidth()), y(g.guiHeight()));
+        g.pose().translate(left, top);
         g.pose().scale(scale);
         int width = wide;
         int height = fullHeight();
         int from = 0xFF000000 | shade.from;
         int to = 0xFF000000 | shade.to;
-        String style = Eclipse.CONFIG.get("hud.tiles.style", "Tile");
-        if (!style.equals("Plain")) {
+        if (!look.behind().equals(TileLook.NONE)) {
             g.fill(0, 0, width, height, background);
-            if (game) g.fillGradient(0, 0, width, height, 0xB0000000 | ARCADE.game(label).tint, 0x30000000 | ARCADE.game(label).tint);
-            g.fillGradient(0, 0, style.equals("Outline") ? 1 : 2, height, from, to);
+            if (game && look.behind().equals(TileLook.DARK)) g.fillGradient(0, 0, width, height, 0xB0000000 | ARCADE.game(label).tint, 0x30000000 | ARCADE.game(label).tint);
         }
-        if (style.equals("Outline")) {
-            g.fill(0, 0, width, 1, from);
-            g.fill(0, height - 1, width, height, to);
-            g.fillGradient(width - 1, 0, width, height, from, to);
-        }
+        look.drawBorder(g, width, height, from, to);
         if (this == INVENTORY) {
             drawInventory(g, mc);
         } else if (this == MUSIC) {
@@ -402,12 +443,19 @@ enum Widget {
             }
             g.text(mc.font, label, game ? 20 : 7, 4, from);
             // Those below the screen cost as much time as the others.
-            int seen = Math.min(lines.size(), (int) ((g.guiHeight() - y(g.guiHeight())) / scale) / LINE);
+            int seen = Math.min(lines.size(), (int) ((g.guiHeight() - top) / scale) / LINE);
             for (int i = 0; i < seen; i++) {
                 int y = 4 + (i + 1) * LINE;
                 boolean member = this == PARTY && PARTY_LIST.members().contains(lines.get(i).split(" ")[0]);
                 if (member) PartyScreen.face(g, lines.get(i).split(" ")[0], 7, y, 8);
-                g.text(mc.font, lines.get(i), member ? 18 : 7, y, 0xFFFFFFFF);
+                int pictured = i - lines.size() + pictures.size();
+                if (pictured >= 0) {
+                    g.pose().pushMatrix();
+                    g.pose().translate(7, y - 1).scale(9 / 16f);
+                    g.item(CATALOG.stack(pictures.get(pictured)), 0, 0);
+                    g.pose().popMatrix();
+                }
+                g.text(mc.font, lines.get(i), member || pictured >= 0 ? 18 : 7, y, 0xFFFFFFFF);
             }
         } else {
             g.text(mc.font, label, 7, 4, 0xFF9A9AAE);

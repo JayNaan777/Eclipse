@@ -97,7 +97,7 @@ final class TrackerScreen extends Screen {
 
     /** To send to someone, without the colours. */
     private static String copied() {
-        return kind.label + " tracker\n" + Text.uncoloured(Widget.TRACKERS.text(kind, kind.isTotal(), Trackers::price, Integer.MAX_VALUE));
+        return kind.label + " tracker\n" + Text.uncoloured(Widget.TRACKERS.text(kind, kind.isTotal(), Trackers::price, TrackerLook.EVERYTHING));
     }
 
     private int left() {

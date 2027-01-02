@@ -45,6 +45,7 @@ final class Profiles implements TextList {
         }
         read.values().forEach(SlayerLine::move);
         read.values().forEach(Trackers::split);
+        read.values().forEach(TileLook::move);
         saved = read;
     }
 

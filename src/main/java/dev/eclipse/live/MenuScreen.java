@@ -204,8 +204,9 @@ final class MenuScreen extends Screen {
         this.looks = looks;
         fixed = Stream.of(
             new Module(Group.SETUP, "All tiles", "Show or hide the whole HUD", "hud.tiles", true,
-                new Option("Style", "hud.tiles.style", "", "Tile", List.of("Tile", "Outline", "Plain")),
-                new Option("Background", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
+                new Option("Border", TileLook.BORDER, "", "Left", TileLook.BORDERS),
+                new Option("Background colour", TileLook.BEHIND, "", TileLook.DARK, TileLook.COLOURS),
+                new Option("Background strength", "hud.tiles.background", "%", "70", new Range(0, 100, 5))),
             new Module(Group.SETUP, "Translucent blocks", "Tiles behind the F3 text fade, not hide", TranslucentBlocks.KEY, false,
                 new Option("Opacity", TranslucentBlocks.KEY + ".opacity", "%", "30", new Range(1, 100, 1))),
             new Module(Group.SETUP, "Colour scheme", "The whole menu in other colours", Scheme.KEY, false,
@@ -232,7 +233,8 @@ final class MenuScreen extends Screen {
             new Module(Group.CHARACTER_TILES, Widget.ARMOR.label, "What you wear", Widget.ARMOR.key, Widget.ARMOR.defaultOn,
                 new Option("Text", Widget.ARMOR.key + ".text", "", "On", List.of("On", "Off")),
                 new Option("Texture", Widget.ARMOR.key + ".texture", "", "On", List.of("On", "Off")),
-                new Option("Direction", Widget.ARMOR.key + ".direction", "", "Vertical", List.of("Vertical", "Horizontal"))),
+                new Option("Direction", Widget.ARMOR.key + ".direction", "", "Vertical", List.of("Vertical", "Horizontal")),
+                TileLook.options(Widget.ARMOR.key).getFirst(), TileLook.options(Widget.ARMOR.key).getLast()),
             tile(Group.CHARACTER_TILES, Widget.MAGIC_FIND, "From the text above the hotbar"),
             tile(Group.CHARACTER_TILES, Widget.HEALTH, "A bar, from the text above the hotbar"),
             tile(Group.CHARACTER_TILES, Widget.MANA, "A bar, from the text above the hotbar"),
@@ -584,7 +586,8 @@ final class MenuScreen extends Screen {
             new Module(Group.MINING, "Forge timers", "Sets timers when you open the forge", ForgeTimers.KEY, true,
                 new Option("Box on the screen", Widget.FORGE.key, "", "Off", List.of("Off", "On")),
                 new Option("Size", Widget.FORGE.key + ".size", "%", "100", Widget.SIZES),
-                new Option("Colour", Widget.FORGE.key + ".colour", "", Widget.FORGE.colour(), Shade.NAMES)),
+                new Option("Colour", Widget.FORGE.key + ".colour", "", Widget.FORGE.colour(), Shade.NAMES),
+                TileLook.options(Widget.FORGE.key).getFirst(), TileLook.options(Widget.FORGE.key).getLast()),
             new Module(Group.EVENTS, "Chat timers", "Dragon Egg and Goop Bait", "chat_timers", true),
             new Module(Group.WEAPONS, "Hotbar cooldowns", "Shows on the item when it is ready", "hotbar_cooldowns", false),
             new Module(Group.WEAPONS, "Auto clicker", "Clicks while you hold the button", "auto_clicker", false,
@@ -900,14 +903,20 @@ final class MenuScreen extends Screen {
         return new Option(name, kind.key, "", "Hidden", List.of("Hidden", "Shown"));
     }
 
-    private static Module tracker(DropLog dropLog, Storage storage, Group group, Widget widget, Trackers.Kind kind, String about, Option... more) {
+    private Module tracker(DropLog dropLog, Storage storage, Group group, Widget widget, Trackers.Kind kind, String about, Option... more) {
         List<Option> options = new ArrayList<>(List.of(
+            new Option("See all trackers with an example", () -> new TrackerPreviewScreen(this)),
             new Option("Loot, costs and reset", () -> new TrackerScreen(kind, dropLog, storage)),
             new Option("Count from", kind.key() + ".time", "", Trackers.TIMES.getFirst(), Trackers.TIMES),
             new Option("Shown", kind.key() + ".when", "", Trackers.WHEN.getFirst(), Trackers.WHEN),
-            new Option("Hide when idle for", kind.key() + ".quiet", " min", "5", new Range(1, 120, 1)),
-            new Option("Drops listed", kind.key() + ".drops", "", "5", new Range(0, 20, 1)),
-            new Option("Prices from, for all trackers", Trackers.PRICES, "", Trackers.MARKETS.getFirst(), Trackers.MARKETS)));
+            new Option("Hide when idle for", kind.key() + ".quiet", " min", "5", new Range(1, 120, 1))));
+        options.addAll(TrackerLook.options(kind));
+        options.add(new Option("This look for all trackers", null, "", "Copy", List.of(), null, () -> {
+            TrackerLook.share(Profiles.values(), kind);
+            Settings.save();
+            return new TrackerPreviewScreen(this);
+        }));
+        options.add(new Option("Prices from, for all trackers", Trackers.PRICES, "", Trackers.MARKETS.getFirst(), Trackers.MARKETS));
         options.addAll(List.of(more));
         options.add(new Option("Drops not counted", () -> new PhraseScreen("Drops not counted", "Items you keep. Clicking one in the tracker puts it here too", Widget.LEFT_OUT)));
         return tile(group, widget, about, options.toArray(Option[]::new));
@@ -916,6 +925,7 @@ final class MenuScreen extends Screen {
     private static Module tile(Group group, Widget widget, String about, Option... more) {
         List<Option> options = new ArrayList<>(List.of(more));
         options.add(new Option("Only in some areas", () -> new PhraseScreen(widget.label + " only in", "Part of an area's name, such as Crypts" + (Widget.INFO.area().isEmpty() ? "" : ". You are in " + Widget.INFO.area()), new PhraseList(widget.areas))));
+        options.addAll(0, TileLook.options(widget.key));
         options.addFirst(new Option("Colour", widget.key + ".colour", "", widget.colour(), Shade.NAMES));
         options.addFirst(new Option("Size", widget.key + ".size", "%", "100", Widget.SIZES));
         return new Module(group, widget.label, about, widget.key, widget.defaultOn, options.toArray(Option[]::new));
@@ -1052,6 +1062,17 @@ final class MenuScreen extends Screen {
             g.fill(right - 5, bar, right - 3, bar + track * rows / lines.size(), scheme.faint);
         }
         super.extractRenderState(g, mouseX, mouseY, delta);
+        if (expanded != null) Stream.of(Widget.values()).filter(tile -> tile.key.equals(expanded.key)).forEach(tile -> LiveMod.guard("Preview", () -> preview(g, tile)));
+    }
+
+    /** The tile whose settings are open, beside the menu. */
+    // shortcut: a window with no room there has none, and the page with all trackers still shows those
+    private void preview(GuiGraphicsExtractor g, Widget tile) {
+        int space = width - right - 12;
+        if (space < 60) return;
+        g.fill(right + 2, top, width - 2, top + 14, scheme.panel);
+        write(g, font.plainSubstrByWidth(Widget.PROFITS.contains(tile) ? "Example" : "How it looks", space), right + 6, top + 3, accent);
+        tile.preview(minecraft, () -> tile.draw(g, minecraft, right + 6, top + 20, Math.min(1, Math.min(space / (float) tile.width, (height - top - 24) / (float) tile.height))));
     }
 
     private void write(GuiGraphicsExtractor g, String text, int x, int y, int colour) {
