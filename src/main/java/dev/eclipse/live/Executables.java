@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Sends a command of yours when something of your choice happens. Saved as "Mob dies > Voidgloom > /warp hub". */
+/** Sends a command of yours, or shows a banner, when something of your choice happens. Saved as "Mob dies > Voidgloom > /warp hub" or "Mob dies > Voidgloom > !Well done". */
 final class Executables {
     static final String WAIT = "executables.wait";
 
@@ -54,7 +55,7 @@ final class Executables {
         /** Null while something is missing. */
         static Rule parse(String saved) {
             int first = saved.indexOf(" > ");
-            int last = saved.lastIndexOf(" > /");
+            int last = Math.max(saved.lastIndexOf(" > /"), saved.lastIndexOf(" > " + BANNER));
             if (first < 0 || last <= first) return null;
             for (When when : When.values()) if (when.label.equals(saved.substring(0, first))) return of(when, saved.substring(first + 3, last), saved.substring(last + 3));
             return null;
@@ -62,7 +63,8 @@ final class Executables {
 
         static Rule of(When when, String what, String command) {
             String bare = command.strip().replaceFirst("^/", "").strip();
-            if (what.isBlank() || bare.isEmpty() || when == When.HEALTH && Text.amount(what.replace("%", "")) < 0) return null;
+            // Or nobody could tell where it starts.
+            if (what.isBlank() || bare.isEmpty() || bare.equals(BANNER) || bare.startsWith(BANNER) && bare.contains(" > ") || when == When.HEALTH && Text.amount(what.replace("%", "")) < 0) return null;
             Rule rule = new Rule(when, what.strip(), bare);
             return (when == When.MOB_HEALTH || when == When.MOB_NEAR || when == When.MOB_SAYS) && rule.mob().more.isEmpty() ? null : rule;
         }
@@ -76,7 +78,12 @@ final class Executables {
 
         @Override
         public String toString() {
-            return when.label + " > " + what + " > /" + command;
+            return when.label + " > " + what + " > " + typed();
+        }
+
+        /** As you type it. */
+        String typed() {
+            return command.startsWith(BANNER) ? command : "/" + command;
         }
 
         boolean fits(String text) {
@@ -94,6 +101,9 @@ final class Executables {
     }
 
     record Aim(String mob, String more) {}
+
+    /** Before a text that is for you and not for the server. */
+    static final String BANNER = "!";
 
     private static final Pattern NUMBER = Pattern.compile("(?i)(.+?)[:,]? +(?:under |at |within )?(\\d[\\d.,]*[kmb]?%?)(?: ?(?:m|blocks?|hp|❤))?");
     private static final Pattern SAYS = Pattern.compile("(.+?): *(.+)");
@@ -127,6 +137,7 @@ final class Executables {
     private static final double JUMP = 5;
 
     final PhraseList saved;
+    private ChatAlerts alerts;
     private List<String> read;
     private List<Rule> rules = List.of();
     /** Those about mobs, with what they are about. */
@@ -180,7 +191,8 @@ final class Executables {
         return mc.gameMode.isDestroying() || held == Runes.Kind.PICKAXE || held == Runes.Kind.DRILL ? mc.level.getBlockState(hit.getBlockPos()).getBlock().getName().getString() : "";
     }
 
-    void tick(Minecraft mc, long now) {
+    void tick(Minecraft mc, ChatAlerts alerts, long now) {
+        this.alerts = alerts;
         read();
         pause = (long) (Math.max(1, Settings.number(WAIT, 3)) * 1000);
         if (mc.player == null || mc.level == null || rules.isEmpty()) {
@@ -271,7 +283,13 @@ final class Executables {
         Long then = last.get(rule);
         if (then != null && now - then < pause) return;
         last.put(rule, now);
-        waiting.add(rule.command);
+        if (!rule.command.startsWith(BANNER)) {
+            waiting.add(rule.command);
+            return;
+        }
+        if (alerts == null) return;
+        alerts.show(Component.literal(rule.command.substring(BANNER.length()).strip()).withColor(0xFFAA00));
+        ChatAlerts.play(Minecraft.getInstance(), "executables.sound", "Bell");
     }
 
     /** What is about to be sent, without a slash. */

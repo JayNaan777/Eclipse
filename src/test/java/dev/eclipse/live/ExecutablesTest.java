@@ -78,6 +78,15 @@ final class ExecutablesTest {
         for (String other : List.of("", "Auction Master", "CLICK")) assertEquals("", MarkedMobs.bare(other));
     }
 
+    @Test
+    void tellsBannersFromCommands() {
+        Rule banner = Rule.of(When.MOB_HEALTH, "Voidgloom 50%", "! Use your /pets now");
+        assertEquals("! Use your /pets now", banner.typed());
+        assertEquals(banner, Rule.parse(banner.toString()));
+        assertEquals("/pets", Rule.parse("Chat says > hey > !you > /pets").typed());
+        for (String broken : List.of("!", "! a > /b")) assertNull(Rule.of(When.CHAT, "hey", broken), broken);
+    }
+
     private static void both(Executables executables, String area, long now) {
         executables.turned(When.ENTER, area, now);
         executables.turned(When.LEAVE, area, now);
